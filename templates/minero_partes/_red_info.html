@@ -312,9 +312,52 @@
     }
     .ip-live-badge.checking {
         display: inline-flex;
+        align-items: center;
         background: rgba(56, 189, 248, 0.14);
         border: 1px solid rgba(56, 189, 248, 0.4);
         color: #38bdf8;
+    }
+    .ip-live-badge .spin-icon {
+        display: inline-block;
+        animation: spinBadgeIco 1.1s linear infinite;
+        margin-right: 4px;
+        font-size: 0.9em;
+        line-height: 1;
+    }
+    @keyframes spinBadgeIco {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .ip-live-badge .dots-loading {
+        display: inline-flex;
+        margin-left: 1px;
+    }
+    .ip-live-badge .dots-loading span {
+        display: inline-block;
+        opacity: 0.2;
+        animation: blinkSequentialDot 1.3s infinite ease-in-out;
+        font-weight: 900;
+        padding: 0 1px;
+    }
+    .ip-live-badge .dots-loading span:nth-child(1) {
+        animation-delay: 0s;
+    }
+    .ip-live-badge .dots-loading span:nth-child(2) {
+        animation-delay: 0.22s;
+    }
+    .ip-live-badge .dots-loading span:nth-child(3) {
+        animation-delay: 0.44s;
+    }
+    @keyframes blinkSequentialDot {
+        0%, 100% {
+            opacity: 0.2;
+            transform: translateY(0);
+        }
+        35% {
+            opacity: 1;
+            transform: translateY(-1.5px);
+            color: #ffffff;
+        }
     }
 
     /* Formulario de Red Estática / DHCP */
@@ -790,7 +833,7 @@
         const elIp = document.getElementById('net_ip');
         const ipVal = (elIp?.value || '').trim();
         if (validarFormatoIpv4(ipVal) && ipVal !== IP_ACTUAL_MINERO_RED && !IPS_OCUPADAS_RED.includes(ipVal)) {
-            actualizarBadgeLiveIp('checking', '🔄 Comprobando...');
+            actualizarBadgeLiveIp('checking');
             timerDebounceIp = setTimeout(() => {
                 consultarDisponibilidadIpEnVivo(ipVal);
             }, 380);
@@ -869,8 +912,12 @@
         const badge = document.getElementById('ipLiveStatusBadge');
         if (!badge) return;
         badge.className = 'ip-live-badge ' + estado;
-        badge.innerHTML = texto;
-        badge.style.display = (estado === 'none' || !texto) ? 'none' : 'inline-flex';
+        if (estado === 'checking') {
+            badge.innerHTML = '<span class="spin-icon">🔄</span> Comprobando<span class="dots-loading"><span>.</span><span>.</span><span>.</span></span>';
+        } else {
+            badge.innerHTML = texto || '';
+        }
+        badge.style.display = (estado === 'none' || (!texto && estado !== 'checking')) ? 'none' : 'inline-flex';
     }
 
     function mostrarAvisoEscaneoRouter() {
