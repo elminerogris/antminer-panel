@@ -775,6 +775,34 @@
         flex-wrap: wrap;
         gap: 10px;
     }
+    .scan-farm-active-pill {
+        background: rgba(56, 189, 248, 0.16);
+        color: var(--accent-cyan);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.78em;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .btn-scan-switch-all {
+        background: rgba(148, 163, 184, 0.10);
+        color: var(--text-muted);
+        border: 1px solid var(--border-color);
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.76em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.15s;
+    }
+    .btn-scan-switch-all:hover {
+        color: var(--text-main);
+        border-color: var(--accent-cyan);
+        background: rgba(56, 189, 248, 0.12);
+    }
 
     /* Aviso de Límite de Plan Gratis (abajo a la derecha) */
     .plan-limit-toast {
@@ -872,10 +900,14 @@
 <!-- Modal Escáner Inteligente -->
 <div id="smartScannerModal" class="farm-modal-overlay" onclick="if(event.target===this) cerrarSmartScanner()">
     <div class="scan-modal-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; gap:10px;">
             <div>
-                <h2 id="scanModalTitleText" style="margin:0; font-size:1.18em; color:var(--text-main);">🔍 Escanear Red</h2>
-                <div id="scanHeaderQuota" style="font-size:0.78em; color:var(--text-muted); margin-top:2px;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <h2 id="scanModalTitleText" style="margin:0; font-size:1.18em; color:var(--text-main);">🔍 Escanear Red</h2>
+                    <span id="scanFarmBadge" class="scan-farm-active-pill" style="display:none;"></span>
+                    <button type="button" id="btnSwitchAllFarms" class="btn-scan-switch-all" style="display:none;" onclick="abrirSmartScanner()" title="Cambiar a vista de todas las granjas">🌐 Todas las Granjas</button>
+                </div>
+                <div id="scanHeaderQuota" style="font-size:0.78em; color:var(--text-muted); margin-top:3px;">
                     Detecta los Antminer en tus redes conectadas y agrégalos a tu granja.
                 </div>
             </div>
@@ -991,6 +1023,11 @@
         scanState.farmFiltroNombre = '';
         const titleEl = document.getElementById('scanModalTitleText');
         if (titleEl) titleEl.innerText = '🔍 Escanear Red (Todas las Granjas)';
+        const farmBadge = document.getElementById('scanFarmBadge');
+        if (farmBadge) farmBadge.style.display = 'none';
+        const btnSwitch = document.getElementById('btnSwitchAllFarms');
+        if (btnSwitch) btnSwitch.style.display = 'none';
+
         const btnTrigger = document.getElementById('btnTriggerScan');
         if (btnTrigger) {
             btnTrigger.disabled = false;
@@ -1011,7 +1048,15 @@
         scanState.farmFiltroNombre = farmNombre || farmId || '';
 
         const titleEl = document.getElementById('scanModalTitleText');
-        if (titleEl) titleEl.innerText = `🔍 Escanear Red · ${scanState.farmFiltroNombre}`;
+        if (titleEl) titleEl.innerText = `🔍 Escanear Red`;
+        const farmBadge = document.getElementById('scanFarmBadge');
+        if (farmBadge) {
+            farmBadge.innerText = `🏭 ${scanState.farmFiltroNombre}`;
+            farmBadge.style.display = 'inline-flex';
+        }
+        const btnSwitch = document.getElementById('btnSwitchAllFarms');
+        if (btnSwitch) btnSwitch.style.display = 'inline-block';
+
         const btnTrigger = document.getElementById('btnTriggerScan');
         if (btnTrigger) {
             btnTrigger.disabled = false;
@@ -1042,6 +1087,9 @@
 
     function textoEncontrados() {
         const tot = scanState.descubiertos.length;
+        if (scanState.farmFiltroNombre) {
+            return `⛏ ${tot} encontrados en ${scanState.farmFiltroNombre}`;
+        }
         const nRtr = scanState.routersCount || 1;
         if (nRtr > 1) return `⛏ ${tot} encontrados en ${nRtr} routers`;
         return `⛏ ${tot} encontrados`;
@@ -1054,8 +1102,10 @@
         const nuevos = Math.max(0, totalAsics - ya);
         const otros = Math.max(0, total - totalAsics);
         const banner = document.getElementById('scanDoneBanner');
-        const extraRouter = (scanState.routersCount > 1) ? ` en ${scanState.routersCount} routers` : '';
-        banner.innerText = `✅ Escaneo completo — ${total} dispositivo(s)${extraRouter} (${totalAsics} ASIC, ${nuevos} nuevos, ${ya} añadidos, ${otros} equipos de red)`;
+        const ubicacion = scanState.farmFiltroNombre
+            ? ` en ${scanState.farmFiltroNombre}`
+            : ((scanState.routersCount > 1) ? ` en ${scanState.routersCount} routers` : '');
+        banner.innerText = `✅ Escaneo completo${ubicacion} — ${total} dispositivo(s) (${totalAsics} ASIC, ${nuevos} nuevos, ${ya} añadidos, ${otros} equipos de red)`;
         banner.style.display = 'block';
     }
 
@@ -1156,10 +1206,13 @@
             const hdrQ = document.getElementById('scanHeaderQuota');
             const ftrQ = document.getElementById('scanFooterQuota');
             let qHtml = '';
+            const farmPrefix = scanState.farmFiltroNombre
+                ? `<span>🏭 Granja: <b style="color:var(--accent-cyan);">${scanState.farmFiltroNombre}</b></span> · `
+                : '';
             if (scanState.limite <= 0) {
-                qHtml = `<span style="color:#00e676;">⚡ Capacidad: Mineros ilimitados</span> · ${scanState.activosCount} activos`;
+                qHtml = `${farmPrefix}<span style="color:#00e676;">⚡ Capacidad: Mineros ilimitados</span> · ${scanState.activosCount} activos`;
             } else {
-                qHtml = `Capacidad: <b style="color:${scanState.activosCount >= scanState.limite ? '#ffb300' : '#00e676'};">${scanState.activosCount} / ${scanState.limite} mineros</b>`;
+                qHtml = `${farmPrefix}Capacidad: <b style="color:${scanState.activosCount >= scanState.limite ? '#ffb300' : '#00e676'};">${scanState.activosCount} / ${scanState.limite} mineros</b>`;
             }
             if (hdrQ) hdrQ.innerHTML = qHtml;
             if (ftrQ) ftrQ.innerHTML = qHtml;
@@ -1191,7 +1244,10 @@
         const q = (document.getElementById('scanSearchInput').value || '').toLowerCase().trim();
 
         if (!scanState.grupos || scanState.grupos.length === 0) {
-            wrap.innerHTML = '<div style="text-align:center; padding:28px; color:var(--text-muted); font-size:0.86em;">No hay dispositivos descubiertos aún. Presiona <b>🔄 Escanear Red Ahora</b> con tu agente encendido.</div>';
+            const noDescTxt = scanState.farmFiltroNombre
+                ? `No hay dispositivos descubiertos en <b>${scanState.farmFiltroNombre}</b> aún. Presiona <b>🔄 Escanear ${scanState.farmFiltroNombre}</b> con tu agente encendido.`
+                : 'No hay dispositivos descubiertos aún. Presiona <b>🔄 Escanear Red Ahora</b> con tu agente encendido.';
+            wrap.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-size:0.86em;">${noDescTxt}</div>`;
             return;
         }
 
@@ -1221,10 +1277,17 @@
         const btnBulkFtr = document.getElementById('btnBulkAddFooter');
         const elNuevosHdr = document.getElementById('cntNuevosHeader');
         const elNuevosFtr = document.getElementById('cntNuevosFooter');
+        const txtBulk = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'Todos los Nuevos';
         if (elNuevosHdr) elNuevosHdr.innerText = totNuevos;
         if (elNuevosFtr) elNuevosFtr.innerText = totNuevos;
-        if (btnBulkHdr) btnBulkHdr.style.display = (totNuevos > 0) ? 'inline-flex' : 'none';
-        if (btnBulkFtr) btnBulkFtr.style.display = (totNuevos > 0) ? 'inline-flex' : 'none';
+        if (btnBulkHdr) {
+            btnBulkHdr.innerHTML = `⚡ Agregar ${txtBulk} (<span id="cntNuevosHeader">${totNuevos}</span>)`;
+            btnBulkHdr.style.display = (totNuevos > 0) ? 'inline-flex' : 'none';
+        }
+        if (btnBulkFtr) {
+            btnBulkFtr.innerHTML = `⚡ Agregar ${txtBulk} (<span id="cntNuevosFooter">${totNuevos}</span>)`;
+            btnBulkFtr.style.display = (totNuevos > 0) ? 'inline-flex' : 'none';
+        }
 
         const multiRouter = scanState.grupos.length > 1;
         let html = '';
@@ -1259,7 +1322,7 @@
                 : minerosFiltrados.map(d => {
                     const itemKey = `${g.farm_id}_${d.ip}`;
                     const nomVal = (scanState.nombres[itemKey] !== undefined ? scanState.nombres[itemKey] : d.nombre || '').replace(/"/g, '&quot;');
-                    const fSel = scanState.granjaPorIp[itemKey] || d.farm_id || d.router_farm_id || g.farm_id || '';
+                    const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || d.farm_id || d.router_farm_id || g.farm_id || '';
                     const optsGranja = scanState.granjas.map(gr => {
                         const selAttr = (gr.farm_id === fSel) ? 'selected' : '';
                         return `<option value="${gr.farm_id}" ${selAttr}>${gr.nombre || gr.farm_id}</option>`;
@@ -1291,6 +1354,12 @@
                         ? `<button type="button" class="btn-scan-row-added" title="Clic para quitar de tu granja" onclick="quitarMineroDesdeEscaner('${d.ip}', '${g.farm_id}', this)">✅ Añadido · ✕</button>`
                         : `<button type="button" class="btn-scan-row-add" onclick="agregarMineroDesdeEscaner('${d.ip}', '${fSel}', '${d.agent_id || ''}', '${itemKey}', this)">➕ Agregar</button>`;
 
+                    const colGranjaHtml = scanState.farmFiltroId
+                        ? `<span style="background:rgba(56,189,248,0.12); color:var(--accent-cyan); border:1px solid rgba(56,189,248,0.30); padding:4px 9px; border-radius:6px; font-size:0.80em; font-weight:700; white-space:nowrap;">🏭 ${g.farm_nombre}</span>`
+                        : `<select class="scan-sel-farm" onchange="scanState.granjaPorIp['${itemKey}']=this.value">
+                               ${optsGranja || '<option value="">Granja 001</option>'}
+                           </select>`;
+
                     return `<tr>
                         <td translate="no">
                             <div style="color:var(--text-main); font-weight:bold; display:flex; align-items:center; gap:6px;">
@@ -1302,9 +1371,7 @@
                             <input type="text" class="scan-inp-name" maxlength="40" value="${nomVal}" placeholder="Nombre ASIC" oninput="scanState.nombres['${itemKey}']=this.value">
                         </td>
                         <td>
-                            <select class="scan-sel-farm" onchange="scanState.granjaPorIp['${itemKey}']=this.value">
-                                ${optsGranja || '<option value="">Granja 001</option>'}
-                            </select>
+                            ${colGranjaHtml}
                         </td>
                         <td style="text-align:right;">
                             <div style="display:flex; gap:6px; justify-content:flex-end; align-items:center;">
@@ -1315,24 +1382,33 @@
                     </tr>`;
                 }).join('');
 
+            const headerGrupoHtml = (multiRouter && !scanState.farmFiltroId) ? `
+                <div class="scan-group-hdr" onclick="toggleGrupoEscaner('${g.farm_id}')">
+                    <div class="scan-group-title">
+                        <span>${isCol ? '▸' : '▾'} 🏭 ${g.farm_nombre}</span>
+                        <span style="font-size:0.78em; color:var(--text-muted); font-family:monospace;">(${minerosFiltrados.length})</span>
+                        ${agentesHtml}
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        ${btnRouterBulk}
+                    </div>
+                </div>` : `
+                <div class="scan-group-hdr" style="cursor:default; background:linear-gradient(90deg, rgba(56,189,248,0.08) 0%, var(--bg-well-soft) 100%);">
+                    <div class="scan-group-title">
+                        <span style="font-weight:700; color:var(--text-main);">🏭 ${g.farm_nombre}</span>
+                        ${g.subred ? `<span style="font-size:0.78em; color:var(--accent-cyan); font-family:monospace; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); padding:2px 7px; border-radius:4px;">🌐 ${g.subred}</span>` : ''}
+                        <span style="font-size:0.78em; color:var(--text-muted); font-family:monospace;">(${minerosFiltrados.length} dispositivos)</span>
+                        ${agentesHtml}
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        ${btnRouterBulk}
+                    </div>
+                </div>`;
+
             html += `
                 <div class="scan-group-card">
-                    ${multiRouter ? `
-                    <div class="scan-group-hdr" onclick="toggleGrupoEscaner('${g.farm_id}')">
-                        <div class="scan-group-title">
-                            <span>${isCol ? '▸' : '▾'} 🏭 ${g.farm_nombre}</span>
-                            <span style="font-size:0.78em; color:var(--text-muted); font-family:monospace;">(${minerosFiltrados.length})</span>
-                            ${agentesHtml}
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            ${btnRouterBulk}
-                        </div>
-                    </div>` : (agentesHtml || btnRouterBulk ? `
-                    <div class="scan-group-hdr" style="cursor:default;">
-                        <div class="scan-group-title">${agentesHtml}</div>
-                        <div>${btnRouterBulk}</div>
-                    </div>` : '')}
-                    <div style="display:${(multiRouter && isCol) ? 'none' : 'block'};" class="scan-table-responsive">
+                    ${headerGrupoHtml}
+                    <div style="display:${(multiRouter && !scanState.farmFiltroId && isCol) ? 'none' : 'block'};" class="scan-table-responsive">
                         <table class="scan-table">
                             <thead>
                                 <tr>
@@ -1387,7 +1463,7 @@
                 if (m.es_asic !== false && !m.ya_agregado) {
                     const itemKey = `${g.farm_id}_${m.ip}`;
                     const nombre = (scanState.nombres[itemKey] || m.nombre || '').trim();
-                    const farm_id = scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || g.farm_id || '';
+                    const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || g.farm_id || '';
                     items.push({ ip: m.ip, nombre, farm_id, agent_id: m.agent_id || '' });
                 }
             });
@@ -1421,7 +1497,8 @@
             }
             if (j.ok) {
                 scanState.huboCambios = true;
-                mostrarToastScan(`✅ Se agregaron ${items.length} mineros exitosamente a tu flota.`);
+                const txtDestino = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'a tu flota';
+                mostrarToastScan(`✅ Se agregaron ${items.length} mineros exitosamente ${txtDestino}.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId);
                 if (document.getElementById('scanDoneBanner').style.display === 'block') {
                     mostrarResumenEscaneoCompleto();
@@ -1432,13 +1509,14 @@
         } catch (e) {
             mostrarToastScan('⚠️ Error de conexión al agregar masivamente', false);
         } finally {
+            const txtBulk = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'Todos los Nuevos';
             if (btnH) {
                 btnH.disabled = false;
-                btnH.innerHTML = `⚡ Agregar Todos los Nuevos (<span id="cntNuevosHeader">${document.getElementById('cntNuevos')?.innerText || 0}</span>)`;
+                btnH.innerHTML = `⚡ Agregar ${txtBulk} (<span id="cntNuevosHeader">${document.getElementById('cntNuevos')?.innerText || 0}</span>)`;
             }
             if (btnF) {
                 btnF.disabled = false;
-                btnF.innerHTML = `⚡ Agregar Todos (<span id="cntNuevosFooter">${document.getElementById('cntNuevos')?.innerText || 0}</span>)`;
+                btnF.innerHTML = `⚡ Agregar ${txtBulk} (<span id="cntNuevosFooter">${document.getElementById('cntNuevos')?.innerText || 0}</span>)`;
             }
         }
     }
@@ -1452,7 +1530,7 @@
             if (m.es_asic !== false && !m.ya_agregado) {
                 const itemKey = `${farmId}_${m.ip}`;
                 const nombre = (scanState.nombres[itemKey] || m.nombre || '').trim();
-                const fId = scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || farmId || '';
+                const fId = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || farmId || '';
                 items.push({ ip: m.ip, nombre, farm_id: fId, agent_id: m.agent_id || '' });
             }
         });
@@ -1494,7 +1572,7 @@
         btn.innerText = '⏳ ...';
 
         const nombre = (scanState.nombres[itemKey] || '').trim();
-        const farm_id = scanState.granjaPorIp[itemKey] || farmId || '';
+        const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
 
         try {
             const r = await fetch('/api/escaner/agregar', {

@@ -2237,6 +2237,8 @@ def api_escaner_resultados():
             grupos_lista.append(g)
 
     grupos_lista.sort(key=lambda g: (0 if g["online_count"] > 0 else 1, -len(g["mineros"]), g["farm_nombre"]))
+    if farm_filtro:
+        lista_final = [it for it in lista_final if it.get('router_farm_id') == farm_filtro or it.get('farm_id') == farm_filtro]
     lista_final.sort(key=lambda x: (0 if not x['ya_agregado'] else 1, x['ip']))
 
     return jsonify({
