@@ -606,6 +606,16 @@ def api_red_verificar_ip_ocupada():
     if not ip_probar or ip_probar == ip_actual_minero:
         return jsonify({"ok": True, "ocupada": False, "msg": "Misma IP actual"}), 200
 
+    # Chequeo si es la IP del Router / Puerta de Enlace (terminada en .1 o .254)
+    if ip_probar.endswith('.1') or ip_probar.endswith('.254'):
+        return jsonify({
+            "ok": True,
+            "ocupada": True,
+            "tipo": "router",
+            "nombre": "Router Gateway",
+            "msg": f"La IP {ip_probar} pertenece a la puerta de enlace (router) de la red local."
+        }), 200
+
     con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
     # 0. Obtener MAC y Serial del minero actual para identificar si la IP que se quiere asignar

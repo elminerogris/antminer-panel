@@ -807,7 +807,13 @@
     let timerDebounceIp = null;
     function verificarConflictoIpConDebounce() {
         clearTimeout(timerDebounceIp);
-        verificarConflictoIp();
+        const estadoConflicto = verificarConflictoIp();
+
+        // Si ya hay un conflicto detectado con el router o con una IP ocupada,
+        // no disparamos consulta asíncrona que pueda sobreescribir el badge
+        if (estadoConflicto === 'router' || estadoConflicto === 'occupied') {
+            return;
+        }
 
         const elIp = document.getElementById('net_ip');
         const ipVal = (elIp?.value || '').trim();
@@ -820,6 +826,14 @@
     }
 
     function consultarDisponibilidadIpEnVivo(ipConsultar) {
+        // Si la IP a consultar es la puerta de enlace, cancelar y mantener el aviso de router
+        const elGw = document.getElementById('net_gw');
+        const gwVal = (elGw?.value || GATEWAY_DETECTADO || '').trim();
+        if (ipConsultar === gwVal || ipConsultar.endsWith('.1') || ipConsultar.endsWith('.254')) {
+            verificarConflictoIp();
+            return;
+        }
+
         fetch('/api/red/verificar_ip_ocupada', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -835,7 +849,18 @@
             const elIp = document.getElementById('net_ip');
             if (!elIp || elIp.value.trim() !== ipConsultar) return;
 
+            // Si durante la espera la IP cambió o es la del router, no tocar el badge
+            const stConf = verificarConflictoIp();
+            if (stConf === 'router') {
+                return;
+            }
+
             if (data.ok && data.ocupada) {
+                if (data.tipo === 'router') {
+                    verificarConflictoIp();
+                    actualizarBadgeLiveIp('err', '🛡️ Router Gateway');
+                    return;
+                }
                 if (!IPS_OCUPADAS_RED.includes(ipConsultar)) {
                     IPS_OCUPADAS_RED.push(ipConsultar);
                 }
@@ -848,7 +873,10 @@
                 const idx = IPS_OCUPADAS_RED.indexOf(ipConsultar);
                 if (idx !== -1) IPS_OCUPADAS_RED.splice(idx, 1);
                 if (MAPA_DISPOSITIVOS_RED[ipConsultar]) delete MAPA_DISPOSITIVOS_RED[ipConsultar];
-                verificarConflictoIp();
+                const resFin = verificarConflictoIp();
+                if (resFin === 'router' || resFin === 'occupied') {
+                    return;
+                }
                 if (data.minero_offline) {
                     actualizarBadgeLiveIp('ok', '🟢 Libre (Anterior apagado)');
                 } else {
@@ -906,7 +934,14 @@
         const octActual = parseInt(ipVal.split('.')[3] || '35') || 35;
         const sugerida = buscarSiguienteIpLibre(prefijo, octActual + 1);
 
-        if (ipVal && (ipVal === gwVal || ipVal.endsWith('.1'))) {
+        const esRouter = (ipVal && (
+            ipVal === gwVal ||
+            (GATEWAY_DETECTADO && ipVal === GATEWAY_DETECTADO) ||
+            ipVal.endsWith('.1') ||
+            ipVal.endsWith('.254')
+        ));
+
+        if (esRouter) {
             elIp.classList.add('conflict');
             banner.style.display = 'block';
             msgDiv.innerHTML = `🛡️ <b>Conflicto con la Puerta de Enlace:</b> La dirección <code>${ipVal}</code> pertenece a tu router. No se le puede asignar a un minero.`;
