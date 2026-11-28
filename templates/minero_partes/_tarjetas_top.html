@@ -939,16 +939,28 @@
 
     function toggleLedCabecera(chk) {
         const encender = chk.checked;
-        const url = encender ? '/cmd/{{ ip }}/blink' : '/cmd/{{ ip }}/blink_off';
+        try { sessionStorage.setItem('emg_led_{{ ip }}', encender ? '1' : '0'); } catch(e) {}
+        const agParam = "{{ agent_id | default(extra.agent_id | default('')) }}";
+        const url = (encender ? '/cmd/{{ ip }}/blink' : '/cmd/{{ ip }}/blink_off') + (agParam ? '?agent=' + encodeURIComponent(agParam) : '');
         fetch(url)
             .then(r => {
                 if (!r.ok) throw new Error('Error al enviar orden de LED');
             })
             .catch(() => {
                 chk.checked = !encender;
+                try { sessionStorage.setItem('emg_led_{{ ip }}', !encender ? '1' : '0'); } catch(e) {}
                 alert('No se pudo enviar la orden de LED.');
             });
     }
+
+    (function(){
+        try {
+            const sw = document.getElementById('switchHdrLed');
+            if (sw && sessionStorage.getItem('emg_led_{{ ip }}') === '1') {
+                sw.checked = true;
+            }
+        } catch(e) {}
+    })();
 
     function toggleReposoCabecera(chk) {
         const activarSleep = chk.checked;
@@ -956,7 +968,8 @@
         const msg = activarSleep
             ? '¿Poner en modo Reposo (Sleep) este minero? Las placas hash se apagarán reduciendo el consumo al mínimo y NO se enviarán alertas de 0 TH.'
             : '¿Reanudar minado en Modo Normal? Las placas hash volverán a encenderse.';
-        const url = activarSleep ? '/cmd/{{ ip }}/sleep' : '/cmd/{{ ip }}/normal';
+        const agParam = "{{ agent_id | default(extra.agent_id | default('')) }}";
+        const url = (activarSleep ? '/cmd/{{ ip }}/sleep' : '/cmd/{{ ip }}/normal') + (agParam ? '?agent=' + encodeURIComponent(agParam) : '');
 
         if (typeof ejecutarComandoPro === 'function') {
             ejecutarComandoPro(

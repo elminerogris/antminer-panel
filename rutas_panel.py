@@ -79,7 +79,7 @@ def despachar_comando(cur, owner, ip, comando, fecha=None, agent_id=None):
     if not ag_dest:
         ag_dest = 'default'
 
-    enviar_orden_tunel(owner, ip, comando, agent_id=ag_dest)
+    enviado = enviar_orden_tunel(owner, ip, comando, agent_id=ag_dest)
     cur.execute(
         "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, %s, 'pendiente', %s)",
         (owner, ag_dest, ip, comando, ahora)
