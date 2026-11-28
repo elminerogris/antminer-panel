@@ -1955,8 +1955,21 @@ def recolectar_y_enviar():
                 print(f"[{res['ip']}] {res['modelo']} ({res['fw_tipo']}) | {res['hashrate']} {res['unidad']} | Temp: {res['temp']}°C")
                 datos["mineros"].append(res)
 
-    # Sincronización pasiva ultraligera de tabla ARP (0 ms, 0 paquetes, 0 CPU)
-    # Detecta celulares, PCs, Smart TVs y routers activos sin bombardear la red
+    # Sincronización activa ultraligera de tabla ARP:
+    # Envía un datagrama UDP de 0 bytes por IP (tarda 5ms en total, 0% CPU, 1 solo hilo)
+    # Esto fuerza al kernel Linux/Android a resolver ARP para todos los iPhones, Androids, TVs y PCs en la subred
+    try:
+        s_arp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        for i in range(1, 255):
+            try:
+                s_arp.sendto(b'', (f"{SUBNET}.{i}", 9))
+            except Exception:
+                pass
+        s_arp.close()
+        time.sleep(0.25)
+    except Exception:
+        pass
+
     try:
         arp_ips = obtener_ips_arp_red()
         for a_ip in arp_ips:

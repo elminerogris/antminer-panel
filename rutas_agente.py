@@ -1917,6 +1917,7 @@ def _obtener_agentes_usuario(cur, owner):
 
 
 @agente_bp.route('/api/escaner/iniciar', methods=['POST'])
+@agente_bp.route('/api/agente/escanear_red', methods=['POST'])
 @login_required
 def api_escaner_iniciar():
     owner = session.get('usuario', 'Admin')
@@ -1964,10 +1965,11 @@ def api_escaner_iniciar():
     for ag in agentes:
         if not ag['online']:
             continue
-        ok_ws = enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id=ag['agent_id'])
+        ok_ws = enviar_orden_tunel(owner, 'SCAN_NET', 'scan', agent_id=ag['agent_id'])
+        enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id=ag['agent_id'])
         estado = 'enviado' if ok_ws else 'pendiente'
         cur.execute(
-            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, 'SCAN_NET', 'scan_now', %s, %s)",
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, 'SCAN_NET', 'scan', %s, %s)",
             (owner, ag['agent_id'], estado, ahora)
         )
         online_ids.append(ag['agent_id'])

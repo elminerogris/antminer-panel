@@ -659,10 +659,17 @@ def api_red_verificar_ip_ocupada():
         )
     else:
         cur.execute(
-            "SELECT ip, modelo, mac, serial, ultima_act, estado FROM mineros_activos WHERE owner=%s AND ip=%s AND (farm_id='' OR farm_id IS NULL) LIMIT 1",
+            "SELECT ip, modelo, mac, serial, ultima_act, estado FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1",
             (usr_actual, ip_probar)
         )
     m_ocup = cur.fetchone()
+    if not m_ocup:
+        # Fallback amplio por usuario e IP: si existe en la base de datos de este usuario, es ocupada
+        cur.execute(
+            "SELECT ip, modelo, mac, serial, ultima_act, estado FROM mineros_activos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1",
+            (usr_actual, ip_probar)
+        )
+        m_ocup = cur.fetchone()
     if m_ocup:
         ocup_mac = normalizar_mac(m_ocup.get('mac'))
         ocup_sn = normalizar_sn(m_ocup.get('serial'))
@@ -746,10 +753,18 @@ def api_red_verificar_ip_ocupada():
     else:
         cur.execute("""
             SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
-            WHERE owner=%s AND ip=%s AND (farm_id='' OR farm_id IS NULL)
+            WHERE owner=%s AND ip=%s
             ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
         """, (usr_actual, ip_probar))
     d_ocup = cur.fetchone()
+    if not d_ocup:
+        # Fallback amplio por usuario e IP: si el agente descubrió cualquier equipo (iPhone, celular, PC, cámara) con esta IP
+        cur.execute("""
+            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
+            WHERE owner=%s AND ip=%s
+            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+        """, (usr_actual, ip_probar))
+        d_ocup = cur.fetchone()
     if d_ocup:
         d_mac = normalizar_mac(d_ocup.get('mac'))
         d_sn = normalizar_sn(d_ocup.get('serial'))
@@ -767,6 +782,22 @@ def api_red_verificar_ip_ocupada():
                 "nombre": nom_txt,
                 "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
             }), 200
+
+    # 2.5. Si el túnel con el agente del router está activo, consultar en vivo por el proxy local
+    if tunel_esta_activo(usr_actual, agent_id=agent_id):
+        from tunel import enviar_peticion_proxy
+        try:
+            resp_tunel = enviar_peticion_proxy(usr_actual, ip_probar, "GET", "/", timeout=0.7, agent_id=agent_id)
+            if resp_tunel and isinstance(resp_tunel, dict) and not resp_tunel.get("error"):
+                return jsonify({
+                    "ok": True,
+                    "ocupada": True,
+                    "tipo": "celular_pc",
+                    "nombre": "Dispositivo LAN Activo",
+                    "msg": f"El agente local en tu router detectó respuesta activa en la IP {ip_probar}."
+                }), 200
+        except Exception:
+            pass
 
     # 3. Chequeo por Ping ICMP en la red local (detecta iPhones, Androids y PCs aunque tengan todos los puertos cerrados)
     responde_ping = False
@@ -1185,37 +1216,38 @@ def detalle_minero(ip):
     conds_desc = ["owner = %s", "ip != %s"]
     params_desc = [usr_actual, ip]
 
+    subred_pfx = ip_prefix if ip_prefix else (".".join(ip.split(".")[:3]) + "." if ip.count(".") == 3 else "")
     if fid_actual and ag_actual and ag_actual != 'default':
-        conds_act.append("farm_id = %s AND agent_id = %s")
+        conds_act.append("(farm_id = %s OR agent_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
         params_act.extend([fid_actual, ag_actual])
-        conds_desc.append("farm_id = %s AND agent_id = %s")
+        conds_desc.append("(farm_id = %s OR agent_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
         params_desc.extend([fid_actual, ag_actual])
     elif fid_actual:
-        conds_act.append("farm_id = %s")
+        conds_act.append("(farm_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
         params_act.append(fid_actual)
-        conds_desc.append("farm_id = %s")
+        conds_desc.append("(farm_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
         params_desc.append(fid_actual)
     elif ag_actual and ag_actual != 'default':
-        conds_act.append("agent_id = %s")
+        conds_act.append("(agent_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
         params_act.append(ag_actual)
-        conds_desc.append("agent_id = %s")
+        conds_desc.append("(agent_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
         params_desc.append(ag_actual)
     else:
         # Mineros sin sede ni agente diferenciado: aislar por router gateway o subred
-        if gw_actual and '.' in gw_actual:
+        if subred_pfx:
+            conds_act.append("ip LIKE %s")
+            params_act.append(subred_pfx + '%')
+            conds_desc.append("ip LIKE %s")
+            params_desc.append(subred_pfx + '%')
+        elif gw_actual and '.' in gw_actual:
             gw_pfx = ".".join(gw_actual.split(".")[:3]) + "."
-            conds_act.append("(farm_id = '' OR farm_id IS NULL) AND (agent_id = 'default' OR agent_id = '' OR agent_id IS NULL) AND (gateway = %s OR ip LIKE %s)")
+            conds_act.append("(gateway = %s OR ip LIKE %s)")
             params_act.extend([gw_actual, gw_pfx + '%'])
-            conds_desc.append("(farm_id = '' OR farm_id IS NULL) AND (agent_id = 'default' OR agent_id = '' OR agent_id IS NULL) AND ip LIKE %s")
+            conds_desc.append("ip LIKE %s")
             params_desc.append(gw_pfx + '%')
-        elif ip_prefix:
-            conds_act.append("(farm_id = '' OR farm_id IS NULL) AND (agent_id = 'default' OR agent_id = '' OR agent_id IS NULL) AND ip LIKE %s")
-            params_act.append(ip_prefix + '%')
-            conds_desc.append("(farm_id = '' OR farm_id IS NULL) AND (agent_id = 'default' OR agent_id = '' OR agent_id IS NULL) AND ip LIKE %s")
-            params_desc.append(ip_prefix + '%')
         else:
-            conds_act.append("(farm_id = '' OR farm_id IS NULL) AND (agent_id = 'default' OR agent_id = '' OR agent_id IS NULL)")
-            conds_desc.append("(farm_id = '' OR farm_id IS NULL) AND (agent_id = 'default' OR agent_id = '' OR agent_id IS NULL)")
+            conds_act.append("1=1")
+            conds_desc.append("1=1")
 
     cur.execute(f"SELECT ip, mac, serial, modelo FROM mineros_activos WHERE {' AND '.join(conds_act)}", tuple(params_act))
     ips_ocupadas = []

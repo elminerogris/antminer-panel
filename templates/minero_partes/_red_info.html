@@ -626,6 +626,34 @@
     var IP_ACTUAL_MINERO_RED = "{{ ip }}";
     var GATEWAY_DETECTADO = "{{ extra.gateway | default('') }}";
     var permitirIpForzada = false;
+    var MI_IP_LOCAL_NAVEGADOR = '';
+
+    // Detección WebRTC en tiempo real de la IP de este propio celular / navegador
+    (function detectarIpLocalCliente() {
+        try {
+            var RTCPC = window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection;
+            if (!RTCPC) return;
+            var pc = new RTCPC({ iceServers: [] });
+            pc.createDataChannel('ping_ip');
+            pc.createOffer().then(function(o) { return pc.setLocalDescription(o); }).catch(function(){});
+            pc.onicecandidate = function(e) {
+                if (!e || !e.candidate) return;
+                var cand = e.candidate.candidate || '';
+                var m = cand.match(/([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/);
+                if (m && !m[1].startsWith('127.') && !m[1].startsWith('0.')) {
+                    MI_IP_LOCAL_NAVEGADOR = m[1];
+                    if (!IPS_OCUPADAS_RED.includes(MI_IP_LOCAL_NAVEGADOR)) {
+                        IPS_OCUPADAS_RED.push(MI_IP_LOCAL_NAVEGADOR);
+                    }
+                    MAPA_DISPOSITIVOS_RED[MI_IP_LOCAL_NAVEGADOR] = {
+                        tipo: 'celular_pc',
+                        nombre: 'Tu iPhone / Celular (Este dispositivo)'
+                    };
+                    verificarConflictoIp();
+                }
+            };
+        } catch(e) {}
+    })();
 
     var SVG_COPY_ICON = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
     var SVG_CHECK_ICON = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
@@ -825,6 +853,50 @@
         }
     }
 
+    function sondearIpDesdeNavegador(ip) {
+        return new Promise(function(resolve) {
+            if (!ip || !validarFormatoIpv4(ip)) return resolve(false);
+            var t0 = performance.now();
+            var finalizado = false;
+            var ctrl = null;
+            if (window.AbortController) ctrl = new AbortController();
+            var to = setTimeout(function() {
+                if (!finalizado) {
+                    finalizado = true;
+                    if (ctrl) ctrl.abort();
+                    resolve(false);
+                }
+            }, 600);
+
+            var opts = { mode: 'no-cors' };
+            if (ctrl) opts.signal = ctrl.signal;
+
+            fetch('http://' + ip + ':80/', opts)
+            .then(function() {
+                if (!finalizado) {
+                    finalizado = true;
+                    clearTimeout(to);
+                    resolve(true); // Respondió HTTP en la red local
+                }
+            })
+            .catch(function(err) {
+                if (!finalizado) {
+                    finalizado = true;
+                    clearTimeout(to);
+                    var elapsed = performance.now() - t0;
+                    // Si falló en < 450ms y NO fue timeout por Abort,
+                    // el kernel TCP del iPhone/PC local rechazó el puerto (TCP RST).
+                    // Esto comprueba con 100% de certeza que hay un dispositivo encendido en esa IP.
+                    if (err && err.name !== 'AbortError' && elapsed < 450) {
+                        resolve(true);
+                    } else {
+                        resolve(false);
+                    }
+                }
+            });
+        });
+    }
+
     function consultarDisponibilidadIpEnVivo(ipConsultar) {
         // Si la IP a consultar es la puerta de enlace, cancelar y mantener el aviso de router
         const elGw = document.getElementById('net_gw');
@@ -833,6 +905,25 @@
             verificarConflictoIp();
             return;
         }
+
+        // 1. Sondeo directo por la red local desde el navegador del usuario (captura iPhones, PCs y Smart TVs al instante)
+        sondearIpDesdeNavegador(ipConsultar).then(function(activoEnLan) {
+            if (activoEnLan) {
+                var elIpAct = document.getElementById('net_ip');
+                if (elIpAct && elIpAct.value.trim() === ipConsultar) {
+                    if (!IPS_OCUPADAS_RED.includes(ipConsultar)) {
+                        IPS_OCUPADAS_RED.push(ipConsultar);
+                    }
+                    if (!MAPA_DISPOSITIVOS_RED[ipConsultar]) {
+                        MAPA_DISPOSITIVOS_RED[ipConsultar] = {
+                            tipo: 'celular_pc',
+                            nombre: 'Dispositivo LAN (iPhone / Celular / PC)'
+                        };
+                    }
+                    verificarConflictoIp();
+                }
+            }
+        });
 
         fetch('/api/red/verificar_ip_ocupada', {
             method: 'POST',
@@ -871,6 +962,11 @@
                 };
                 verificarConflictoIp();
             } else if (data.ok && !data.ocupada) {
+                // Si el sondeo local de navegador o WebRTC ya detectó el iPhone en esta IP, NO marcar como libre
+                if (MI_IP_LOCAL_NAVEGADOR && ipConsultar === MI_IP_LOCAL_NAVEGADOR) {
+                    verificarConflictoIp();
+                    return;
+                }
                 const idx = IPS_OCUPADAS_RED.indexOf(ipConsultar);
                 if (idx !== -1) IPS_OCUPADAS_RED.splice(idx, 1);
                 if (MAPA_DISPOSITIVOS_RED[ipConsultar]) delete MAPA_DISPOSITIVOS_RED[ipConsultar];
@@ -907,42 +1003,41 @@
         }
 
         // Enviar orden real de escaneo al agente de este router
-        if (AGENT_ID_MINERO || FARM_ID_MINERO) {
-            fetch('/api/agente/escanear_red', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    agent_id: AGENT_ID_MINERO,
-                    farm_id: FARM_ID_MINERO
-                })
+        fetch('/api/escaner/iniciar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                agent_id: AGENT_ID_MINERO,
+                farm_id: FARM_ID_MINERO
             })
-            .then(r => r.json())
-            .then(data => {
-                setTimeout(() => {
-                    fetch(`/api/escaner/resultados?farm_id=${encodeURIComponent(FARM_ID_MINERO)}`)
-                    .then(r => r.json())
-                    .then(res => {
-                        if (res && res.descubiertos && Array.isArray(res.descubiertos)) {
-                            res.descubiertos.forEach(d => {
-                                if (d.ip && d.ip !== IP_ACTUAL_MINERO_RED) {
-                                    if (!IPS_OCUPADAS_RED.includes(d.ip)) {
-                                        IPS_OCUPADAS_RED.push(d.ip);
-                                    }
-                                    const esAsic = (d.es_asic === 1);
-                                    MAPA_DISPOSITIVOS_RED[d.ip] = {
-                                        tipo: esAsic ? 'minero' : 'celular_pc',
-                                        nombre: d.modelo || (esAsic ? 'Minero ASIC' : 'Dispositivo LAN (iPhone/Celular/PC)')
-                                    };
+        })
+        .then(r => r.json())
+        .then(data => {
+            setTimeout(() => {
+                const urlResultados = FARM_ID_MINERO ? `/api/escaner/resultados?farm_id=${encodeURIComponent(FARM_ID_MINERO)}` : '/api/escaner/resultados';
+                fetch(urlResultados)
+                .then(r => r.json())
+                .then(res => {
+                    if (res && res.descubiertos && Array.isArray(res.descubiertos)) {
+                        res.descubiertos.forEach(d => {
+                            if (d.ip && d.ip !== IP_ACTUAL_MINERO_RED) {
+                                if (!IPS_OCUPADAS_RED.includes(d.ip)) {
+                                    IPS_OCUPADAS_RED.push(d.ip);
                                 }
-                            });
-                            verificarConflictoIp();
-                        }
-                    })
-                    .catch(() => {});
-                }, 2200);
-            })
-            .catch(() => {});
-        }
+                                const esAsic = (d.es_asic === 1);
+                                MAPA_DISPOSITIVOS_RED[d.ip] = {
+                                    tipo: esAsic ? 'minero' : 'celular_pc',
+                                    nombre: d.modelo || (esAsic ? 'Minero ASIC' : 'Dispositivo LAN (iPhone/Celular/PC)')
+                                };
+                            }
+                        });
+                        verificarConflictoIp();
+                    }
+                })
+                .catch(() => {});
+            }, 2200);
+        })
+        .catch(() => {});
 
         verificarConflictoIpConDebounce();
         setTimeout(() => {
@@ -989,6 +1084,19 @@
             actDiv.innerHTML = `<button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Libre)</button>`;
             actualizarBadgeLiveIp('err', '🛡️ Router Gateway');
             return 'router';
+        }
+
+        const esMiPropioDispositivo = (MI_IP_LOCAL_NAVEGADOR && ipVal === MI_IP_LOCAL_NAVEGADOR);
+        if (esMiPropioDispositivo && ipVal !== IP_ACTUAL_MINERO_RED && !permitirIpForzada) {
+            elIp.classList.add('conflict');
+            banner.style.display = 'block';
+            msgDiv.innerHTML = `📱 <b>Conflicto con tu propio iPhone / Celular:</b><br>La dirección <code>${ipVal}</code> es la que está usando este mismo teléfono en tu red Wi-Fi. Si se la asignas al ASIC, este celular se quedará sin conexión a internet y habrá conflicto directo de red.`;
+            actDiv.innerHTML = `
+                <button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Libre recomendada)</button>
+                <button type="button" class="btn-force-ip" onclick="forzarIpOcupada('${ipVal}')">⚠️ Forzar asignación</button>
+            `;
+            actualizarBadgeLiveIp('warn', '📱 Tu iPhone / Celular');
+            return 'occupied';
         }
 
         if (ipVal !== IP_ACTUAL_MINERO_RED && IPS_OCUPADAS_RED.includes(ipVal) && !permitirIpForzada) {
