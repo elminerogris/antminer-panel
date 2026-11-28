@@ -16,7 +16,7 @@ from utils import (
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro,
     enmascarar_email, enviar_email_codigo, calcular_dias_pro_restantes,
     obtener_ubicacion_ip, desglosar_dispositivo_info, resolver_modelo_comercial,
-    generar_qr_base64
+    generar_qr_base64, normalizar_mac, normalizar_sn
 )
 
 panel_bp = Blueprint('panel_bp', __name__)
@@ -606,78 +606,105 @@ def api_red_verificar_ip_ocupada():
     if not ip_probar or ip_probar == ip_actual_minero:
         return jsonify({"ok": True, "ocupada": False, "msg": "Misma IP actual"}), 200
 
-    # 1. Chequeo contra base de datos de mineros activos de este router
     con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    # 0. Obtener MAC y Serial del minero actual para identificar si la IP que se quiere asignar
+    # era la IP anterior de ESTE MISMO equipo físico (ej: tras formateo de fábrica que lo pasó a DHCP)
+    cur_m_mac = None
+    cur_m_sn = None
+    if ip_actual_minero:
+        cur.execute("SELECT mac, serial FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_actual_minero))
+        r_act = cur.fetchone()
+        if not r_act:
+            cur.execute("SELECT mac, serial FROM mineros_descubiertos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_actual_minero))
+            r_act = cur.fetchone()
+        if r_act:
+            cur_m_mac = normalizar_mac(r_act.get('mac'))
+            cur_m_sn = normalizar_sn(r_act.get('serial'))
+
+    # 1. Chequeo contra base de datos de mineros activos de este router
     if farm_id and agent_id and agent_id != 'default':
         cur.execute(
-            "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s AND agent_id=%s LIMIT 1",
+            "SELECT ip, modelo, mac, serial FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s AND agent_id=%s LIMIT 1",
             (usr_actual, ip_probar, farm_id, agent_id)
         )
     elif farm_id:
         cur.execute(
-            "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s LIMIT 1",
+            "SELECT ip, modelo, mac, serial FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s LIMIT 1",
             (usr_actual, ip_probar, farm_id)
         )
     elif agent_id and agent_id != 'default':
         cur.execute(
-            "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND agent_id=%s LIMIT 1",
+            "SELECT ip, modelo, mac, serial FROM mineros_activos WHERE owner=%s AND ip=%s AND agent_id=%s LIMIT 1",
             (usr_actual, ip_probar, agent_id)
         )
     else:
         cur.execute(
-            "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND (farm_id='' OR farm_id IS NULL) LIMIT 1",
+            "SELECT ip, modelo, mac, serial FROM mineros_activos WHERE owner=%s AND ip=%s AND (farm_id='' OR farm_id IS NULL) LIMIT 1",
             (usr_actual, ip_probar)
         )
     m_ocup = cur.fetchone()
     if m_ocup:
-        cur.execute("SELECT nombre FROM nombres_mineros WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_probar))
-        n_row = cur.fetchone()
-        nom_txt = n_row['nombre'] if (n_row and n_row.get('nombre')) else m_ocup.get('modelo', 'Minero ASIC')
-        return jsonify({
-            "ok": True,
-            "ocupada": True,
-            "tipo": "minero",
-            "nombre": nom_txt,
-            "msg": f"La IP {ip_probar} ya está asignada a tu minero '{nom_txt}' en este router."
-        }), 200
+        ocup_mac = normalizar_mac(m_ocup.get('mac'))
+        ocup_sn = normalizar_sn(m_ocup.get('serial'))
+        # ¿Es el mismo equipo físico? Si coincide MAC o Serial, es su propia IP anterior liberada
+        if (cur_m_mac and ocup_mac and cur_m_mac == ocup_mac) or (cur_m_sn and ocup_sn and cur_m_sn == ocup_sn):
+            m_ocup = None
+        else:
+            cur.execute("SELECT nombre FROM nombres_mineros WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_probar))
+            n_row = cur.fetchone()
+            nom_txt = n_row['nombre'] if (n_row and n_row.get('nombre')) else m_ocup.get('modelo', 'Minero ASIC')
+            return jsonify({
+                "ok": True,
+                "ocupada": True,
+                "tipo": "minero",
+                "nombre": nom_txt,
+                "msg": f"La IP {ip_probar} ya está asignada a tu minero '{nom_txt}' en este router."
+            }), 200
 
     # 2. Chequeo contra dispositivos descubiertos en la red LAN (celulares, Smart TVs, routers, consolas) de este router
     if farm_id and agent_id and agent_id != 'default':
         cur.execute("""
-            SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
+            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
             WHERE owner=%s AND ip=%s AND farm_id=%s AND agent_id=%s
             ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
         """, (usr_actual, ip_probar, farm_id, agent_id))
     elif farm_id:
         cur.execute("""
-            SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
+            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
             WHERE owner=%s AND ip=%s AND farm_id=%s
             ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
         """, (usr_actual, ip_probar, farm_id))
     elif agent_id and agent_id != 'default':
         cur.execute("""
-            SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
+            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
             WHERE owner=%s AND ip=%s AND agent_id=%s
             ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
         """, (usr_actual, ip_probar, agent_id))
     else:
         cur.execute("""
-            SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
+            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
             WHERE owner=%s AND ip=%s AND (farm_id='' OR farm_id IS NULL)
             ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
         """, (usr_actual, ip_probar))
     d_ocup = cur.fetchone()
     if d_ocup:
-        es_asic_dev = (d_ocup.get('es_asic') == 1)
-        tipo_dev = "minero" if es_asic_dev else "celular_pc"
-        nom_txt = d_ocup.get('modelo') or ('Minero ASIC' if es_asic_dev else 'Dispositivo de Red (Celular, PC o TV)')
-        return jsonify({
-            "ok": True,
-            "ocupada": True,
-            "tipo": tipo_dev,
-            "nombre": nom_txt,
-            "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
-        }), 200
+        d_mac = normalizar_mac(d_ocup.get('mac'))
+        d_sn = normalizar_sn(d_ocup.get('serial'))
+        # ¿Es el mismo equipo físico? Si coincide MAC o Serial, es su propia IP anterior liberada
+        if (cur_m_mac and d_mac and cur_m_mac == d_mac) or (cur_m_sn and d_sn and cur_m_sn == d_sn):
+            d_ocup = None
+        else:
+            es_asic_dev = (d_ocup.get('es_asic') == 1)
+            tipo_dev = "minero" if es_asic_dev else "celular_pc"
+            nom_txt = d_ocup.get('modelo') or ('Minero ASIC' if es_asic_dev else 'Dispositivo de Red (Celular, PC o TV)')
+            return jsonify({
+                "ok": True,
+                "ocupada": True,
+                "tipo": tipo_dev,
+                "nombre": nom_txt,
+                "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
+            }), 200
 
     # 3. Chequeo en la red local por sockets si el agente/servidor comparte subred
     es_ocupada_socket = False
@@ -1039,6 +1066,16 @@ def detalle_minero(ip):
     gw_actual = str(m.get('gateway') or '').strip()
     ip_prefix = ".".join(ip.split(".")[:3]) + "." if ip.count(".") == 3 else ""
 
+    cur_m_mac = normalizar_mac(m.get('mac'))
+    cur_m_sn = normalizar_sn(m.get('serial'))
+    if not cur_m_mac:
+        cur.execute("SELECT mac, serial FROM mineros_descubiertos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip))
+        r_d_cur = cur.fetchone()
+        if r_d_cur:
+            cur_m_mac = normalizar_mac(r_d_cur.get('mac'))
+            if not cur_m_sn:
+                cur_m_sn = normalizar_sn(r_d_cur.get('serial'))
+
     # Determinar qué mineros comparten el mismo router / red local que este equipo
     conds_act = ["owner = %s", "ip != %s"]
     params_act = [usr_actual, ip]
@@ -1078,32 +1115,40 @@ def detalle_minero(ip):
             conds_act.append("(farm_id = '' OR farm_id IS NULL) AND (agent_id = 'default' OR agent_id = '' OR agent_id IS NULL)")
             conds_desc.append("(farm_id = '' OR farm_id IS NULL) AND (agent_id = 'default' OR agent_id = '' OR agent_id IS NULL)")
 
-    cur.execute(f"SELECT ip FROM mineros_activos WHERE {' AND '.join(conds_act)}", tuple(params_act))
-    ips_ocupadas = [row['ip'] for row in (cur.fetchall() or []) if row.get('ip') and row['ip'] != ip]
+    cur.execute(f"SELECT ip, mac, serial, modelo FROM mineros_activos WHERE {' AND '.join(conds_act)}", tuple(params_act))
+    ips_ocupadas = []
+    mapa_disp_red = {}
+    for r in (cur.fetchall() or []):
+        r_ip = r.get('ip')
+        if not r_ip or r_ip == ip:
+            continue
+        r_mac = normalizar_mac(r.get('mac'))
+        r_sn = normalizar_sn(r.get('serial'))
+        # Si coincide MAC o Serial con el minero que se está viendo, es este mismo equipo (su antigua IP liberada)
+        if (cur_m_mac and r_mac and cur_m_mac == r_mac) or (cur_m_sn and r_sn and cur_m_sn == r_sn):
+            continue
+        ips_ocupadas.append(r_ip)
+        nom_m = nombres_dict.get(r_ip) or r.get('modelo') or 'Minero ASIC'
+        mapa_disp_red[r_ip] = {'tipo': 'minero', 'nombre': nom_m}
 
-    cur.execute(f"SELECT ip FROM mineros_descubiertos WHERE {' AND '.join(conds_desc)}", tuple(params_desc))
-    for row in (cur.fetchall() or []):
-        if row.get('ip') and row['ip'] != ip:
-            ips_ocupadas.append(row['ip'])
+    cur.execute(f"SELECT ip, mac, serial, modelo, marca, es_asic FROM mineros_descubiertos WHERE {' AND '.join(conds_desc)}", tuple(params_desc))
+    for r in (cur.fetchall() or []):
+        r_ip = r.get('ip')
+        if not r_ip or r_ip == ip:
+            continue
+        r_mac = normalizar_mac(r.get('mac'))
+        r_sn = normalizar_sn(r.get('serial'))
+        # Excluir si es el mismo equipo físico
+        if (cur_m_mac and r_mac and cur_m_mac == r_mac) or (cur_m_sn and r_sn and cur_m_sn == r_sn):
+            continue
+        if r_ip not in ips_ocupadas:
+            ips_ocupadas.append(r_ip)
+        if r_ip not in mapa_disp_red:
+            es_as = (r.get('es_asic') == 1)
+            nom_d = r.get('modelo') or ('Minero ASIC' if es_as else 'Celular / PC / Dispositivo LAN')
+            mapa_disp_red[r_ip] = {'tipo': 'minero' if es_as else 'celular_pc', 'nombre': nom_d}
 
     ips_ocupadas = sorted(list(set(ips_ocupadas)))
-
-    mapa_disp_red = {}
-    cur.execute(f"SELECT ip, modelo FROM mineros_activos WHERE {' AND '.join(conds_act)}", tuple(params_act))
-    for r in (cur.fetchall() or []):
-        r_ip = r.get('ip')
-        if r_ip and r_ip != ip:
-            nom_m = nombres_dict.get(r_ip) or r.get('modelo') or 'Minero ASIC'
-            mapa_disp_red[r_ip] = {'tipo': 'minero', 'nombre': nom_m}
-
-    cur.execute(f"SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos WHERE {' AND '.join(conds_desc)}", tuple(params_desc))
-    for r in (cur.fetchall() or []):
-        r_ip = r.get('ip')
-        if r_ip and r_ip != ip:
-            if r_ip not in mapa_disp_red:
-                es_as = (r.get('es_asic') == 1)
-                nom_d = r.get('modelo') or ('Minero ASIC' if es_as else 'Celular / PC / Dispositivo LAN')
-                mapa_disp_red[r_ip] = {'tipo': 'minero' if es_as else 'celular_pc', 'nombre': nom_d}
 
     limite_hist = 44000 if es_cuenta_pro(usr_actual, plan_actual) else 1440
     cur.execute("""
@@ -2627,6 +2672,17 @@ def comando_minero(ip, accion):
                     WHERE owner=%s AND ip=%s
                 """, (host, 'DHCP' if proto == '1' else 'Static', mask, gw, dns, usr_actual, ip))
             if nip and nip != ip:
+                # Si nip tenía un registro fantasma de este mismo minero (misma MAC), liberarlo para permitir la reasignación limpia
+                try:
+                    cur.execute("SELECT mac, serial FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip))
+                    m_cur_sn = cur.fetchone()
+                    if m_cur_sn:
+                        mc_act = normalizar_mac(m_cur_sn.get('mac'))
+                        if mc_act:
+                            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, nip, mc_act))
+                            cur.execute("DELETE FROM mineros_descubiertos WHERE owner=%s AND ip=%s AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, nip, mc_act))
+                except Exception:
+                    pass
                 cur.execute("SELECT nombre FROM nombres_mineros WHERE owner=%s AND ip=%s", (usr_actual, ip))
                 n_row = cur.fetchone()
                 if n_row and n_row.get('nombre'):

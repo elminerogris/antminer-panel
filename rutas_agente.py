@@ -1269,13 +1269,37 @@ def recibir_datos():
                     )
                     if old_ip != ip_m:
                         migrar_ip_en_tablas(cur, owner_user, old_ip, ip_m)
+                        cur.execute("DELETE FROM mineros_descubiertos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner_user, old_ag, old_ip))
                 if mac_norm:
                     cur.execute(
                         "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
                         (owner_user, mac_norm, agent_id, ip_m)
                     )
+                    cur.execute(
+                        "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, mac_norm, agent_id, ip_m)
+                    )
+                if sn_norm:
+                    cur.execute(
+                        "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, sn_norm, agent_id, ip_m)
+                    )
+                    cur.execute(
+                        "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, sn_norm, agent_id, ip_m)
+                    )
             else:
                 total_existentes += 1
+                if mac_norm:
+                    cur.execute(
+                        "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, mac_norm, agent_id, ip_m)
+                    )
+                if sn_norm:
+                    cur.execute(
+                        "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, sn_norm, agent_id, ip_m)
+                    )
 
             mod_m = str(m.get('modelo') or 'Antminer')
             nom_m = nombres_map.get(ip_m) or f"Minero {ip_m.split('.')[-1]}"

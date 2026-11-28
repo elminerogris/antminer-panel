@@ -845,6 +845,10 @@
                 };
                 verificarConflictoIp();
             } else if (data.ok && !data.ocupada) {
+                const idx = IPS_OCUPADAS_RED.indexOf(ipConsultar);
+                if (idx !== -1) IPS_OCUPADAS_RED.splice(idx, 1);
+                if (MAPA_DISPOSITIVOS_RED[ipConsultar]) delete MAPA_DISPOSITIVOS_RED[ipConsultar];
+                verificarConflictoIp();
                 actualizarBadgeLiveIp('ok', '🟢 100% Libre');
             }
         })

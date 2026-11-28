@@ -54,6 +54,25 @@ def a_int_seguro(val, defecto=0):
     except:
         return defecto
 
+def normalizar_mac(mac_str):
+    s = re.sub(r'[^0-9A-Fa-f]', '', str(mac_str or '')).upper()
+    if len(s) != 12 or s in ('000000000000', 'FFFFFFFFFFFF', '020000000000'):
+        return ""
+    return s
+
+def formatear_mac(mac_norm):
+    if not mac_norm or len(mac_norm) != 12:
+        return ""
+    return ":".join(mac_norm[i:i+2] for i in range(0, 12, 2))
+
+def normalizar_sn(sn_str):
+    s = str(sn_str or '').strip().upper()
+    if not s or s in ('-', 'NONE', 'NULL', 'UNKNOWN', 'N/A'):
+        return ""
+    if s.startswith('SN-') or s.startswith('WM-'):
+        return ""
+    return s
+
 def a_float_seguro(val, defecto=0.0):
     try:
         if val is None or val == "": return defecto
