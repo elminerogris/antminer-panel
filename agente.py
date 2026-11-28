@@ -1512,7 +1512,7 @@ def escanear_red():
         except:
             pass
 
-        for port, label in ((80, "HTTP"), (443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web")):
+        for port, label in ((80, "HTTP"), (443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web"), (8008, "Cast/TV"), (8060, "Roku TV"), (3000, "Smart TV")):
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 s.settimeout(0.35)

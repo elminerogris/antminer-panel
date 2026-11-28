@@ -841,7 +841,8 @@
                 ip: ipConsultar,
                 agent_id: AGENT_ID_MINERO,
                 farm_id: FARM_ID_MINERO,
-                ip_actual: IP_ACTUAL_MINERO_RED
+                ip_actual: IP_ACTUAL_MINERO_RED,
+                gateway: gwVal
             })
         })
         .then(r => r.json())
@@ -956,11 +957,11 @@
 
             const dispInfo = MAPA_DISPOSITIVOS_RED[ipVal] || {};
             const esCelularPc = (dispInfo.tipo === 'celular_pc');
-            const nomDisp = dispInfo.nombre || (esCelularPc ? 'Celular / Computadora' : 'Minero ASIC');
+            const nomDisp = dispInfo.nombre || (esCelularPc ? 'Celular / Smart TV / PC' : 'Minero ASIC');
 
             if (esCelularPc) {
-                msgDiv.innerHTML = `📱 <b>IP ocupada por Celular o Computadora:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, ambos equipos sufrirán desconexiones constantes.`;
-                actualizarBadgeLiveIp('warn', '📱 Celular / PC');
+                msgDiv.innerHTML = `📺 <b>IP ocupada por Celular, Smart TV o PC:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, ambos equipos sufrirán desconexiones constantes.`;
+                actualizarBadgeLiveIp('warn', '📺 Celular / TV / PC');
             } else {
                 msgDiv.innerHTML = `⛏️ <b>IP ocupada por otro minero:</b><br>La dirección <code>${ipVal}</code> ya está asignada a <b>${nomDisp}</b> en este router.`;
                 actualizarBadgeLiveIp('err', '⛏️ Minero en uso');

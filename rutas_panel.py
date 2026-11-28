@@ -606,8 +606,17 @@ def api_red_verificar_ip_ocupada():
     if not ip_probar or ip_probar == ip_actual_minero:
         return jsonify({"ok": True, "ocupada": False, "msg": "Misma IP actual"}), 200
 
-    # Chequeo si es la IP del Router / Puerta de Enlace (terminada en .1 o .254)
-    if ip_probar.endswith('.1') or ip_probar.endswith('.254'):
+    gw_req = str(data.get('gateway') or '').strip()
+    gw_db = ''
+    if ip_actual_minero:
+        con_gw = get_db(); cur_gw = con_gw.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur_gw.execute("SELECT gateway FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_actual_minero))
+        row_gw = cur_gw.fetchone()
+        if row_gw and row_gw.get('gateway'):
+            gw_db = str(row_gw['gateway']).strip()
+
+    # Chequeo si es la IP del Router / Puerta de Enlace (ya sea personalizada ej. .15 o estándar .1/.254)
+    if (gw_req and ip_probar == gw_req) or (gw_db and ip_probar == gw_db) or ip_probar.endswith('.1') or ip_probar.endswith('.254'):
         return jsonify({
             "ok": True,
             "ocupada": True,
@@ -759,9 +768,9 @@ def api_red_verificar_ip_ocupada():
                 "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
             }), 200
 
-    # 3. Chequeo en la red local por sockets si el agente/servidor comparte subred
+    # 3. Chequeo en la red local por sockets (incluye mineros, routers, celulares, PCs y Smart TVs)
     es_ocupada_socket = False
-    puertos_probar = [4028, 80, 443, 22, 53, 8080, 554]
+    puertos_probar = [4028, 80, 443, 22, 53, 8080, 8008, 8009, 8060, 3000, 7000, 9080, 554]
     for port in puertos_probar:
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
