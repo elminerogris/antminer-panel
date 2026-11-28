@@ -849,7 +849,11 @@
                 if (idx !== -1) IPS_OCUPADAS_RED.splice(idx, 1);
                 if (MAPA_DISPOSITIVOS_RED[ipConsultar]) delete MAPA_DISPOSITIVOS_RED[ipConsultar];
                 verificarConflictoIp();
-                actualizarBadgeLiveIp('ok', '🟢 100% Libre');
+                if (data.minero_offline) {
+                    actualizarBadgeLiveIp('ok', '🟢 Libre (Anterior apagado)');
+                } else {
+                    actualizarBadgeLiveIp('ok', '🟢 100% Libre');
+                }
             }
         })
         .catch(() => {});
