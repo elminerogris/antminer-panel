@@ -957,11 +957,19 @@
 
             const dispInfo = MAPA_DISPOSITIVOS_RED[ipVal] || {};
             const esCelularPc = (dispInfo.tipo === 'celular_pc');
-            const nomDisp = dispInfo.nombre || (esCelularPc ? 'Celular / Smart TV / PC' : 'Minero ASIC');
+            const esCamara = (dispInfo.tipo === 'camara' || (dispInfo.nombre && (dispInfo.nombre.toLowerCase().includes('cámara') || dispInfo.nombre.toLowerCase().includes('rtsp'))));
+            const esTv = (dispInfo.tipo === 'smart_tv' || (dispInfo.nombre && dispInfo.nombre.toLowerCase().includes('tv')));
+            const nomDisp = dispInfo.nombre || (esCamara ? 'Cámara de Seguridad' : (esTv ? 'Smart TV' : (esCelularPc ? 'Celular / PC' : 'Dispositivo de Red')));
 
-            if (esCelularPc) {
-                msgDiv.innerHTML = `📺 <b>IP ocupada por Celular, Smart TV o PC:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, ambos equipos sufrirán desconexiones constantes.`;
-                actualizarBadgeLiveIp('warn', '📺 Celular / TV / PC');
+            if (esCamara) {
+                msgDiv.innerHTML = `📹 <b>IP ocupada por Cámara de Seguridad / Vigilancia:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, la cámara perderá conexión y se cortará la transmisión o grabación de video.`;
+                actualizarBadgeLiveIp('warn', '📹 Cámara de Seguridad');
+            } else if (esTv) {
+                msgDiv.innerHTML = `📺 <b>IP ocupada por Smart TV:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, el televisor sufrirá desconexiones continuas.`;
+                actualizarBadgeLiveIp('warn', '📺 Smart TV');
+            } else if (esCelularPc) {
+                msgDiv.innerHTML = `📱 <b>IP ocupada por Celular o Computadora:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, ambos equipos sufrirán desconexiones constantes.`;
+                actualizarBadgeLiveIp('warn', '📱 Celular / PC');
             } else {
                 msgDiv.innerHTML = `⛏️ <b>IP ocupada por otro minero:</b><br>La dirección <code>${ipVal}</code> ya está asignada a <b>${nomDisp}</b> en este router.`;
                 actualizarBadgeLiveIp('err', '⛏️ Minero en uso');

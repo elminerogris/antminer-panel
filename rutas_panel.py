@@ -768,17 +768,36 @@ def api_red_verificar_ip_ocupada():
                 "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
             }), 200
 
-    # 3. Chequeo en la red local por sockets (incluye mineros, routers, celulares, PCs y Smart TVs)
+    # 3. Chequeo en la red local por sockets (mineros, routers, cámaras de seguridad, Smart TVs, PCs y celulares)
     es_ocupada_socket = False
-    puertos_probar = [4028, 80, 443, 22, 53, 8080, 8008, 8009, 8060, 3000, 7000, 9080, 554]
-    for port in puertos_probar:
+    nom_socket = "Dispositivo de Red"
+    tipo_socket = "lan_device"
+    puertos_probar = [
+        (4028, "Minero ASIC", "minero"),
+        (554, "Cámara de Seguridad (RTSP)", "camara"),
+        (8000, "Cámara IP / Hikvision", "camara"),
+        (37777, "Cámara CCTV / Dahua", "camara"),
+        (8008, "Smart TV / Google Cast", "smart_tv"),
+        (8060, "Roku TV", "smart_tv"),
+        (3000, "Smart TV LG", "smart_tv"),
+        (7000, "Apple AirPlay", "smart_tv"),
+        (9080, "Samsung Smart TV", "smart_tv"),
+        (80, "Dispositivo Web / Cámara / Router", "lan_device"),
+        (443, "Dispositivo Seguro HTTPS", "lan_device"),
+        (8080, "Dispositivo de Red", "lan_device"),
+        (22, "Equipo de Red (SSH)", "lan_device"),
+        (53, "Puerta de Enlace / DNS", "router")
+    ]
+    for port, label, tipo in puertos_probar:
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(0.35)
+            s.settimeout(0.3)
             res = s.connect_ex((ip_probar, port))
             s.close()
             if res == 0:
                 es_ocupada_socket = True
+                nom_socket = label
+                tipo_socket = tipo
                 break
         except Exception:
             pass
@@ -787,8 +806,9 @@ def api_red_verificar_ip_ocupada():
         return jsonify({
             "ok": True,
             "ocupada": True,
-            "tipo": "lan_device",
-            "msg": f"La IP {ip_probar} respondió en la red local (dispositivo activo detectado)."
+            "tipo": tipo_socket,
+            "nombre": nom_socket,
+            "msg": f"La IP {ip_probar} respondió en la red local (ocupada por {nom_socket})."
         }), 200
 
     return jsonify({"ok": True, "ocupada": False}), 200

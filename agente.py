@@ -1512,7 +1512,7 @@ def escanear_red():
         except:
             pass
 
-        for port, label in ((80, "HTTP"), (443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web"), (8008, "Cast/TV"), (8060, "Roku TV"), (3000, "Smart TV")):
+        for port, label in ((80, "HTTP"), (443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web"), (554, "Cámara RTSP"), (8000, "Cámara Hikvision"), (37777, "Cámara Dahua"), (8008, "Cast/TV"), (8060, "Roku TV"), (3000, "Smart TV")):
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 s.settimeout(0.35)
@@ -1535,10 +1535,13 @@ def escanear_red():
                         encontradas.append(ip_res)
                 else:
                     is_gw = ip_res.endswith('.1') or ip_res.endswith('.254')
+                    is_cam = "Cámara" in lbl or "RTSP" in lbl
+                    is_tv = "TV" in lbl
+                    nom_dev = "Router / Gateway" if is_gw else ("Cámara de Seguridad IP" if is_cam else ("Smart TV" if is_tv else "Dispositivo de Red"))
                     dispositivos_no_asic[ip_res] = {
                         "ip": ip_res,
-                        "modelo": "Router / Gateway" if is_gw else "Dispositivo de Red",
-                        "marca": "Router / Gateway" if is_gw else "Equipo de Red",
+                        "modelo": nom_dev,
+                        "marca": "Router / Gateway" if is_gw else ("Cámara IP / CCTV" if is_cam else ("Smart TV" if is_tv else "Equipo de Red")),
                         "es_asic": False,
                         "tipo": "no_asic",
                         "hashrate": 0.0,
