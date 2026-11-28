@@ -598,10 +598,20 @@
         box-sizing: border-box;
         -webkit-overflow-scrolling: touch;
     }
+    #smartScannerModal.farm-modal-overlay {
+        overflow: hidden !important;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 10px;
+    }
     @media (max-height: 720px), (max-width: 600px) {
         .farm-modal-overlay {
             align-items: flex-start;
             padding: 10px 6px;
+        }
+        #smartScannerModal.farm-modal-overlay {
+            align-items: center;
+            padding: 8px 4px;
         }
     }
     .farm-modal-box {
@@ -632,15 +642,15 @@
 
     /* Modal Escáner Inteligente Enterprise */
     .scan-modal-box {
-        background: radial-gradient(circle at 50% 0%, rgba(20, 32, 58, 0.95) 0%, rgba(11, 17, 33, 0.98) 100%);
+        background: radial-gradient(circle at 50% 0%, rgba(20, 32, 58, 0.96) 0%, rgba(11, 17, 33, 0.98) 100%);
         border: 1px solid rgba(56, 189, 248, 0.35);
         border-radius: 16px;
-        padding: 22px 24px 18px 24px;
+        padding: 20px 22px 14px 22px;
         max-width: 1040px;
         width: 100%;
+        height: 88vh;
         max-height: 88vh;
-        height: 840px;
-        min-height: 0;
+        min-height: 380px;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -649,11 +659,11 @@
         margin: auto;
         backdrop-filter: blur(20px);
     }
-    @media (max-width: 768px) {
+    @media (max-width: 768px), (max-height: 700px) {
         .scan-modal-box {
-            padding: 16px 12px 12px 12px;
-            max-height: 96vh;
-            height: auto;
+            padding: 14px 10px 10px 10px;
+            height: 94vh;
+            max-height: 94vh;
             border-radius: 12px;
         }
     }
@@ -938,30 +948,34 @@
     /* Contenedor de Grupos y Tabla del Escáner (SCROLL FLUIDO 100% GARANTIZADO) */
     .scan-groups-wrap {
         flex: 1 1 0%;
-        min-height: 120px;
+        min-height: 0;
+        height: 100%;
         max-height: none !important;
-        overflow-y: auto !important;
+        overflow-y: scroll !important;
         overflow-x: hidden;
         display: flex;
         flex-direction: column;
         gap: 14px;
         padding-right: 6px;
         margin-right: -2px;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
         -webkit-overflow-scrolling: touch;
     }
     .scan-groups-wrap::-webkit-scrollbar {
-        width: 7px;
+        width: 8px;
     }
     .scan-groups-wrap::-webkit-scrollbar-track {
-        background: rgba(15, 23, 42, 0.45);
+        background: rgba(15, 23, 42, 0.6);
         border-radius: 4px;
     }
     .scan-groups-wrap::-webkit-scrollbar-thumb {
-        background: rgba(56, 189, 248, 0.35);
+        background: rgba(56, 189, 248, 0.55);
         border-radius: 4px;
+        border: 1px solid rgba(15, 23, 42, 0.4);
     }
     .scan-groups-wrap::-webkit-scrollbar-thumb:hover {
-        background: rgba(56, 189, 248, 0.75);
+        background: rgba(56, 189, 248, 0.85);
     }
     .scan-group-card {
         border: 1px solid rgba(255, 255, 255, 0.08);
@@ -971,8 +985,11 @@
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
     }
     .scan-group-hdr {
+        position: sticky;
+        top: 0;
+        z-index: 12;
         padding: 11px 16px;
-        background: linear-gradient(90deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.4) 100%);
+        background: linear-gradient(90deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.92) 100%);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         align-items: center;
@@ -981,6 +998,7 @@
         flex-wrap: wrap;
         cursor: pointer;
         user-select: none;
+        backdrop-filter: blur(8px);
     }
     .scan-group-title {
         font-weight: 700;
@@ -1009,19 +1027,26 @@
     .scan-table-responsive {
         width: 100%;
         overflow-x: auto;
+        overflow-y: visible;
+        overscroll-behavior-y: auto;
+        touch-action: pan-y;
         -webkit-overflow-scrolling: touch;
     }
     .scan-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 0.82em; }
     .scan-table th {
+        position: sticky;
+        top: 42px;
+        z-index: 10;
         text-align: left;
         padding: 10px 14px;
-        background: rgba(15, 23, 42, 0.75);
+        background: #0f172a;
         color: #94a3b8;
         font-size: 0.72em;
         text-transform: uppercase;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         letter-spacing: 0.5px;
         font-weight: 700;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .scan-table td {
         padding: 11px 14px;
@@ -1544,8 +1569,9 @@
     }
 
     function copiarIpEscaner(ip, el) {
-        if (!navigator.clipboard) return;
-        navigator.clipboard.writeText(ip).then(() => {
+        if (!ip) return;
+        const feedback = () => {
+            if (!el) return;
             const orig = el.innerHTML;
             el.innerHTML = '✓';
             el.style.color = '#10b981';
@@ -1554,7 +1580,29 @@
                 el.style.color = '';
             }, 1400);
             mostrarToastScan(`📋 IP ${ip} copiada al portapapeles`);
-        }).catch(() => {});
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(ip).then(feedback).catch(() => {
+                fallbackCopiarIp(ip, feedback);
+            });
+        } else {
+            fallbackCopiarIp(ip, feedback);
+        }
+    }
+
+    function fallbackCopiarIp(ip, cb) {
+        try {
+            const inp = document.createElement('input');
+            inp.value = ip;
+            inp.style.position = 'fixed';
+            inp.style.opacity = '0';
+            document.body.appendChild(inp);
+            inp.select();
+            document.execCommand('copy');
+            document.body.removeChild(inp);
+            if (cb) cb();
+        } catch (e) {}
     }
 
     function mostrarToastScan(msg, ok = true) {
@@ -1588,6 +1636,7 @@
     }
 
     function abrirSmartScanner() {
+        document.body.style.overflow = 'hidden';
         scanState.farmFiltroId = '';
         scanState.farmFiltroNombre = '';
         const titleEl = document.getElementById('scanModalTitleText');
@@ -1611,6 +1660,7 @@
     }
 
     function abrirSmartScannerParaGranja(farmId, farmNombre) {
+        document.body.style.overflow = 'hidden';
         scanState.farmFiltroId = farmId || '';
         scanState.farmFiltroNombre = farmNombre || farmId || '';
 
@@ -1641,6 +1691,7 @@
     }
 
     function cerrarSmartScanner() {
+        document.body.style.overflow = '';
         document.getElementById('smartScannerModal').style.display = 'none';
         if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
         if (scanProgTimer) { clearInterval(scanProgTimer); scanProgTimer = null; }
@@ -1648,6 +1699,54 @@
             window.location.reload();
         }
     }
+
+    // Scroll inteligente garantizado en mouse wheel y trackpads dentro del modal
+    document.addEventListener('wheel', function(e) {
+        const modal = document.getElementById('smartScannerModal');
+        if (!modal || modal.style.display !== 'flex') return;
+        const wrap = document.getElementById('scanGroupsWrap');
+        if (!wrap) return;
+        if (e.target.closest('.scan-modal-box') && !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
+            if (wrap.scrollHeight > wrap.clientHeight) {
+                wrap.scrollTop += e.deltaY;
+            }
+        }
+    }, { passive: true });
+
+    // Soporte táctil fluido en pantallas móviles / tabletas
+    let touchScanStartY = 0;
+    document.addEventListener('touchstart', function(e) {
+        const m = document.getElementById('smartScannerModal');
+        if (!m || m.style.display !== 'flex') return;
+        if (e.touches && e.touches.length > 0) {
+            touchScanStartY = e.touches[0].clientY;
+        }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function(e) {
+        const m = document.getElementById('smartScannerModal');
+        if (!m || m.style.display !== 'flex') return;
+        const wrap = document.getElementById('scanGroupsWrap');
+        if (!wrap) return;
+        if (e.target.closest('.scan-table-responsive, .scan-group-card') && e.touches && e.touches.length > 0) {
+            const touchY = e.touches[0].clientY;
+            const diffY = touchScanStartY - touchY;
+            if (Math.abs(diffY) > 4) {
+                wrap.scrollTop += diffY;
+                touchScanStartY = touchY;
+            }
+        }
+    }, { passive: true });
+
+    // Cerrar modal con la tecla Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const m = document.getElementById('smartScannerModal');
+            if (m && m.style.display === 'flex') {
+                cerrarSmartScanner();
+            }
+        }
+    });
 
     function textoEncontrados() {
         const tot = scanState.descubiertos.length;
@@ -1985,7 +2084,7 @@
                     const blinkBtn = `<button type="button" class="btn-scan-blink" title="Parpadear LED frontal para identificar físicamente en el rack" onclick="blinkEscanerMinero('${d.ip}', '${d.agent_id || ''}', this)">💡 LED</button>`;
 
                     const btnAccion = d.ya_agregado
-                        ? `<button type="button" class="btn-scan-row-added" title="Clic para quitar de tu granja" onclick="quitarMineroDesdeEscaner('${d.ip}', '${g.farm_id}', this)">✅ Añadido · ✕</button>`
+                        ? `<button type="button" class="btn-scan-row-added" title="Clic para quitar de tu granja" onclick="quitarMineroDesdeEscaner('${d.ip}', '${d.farm_id || g.farm_id}', this)">✅ Añadido · ✕</button>`
                         : `<button type="button" class="btn-scan-row-add" onclick="agregarMineroDesdeEscaner('${d.ip}', '${fSel}', '${d.agent_id || ''}', '${itemKey}', this)">➕ Agregar</button>`;
 
                     const colGranjaHtml = scanState.farmFiltroId
