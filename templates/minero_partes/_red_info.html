@@ -367,30 +367,6 @@
         background: var(--bg-well-soft);
     }
 
-    /* Píldoras rápidas de DNS */
-    .dns-presets {
-        display: flex;
-        gap: 5px;
-        margin-top: 4px;
-        flex-wrap: wrap;
-    }
-    .dns-pill {
-        background: var(--bg-well-soft);
-        border: 1px solid var(--border-color);
-        color: var(--text-muted);
-        padding: 2px 7px;
-        border-radius: 12px;
-        font-size: 0.70em;
-        font-family: monospace;
-        font-weight: bold;
-        cursor: pointer;
-        transition: 0.15s;
-    }
-    .dns-pill:hover {
-        color: var(--text-main);
-        border-color: #3b82f6;
-        background: rgba(51, 102, 255, 0.14);
-    }
 
     .net-footer-bar {
         padding: 10px 16px 14px 16px;
@@ -598,10 +574,6 @@
                 <div class="net-field-group">
                     <label class="net-field-label" data-net-tt="net_dns">Servidor DNS</label>
                     <input type="text" id="net_dns" value="{{ extra.dns | default('8.8.8.8') }}" class="input-net-pro" oninput="marcarRedEditada(this)" translate="no">
-                    <div class="dns-presets" translate="no">
-                        <span class="dns-pill" onclick="aplicarDnsRapido('8.8.8.8')">Google 8.8.8.8</span>
-                        <span class="dns-pill" onclick="aplicarDnsRapido('1.1.1.1')">Cloudflare 1.1.1.1</span>
-                    </div>
                 </div>
             </div>
         </div>
