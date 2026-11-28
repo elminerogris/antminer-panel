@@ -1963,27 +1963,61 @@ def api_escaner_iniciar():
             ag['farm_id'] = granjas[0]['farm_id']
             agent_to_farm[ag['agent_id']] = granjas[0]['farm_id']
 
+    target_farm = granjas_map.get(farm_id_filtro) or {}
+    target_subnet = str(target_farm.get('subred') or '').strip()
+    target_agent_id = str(target_farm.get('agent_id') or '').strip()
+
+    farm_miners_agents = set()
+    if farm_id_filtro:
+        cur.execute("SELECT DISTINCT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id_filtro))
+        farm_miners_agents = {r['agent_id'] for r in cur.fetchall() if r.get('agent_id')}
+
     if agent_id_filtro:
         agentes = [a for a in agentes if a['agent_id'] == agent_id_filtro]
     elif farm_id_filtro:
-        agentes_farm = [a for a in agentes if a.get('farm_id') == farm_id_filtro or agent_to_farm.get(a.get('agent_id')) == farm_id_filtro]
+        agentes_farm = [
+            a for a in agentes
+            if a.get('farm_id') == farm_id_filtro
+            or agent_to_farm.get(a.get('agent_id')) == farm_id_filtro
+            or (target_agent_id and a.get('agent_id') == target_agent_id)
+            or (a.get('agent_id') in farm_miners_agents)
+            or (target_subnet and a.get('subred') == target_subnet)
+        ]
+        if not agentes_farm and len(agentes) == 1:
+            agentes_farm = agentes
         if agentes_farm:
             agentes = agentes_farm
 
     online_ids = []
     routers_online = set()
     for ag in agentes:
-        if not ag['online']:
-            continue
-        ok_ws = enviar_orden_tunel(owner, 'SCAN_NET', 'scan', agent_id=ag['agent_id'])
-        enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id=ag['agent_id'])
+        ag_id = ag.get('agent_id') or 'default'
+        ok_ws = enviar_orden_tunel(owner, 'SCAN_NET', 'scan', agent_id=ag_id)
+        enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id=ag_id)
         estado = 'enviado' if ok_ws else 'pendiente'
         cur.execute(
             "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, 'SCAN_NET', 'scan', %s, %s)",
-            (owner, ag['agent_id'], estado, ahora)
+            (owner, ag_id, estado, ahora)
         )
-        online_ids.append(ag['agent_id'])
-        routers_online.add(ag['farm_id'])
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, 'SCAN_NET', 'scan_now', %s, %s)",
+            (owner, ag_id, estado, ahora)
+        )
+        if ag.get('online'):
+            online_ids.append(ag_id)
+            routers_online.add(ag.get('farm_id') or ag_id)
+
+    if not agentes:
+        enviar_orden_tunel(owner, 'SCAN_NET', 'scan', agent_id='default')
+        enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id='default')
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, 'default', 'SCAN_NET', 'scan', 'pendiente', %s)",
+            (owner, ahora)
+        )
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, 'default', 'SCAN_NET', 'scan_now', 'pendiente', %s)",
+            (owner, ahora)
+        )
 
     return jsonify({
         "ok": True,
@@ -2075,6 +2109,16 @@ def api_escaner_resultados():
             }
         grupos_dict[fid]["agentes"].append(ag)
 
+    farm_by_subnet = {}
+    for g in granjas:
+        s = str(g.get('subred') or '').strip()
+        if s:
+            farm_by_subnet[s] = g['farm_id']
+
+    target_farm_obj = granjas_map.get(farm_filtro) if farm_filtro else None
+    target_farm_subnet = str(target_farm_obj.get('subred') or '').strip() if target_farm_obj else ''
+    target_farm_agent = str(target_farm_obj.get('agent_id') or '').strip() if target_farm_obj else ''
+
     # Deduplicación estricta por router / granja
     vistos_ip_por_granja = set()
     vistos_mac_por_granja = set()
@@ -2087,19 +2131,31 @@ def api_escaner_resultados():
             continue
         mac_d = normalizar_mac(d.get('mac'))
         d_ag = str(d.get('agent_id') or 'default').strip()
+        d_subnet = ip_d.rsplit('.', 1)[0] if '.' in ip_d else ''
 
         raw_fid = str(d.get('farm_id') or '').strip()
         if raw_fid and raw_fid in granjas_map:
             router_fid = raw_fid
         elif d_ag in agent_to_farm:
             router_fid = agent_to_farm[d_ag]
+        elif d_subnet in farm_by_subnet:
+            router_fid = farm_by_subnet[d_subnet]
         elif len(granjas) == 1:
             router_fid = granjas[0]['farm_id']
         else:
             router_fid = raw_fid or d_ag or 'default'
 
-        if farm_filtro and router_fid != farm_filtro:
-            continue
+        if farm_filtro:
+            coincide = (
+                router_fid == farm_filtro
+                or raw_fid == farm_filtro
+                or (target_farm_subnet and d_subnet == target_farm_subnet)
+                or (target_farm_agent and d_ag == target_farm_agent)
+                or (len(granjas) <= 1)
+            )
+            if not coincide:
+                continue
+            router_fid = farm_filtro
 
         # Evitar duplicados de la misma IP dentro de la misma granja
         if (router_fid, ip_d) in vistos_ip_por_granja:

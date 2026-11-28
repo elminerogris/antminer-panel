@@ -975,7 +975,7 @@
         if (scanProgTimer) clearInterval(scanProgTimer);
         if (scanPollTimer) clearInterval(scanPollTimer);
 
-        scanProgTimer = setInterval(() => {
+        scanProgTimer = setInterval(async () => {
             elapsed += 0.5;
             const pct = Math.min(100, Math.round((elapsed / duracionTotalSeg) * 100));
             const ips = Math.min(254, Math.round((pct / 100) * 254));
@@ -992,6 +992,7 @@
                 card.style.display = 'none';
                 btn.disabled = false;
                 btn.innerText = fid ? `🔄 Escanear ${scanState.farmFiltroNombre || 'Granja'}` : '🔄 Escanear Red Ahora';
+                await cargarResultadosEscaner(fid);
                 mostrarResumenEscaneoCompleto();
             }
         }, 500);
@@ -1002,15 +1003,17 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ farm_id: fid || '' })
             });
+            // Cargar de inmediato equipos en caché
+            cargarResultadosEscaner(fid);
             let ticks = 0;
             scanPollTimer = setInterval(async () => {
                 ticks++;
                 await cargarResultadosEscaner(fid);
-                if (ticks >= 5) {
+                if (ticks >= 8) {
                     clearInterval(scanPollTimer);
                     scanPollTimer = null;
                 }
-            }, 3500);
+            }, 2000);
         } catch (e) {
             card.style.display = 'none';
             btn.disabled = false;
