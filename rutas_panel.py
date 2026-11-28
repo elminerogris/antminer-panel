@@ -1233,20 +1233,38 @@ def detalle_minero(ip):
 
     subred_pfx = ip_prefix if ip_prefix else (".".join(ip.split(".")[:3]) + "." if ip.count(".") == 3 else "")
     if fid_actual and ag_actual and ag_actual != 'default':
-        conds_act.append("(farm_id = %s OR agent_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
-        params_act.extend([fid_actual, ag_actual])
-        conds_desc.append("(farm_id = %s OR agent_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
-        params_desc.extend([fid_actual, ag_actual])
+        if subred_pfx:
+            conds_act.append("(farm_id = %s OR agent_id = %s OR ip LIKE %s)")
+            params_act.extend([fid_actual, ag_actual, subred_pfx + '%'])
+            conds_desc.append("(farm_id = %s OR agent_id = %s OR ip LIKE %s)")
+            params_desc.extend([fid_actual, ag_actual, subred_pfx + '%'])
+        else:
+            conds_act.append("(farm_id = %s OR agent_id = %s)")
+            params_act.extend([fid_actual, ag_actual])
+            conds_desc.append("(farm_id = %s OR agent_id = %s)")
+            params_desc.extend([fid_actual, ag_actual])
     elif fid_actual:
-        conds_act.append("(farm_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
-        params_act.append(fid_actual)
-        conds_desc.append("(farm_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
-        params_desc.append(fid_actual)
+        if subred_pfx:
+            conds_act.append("(farm_id = %s OR ip LIKE %s)")
+            params_act.extend([fid_actual, subred_pfx + '%'])
+            conds_desc.append("(farm_id = %s OR ip LIKE %s)")
+            params_desc.extend([fid_actual, subred_pfx + '%'])
+        else:
+            conds_act.append("farm_id = %s")
+            params_act.append(fid_actual)
+            conds_desc.append("farm_id = %s")
+            params_desc.append(fid_actual)
     elif ag_actual and ag_actual != 'default':
-        conds_act.append("(agent_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
-        params_act.append(ag_actual)
-        conds_desc.append("(agent_id = %s" + (f" OR ip LIKE '{subred_pfx}%')" if subred_pfx else ")"))
-        params_desc.append(ag_actual)
+        if subred_pfx:
+            conds_act.append("(agent_id = %s OR ip LIKE %s)")
+            params_act.extend([ag_actual, subred_pfx + '%'])
+            conds_desc.append("(agent_id = %s OR ip LIKE %s)")
+            params_desc.extend([ag_actual, subred_pfx + '%'])
+        else:
+            conds_act.append("agent_id = %s")
+            params_act.append(ag_actual)
+            conds_desc.append("agent_id = %s")
+            params_desc.append(ag_actual)
     else:
         # Mineros sin sede ni agente diferenciado: aislar por router gateway o subred
         if subred_pfx:
