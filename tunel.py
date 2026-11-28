@@ -234,10 +234,22 @@ def _construir_interceptor_js(prefix):
   var P = "{prefix}";
   var MAX_TABS = 2;
   var IDLE_MS = 10 * 60 * 1000; // 10 minutos de inactividad
-  var STORAGE_KEY = "emg_proxy_active_tabs_v1";
+  var STORAGE_KEY = "emg_proxy_active_tabs_v2";
   var TAB_ID = "tab_" + Math.random().toString(36).slice(2) + "_" + Date.now();
   var bloqueado = false;
   var ultimaActividad = Date.now();
+  var broadcastChannel = null;
+
+  try {{
+    if (typeof BroadcastChannel !== "undefined") {{
+      broadcastChannel = new BroadcastChannel("emg_proxy_bus");
+      broadcastChannel.onmessage = function(ev){{
+        if (ev && ev.data && ev.data.tipo === "evict" && ev.data.tabId === TAB_ID) {{
+          ejecutarCierrePorNuevaVentana();
+        }}
+      }};
+    }}
+  }} catch(e) {{}}
 
   function leerTabs(){{
     try {{
@@ -246,7 +258,13 @@ def _construir_interceptor_js(prefix):
       var ahora = Date.now();
       var limpios = {{}};
       Object.keys(data).forEach(function(k){{
-        if (ahora - data[k] < 5000) limpios[k] = data[k];
+        var item = data[k];
+        var creado = (typeof item === "object") ? (item.creado || ahora) : item;
+        var ping = (typeof item === "object") ? (item.ping || ahora) : item;
+        var desalojado = (typeof item === "object") ? !!item.desalojado : false;
+        if (ahora - ping < 6000) {{
+          limpios[k] = {{ creado: creado, ping: ping, desalojado: desalojado }};
+        }}
       }});
       return limpios;
     }} catch(e) {{ return {{}}; }}
@@ -260,6 +278,30 @@ def _construir_interceptor_js(prefix):
     var t = leerTabs();
     delete t[TAB_ID];
     guardarTabs(t);
+  }}
+
+  function ejecutarCierrePorNuevaVentana(){{
+    if (bloqueado) return;
+    bloqueado = true;
+    liberarTab();
+    try {{ window.close(); }} catch(e) {{}}
+    setTimeout(function(){{
+      mostrarPantallaAviso(
+        "🔄",
+        "Ventana reasignada",
+        'Esta sesión se cerró automáticamente para dar prioridad a tu nueva pestaña de acceso remoto.',
+        'Mantenemos un máximo de 2 ventanas activas simultáneas para no saturar el <b style="color:#e2e8f0;">celular puente</b>.',
+        "Reanudar aquí"
+      );
+    }}, 80);
+  }}
+
+  function verificarSiFuiDesalojado(){{
+    if (bloqueado) return;
+    var t = leerTabs();
+    if (t[TAB_ID] && t[TAB_ID].desalojado) {{
+      ejecutarCierrePorNuevaVentana();
+    }}
   }}
 
   function mostrarPantallaAviso(icono, titulo, mensaje, subtexto, btnTexto){{
@@ -287,44 +329,66 @@ def _construir_interceptor_js(prefix):
 
   if (window.top === window.self) {{
     var activos = leerTabs();
-    var otros = Object.keys(activos).filter(function(k){{ return k !== TAB_ID; }});
-    if (otros.length >= MAX_TABS) {{
-      mostrarPantallaAviso(
-        "🛡️",
-        "Límite de ventanas activas (2 / 2)",
-        'Para evitar saturar el <b style="color:#e2e8f0;">celular puente</b> y mantener estable el monitoreo 24/7 de tu granja, solo se permiten <b style="color:#60a5fa;">2 ventanas de acceso remoto abiertas al mismo tiempo</b>.',
-        'Cierra una de las otras pestañas del router o ASIC que tienes abiertas y luego pulsa <b>Reintentar</b>.',
-        "🔄 Reintentar"
-      );
-    }} else {{
-      activos[TAB_ID] = Date.now();
-      guardarTabs(activos);
+    var otrosIds = Object.keys(activos).filter(function(k){{
+      return k !== TAB_ID && !activos[k].desalojado;
+    }});
 
-      var marcarActivo = function(){{ ultimaActividad = Date.now(); }};
-      ["mousemove", "mousedown", "keydown", "touchstart", "scroll"].forEach(function(ev){{
-        window.addEventListener(ev, marcarActivo, {{ passive: true }});
-      }});
+    // Ordenar de más antigua a más reciente para cerrar primero la primera abierta (FIFO)
+    otrosIds.sort(function(a, b){{
+      return (activos[a].creado || 0) - (activos[b].creado || 0);
+    }});
 
-      setInterval(function(){{
-        if (bloqueado) return;
-        if (Date.now() - ultimaActividad >= IDLE_MS) {{
-          mostrarPantallaAviso(
-            "⏱️",
-            "Sesión pausada por inactividad",
-            'Esta ventana estuvo sin uso durante <b style="color:#60a5fa;">10 minutos</b>. Pausamos el túnel automáticamente para cuidar la batería y la memoria del <b style="color:#e2e8f0;">celular puente</b>.',
-            'Tu cupo de ventana ya fue liberado. Pulsa <b>Reconectar</b> si necesitas seguir configurando.',
-            "🔄 Reconectar"
-          );
-          return;
+    // Si ya hay 2 o más pestañas activas, expulsar las más antiguas automáticamente
+    while (otrosIds.length >= MAX_TABS) {{
+      var idViejo = otrosIds.shift();
+      if (activos[idViejo]) {{
+        activos[idViejo].desalojado = true;
+      }}
+      try {{
+        if (broadcastChannel) {{
+          broadcastChannel.postMessage({{ tipo: "evict", tabId: idViejo }});
         }}
-        var t = leerTabs();
-        t[TAB_ID] = Date.now();
-        guardarTabs(t);
-      }}, 1500);
-
-      window.addEventListener("beforeunload", liberarTab);
-      window.addEventListener("pagehide", liberarTab);
+      }} catch(e) {{}}
     }}
+
+    activos[TAB_ID] = {{ creado: Date.now(), ping: Date.now(), desalojado: false }};
+    guardarTabs(activos);
+
+    window.addEventListener("storage", function(e){{
+      if (e.key === STORAGE_KEY) {{
+        verificarSiFuiDesalojado();
+      }}
+    }});
+
+    var marcarActivo = function(){{ ultimaActividad = Date.now(); }};
+    ["mousemove", "mousedown", "keydown", "touchstart", "scroll"].forEach(function(ev){{
+      window.addEventListener(ev, marcarActivo, {{ passive: true }});
+    }});
+
+    setInterval(function(){{
+      if (bloqueado) return;
+      verificarSiFuiDesalojado();
+      if (bloqueado) return;
+
+      if (Date.now() - ultimaActividad >= IDLE_MS) {{
+        mostrarPantallaAviso(
+          "⏱️",
+          "Sesión pausada por inactividad",
+          'Esta ventana estuvo sin uso durante <b style="color:#60a5fa;">10 minutos</b>. Pausamos el túnel automáticamente para cuidar la batería y la memoria del <b style="color:#e2e8f0;">celular puente</b>.',
+          'Tu cupo de ventana ya fue liberado. Pulsa <b>Reconectar</b> si necesitas seguir configurando.',
+          "🔄 Reconectar"
+        );
+        return;
+      }}
+      var t = leerTabs();
+      if (t[TAB_ID]) {{
+        t[TAB_ID].ping = Date.now();
+        guardarTabs(t);
+      }}
+    }}, 1500);
+
+    window.addEventListener("beforeunload", liberarTab);
+    window.addEventListener("pagehide", liberarTab);
   }}
 
   function fixUrl(u){{
