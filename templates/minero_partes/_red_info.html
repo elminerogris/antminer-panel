@@ -317,14 +317,15 @@
         border: 1px solid rgba(56, 189, 248, 0.4);
         color: #38bdf8;
     }
-    .ip-live-badge .spin-icon {
-        display: inline-block;
-        animation: spinBadgeIco 1.1s linear infinite;
-        margin-right: 4px;
-        font-size: 0.9em;
-        line-height: 1;
+    .ip-live-badge .spinner-icon-pro {
+        width: 11px;
+        height: 11px;
+        animation: spinPro 0.8s linear infinite;
+        margin-right: 5px;
+        flex-shrink: 0;
+        vertical-align: -1px;
     }
-    @keyframes spinBadgeIco {
+    @keyframes spinPro {
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
     }
@@ -913,7 +914,7 @@
         if (!badge) return;
         badge.className = 'ip-live-badge ' + estado;
         if (estado === 'checking') {
-            badge.innerHTML = '<span class="spin-icon">🔄</span> Comprobando<span class="dots-loading"><span>.</span><span>.</span><span>.</span></span>';
+            badge.innerHTML = '<svg class="spinner-icon-pro" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" opacity="0.25"></circle><path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>Comprobando<span class="dots-loading"><span>.</span><span>.</span><span>.</span></span>';
         } else {
             badge.innerHTML = texto || '';
         }
@@ -925,7 +926,7 @@
         const txt = document.getElementById('routerScanTxt');
         if (pill && txt) {
             const gw = (document.getElementById('net_gw')?.value || GATEWAY_DETECTADO || '192.168.0.1');
-            txt.innerHTML = `🟢 📡 <b>Escaneando red en este router (${gw})...</b> Sincronizando celulares, iPhones y PCs.`;
+            txt.innerHTML = `🟢 📡 <b>Escaneando red en este router (${gw})...</b> Sincronizando dispositivos en red local.`;
             pill.style.display = 'inline-flex';
             pill.style.opacity = '1';
         }
