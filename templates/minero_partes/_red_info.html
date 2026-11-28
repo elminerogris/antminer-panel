@@ -868,8 +868,8 @@
                     IPS_OCUPADAS_RED.push(ipConsultar);
                 }
                 MAPA_DISPOSITIVOS_RED[ipConsultar] = {
-                    tipo: data.tipo || 'celular_pc',
-                    nombre: data.nombre || 'Celular / PC'
+                    tipo: data.tipo || 'lan_device',
+                    nombre: data.nombre || 'Dispositivo en red local'
                 };
                 verificarConflictoIp();
             } else if (data.ok && !data.ocupada) {
@@ -1000,23 +1000,15 @@
             banner.style.display = 'block';
 
             const dispInfo = MAPA_DISPOSITIVOS_RED[ipVal] || {};
-            const esCelularPc = (dispInfo.tipo === 'celular_pc');
-            const esCamara = (dispInfo.tipo === 'camara' || (dispInfo.nombre && (dispInfo.nombre.toLowerCase().includes('cámara') || dispInfo.nombre.toLowerCase().includes('rtsp'))));
-            const esTv = (dispInfo.tipo === 'smart_tv' || (dispInfo.nombre && dispInfo.nombre.toLowerCase().includes('tv')));
-            const nomDisp = dispInfo.nombre || (esCamara ? 'Cámara de Seguridad' : (esTv ? 'Smart TV' : (esCelularPc ? 'Celular / PC' : 'Dispositivo de Red')));
+            const esMinero = (dispInfo.tipo === 'minero' || (dispInfo.nombre && dispInfo.nombre.toLowerCase().includes('minero')));
+            const nomDisp = dispInfo.nombre || 'Dispositivo en red local';
 
-            if (esCamara) {
-                msgDiv.innerHTML = `📹 <b>IP ocupada por Cámara de Seguridad / Vigilancia:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, la cámara perderá conexión y se cortará la transmisión o grabación de video.`;
-                actualizarBadgeLiveIp('warn', '📹 Cámara de Seguridad');
-            } else if (esTv) {
-                msgDiv.innerHTML = `📺 <b>IP ocupada por Smart TV:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, el televisor sufrirá desconexiones continuas.`;
-                actualizarBadgeLiveIp('warn', '📺 Smart TV');
-            } else if (esCelularPc) {
-                msgDiv.innerHTML = `📱 <b>IP ocupada por Celular o Computadora:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, ambos equipos sufrirán desconexiones constantes.`;
-                actualizarBadgeLiveIp('warn', '📱 Celular / PC');
-            } else {
+            if (esMinero) {
                 msgDiv.innerHTML = `⛏️ <b>IP ocupada por otro minero:</b><br>La dirección <code>${ipVal}</code> ya está asignada a <b>${nomDisp}</b> en este router.`;
                 actualizarBadgeLiveIp('err', '⛏️ Minero en uso');
+            } else {
+                msgDiv.innerHTML = `🔴 <b>IP en uso en tu red local:</b><br>La dirección <code>${ipVal}</code> ya está asignada a un dispositivo activo en tu red (móvil, Smart TV, equipo domótico o PC). Si se la asignas a este ASIC, habrá un conflicto de IP y ambos perderán conexión.`;
+                actualizarBadgeLiveIp('err', '🔴 IP Ocupada');
             }
 
             actDiv.innerHTML = `

@@ -739,47 +739,46 @@ def api_red_verificar_ip_ocupada():
     if tunel_esta_activo(usr_actual, agent_id=agent_id):
         from tunel import verificar_ip_en_lan, enviar_peticion_proxy
         try:
-            # Consulta inteligente al agente puente en la LAN (detecta iPhones, Androids, PCs, TVs y ASICs por puertos, ARP y Ping)
+            # Consulta inteligente al agente puente en la LAN (detecta cualquier dispositivo activo por puertos, ARP y Ping)
             res_lan = verificar_ip_en_lan(usr_actual, ip_probar, agent_id=agent_id, timeout=2.5)
             if res_lan and isinstance(res_lan, dict) and res_lan.get("ocupada"):
-                t_disp = res_lan.get("tipo_disp") or "celular_pc"
-                n_disp = res_lan.get("nom_disp") or ("Minero ASIC" if t_disp == "minero" else "Dispositivo LAN Activo")
+                t_disp = res_lan.get("tipo_disp") or "lan_device"
+                n_disp = res_lan.get("nom_disp") or ("Minero ASIC" if t_disp == "minero" else "Dispositivo en Red Local")
                 return jsonify({
                     "ok": True,
                     "ocupada": True,
                     "tipo": t_disp,
                     "nombre": n_disp,
-                    "msg": f"El agente local en tu router detectó que la IP {ip_probar} está ocupada por '{n_disp}'."
+                    "msg": f"El agente local en tu router detectó que la IP {ip_probar} está ocupada por un dispositivo en tu red."
                 }), 200
 
             # Sondeo proxy HTTP (para compatibilidad con versiones puente que aún procesan http_req)
             resp_tunel = enviar_peticion_proxy(usr_actual, ip_probar, "GET", "/", timeout=1.2, agent_id=agent_id)
             if resp_tunel and isinstance(resp_tunel, dict):
-                # Caso A: El dispositivo respondió HTTP (cámara web, router, Smart TV, consola, etc.)
+                # Caso A: El dispositivo respondió HTTP
                 if not resp_tunel.get("error") or int(resp_tunel.get("status") or 0) > 0:
                     return jsonify({
                         "ok": True,
                         "ocupada": True,
                         "tipo": "lan_device",
-                        "nombre": "Dispositivo LAN en Línea",
+                        "nombre": "Dispositivo en Red Local",
                         "msg": f"El agente local en tu router detectó respuesta activa en la IP {ip_probar}."
                     }), 200
 
                 # Caso B: El dispositivo rechazó la conexión (TCP RST / Connection Refused)
-                # Esto ocurre con iPhones, celulares Android y PCs sin servidor HTTP pero ENCENDIDOS y activos en el router
                 err_str = str(resp_tunel.get("error") or "").lower()
                 if any(w in err_str for w in ("connection refused", "rechazada", "connectexception", "rst", "reset by peer")):
                     return jsonify({
                         "ok": True,
                         "ocupada": True,
-                        "tipo": "celular_pc",
-                        "nombre": "iPhone / Celular / PC Activo",
-                        "msg": f"El agente local en tu router detectó que la IP {ip_probar} está ocupada por un celular o PC activo."
+                        "tipo": "lan_device",
+                        "nombre": "Dispositivo en Red Local",
+                        "msg": f"El agente local en tu router detectó que la IP {ip_probar} está ocupada por un dispositivo en tu red."
                     }), 200
         except Exception:
             pass
 
-    # 3. Chequeo por Ping ICMP en la red local (detecta iPhones, Androids y PCs aunque tengan todos los puertos cerrados)
+    # 3. Chequeo por Ping ICMP en la red local
     responde_ping = False
     try:
         import sys, subprocess
@@ -794,9 +793,9 @@ def api_red_verificar_ip_ocupada():
         return jsonify({
             "ok": True,
             "ocupada": True,
-            "tipo": "celular_pc",
-            "nombre": "iPhone / Celular / PC",
-            "msg": f"La IP {ip_probar} está ocupada por un iPhone, celular o computadora activo en tu red."
+            "tipo": "lan_device",
+            "nombre": "Dispositivo en Red Local",
+            "msg": f"La IP {ip_probar} está ocupada por un dispositivo activo en tu red."
         }), 200
 
     # 4. Chequeo en la red local por sockets (mineros, routers, cámaras de seguridad, Smart TVs, PCs y celulares)
