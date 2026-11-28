@@ -873,9 +873,12 @@
                 };
                 verificarConflictoIp();
             } else if (data.ok && !data.ocupada) {
-                const idx = IPS_OCUPADAS_RED.indexOf(ipConsultar);
-                if (idx !== -1) IPS_OCUPADAS_RED.splice(idx, 1);
-                if (MAPA_DISPOSITIVOS_RED[ipConsultar]) delete MAPA_DISPOSITIVOS_RED[ipConsultar];
+                // Si la IP YA figura en la lista de IPs ocupadas de la red local, NUNCA debemos eliminarla
+                // basándonos en una consulta puntual asíncrona (los iPhones en reposo, PCs con firewall o equipos sin servidor web no responden puertos)
+                if (IPS_OCUPADAS_RED.includes(ipConsultar)) {
+                    verificarConflictoIp();
+                    return;
+                }
                 const resFin = verificarConflictoIp();
                 if (resFin === 'router' || resFin === 'occupied') {
                     return;

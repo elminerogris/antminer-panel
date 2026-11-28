@@ -632,44 +632,24 @@ def api_red_verificar_ip_ocupada():
     cur_m_mac = None
     cur_m_sn = None
     if ip_actual_minero:
-        cur.execute("SELECT mac, serial FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_actual_minero))
+        cur.execute("SELECT mac, serial FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s LIMIT 1", (usr_actual, ip_actual_minero))
         r_act = cur.fetchone()
         if not r_act:
-            cur.execute("SELECT mac, serial FROM mineros_descubiertos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_actual_minero))
+            cur.execute("SELECT mac, serial FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s LIMIT 1", (usr_actual, ip_actual_minero))
             r_act = cur.fetchone()
         if r_act:
             cur_m_mac = normalizar_mac(r_act.get('mac'))
             cur_m_sn = normalizar_sn(r_act.get('serial'))
 
-    # 1. Chequeo contra base de datos de mineros activos de este router
-    if farm_id and agent_id and agent_id != 'default':
-        cur.execute(
-            "SELECT ip, modelo, mac, serial, ultima_act, estado FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s AND agent_id=%s LIMIT 1",
-            (usr_actual, ip_probar, farm_id, agent_id)
-        )
-    elif farm_id:
-        cur.execute(
-            "SELECT ip, modelo, mac, serial, ultima_act, estado FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s LIMIT 1",
-            (usr_actual, ip_probar, farm_id)
-        )
-    elif agent_id and agent_id != 'default':
-        cur.execute(
-            "SELECT ip, modelo, mac, serial, ultima_act, estado FROM mineros_activos WHERE owner=%s AND ip=%s AND agent_id=%s LIMIT 1",
-            (usr_actual, ip_probar, agent_id)
-        )
-    else:
-        cur.execute(
-            "SELECT ip, modelo, mac, serial, ultima_act, estado FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1",
-            (usr_actual, ip_probar)
-        )
+    # 1. Chequeo contra base de datos de mineros activos de este usuario y router
+    cur.execute("""
+        SELECT ip, modelo, mac, serial, ultima_act, estado, farm_id, agent_id 
+        FROM mineros_activos 
+        WHERE LOWER(owner)=LOWER(%s) AND ip=%s 
+        ORDER BY (CASE WHEN farm_id=%s THEN 2 WHEN agent_id=%s THEN 1 ELSE 0 END) DESC, ultima_act DESC
+        LIMIT 1
+    """, (usr_actual, ip_probar, farm_id, agent_id))
     m_ocup = cur.fetchone()
-    if not m_ocup:
-        # Fallback amplio por usuario e IP: si existe en la base de datos de este usuario, es ocupada
-        cur.execute(
-            "SELECT ip, modelo, mac, serial, ultima_act, estado FROM mineros_activos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1",
-            (usr_actual, ip_probar)
-        )
-        m_ocup = cur.fetchone()
     if m_ocup:
         ocup_mac = normalizar_mac(m_ocup.get('mac'))
         ocup_sn = normalizar_sn(m_ocup.get('serial'))
@@ -679,48 +659,32 @@ def api_red_verificar_ip_ocupada():
         # 2. ¿El equipo que estaba antes en esta IP ya migró a otra IP? (ej: máquina 1 que fue formateada y ahora reporta en DHCP)
         elif ocup_mac:
             cur.execute(
-                "SELECT ip FROM mineros_activos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND ip != %s LIMIT 1",
+                "SELECT ip FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s AND ip != %s LIMIT 1",
                 (usr_actual, ocup_mac, ip_probar)
             )
             r_migrado = cur.fetchone()
             if r_migrado:
                 try:
-                    cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, ip_probar, ocup_mac))
-                    cur.execute("DELETE FROM mineros_descubiertos WHERE owner=%s AND ip=%s AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, ip_probar, ocup_mac))
+                    cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, ip_probar, ocup_mac))
+                    cur.execute("DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, ip_probar, ocup_mac))
                 except Exception:
                     pass
                 m_ocup = None
 
         if m_ocup:
-            # 3. Comprobar si el equipo anterior en esta IP está actualmente en línea o apagado / formateado
-            segs_desc = calcular_segundos_desconectado(m_ocup.get('ultima_act'))
-            esta_offline = (segs_desc > 120 or str(m_ocup.get('estado') or '').lower() == 'offline')
-
-            responde_red = False
-            for port in [4028, 80, 443]:
-                try:
-                    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                    s.settimeout(0.25)
-                    r_s = s.connect_ex((ip_probar, port))
-                    s.close()
-                    if r_s == 0:
-                        responde_red = True
-                        break
-                except Exception:
-                    pass
-
-            cur.execute("SELECT nombre FROM nombres_mineros WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_probar))
+            cur.execute("SELECT nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s LIMIT 1", (usr_actual, ip_probar))
             n_row = cur.fetchone()
             nom_txt = n_row['nombre'] if (n_row and n_row.get('nombre')) else m_ocup.get('modelo', 'Minero ASIC')
 
-            if esta_offline and not responde_red:
-                # El minero anterior está apagado / desconectado / formateado; la IP queda liberada para ser reasignada
+            # Solo si lleva más de 24 horas desconectado se ofrece como reutilizable
+            segs_desc = calcular_segundos_desconectado(m_ocup.get('ultima_act'))
+            if segs_desc is not None and segs_desc > 86400:
                 return jsonify({
                     "ok": True,
                     "ocupada": False,
                     "minero_offline": True,
                     "nombre": nom_txt,
-                    "msg": f"La IP {ip_probar} pertenecía a '{nom_txt}', pero está apagado o formateado. ¡Puedes asignársela a este minero!"
+                    "msg": f"La IP {ip_probar} pertenecía a '{nom_txt}', pero está apagado hace más de 24h. ¡Puedes asignársela a este minero!"
                 }), 200
             else:
                 return jsonify({
@@ -731,40 +695,15 @@ def api_red_verificar_ip_ocupada():
                     "msg": f"La IP {ip_probar} ya está asignada y activa por tu minero '{nom_txt}' en este router."
                 }), 200
 
-    # 2. Chequeo contra dispositivos descubiertos en la red LAN (celulares, Smart TVs, routers, consolas) de este router
-    if farm_id and agent_id and agent_id != 'default':
-        cur.execute("""
-            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
-            WHERE owner=%s AND ip=%s AND farm_id=%s AND agent_id=%s
-            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-        """, (usr_actual, ip_probar, farm_id, agent_id))
-    elif farm_id:
-        cur.execute("""
-            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
-            WHERE owner=%s AND ip=%s AND farm_id=%s
-            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-        """, (usr_actual, ip_probar, farm_id))
-    elif agent_id and agent_id != 'default':
-        cur.execute("""
-            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
-            WHERE owner=%s AND ip=%s AND agent_id=%s
-            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-        """, (usr_actual, ip_probar, agent_id))
-    else:
-        cur.execute("""
-            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
-            WHERE owner=%s AND ip=%s
-            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-        """, (usr_actual, ip_probar))
+    # 2. Chequeo contra dispositivos descubiertos en la red LAN (celulares, Smart TVs, routers, consolas, cámaras)
+    cur.execute("""
+        SELECT ip, modelo, marca, es_asic, mac, serial, farm_id, agent_id, ultima_act 
+        FROM mineros_descubiertos
+        WHERE LOWER(owner)=LOWER(%s) AND ip=%s
+        ORDER BY (CASE WHEN farm_id=%s THEN 2 WHEN agent_id=%s THEN 1 ELSE 0 END) DESC,
+                 es_asic DESC, ultima_act DESC LIMIT 1
+    """, (usr_actual, ip_probar, farm_id, agent_id))
     d_ocup = cur.fetchone()
-    if not d_ocup:
-        # Fallback amplio por usuario e IP: si el agente descubrió cualquier equipo (iPhone, celular, PC, cámara) con esta IP
-        cur.execute("""
-            SELECT ip, modelo, marca, es_asic, mac, serial FROM mineros_descubiertos
-            WHERE owner=%s AND ip=%s
-            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-        """, (usr_actual, ip_probar))
-        d_ocup = cur.fetchone()
     if d_ocup:
         d_mac = normalizar_mac(d_ocup.get('mac'))
         d_sn = normalizar_sn(d_ocup.get('serial'))
@@ -773,8 +712,20 @@ def api_red_verificar_ip_ocupada():
             d_ocup = None
         else:
             es_asic_dev = (d_ocup.get('es_asic') == 1)
-            tipo_dev = "minero" if es_asic_dev else "celular_pc"
-            nom_txt = d_ocup.get('modelo') or ('Minero ASIC' if es_asic_dev else 'Dispositivo de Red (Celular, PC o TV)')
+            mod_str = (d_ocup.get('modelo') or '').lower()
+            if 'camara' in mod_str or 'cámara' in mod_str or 'rtsp' in mod_str or 'dahua' in mod_str or 'hikvision' in mod_str:
+                tipo_dev = "camara"
+                nom_txt = d_ocup.get('modelo') or "Cámara de Seguridad"
+            elif 'tv' in mod_str or 'roku' in mod_str or 'cast' in mod_str:
+                tipo_dev = "smart_tv"
+                nom_txt = d_ocup.get('modelo') or "Smart TV"
+            elif es_asic_dev:
+                tipo_dev = "minero"
+                nom_txt = d_ocup.get('modelo') or "Minero ASIC"
+            else:
+                tipo_dev = "celular_pc"
+                nom_txt = d_ocup.get('modelo') or "Celular / PC / Dispositivo de Red"
+
             return jsonify({
                 "ok": True,
                 "ocupada": True,
@@ -1225,10 +1176,10 @@ def detalle_minero(ip):
                 cur_m_sn = normalizar_sn(r_d_cur.get('serial'))
 
     # Determinar qué mineros comparten el mismo router / red local que este equipo
-    conds_act = ["owner = %s", "ip != %s"]
+    conds_act = ["LOWER(owner) = LOWER(%s)", "ip != %s"]
     params_act = [usr_actual, ip]
 
-    conds_desc = ["owner = %s", "ip != %s"]
+    conds_desc = ["LOWER(owner) = LOWER(%s)", "ip != %s"]
     params_desc = [usr_actual, ip]
 
     subred_pfx = ip_prefix if ip_prefix else (".".join(ip.split(".")[:3]) + "." if ip.count(".") == 3 else "")
