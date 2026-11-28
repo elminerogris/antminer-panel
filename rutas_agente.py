@@ -1882,7 +1882,7 @@ def _obtener_agentes_usuario(cur, owner):
     cur.execute("""
         SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act
         FROM agentes_conectados
-        WHERE owner=%s
+        WHERE LOWER(owner)=LOWER(%s)
         ORDER BY ultima_act DESC
     """, (owner,))
     rows = cur.fetchall() or []
@@ -1892,7 +1892,7 @@ def _obtener_agentes_usuario(cur, owner):
             SELECT COALESCE(NULLIF(agent_id, ''), farm_id) AS agent_id, farm_id,
                    device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act
             FROM granjas_sedes
-            WHERE owner=%s
+            WHERE LOWER(owner)=LOWER(%s)
             ORDER BY ultima_act DESC
         """, (owner,))
         rows = cur.fetchall() or []
@@ -1933,7 +1933,7 @@ def api_escaner_iniciar():
     cur.execute("""
         SELECT farm_id, nombre, ciudad, subred, agent_id
         FROM granjas_sedes
-        WHERE owner=%s
+        WHERE LOWER(owner)=LOWER(%s)
         ORDER BY id ASC
     """, (owner,))
     granjas = cur.fetchall() or []
@@ -1991,18 +1991,18 @@ def api_escaner_resultados():
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    cur.execute("SELECT * FROM usuarios WHERE username=%s", (owner,))
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (owner,))
     u_cfg = cur.fetchone() or {}
     es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
 
-    cur.execute("SELECT ip, mac, farm_id, agent_id FROM mineros_activos WHERE owner=%s", (owner,))
+    cur.execute("SELECT ip, mac, farm_id, agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
     activos = cur.fetchall() or []
     activos_por_ip = {r['ip']: r for r in activos}
     activos_por_farm_ip = {(r.get('farm_id') or '', r['ip']): r for r in activos}
     activos_por_agent_ip = {(r.get('agent_id') or '', r['ip']): r for r in activos}
     macs_activas = {normalizar_mac(r.get('mac')) for r in activos if normalizar_mac(r.get('mac'))}
 
-    cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE owner=%s", (owner,))
+    cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner,))
     nombres_rows = cur.fetchall() or []
     nombres_map_farm = {(r.get('farm_id') or '', r['ip']): r['nombre'] for r in nombres_rows if r.get('nombre')}
     nombres_map = {r['ip']: r['nombre'] for r in nombres_rows if r.get('nombre')}
@@ -2010,7 +2010,7 @@ def api_escaner_resultados():
     cur.execute("""
         SELECT farm_id, nombre, ciudad, subred, agent_id
         FROM granjas_sedes
-        WHERE owner=%s
+        WHERE LOWER(owner)=LOWER(%s)
         ORDER BY id ASC
     """, (owner,))
     granjas = cur.fetchall() or []
@@ -2035,7 +2035,7 @@ def api_escaner_resultados():
         SELECT agent_id, farm_id, ip, mac, serial, marca, modelo, algoritmo, moneda,
                unidad, hashrate, temp_max, consumo_w, worker1, pool1, cred_defecto, es_asic, ultima_act
         FROM mineros_descubiertos
-        WHERE owner=%s AND ultima_act >= %s
+        WHERE LOWER(owner)=LOWER(%s) AND ultima_act >= %s
         ORDER BY es_asic DESC, ultima_act DESC, ip ASC
     """, (owner, hace_7d))
     descubiertos_raw = cur.fetchall() or []

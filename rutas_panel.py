@@ -734,11 +734,25 @@ def api_red_verificar_ip_ocupada():
                 "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
             }), 200
 
-    # 2.5. Si el túnel con el agente del router está activo, consultar en vivo por el proxy local del agente
+    # 2.5. Si el túnel con el agente del router está activo, consultar en vivo por el puente local del agente
     # Esto funciona al 100% incluso cuando el usuario está navegando desde datos móviles (4G / 5G) fuera de su granja
     if tunel_esta_activo(usr_actual, agent_id=agent_id):
-        from tunel import enviar_peticion_proxy
+        from tunel import verificar_ip_en_lan, enviar_peticion_proxy
         try:
+            # Consulta inteligente al agente puente en la LAN (detecta iPhones, Androids, PCs, TVs y ASICs por puertos, ARP y Ping)
+            res_lan = verificar_ip_en_lan(usr_actual, ip_probar, agent_id=agent_id, timeout=2.5)
+            if res_lan and isinstance(res_lan, dict) and res_lan.get("ocupada"):
+                t_disp = res_lan.get("tipo_disp") or "celular_pc"
+                n_disp = res_lan.get("nom_disp") or ("Minero ASIC" if t_disp == "minero" else "Dispositivo LAN Activo")
+                return jsonify({
+                    "ok": True,
+                    "ocupada": True,
+                    "tipo": t_disp,
+                    "nombre": n_disp,
+                    "msg": f"El agente local en tu router detectó que la IP {ip_probar} está ocupada por '{n_disp}'."
+                }), 200
+
+            # Sondeo proxy HTTP (para compatibilidad con versiones puente que aún procesan http_req)
             resp_tunel = enviar_peticion_proxy(usr_actual, ip_probar, "GET", "/", timeout=1.2, agent_id=agent_id)
             if resp_tunel and isinstance(resp_tunel, dict):
                 # Caso A: El dispositivo respondió HTTP (cámara web, router, Smart TV, consola, etc.)

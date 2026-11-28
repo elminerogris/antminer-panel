@@ -180,6 +180,54 @@ def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", sc
     finally:
         sem.release()
 
+def verificar_ip_en_lan(owner, ip, agent_id="default", timeout=2.8):
+    """Consulta al puente local (Android app / agente) si una IP física está activa en la LAN (ASIC, iPhone, TV, PC, cámara)."""
+    if not _es_ip_local_privada(ip):
+        return {"ocupada": False, "error": "IP no permitida."}
+
+    owner_k = str(owner or 'Admin').strip().lower()
+    ag_k = str(agent_id or 'default').strip()
+
+    ws_destino = None
+    with _lock:
+        if ag_k != 'default' and (owner_k, ag_k) in agentes_conectados:
+            ws_destino = agentes_conectados[(owner_k, ag_k)]
+        else:
+            for k, ws in list(agentes_conectados.items()):
+                if k[0] == owner_k:
+                    ws_destino = ws
+                    break
+
+    if ws_destino is None:
+        return {"ocupada": False, "error": "No hay Agente conectado al túnel"}
+
+    req_id = "chk_" + uuid.uuid4().hex
+    ev = threading.Event()
+    with _lock:
+        _proxy_pendientes[req_id] = {"event": ev, "resp": None}
+
+    payload = json.dumps({
+        "tipo": "check_lan_ip",
+        "req_id": req_id,
+        "ip": ip
+    })
+
+    try:
+        ws_destino.send(payload)
+    except Exception:
+        with _lock:
+            _proxy_pendientes.pop(req_id, None)
+        return {"ocupada": False, "error": "Error enviando verificación al agente"}
+
+    recibido = ev.wait(timeout)
+    with _lock:
+        entry = _proxy_pendientes.pop(req_id, None)
+
+    if not recibido or not entry or not entry.get("resp"):
+        return {"ocupada": False, "timeout": True}
+
+    return entry["resp"]
+
 def _construir_interceptor_js(prefix):
     return f"""<script>
 (function(){{
@@ -377,7 +425,7 @@ def init_tunel(app):
                     break
                 try:
                     data = json.loads(msg)
-                    if isinstance(data, dict) and data.get("tipo") == "http_resp":
+                    if isinstance(data, dict) and data.get("tipo") in ("http_resp", "check_lan_ip_resp"):
                         req_id = data.get("req_id")
                         with _lock:
                             entry = _proxy_pendientes.get(req_id)

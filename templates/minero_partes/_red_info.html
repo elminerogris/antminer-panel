@@ -1292,4 +1292,13 @@
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', inicializarVistaRed);
     }
+
+    // Disparar sincronización silenciosa del router local con el agente puente al abrir la vista
+    setTimeout(() => {
+        try {
+            if (typeof mostrarAvisoEscaneoRouter === 'function') {
+                mostrarAvisoEscaneoRouter();
+            }
+        } catch (_) {}
+    }, 400);
 </script>
