@@ -1018,6 +1018,21 @@ def recibir_datos():
     ordenes = [{"ip": c['ip'], "comando": c['comando']} for c in pend]
     for c in pend: cur.execute("UPDATE cola_comandos SET estado='enviado' WHERE id=%s", (c['id'],))
 
+    # Auto-escaneo al conectar nuevo agente o si la sede aún no tiene mineros activos:
+    if not pend:
+        mineros_agente_cnt = sum(1 for r in rows_exist if str(r.get('agent_id') or 'default') == agent_id or str(r.get('farm_id') or '') == farm_id_efectivo)
+        if mineros_agente_cnt == 0:
+            cur.execute("""
+                SELECT id FROM cola_comandos 
+                WHERE owner=%s AND (agent_id=%s OR agent_id='default') AND comando IN ('scan', 'scan_now') AND estado='pendiente'
+            """, (owner_user, agent_id))
+            if not cur.fetchone():
+                cur.execute("""
+                    INSERT INTO cola_comandos (owner, ip, comando, estado, agent_id, fecha)
+                    VALUES (%s, '0.0.0.0', 'scan', 'enviado', %s, %s)
+                """, (owner_user, agent_id, ahora))
+                ordenes.append({"ip": "0.0.0.0", "comando": "scan"})
+
     umbral_t = a_int_seguro(u_cfg.get('umbral_temp'), 80)
     umbral_h = a_float_seguro(u_cfg.get('umbral_hr'), 50.0)
     alertas_on = bool(a_int_seguro(u_cfg.get('alertas_activas'), 0) == 1)
@@ -1789,6 +1804,65 @@ def recibir_datos():
                 lineas.append(f"<i>...y {cant - 15} equipo(s) más.</i>")
             enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
 
+    # Auto-agregado de ASICs: Si hay mineros ASIC descubiertos para esta granja que aún no estén en mineros_activos,
+    # auto-incorporarlos a mineros_activos (respetando límite de plan y omitiendo dispositivos no-ASIC)
+    try:
+        cur.execute("""
+            SELECT d.ip, d.agent_id, d.farm_id, d.marca, d.modelo, d.algoritmo, d.moneda, d.unidad,
+                   d.hashrate, d.temp_max, d.consumo_w, d.worker1, d.pool1, d.cred_defecto, d.mac, d.serial
+            FROM mineros_descubiertos d
+            WHERE d.owner=%s AND d.es_asic=1 AND (d.agent_id=%s OR d.farm_id=%s)
+              AND NOT EXISTS (
+                  SELECT 1 FROM mineros_activos a 
+                  WHERE a.owner=d.owner AND (a.ip=d.ip OR (d.mac != '-' AND d.mac != '' AND a.mac=d.mac))
+              )
+        """, (owner_user, agent_id, farm_id_efectivo))
+        asics_pendientes_desc = cur.fetchall() or []
+        for ad in asics_pendientes_desc:
+            if limite_efectivo > 0 and total_existentes >= limite_efectivo:
+                omitidos_por_plan += 1
+                break
+            ip_ad = ad['ip']
+            mac_ad = normalizar_mac(ad.get('mac'))
+            sn_ad = normalizar_sn(ad.get('serial'))
+            m_uid_ad = f"MAC:{mac_ad}" if mac_ad else (f"SN:{sn_ad}" if sn_ad else f"IP:{agent_id}:{ip_ad}")
+            farm_ad = farm_id_efectivo or str(ad.get('farm_id') or '')
+            nom_ad = nombres_map.get(ip_ad) or f"Minero {ip_ad.split('.')[-1]}"
+            cur.execute('''
+                INSERT INTO mineros_activos (
+                    ip, owner, agent_id, farm_id, miner_uid, marca, modelo, algoritmo, moneda, unidad,
+                    hashrate, hashrate_30m, temp_max, temp_amb, consumo_w, estado, ultima_act, errores,
+                    pool1, worker1, pass1, pool2, worker2, pass2, pool3, worker3, pass3,
+                    mac, serial, firmware, fw_tipo, perfil_oc, fans, cadenas, uptime,
+                    status1, acc1, rj1, status2, acc2, rj2, status3, acc3, rj3,
+                    hostname, net_proto, netmask, gateway, dns, cred_defecto,
+                    farm_lat, farm_lon, farm_city, farm_country, real_lat, real_lon, real_source
+                ) VALUES (
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, 0, %s, 'online', %s, 0,
+                    %s, %s, '123', '', '', '123', '', '', '123',
+                    %s, %s, 'Desconocido', 'Stock', '', '0 / 0 RPM', '[]', 'En línea',
+                    'Alive', 0, 0, 'Alive', 0, 0, 'Dead', 0, 0,
+                    %s, 'Static', '255.255.255.0', %s, '8.8.8.8', %s,
+                    %s, %s, %s, %s, %s, %s, %s
+                ) ON CONFLICT (owner, agent_id, ip) DO NOTHING
+            ''', (
+                ip_ad, owner_user, agent_id, farm_ad, m_uid_ad,
+                str(ad.get('marca') or 'Antminer'), str(ad.get('modelo') or 'Antminer'),
+                str(ad.get('algoritmo') or 'SHA-256'), str(ad.get('moneda') or 'BTC'), str(ad.get('unidad') or 'TH/s'),
+                a_float_seguro(ad.get('hashrate'), 0.0), a_float_seguro(ad.get('hashrate'), 0.0),
+                a_int_seguro(ad.get('temp_max'), 0), a_float_seguro(ad.get('consumo_w'), 0.0),
+                ahora, str(ad.get('pool1') or ''), str(ad.get('worker1') or ''),
+                ad.get('mac') or '-', ad.get('serial') or '-',
+                f"Antminer{ip_ad.split('.')[-1]}", f"{subred_detectada}.1" if subred_detectada else '192.168.0.1',
+                str(ad.get('cred_defecto') or 'root / root'),
+                f_lat, f_lon, f_city, f_country, f_lat, f_lon, f_source
+            ))
+            total_existentes += 1
+            guardados_ok += 1
+    except Exception as err_auto_desc:
+        print(f"Error auto-incorporando descubiertos a activos: {err_auto_desc}")
+
     try:
         cur.execute("UPDATE usuarios SET mineros_omitidos=%s WHERE username=%s", (0 if (es_pro and limite_efectivo == 0) else omitidos_por_plan, owner_user))
     except:
@@ -1812,12 +1886,25 @@ def recibir_datos():
         except Exception as err_clean:
             print(f"Error en limpieza automática BD: {err_clean}")
 
-    # Obtener todas las IPs de mineros ya registrados y activos para este agente/usuario
+    # Obtener todas las IPs de mineros ya registrados y activos para este agente/usuario/granja
     # Esto se le envía de vuelta al agente en cada reporte para que NUNCA deje de monitorear ningún minero
     ips_registradas_db = []
     try:
-        cur.execute("SELECT DISTINCT ip FROM mineros_activos WHERE owner=%s AND agent_id=%s", (owner_user, agent_id))
+        cur.execute("""
+            SELECT DISTINCT ip FROM mineros_activos 
+            WHERE owner=%s AND (agent_id=%s OR farm_id=%s)
+        """, (owner_user, agent_id, farm_id_efectivo))
         ips_registradas_db = [r['ip'] for r in cur.fetchall() if r.get('ip')]
+
+        # También incluir IPs de ASICs descubiertos en esta granja/sede
+        cur.execute("""
+            SELECT DISTINCT ip FROM mineros_descubiertos
+            WHERE owner=%s AND es_asic=1 AND (agent_id=%s OR farm_id=%s)
+        """, (owner_user, agent_id, farm_id_efectivo))
+        for r in cur.fetchall():
+            ip_d = r.get('ip')
+            if ip_d and ip_d not in ips_registradas_db:
+                ips_registradas_db.append(ip_d)
     except Exception:
         pass
 

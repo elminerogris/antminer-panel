@@ -62,6 +62,7 @@ cache_geo_wifi = {"lat": None, "lon": None, "ts": 0}
 cache_hw_agente = None
 ultimo_escaneo_auto = 0
 ultimo_check_update = 0
+_escaneo_en_curso = threading.Lock()
 
 def obtener_o_crear_agent_id():
     try:
@@ -1515,21 +1516,37 @@ def escanear_red():
         except:
             pass
 
-        # 2. ¿Es minero ASIC por el puerto 4028?
+        # 2. ¿Es minero ASIC por el puerto 4028 (Antminer, WhatsMiner, Avalon, IceRiver, etc.)?
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(0.35)
             s.connect((ip, 4028))
             s.close()
-            return (ip, True, "Antminer")
+            return (ip, True, "Antminer / ASIC 4028")
         except:
             pass
 
-        # 3. Puertos comunes de cámaras, TVs y servicios
-        for port, label in ((80, "HTTP"), (443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web"), (554, "Cámara RTSP"), (8000, "Cámara Hikvision"), (37777, "Cámara Dahua"), (8008, "Cast/TV"), (8060, "Roku TV"), (3000, "Smart TV")):
+        # 3. ¿Es minero ASIC por HTTP (puerto 80) respondiendo a CGI de Antminer?
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(0.25)
+            s.connect((ip, 80))
+            s.close()
+            try:
+                raw_cgi = peticion_http(ip, "stats.cgi", timeout_sec=1.5)
+                if raw_cgi and any(k in raw_cgi for k in ('STATS', 'minertype', 'miner_count', 'antminer', 'Antminer')):
+                    return (ip, True, "Antminer Web")
+            except:
+                pass
+            return (ip, False, "HTTP")
+        except:
+            pass
+
+        # 4. Puertos comunes de cámaras, TVs y servicios
+        for port, label in ((443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web"), (554, "Cámara RTSP"), (8000, "Cámara Hikvision"), (37777, "Cámara Dahua"), (8008, "Cast/TV"), (8060, "Roku TV"), (3000, "Smart TV")):
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                s.settimeout(0.25)
+                s.settimeout(0.20)
                 s.connect((ip, port))
                 s.close()
                 return (ip, False, label)
@@ -1543,7 +1560,7 @@ def escanear_red():
         for res in executor.map(probar_ip, ips_a_probar):
             if res:
                 ip_res, es_min, lbl = res
-                if es_min or ip_res in IPS_BASE:
+                if es_min:
                     if ip_res not in encontradas:
                         encontradas.append(ip_res)
                 else:
@@ -1580,6 +1597,25 @@ def escanear_red():
     dispositivos_no_asic_detectados = dispositivos_no_asic
     print(f"Escaneo finalizado: {len(encontradas)} mineros, {len(dispositivos_no_asic)} otros dispositivos de red.")
     return encontradas
+
+def ejecutar_escaneo_fondo():
+    global ips_conocidas, ultimo_escaneo_auto
+    if not _escaneo_en_curso.acquire(blocking=False):
+        return
+    try:
+        ultimo_escaneo_auto = time.time()
+        print(f"[AUTO-SCAN] 🔍 Iniciando barrido completo de red {SUBNET}.1 - {SUBNET}.254...")
+        encontradas = escanear_red()
+        nuevos = 0
+        for ip_enc in encontradas:
+            if ip_enc not in ips_conocidas:
+                ips_conocidas.append(ip_enc)
+                nuevos += 1
+        print(f"[AUTO-SCAN] ✅ Barrido finalizado. {len(ips_conocidas)} IPs conocidas ({nuevos} nuevas detectadas).")
+    except Exception as e:
+        print(f"[AUTO-SCAN] Error durante el barrido: {e}")
+    finally:
+        _escaneo_en_curso.release()
 
 def actualizar_config_minero_segura(ip_dest, nuevos_campos):
     conf_actual = {}
@@ -1756,7 +1792,7 @@ def procesar_comandos(ordenes):
         print(f"--> Ejecutando orden remota [{accion}] en {ip_dest} ({'WhatsMiner' if es_wm else 'Antminer'})")
 
         if accion in ("scan", "scan_now"):
-            ips_conocidas = escanear_red()
+            ejecutar_escaneo_fondo()
             threading.Thread(target=recolectar_y_enviar, daemon=True).start()
         elif accion == "restart":
             if es_wm:
@@ -1923,10 +1959,14 @@ def procesar_comandos(ordenes):
                     reportar_progreso_firmware(int(fw_id_str), ip_dest, "error", 0, f"Error lanzando flash: {e}")
 
 def recolectar_y_enviar():
-    global ips_conocidas
+    global ips_conocidas, ultimo_escaneo_auto
     verificar_actualizacion()
 
-    # Escaneo automático desactivado: solo busca en la red cuando el usuario da la orden explícita (comando 'scan')
+    # Escaneo automático periódico (cada 180s o inicial) para descubrir y agregar cualquier ASIC
+    ahora_scan = time.time()
+    if ahora_scan - ultimo_escaneo_auto > 180:
+        threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
+
     for ip_b in IPS_BASE:
         if ip_b not in ips_conocidas:
             ips_conocidas.append(ip_b)
@@ -2009,6 +2049,7 @@ def recolectar_y_enviar():
 if __name__ == '__main__':
     print(f"Iniciando Agente Universal El Minero Gris | Sede ID: {AGENT_ID}")
     keep_awake()
+    threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
     while True:
         recolectar_y_enviar()
         time.sleep(25)
