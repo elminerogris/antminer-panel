@@ -899,11 +899,51 @@
     function mostrarAvisoEscaneoRouter() {
         const pill = document.getElementById('routerScanPill');
         const txt = document.getElementById('routerScanTxt');
-        if (!pill || !txt) return;
-        const gw = (document.getElementById('net_gw')?.value || GATEWAY_DETECTADO || '192.168.0.1');
-        txt.innerHTML = `🟢 📡 <b>Router verificado (${gw}):</b> Detección pasiva activa. Celulares y mineros sincronizados sin saturar la red.`;
-        pill.style.display = 'inline-flex';
-        pill.style.opacity = '1';
+        if (pill && txt) {
+            const gw = (document.getElementById('net_gw')?.value || GATEWAY_DETECTADO || '192.168.0.1');
+            txt.innerHTML = `🟢 📡 <b>Escaneando red en este router (${gw})...</b> Sincronizando celulares, iPhones y PCs.`;
+            pill.style.display = 'inline-flex';
+            pill.style.opacity = '1';
+        }
+
+        // Enviar orden real de escaneo al agente de este router
+        if (AGENT_ID_MINERO || FARM_ID_MINERO) {
+            fetch('/api/agente/escanear_red', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    agent_id: AGENT_ID_MINERO,
+                    farm_id: FARM_ID_MINERO
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                setTimeout(() => {
+                    fetch(`/api/escaner/resultados?farm_id=${encodeURIComponent(FARM_ID_MINERO)}`)
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res && res.descubiertos && Array.isArray(res.descubiertos)) {
+                            res.descubiertos.forEach(d => {
+                                if (d.ip && d.ip !== IP_ACTUAL_MINERO_RED) {
+                                    if (!IPS_OCUPADAS_RED.includes(d.ip)) {
+                                        IPS_OCUPADAS_RED.push(d.ip);
+                                    }
+                                    const esAsic = (d.es_asic === 1);
+                                    MAPA_DISPOSITIVOS_RED[d.ip] = {
+                                        tipo: esAsic ? 'minero' : 'celular_pc',
+                                        nombre: d.modelo || (esAsic ? 'Minero ASIC' : 'Dispositivo LAN (iPhone/Celular/PC)')
+                                    };
+                                }
+                            });
+                            verificarConflictoIp();
+                        }
+                    })
+                    .catch(() => {});
+                }, 2200);
+            })
+            .catch(() => {});
+        }
+
         verificarConflictoIpConDebounce();
         setTimeout(() => {
             if (pill) {
@@ -911,7 +951,7 @@
                 pill.style.transition = 'opacity 0.6s ease';
                 setTimeout(() => { pill.style.display = 'none'; pill.style.opacity = '1'; }, 600);
             }
-        }, 4000);
+        }, 5000);
     }
 
     function verificarConflictoIp() {

@@ -768,7 +768,27 @@ def api_red_verificar_ip_ocupada():
                 "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
             }), 200
 
-    # 3. Chequeo en la red local por sockets (mineros, routers, cámaras de seguridad, Smart TVs, PCs y celulares)
+    # 3. Chequeo por Ping ICMP en la red local (detecta iPhones, Androids y PCs aunque tengan todos los puertos cerrados)
+    responde_ping = False
+    try:
+        import sys, subprocess
+        cmd_ping = ["ping", "-n", "1", "-w", "300", ip_probar] if sys.platform == "win32" else ["ping", "-c", "1", "-W", "1", ip_probar]
+        r_ping = subprocess.run(cmd_ping, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.0)
+        if r_ping.returncode == 0:
+            responde_ping = True
+    except Exception:
+        pass
+
+    if responde_ping:
+        return jsonify({
+            "ok": True,
+            "ocupada": True,
+            "tipo": "celular_pc",
+            "nombre": "iPhone / Celular / PC",
+            "msg": f"La IP {ip_probar} está ocupada por un iPhone, celular o computadora activo en tu red."
+        }), 200
+
+    # 4. Chequeo en la red local por sockets (mineros, routers, cámaras de seguridad, Smart TVs, PCs y celulares)
     es_ocupada_socket = False
     nom_socket = "Dispositivo de Red"
     tipo_socket = "lan_device"

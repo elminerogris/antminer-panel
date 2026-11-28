@@ -7,7 +7,30 @@ URL_VERSION = "https://elminerogris.com/api/agente/version"
 URL_UPDATE = "https://elminerogris.com/api/agente/descargar_update"
 VERSION_AGENTE = "LOCAL"
 API_KEY = "TU_API_KEY_AQUI"
-SUBNET = "192.168.0"
+def obtener_ip_local():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(1.5)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        try:
+            return socket.gethostbyname(socket.gethostname())
+        except Exception:
+            return ""
+
+def detectar_subred_automatica():
+    try:
+        ip_loc = obtener_ip_local()
+        if ip_loc and ip_loc.count('.') == 3 and not ip_loc.startswith('127.'):
+            return '.'.join(ip_loc.split('.')[:3])
+    except Exception:
+        pass
+    return "192.168.0"
+
+SUBNET = detectar_subred_automatica()
 MAX_WORKERS = 15
 
 MINER_USER = "root"
@@ -64,20 +87,6 @@ def obtener_o_crear_agent_id():
         return f"PC-{uuid.uuid4().hex[:8].upper()}"
 
 AGENT_ID = obtener_o_crear_agent_id()
-
-def obtener_ip_local():
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.settimeout(1.5)
-        s.connect(("8.8.8.8", 80))
-        ip = s.getsockname()[0]
-        s.close()
-        return ip
-    except Exception:
-        try:
-            return socket.gethostbyname(socket.gethostname())
-        except Exception:
-            return ""
 
 def _leer_cmd_corto(cmd_list, timeout=2):
     try:
@@ -1479,16 +1488,16 @@ def obtener_ips_arp_red():
             with open('/proc/net/arp', 'r') as f:
                 for line in f.readlines()[1:]:
                     parts = line.split()
-                    if len(parts) >= 4 and parts[3] != '00:00:00:00:00:00':
+                    if len(parts) >= 4 and parts[3] not in ('00:00:00:00:00:00', '00:00:00:00:00:00\n', 'incomplete'):
                         ip_f = parts[0].strip()
-                        if ip_f.startswith(SUBNET + '.'):
+                        if ip_f.startswith(SUBNET + '.') or ip_f.startswith(('192.168.', '10.', '172.')):
                             ips.add(ip_f)
         else:
             cmd = "arp -a"
             res = subprocess.check_output(cmd, shell=True, text=True, stderr=subprocess.DEVNULL)
             for m in re.finditer(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})', res):
                 ip_f = m.group(1).strip()
-                if ip_f.startswith(SUBNET + '.') and not ip_f.endswith('.255') and not ip_f.endswith('.0'):
+                if not ip_f.endswith(('.255', '.0')) and (ip_f.startswith(SUBNET + '.') or ip_f.startswith(('192.168.', '10.', '172.'))):
                     ips.add(ip_f)
     except:
         pass
@@ -1503,19 +1512,30 @@ def escanear_red():
     dispositivos_no_asic = {}
 
     def probar_ip(ip):
+        # 1. Enviar sonda UDP ultraligera para forzar la resolución ARP en el kernel
+        # (Esto hace que cualquier iPhone, Android, Smart TV o PC responda con ARP en la red local)
+        try:
+            s_u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s_u.sendto(b'', (ip, 9))
+            s_u.close()
+        except:
+            pass
+
+        # 2. ¿Es minero ASIC por el puerto 4028?
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(0.4)
+            s.settimeout(0.35)
             s.connect((ip, 4028))
             s.close()
             return (ip, True, "Antminer")
         except:
             pass
 
+        # 3. Puertos comunes de cámaras, TVs y servicios
         for port, label in ((80, "HTTP"), (443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web"), (554, "Cámara RTSP"), (8000, "Cámara Hikvision"), (37777, "Cámara Dahua"), (8008, "Cast/TV"), (8060, "Roku TV"), (3000, "Smart TV")):
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                s.settimeout(0.35)
+                s.settimeout(0.25)
                 s.connect((ip, port))
                 s.close()
                 return (ip, False, label)
@@ -1524,7 +1544,6 @@ def escanear_red():
         return None
 
     ips_a_probar = [f"{SUBNET}.{i}" for i in range(1, 255)]
-    arp_ips = obtener_ips_arp_red()
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
         for res in executor.map(probar_ip, ips_a_probar):
@@ -1548,12 +1567,15 @@ def escanear_red():
                         "temp": 0
                     }
 
+    # Leer la tabla ARP DESPUÉS del barrido UDP/TCP (el kernel ya resolvió la MAC de iPhones, celulares y PCs)
+    time.sleep(0.25)
+    arp_ips = obtener_ips_arp_red()
     for a_ip in arp_ips:
         if a_ip not in encontradas and a_ip not in dispositivos_no_asic:
             is_gw = a_ip.endswith('.1') or a_ip.endswith('.254')
             dispositivos_no_asic[a_ip] = {
                 "ip": a_ip,
-                "modelo": "Router / Gateway" if is_gw else "Dispositivo de Red",
+                "modelo": "Router / Gateway" if is_gw else "Dispositivo LAN (iPhone / Celular / PC)",
                 "marca": "Router / Gateway" if is_gw else "Equipo de Red",
                 "es_asic": False,
                 "tipo": "no_asic",
