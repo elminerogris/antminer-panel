@@ -157,6 +157,45 @@
         font-size: 0.78em;
         font-weight: 600;
         color: var(--text-main);
+        transition: border-color 0.25s, background-color 0.25s, box-shadow 0.25s;
+    }
+    .hdr-switch-box:hover {
+        border-color: rgba(255, 255, 255, 0.22);
+    }
+    .hdr-switch-svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        color: var(--text-muted);
+        transition: color 0.25s, filter 0.25s, transform 0.25s;
+    }
+    .hdr-switch-box:hover .hdr-switch-svg {
+        color: var(--text-main);
+    }
+    /* Estilo activo interruptor LED */
+    .hdr-switch-box:has(#switchHdrLed:checked) {
+        border-color: rgba(250, 204, 21, 0.45);
+        background: rgba(250, 204, 21, 0.08);
+        box-shadow: 0 0 10px rgba(250, 204, 21, 0.15);
+    }
+    .hdr-switch-box:has(#switchHdrLed:checked) .hdr-switch-svg {
+        color: #facc15;
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.8));
+        animation: pulseBeaconLed 1.4s infinite ease-in-out;
+    }
+    /* Estilo activo interruptor Reposo (Sleep) */
+    .hdr-switch-box:has(#switchHdrReposo:checked) {
+        border-color: rgba(249, 115, 22, 0.45);
+        background: rgba(249, 115, 22, 0.08);
+        box-shadow: 0 0 10px rgba(249, 115, 22, 0.15);
+    }
+    .hdr-switch-box:has(#switchHdrReposo:checked) .hdr-switch-svg {
+        color: #f97316;
+        filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.8));
+    }
+    @keyframes pulseBeaconLed {
+        0%, 100% { opacity: 0.7; transform: scale(0.96); }
+        50% { opacity: 1; transform: scale(1.08); }
     }
     .hdr-switch-title {
         user-select: none;
@@ -563,7 +602,12 @@
                 </button>
 
                 <div class="hdr-switch-box" title="Localizar minero haciendo parpadear sus luces LED">
-                    <span class="hdr-switch-title">💡 LED</span>
+                    <svg class="hdr-switch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
+                        <path d="M9 18h6"></path>
+                        <path d="M10 22h4"></path>
+                    </svg>
+                    <span class="hdr-switch-title">LED</span>
                     <label class="hdr-toggle-switch">
                         <input type="checkbox" id="switchHdrLed" onchange="toggleLedCabecera(this)">
                         <span class="hdr-toggle-slider led-slider"></span>
@@ -571,7 +615,10 @@
                 </div>
 
                 <div class="hdr-switch-box" title="Modo Reposo (Sleep): detiene el minado sin alertas de 0 TH">
-                    <span class="hdr-switch-title">😴 Reposo</span>
+                    <svg class="hdr-switch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                    <span class="hdr-switch-title">Reposo</span>
                     <label class="hdr-toggle-switch">
                         <input type="checkbox" id="switchHdrReposo" {% if es_sleep or ultimo.es_sleep %}checked{% endif %} onchange="toggleReposoCabecera(this)">
                         <span class="hdr-toggle-slider sleep-slider"></span>
@@ -905,7 +952,7 @@
 
     function toggleReposoCabecera(chk) {
         const activarSleep = chk.checked;
-        const titulo = activarSleep ? '😴 Activar Modo Reposo' : '▶ Reanudar Modo Normal';
+        const titulo = activarSleep ? '🌙 Activar Modo Reposo' : '▶ Reanudar Modo Normal';
         const msg = activarSleep
             ? '¿Poner en modo Reposo (Sleep) este minero? Las placas hash se apagarán reduciendo el consumo al mínimo y NO se enviarán alertas de 0 TH.'
             : '¿Reanudar minado en Modo Normal? Las placas hash volverán a encenderse.';
