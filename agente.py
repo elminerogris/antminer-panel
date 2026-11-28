@@ -1972,18 +1972,20 @@ def recolectar_y_enviar():
 
     try:
         arp_ips = obtener_ips_arp_red()
+        nuevos_no_asic = {}
         for a_ip in arp_ips:
-            if a_ip not in ips_conocidas and a_ip not in dispositivos_no_asic_detectados:
+            if a_ip not in ips_conocidas:
                 is_gw = a_ip.endswith('.1') or a_ip.endswith('.254')
-                dispositivos_no_asic_detectados[a_ip] = {
+                nuevos_no_asic[a_ip] = {
                     "ip": a_ip,
-                    "modelo": "Router / Gateway" if is_gw else "Dispositivo LAN (Celular/PC)",
+                    "modelo": "Router / Gateway" if is_gw else "Dispositivo LAN (iPhone / Celular / PC)",
                     "marca": "Router / Gateway" if is_gw else "Equipo de Red",
                     "es_asic": False,
                     "tipo": "no_asic",
                     "hashrate": 0.0,
                     "temp": 0
                 }
+        dispositivos_no_asic_detectados = nuevos_no_asic
     except Exception:
         pass
 

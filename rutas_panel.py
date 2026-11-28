@@ -783,19 +783,34 @@ def api_red_verificar_ip_ocupada():
                 "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
             }), 200
 
-    # 2.5. Si el túnel con el agente del router está activo, consultar en vivo por el proxy local
+    # 2.5. Si el túnel con el agente del router está activo, consultar en vivo por el proxy local del agente
+    # Esto funciona al 100% incluso cuando el usuario está navegando desde datos móviles (4G / 5G) fuera de su granja
     if tunel_esta_activo(usr_actual, agent_id=agent_id):
         from tunel import enviar_peticion_proxy
         try:
-            resp_tunel = enviar_peticion_proxy(usr_actual, ip_probar, "GET", "/", timeout=0.7, agent_id=agent_id)
-            if resp_tunel and isinstance(resp_tunel, dict) and not resp_tunel.get("error"):
-                return jsonify({
-                    "ok": True,
-                    "ocupada": True,
-                    "tipo": "celular_pc",
-                    "nombre": "Dispositivo LAN Activo",
-                    "msg": f"El agente local en tu router detectó respuesta activa en la IP {ip_probar}."
-                }), 200
+            resp_tunel = enviar_peticion_proxy(usr_actual, ip_probar, "GET", "/", timeout=1.2, agent_id=agent_id)
+            if resp_tunel and isinstance(resp_tunel, dict):
+                # Caso A: El dispositivo respondió HTTP (cámara web, router, Smart TV, consola, etc.)
+                if not resp_tunel.get("error") or int(resp_tunel.get("status") or 0) > 0:
+                    return jsonify({
+                        "ok": True,
+                        "ocupada": True,
+                        "tipo": "lan_device",
+                        "nombre": "Dispositivo LAN en Línea",
+                        "msg": f"El agente local en tu router detectó respuesta activa en la IP {ip_probar}."
+                    }), 200
+
+                # Caso B: El dispositivo rechazó la conexión (TCP RST / Connection Refused)
+                # Esto ocurre con iPhones, celulares Android y PCs sin servidor HTTP pero ENCENDIDOS y activos en el router
+                err_str = str(resp_tunel.get("error") or "").lower()
+                if any(w in err_str for w in ("connection refused", "rechazada", "connectexception", "rst", "reset by peer")):
+                    return jsonify({
+                        "ok": True,
+                        "ocupada": True,
+                        "tipo": "celular_pc",
+                        "nombre": "iPhone / Celular / PC Activo",
+                        "msg": f"El agente local en tu router detectó que la IP {ip_probar} está ocupada por un celular o PC activo."
+                    }), 200
         except Exception:
             pass
 
