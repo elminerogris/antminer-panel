@@ -54,13 +54,7 @@ def actualizar_credenciales_http(usr, pwd):
     else:
         CREDENCIALES_HTTP.insert(0, par)
 
-IPS_BASE = [
-    f"{SUBNET}.11",
-    f"{SUBNET}.12",
-    f"{SUBNET}.13",
-    f"{SUBNET}.14",
-    f"{SUBNET}.15"
-]
+IPS_BASE = [f"{SUBNET}.{i}" for i in range(1, 31)]
 ips_conocidas = list(IPS_BASE)
 
 cache_info_estatica = {}
@@ -2000,6 +1994,9 @@ def recolectar_y_enviar():
         if r.status_code == 200:
             resp_json = r.json()
             actualizar_credenciales_http(resp_json.get("miner_user"), resp_json.get("miner_pass"))
+            for s_ip in resp_json.get("mineros_ips", []):
+                if s_ip and s_ip not in ips_conocidas:
+                    ips_conocidas.append(s_ip)
             print(f"[NUBE OK 200] {len(datos['mineros'])} mineros actualizados en línea (Sede: {AGENT_ID}).")
             ordenes = resp_json.get("ordenes", [])
             if ordenes:

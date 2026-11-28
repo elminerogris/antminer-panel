@@ -1812,11 +1812,21 @@ def recibir_datos():
         except Exception as err_clean:
             print(f"Error en limpieza automática BD: {err_clean}")
 
+    # Obtener todas las IPs de mineros ya registrados y activos para este agente/usuario
+    # Esto se le envía de vuelta al agente en cada reporte para que NUNCA deje de monitorear ningún minero
+    ips_registradas_db = []
+    try:
+        cur.execute("SELECT DISTINCT ip FROM mineros_activos WHERE owner=%s AND agent_id=%s", (owner_user, agent_id))
+        ips_registradas_db = [r['ip'] for r in cur.fetchall() if r.get('ip')]
+    except Exception:
+        pass
+
     return jsonify({
         "status": "ok",
         "guardados": guardados_ok,
         "omitidos_por_plan": omitidos_por_plan,
         "ordenes": ordenes,
+        "mineros_ips": ips_registradas_db,
         "miner_user": u_cfg.get('miner_user') or 'root',
         "miner_pass": u_cfg.get('miner_pass') or ''
     }), 200
