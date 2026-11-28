@@ -1930,6 +1930,25 @@ def recolectar_y_enviar():
                 print(f"[{res['ip']}] {res['modelo']} ({res['fw_tipo']}) | {res['hashrate']} {res['unidad']} | Temp: {res['temp']}°C")
                 datos["mineros"].append(res)
 
+    # Sincronización pasiva ultraligera de tabla ARP (0 ms, 0 paquetes, 0 CPU)
+    # Detecta celulares, PCs, Smart TVs y routers activos sin bombardear la red
+    try:
+        arp_ips = obtener_ips_arp_red()
+        for a_ip in arp_ips:
+            if a_ip not in ips_conocidas and a_ip not in dispositivos_no_asic_detectados:
+                is_gw = a_ip.endswith('.1') or a_ip.endswith('.254')
+                dispositivos_no_asic_detectados[a_ip] = {
+                    "ip": a_ip,
+                    "modelo": "Router / Gateway" if is_gw else "Dispositivo LAN (Celular/PC)",
+                    "marca": "Router / Gateway" if is_gw else "Equipo de Red",
+                    "es_asic": False,
+                    "tipo": "no_asic",
+                    "hashrate": 0.0,
+                    "temp": 0
+                }
+    except Exception:
+        pass
+
     # Adjuntar dispositivos de red no-ASIC detectados durante el escaneo para que el usuario vea todo su router
     mineros_ips_set = {m['ip'] for m in datos['mineros']}
     for no_asic_dev in dispositivos_no_asic_detectados.values():

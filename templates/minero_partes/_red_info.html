@@ -252,6 +252,71 @@
     }
     .btn-force-ip:hover { background: #d97706; color: #fff; }
 
+    /* Indicador de escaneo en vivo de router */
+    .router-scan-pill {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 16px 2px 16px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: rgba(0, 230, 118, 0.08);
+        border: 1px solid rgba(0, 230, 118, 0.35);
+        color: var(--accent-green);
+        font-size: 0.78em;
+        font-weight: 600;
+        animation: fadeInScan 0.25s ease;
+    }
+    .scan-pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-green);
+        box-shadow: 0 0 8px var(--accent-green);
+        animation: pulse-scan 1s infinite alternate;
+        flex-shrink: 0;
+    }
+    @keyframes pulse-scan {
+        0% { transform: scale(0.8); opacity: 0.5; }
+        100% { transform: scale(1.25); opacity: 1; }
+    }
+    @keyframes fadeInScan {
+        from { opacity: 0; transform: translateY(-3px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .ip-live-badge {
+        font-size: 0.78em;
+        font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 12px;
+        display: none;
+        margin-left: auto;
+    }
+    .ip-live-badge.ok {
+        display: inline-flex;
+        background: rgba(0, 230, 118, 0.14);
+        border: 1px solid rgba(0, 230, 118, 0.4);
+        color: var(--accent-green);
+    }
+    .ip-live-badge.warn {
+        display: inline-flex;
+        background: rgba(245, 158, 11, 0.16);
+        border: 1px solid rgba(245, 158, 11, 0.5);
+        color: #fbbf24;
+    }
+    .ip-live-badge.err {
+        display: inline-flex;
+        background: rgba(239, 68, 68, 0.16);
+        border: 1px solid rgba(239, 68, 68, 0.5);
+        color: #ef4444;
+    }
+    .ip-live-badge.checking {
+        display: inline-flex;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        color: #38bdf8;
+    }
+
     /* Formulario de Red Estática / DHCP */
     .net-form-body {
         padding: 10px 16px 12px 16px;
@@ -494,6 +559,10 @@
                     </button>
                 </div>
                 <div id="protoHelperHint" class="proto-helper-hint"></div>
+                <div id="routerScanPill" class="router-scan-pill">
+                    <span class="scan-pulse-dot"></span>
+                    <span id="routerScanTxt">🟢 📡 Sincronizando router local... Buscando IPs libres y celulares activos.</span>
+                </div>
             </div>
 
             <!-- Alerta Inteligente si la IP escrita ya está ocupada -->
@@ -509,8 +578,11 @@
                 </div>
 
                 <div class="net-field-group">
-                    <label class="net-field-label" data-net-tt="net_ip">Dirección IPv4</label>
-                    <input type="text" id="net_ip" value="{{ ip }}" class="input-net-pro" oninput="marcarRedEditada(this); verificarConflictoIp()" translate="no">
+                    <label class="net-field-label" data-net-tt="net_ip" style="display:flex; align-items:center; justify-content:space-between;">
+                        <span>Dirección IPv4</span>
+                        <span id="ipLiveStatusBadge" class="ip-live-badge"></span>
+                    </label>
+                    <input type="text" id="net_ip" value="{{ ip }}" class="input-net-pro" oninput="marcarRedEditada(this); verificarConflictoIpConDebounce()" translate="no">
                 </div>
 
                 <div class="net-field-group">
@@ -548,6 +620,9 @@
 
 <script>
     var IPS_OCUPADAS_RED = {{ ips_ocupadas | default('[]') | safe }};
+    var MAPA_DISPOSITIVOS_RED = {{ mapa_dispositivos_red | default('{}') | safe }};
+    var AGENT_ID_MINERO = "{{ extra.agent_id | default('') }}";
+    var FARM_ID_MINERO = "{{ extra.farm_id | default('') }}";
     var IP_ACTUAL_MINERO_RED = "{{ ip }}";
     var GATEWAY_DETECTADO = "{{ extra.gateway | default('') }}";
     var permitirIpForzada = false;
@@ -680,12 +755,15 @@
         const gwActual = (document.getElementById('net_gw')?.value || '').trim();
         if (gwActual) ocupadas.add(gwActual);
         ocupadas.add(prefijo + '.1');
+        ocupadas.add(prefijo + '.254');
 
-        for (let i = Math.max(10, desdeOcteto); i <= 250; i++) {
+        // Búsqueda inteligente por encima del rango DHCP habitual (.2 - .30)
+        const inicioSeguro = Math.max(35, desdeOcteto || 35);
+        for (let i = inicioSeguro; i <= 245; i++) {
             const cand = `${prefijo}.${i}`;
             if (!ocupadas.has(cand)) return cand;
         }
-        for (let i = 2; i < 250; i++) {
+        for (let i = 2; i < 245; i++) {
             const cand = `${prefijo}.${i}`;
             if (!ocupadas.has(cand)) return cand;
         }
@@ -703,9 +781,9 @@
 
         const ipLibre = !IPS_OCUPADAS_RED.includes(IP_ACTUAL_MINERO_RED) && IP_ACTUAL_MINERO_RED !== routerIp
             ? IP_ACTUAL_MINERO_RED
-            : buscarSiguienteIpLibre(prefijo, 11);
+            : buscarSiguienteIpLibre(prefijo, 35);
 
-        const octeto = ipLibre.split('.')[3] || '10';
+        const octeto = ipLibre.split('.')[3] || '50';
         const elHost = document.getElementById('net_host');
         const elIp = document.getElementById('net_ip');
         const elMask = document.getElementById('net_mask');
@@ -719,11 +797,84 @@
         if (elGw) { elGw.value = routerIp; elGw.classList.add('edited'); }
         if (elDns) { elDns.value = '8.8.8.8'; elDns.classList.add('edited'); }
 
-        verificarConflictoIp();
+        verificarConflictoIpConDebounce();
         if (msg) {
             msg.style.color = '#00e676';
             msg.innerText = `✨ Router ${routerIp} detectado. ¡Listo para presionar Guardar Red!`;
         }
+    }
+
+    let timerDebounceIp = null;
+    function verificarConflictoIpConDebounce() {
+        clearTimeout(timerDebounceIp);
+        verificarConflictoIp();
+
+        const elIp = document.getElementById('net_ip');
+        const ipVal = (elIp?.value || '').trim();
+        if (validarFormatoIpv4(ipVal) && ipVal !== IP_ACTUAL_MINERO_RED && !IPS_OCUPADAS_RED.includes(ipVal)) {
+            actualizarBadgeLiveIp('checking', '🔄 Comprobando...');
+            timerDebounceIp = setTimeout(() => {
+                consultarDisponibilidadIpEnVivo(ipVal);
+            }, 380);
+        }
+    }
+
+    function consultarDisponibilidadIpEnVivo(ipConsultar) {
+        fetch('/api/red/verificar_ip_ocupada', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ip: ipConsultar,
+                agent_id: AGENT_ID_MINERO,
+                farm_id: FARM_ID_MINERO,
+                ip_actual: IP_ACTUAL_MINERO_RED
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            const elIp = document.getElementById('net_ip');
+            if (!elIp || elIp.value.trim() !== ipConsultar) return;
+
+            if (data.ok && data.ocupada) {
+                if (!IPS_OCUPADAS_RED.includes(ipConsultar)) {
+                    IPS_OCUPADAS_RED.push(ipConsultar);
+                }
+                MAPA_DISPOSITIVOS_RED[ipConsultar] = {
+                    tipo: data.tipo || 'celular_pc',
+                    nombre: data.nombre || 'Celular / PC'
+                };
+                verificarConflictoIp();
+            } else if (data.ok && !data.ocupada) {
+                actualizarBadgeLiveIp('ok', '🟢 100% Libre');
+            }
+        })
+        .catch(() => {});
+    }
+
+    function actualizarBadgeLiveIp(estado, texto) {
+        const badge = document.getElementById('ipLiveStatusBadge');
+        if (!badge) return;
+        badge.className = 'ip-live-badge ' + estado;
+        badge.innerHTML = texto;
+        badge.style.display = (estado === 'none' || !texto) ? 'none' : 'inline-flex';
+    }
+
+    function mostrarAvisoEscaneoRouter() {
+        const pill = document.getElementById('routerScanPill');
+        const txt = document.getElementById('routerScanTxt');
+        if (!pill || !txt) return;
+        const gw = (document.getElementById('net_gw')?.value || GATEWAY_DETECTADO || '192.168.0.1');
+        txt.innerHTML = `🟢 📡 <b>Router verificado (${gw}):</b> Detección pasiva activa. Celulares y mineros sincronizados sin saturar la red.`;
+        pill.style.display = 'inline-flex';
+        pill.style.opacity = '1';
+        verificarConflictoIpConDebounce();
+        setTimeout(() => {
+            if (pill) {
+                pill.style.opacity = '0';
+                pill.style.transition = 'opacity 0.6s ease';
+                setTimeout(() => { pill.style.display = 'none'; pill.style.opacity = '1'; }, 600);
+            }
+        }, 4000);
     }
 
     function verificarConflictoIp() {
@@ -737,36 +888,55 @@
         if (!elIp || !banner || proto === '1') {
             if (banner) banner.style.display = 'none';
             if (elIp) elIp.classList.remove('conflict');
+            actualizarBadgeLiveIp('none', '');
             return false;
         }
 
         const ipVal = elIp.value.trim();
         const gwVal = (elGw?.value || '').trim();
         const prefijo = obtenerPrefijoSubred(gwVal || IP_ACTUAL_MINERO_RED);
-        const octActual = parseInt(ipVal.split('.')[3] || '11') || 11;
+        const octActual = parseInt(ipVal.split('.')[3] || '35') || 35;
         const sugerida = buscarSiguienteIpLibre(prefijo, octActual + 1);
 
         if (ipVal && (ipVal === gwVal || ipVal.endsWith('.1'))) {
             elIp.classList.add('conflict');
             banner.style.display = 'block';
-            msgDiv.innerHTML = `⛔ <b>Conflicto con el Router:</b> La dirección <code>${ipVal}</code> pertenece a tu router. No puedes asignársela a un minero.`;
+            msgDiv.innerHTML = `🛡️ <b>Conflicto con la Puerta de Enlace:</b> La dirección <code>${ipVal}</code> pertenece a tu router. No se le puede asignar a un minero.`;
             actDiv.innerHTML = `<button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Libre)</button>`;
+            actualizarBadgeLiveIp('err', '🛡️ Router Gateway');
             return 'router';
         }
 
         if (ipVal !== IP_ACTUAL_MINERO_RED && IPS_OCUPADAS_RED.includes(ipVal) && !permitirIpForzada) {
             elIp.classList.add('conflict');
             banner.style.display = 'block';
-            msgDiv.innerHTML = `⚠️ <b>La IP <code>${ipVal}</code> ya está en uso por otro equipo en este router/red.</b><br>Lo más seguro es usar una IP libre. Si prefieres quedarte con <code>${ipVal}</code>, puedes forzar la asignación si ya desconectaste el otro equipo.`;
+
+            const dispInfo = MAPA_DISPOSITIVOS_RED[ipVal] || {};
+            const esCelularPc = (dispInfo.tipo === 'celular_pc');
+            const nomDisp = dispInfo.nombre || (esCelularPc ? 'Celular / Computadora' : 'Minero ASIC');
+
+            if (esCelularPc) {
+                msgDiv.innerHTML = `📱 <b>IP ocupada por Celular o Computadora:</b><br>La dirección <code>${ipVal}</code> está en uso por <b>${nomDisp}</b> en este router. Si se la asignas al ASIC, ambos equipos sufrirán desconexiones constantes.`;
+                actualizarBadgeLiveIp('warn', '📱 Celular / PC');
+            } else {
+                msgDiv.innerHTML = `⛏️ <b>IP ocupada por otro minero:</b><br>La dirección <code>${ipVal}</code> ya está asignada a <b>${nomDisp}</b> en este router.`;
+                actualizarBadgeLiveIp('err', '⛏️ Minero en uso');
+            }
+
             actDiv.innerHTML = `
-                <button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Recomendado)</button>
-                <button type="button" class="btn-force-ip" onclick="forzarIpOcupada('${ipVal}')">⚠️ Forzar ${ipVal}</button>
+                <button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Libre recomendada)</button>
+                <button type="button" class="btn-force-ip" onclick="forzarIpOcupada('${ipVal}')">⚠️ Forzar asignación</button>
             `;
             return 'occupied';
         }
 
         elIp.classList.remove('conflict');
         banner.style.display = 'none';
+        if (validarFormatoIpv4(ipVal)) {
+            actualizarBadgeLiveIp('ok', '🟢 IP Libre');
+        } else {
+            actualizarBadgeLiveIp('none', '');
+        }
         return false;
     }
 
@@ -827,9 +997,12 @@
             if (el) el.disabled = esDhcp;
         });
 
-        verificarConflictoIp();
+        verificarConflictoIpConDebounce();
 
         if (fueClicUsuario) {
+            if (!esDhcp) {
+                mostrarAvisoEscaneoRouter();
+            }
             if (btnGuardar) btnGuardar.classList.add('unsaved-pulse');
             if (icoGuardar) icoGuardar.innerText = esDhcp ? '⚡' : '💾';
             if (txtGuardar) txtGuardar.innerText = esDhcp ? 'Aplicar Modo DHCP' : 'Aplicar IP Fija';

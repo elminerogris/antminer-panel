@@ -600,17 +600,34 @@ def api_red_verificar_ip_ocupada():
     data = request.get_json(silent=True) or {}
     ip_probar = str(data.get('ip') or '').strip()
     agent_id = str(data.get('agent_id') or 'default').strip()[:40] or 'default'
+    farm_id = str(data.get('farm_id') or '').strip()[:40]
     ip_actual_minero = str(data.get('ip_actual') or '').strip()
 
-    if not ip_probar:
-        return jsonify({"ok": False, "ocupada": False, "msg": "IP requerida"}), 400
+    if not ip_probar or ip_probar == ip_actual_minero:
+        return jsonify({"ok": True, "ocupada": False, "msg": "Misma IP actual"}), 200
 
-    # 1. Chequeo inmediato contra base de datos de mineros activos del usuario
+    # 1. Chequeo contra base de datos de mineros activos de este router
     con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute(
-        "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND ip!=%s LIMIT 1",
-        (usr_actual, ip_probar, ip_actual_minero)
-    )
+    if farm_id and agent_id and agent_id != 'default':
+        cur.execute(
+            "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s AND agent_id=%s LIMIT 1",
+            (usr_actual, ip_probar, farm_id, agent_id)
+        )
+    elif farm_id:
+        cur.execute(
+            "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s LIMIT 1",
+            (usr_actual, ip_probar, farm_id)
+        )
+    elif agent_id and agent_id != 'default':
+        cur.execute(
+            "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND agent_id=%s LIMIT 1",
+            (usr_actual, ip_probar, agent_id)
+        )
+    else:
+        cur.execute(
+            "SELECT ip, modelo FROM mineros_activos WHERE owner=%s AND ip=%s AND (farm_id='' OR farm_id IS NULL) LIMIT 1",
+            (usr_actual, ip_probar)
+        )
     m_ocup = cur.fetchone()
     if m_ocup:
         cur.execute("SELECT nombre FROM nombres_mineros WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_probar))
@@ -621,26 +638,45 @@ def api_red_verificar_ip_ocupada():
             "ocupada": True,
             "tipo": "minero",
             "nombre": nom_txt,
-            "msg": f"La IP {ip_probar} ya está asignada a tu minero '{nom_txt}'."
+            "msg": f"La IP {ip_probar} ya está asignada a tu minero '{nom_txt}' en este router."
         }), 200
 
-    # 2. Chequeo contra dispositivos descubiertos en la red LAN (celulares, Smart TVs, routers, consolas)
-    cur.execute("""
-        SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
-        WHERE owner=%s AND ip=%s AND ip!=%s
-        ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-    """, (usr_actual, ip_probar, ip_actual_minero))
+    # 2. Chequeo contra dispositivos descubiertos en la red LAN (celulares, Smart TVs, routers, consolas) de este router
+    if farm_id and agent_id and agent_id != 'default':
+        cur.execute("""
+            SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
+            WHERE owner=%s AND ip=%s AND farm_id=%s AND agent_id=%s
+            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+        """, (usr_actual, ip_probar, farm_id, agent_id))
+    elif farm_id:
+        cur.execute("""
+            SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
+            WHERE owner=%s AND ip=%s AND farm_id=%s
+            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+        """, (usr_actual, ip_probar, farm_id))
+    elif agent_id and agent_id != 'default':
+        cur.execute("""
+            SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
+            WHERE owner=%s AND ip=%s AND agent_id=%s
+            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+        """, (usr_actual, ip_probar, agent_id))
+    else:
+        cur.execute("""
+            SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos
+            WHERE owner=%s AND ip=%s AND (farm_id='' OR farm_id IS NULL)
+            ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+        """, (usr_actual, ip_probar))
     d_ocup = cur.fetchone()
     if d_ocup:
         es_asic_dev = (d_ocup.get('es_asic') == 1)
-        tipo_dev = "minero" if es_asic_dev else "lan_device"
-        nom_txt = d_ocup.get('modelo') or ('Minero ASIC' if es_asic_dev else 'Dispositivo de Red (celular, TV, router)')
+        tipo_dev = "minero" if es_asic_dev else "celular_pc"
+        nom_txt = d_ocup.get('modelo') or ('Minero ASIC' if es_asic_dev else 'Dispositivo de Red (Celular, PC o TV)')
         return jsonify({
             "ok": True,
             "ocupada": True,
             "tipo": tipo_dev,
             "nombre": nom_txt,
-            "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en tu red local."
+            "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
         }), 200
 
     # 3. Chequeo en la red local por sockets si el agente/servidor comparte subred
@@ -1052,6 +1088,23 @@ def detalle_minero(ip):
 
     ips_ocupadas = sorted(list(set(ips_ocupadas)))
 
+    mapa_disp_red = {}
+    cur.execute(f"SELECT ip, modelo FROM mineros_activos WHERE {' AND '.join(conds_act)}", tuple(params_act))
+    for r in (cur.fetchall() or []):
+        r_ip = r.get('ip')
+        if r_ip and r_ip != ip:
+            nom_m = nombres_dict.get(r_ip) or r.get('modelo') or 'Minero ASIC'
+            mapa_disp_red[r_ip] = {'tipo': 'minero', 'nombre': nom_m}
+
+    cur.execute(f"SELECT ip, modelo, marca, es_asic FROM mineros_descubiertos WHERE {' AND '.join(conds_desc)}", tuple(params_desc))
+    for r in (cur.fetchall() or []):
+        r_ip = r.get('ip')
+        if r_ip and r_ip != ip:
+            if r_ip not in mapa_disp_red:
+                es_as = (r.get('es_asic') == 1)
+                nom_d = r.get('modelo') or ('Minero ASIC' if es_as else 'Celular / PC / Dispositivo LAN')
+                mapa_disp_red[r_ip] = {'tipo': 'minero' if es_as else 'celular_pc', 'nombre': nom_d}
+
     limite_hist = 44000 if es_cuenta_pro(usr_actual, plan_actual) else 1440
     cur.execute("""
         SELECT fecha, hashrate, temp_max, temp_amb, errores, cadenas 
@@ -1295,6 +1348,7 @@ def detalle_minero(ip):
         graf_temps=json.dumps(tp_g), graf_temp_amb=json.dumps(tamb_g),
         graf_errores=json.dumps(err_g), cadenas_json=json.dumps(cadenas),
         graf_cadenas_hist=json.dumps(cad_g), ips_ocupadas=json.dumps(ips_ocupadas),
+        mapa_dispositivos_red=json.dumps(mapa_disp_red),
         eventos_graf_json=json.dumps(eventos_graf),
         workers_granja_json=json.dumps(workers_granja)
     )
