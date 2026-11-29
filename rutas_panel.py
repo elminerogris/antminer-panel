@@ -7,7 +7,7 @@ from db import get_db
 from tunel import enviar_orden_tunel, tunel_esta_activo
 from resolver_modelos import resolver_nombre_dispositivo
 from utils import (
-    login_required, es_super_admin, es_cuenta_pro, generar_api_key,
+    APK_VERSION_NAME, login_required, es_super_admin, es_cuenta_pro, generar_api_key,
     es_hash_seguro, verificar_password, a_int_seguro, a_float_seguro,
     clave_granja_minero, nombre_inteligente_minero, calcular_segundos_desconectado,
     ordenar_ip_key, obtener_datos_red, enviar_telegram, render_seguro,
@@ -119,9 +119,10 @@ def despachar_comando(cur, owner, ip, comando, fecha=None, agent_id=None):
         ag_dest = 'default'
 
     enviado = enviar_orden_tunel(owner, ip, comando, agent_id=ag_dest)
+    estado_cmd = 'enviado' if enviado else 'pendiente'
     cur.execute(
-        "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, %s, 'pendiente', %s)",
-        (owner, ag_dest, ip, comando, ahora)
+        "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, %s, %s, %s)",
+        (owner, ag_dest, ip, comando, estado_cmd, ahora)
     )
 
     # Registrar evento para trazar líneas verticales de estado en los gráficos de telemetría
@@ -654,7 +655,6 @@ def api_red_verificar_ip_ocupada():
         if row_gw and row_gw.get('gateway'):
             gw_db = str(row_gw['gateway']).strip()
 
-    # Chequeo si es la IP del Router / Puerta de Enlace (ya sea personalizada ej. .15 o estándar .1/.254)
     if (gw_req and ip_probar == gw_req) or (gw_db and ip_probar == gw_db) or ip_probar.endswith('.1') or ip_probar.endswith('.254'):
         return jsonify({
             "ok": True,
@@ -666,8 +666,6 @@ def api_red_verificar_ip_ocupada():
 
     con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    # 0. Obtener MAC y Serial del minero actual para identificar si la IP que se quiere asignar
-    # era la IP anterior de ESTE MISMO equipo físico (ej: tras formateo de fábrica que lo pasó a DHCP)
     cur_m_mac = None
     cur_m_sn = None
     if ip_actual_minero:
@@ -680,7 +678,6 @@ def api_red_verificar_ip_ocupada():
             cur_m_mac = normalizar_mac(r_act.get('mac'))
             cur_m_sn = normalizar_sn(r_act.get('serial'))
 
-    # 1. Chequeo contra base de datos de mineros activos de este usuario y router
     cur.execute("""
         SELECT ip, modelo, mac, serial, ultima_act, estado, farm_id, agent_id 
         FROM mineros_activos 
@@ -692,10 +689,8 @@ def api_red_verificar_ip_ocupada():
     if m_ocup:
         ocup_mac = normalizar_mac(m_ocup.get('mac'))
         ocup_sn = normalizar_sn(m_ocup.get('serial'))
-        # 1. ¿Es el mismo equipo físico? Si coincide MAC o Serial, es su propia IP anterior liberada
         if (cur_m_mac and ocup_mac and cur_m_mac == ocup_mac) or (cur_m_sn and ocup_sn and cur_m_sn == ocup_sn):
             m_ocup = None
-        # 2. ¿El equipo que estaba antes en esta IP ya migró a otra IP? (ej: máquina 1 que fue formateada y ahora reporta en DHCP)
         elif ocup_mac:
             cur.execute(
                 "SELECT ip FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s AND ip != %s LIMIT 1",
@@ -715,7 +710,6 @@ def api_red_verificar_ip_ocupada():
             n_row = cur.fetchone()
             nom_txt = n_row['nombre'] if (n_row and n_row.get('nombre')) else m_ocup.get('modelo', 'Minero ASIC')
 
-            # Solo si lleva más de 24 horas desconectado se ofrece como reutilizable
             segs_desc = calcular_segundos_desconectado(m_ocup.get('ultima_act'))
             if segs_desc is not None and segs_desc > 86400:
                 return jsonify({
@@ -734,7 +728,6 @@ def api_red_verificar_ip_ocupada():
                     "msg": f"La IP {ip_probar} ya está asignada y activa por tu minero '{nom_txt}' en este router."
                 }), 200
 
-    # 2. Chequeo contra dispositivos descubiertos en la red LAN (celulares, Smart TVs, routers, consolas, cámaras)
     cur.execute("""
         SELECT ip, modelo, marca, es_asic, mac, serial, farm_id, agent_id, ultima_act 
         FROM mineros_descubiertos
@@ -746,7 +739,6 @@ def api_red_verificar_ip_ocupada():
     if d_ocup:
         d_mac = normalizar_mac(d_ocup.get('mac'))
         d_sn = normalizar_sn(d_ocup.get('serial'))
-        # ¿Es el mismo equipo físico? Si coincide MAC o Serial, es su propia IP anterior liberada
         if (cur_m_mac and d_mac and cur_m_mac == d_mac) or (cur_m_sn and d_sn and cur_m_sn == d_sn):
             d_ocup = None
         else:
@@ -773,7 +765,6 @@ def api_red_verificar_ip_ocupada():
                 "msg": f"La IP {ip_probar} ya está ocupada por '{nom_txt}' en este router."
             }), 200
 
-    # 2.5. Si el túnel con el agente del router está activo, consultar en vivo por el puente local del agente
     if tunel_esta_activo(usr_actual, agent_id=agent_id):
         from tunel import verificar_ip_en_lan, enviar_peticion_proxy
         try:
@@ -812,7 +803,6 @@ def api_red_verificar_ip_ocupada():
         except Exception:
             pass
 
-    # 3. Chequeo por Ping ICMP en la red local
     responde_ping = False
     try:
         import sys, subprocess
@@ -832,7 +822,6 @@ def api_red_verificar_ip_ocupada():
             "msg": f"La IP {ip_probar} está ocupada por un dispositivo activo en tu red."
         }), 200
 
-    # 4. Chequeo en la red local por sockets (mineros, routers, cámaras de seguridad, Smart TVs, PCs y celulares)
     es_ocupada_socket = False
     nom_socket = "Dispositivo de Red"
     tipo_socket = "lan_device"
@@ -894,7 +883,6 @@ def api_eliminar_mineros():
         if not ip_clean:
             continue
 
-        # Registrar en mineros_excluidos (por IP, farm_id y MAC) para que el agente no lo vuelva a agregar solo
         cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
         filas_prev = cur.fetchall() or []
         if filas_prev:
@@ -1239,7 +1227,6 @@ def detalle_minero(ip):
             if not cur_m_sn:
                 cur_m_sn = normalizar_sn(r_d_cur.get('serial'))
 
-    # Determinar qué mineros comparten el mismo router / red local que este equipo
     conds_act = ["LOWER(owner) = LOWER(%s)", "ip != %s"]
     params_act = [usr_actual, ip]
 
@@ -1608,7 +1595,6 @@ def mineros():
         for row in (cur.fetchall() or [])
         if str(row.get('farm_id') or '').strip()
     }
-    granjas_dict = {k: str(v.get('nombre') or '').strip() for k, v in sedes_dict.items() if v.get('nombre')}
 
     datos_red = obtener_datos_red()
     lista_mineros = []
@@ -1702,6 +1688,22 @@ def granjas():
     cur.execute("SELECT * FROM granjas_sedes WHERE owner=%s ORDER BY id ASC", (usr_actual,))
     sedes_db = cur.fetchall()
 
+    # Cargar todos los agentes conectados por sede/router (permite múltiples dispositivos por granja)
+    agentes_por_farm = {}
+    try:
+        cur.execute("""
+            SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act
+            FROM agentes_conectados
+            WHERE LOWER(owner)=LOWER(%s)
+            ORDER BY ultima_act DESC
+        """, (usr_actual,))
+        for ag_r in (cur.fetchall() or []):
+            ag_fid = str(ag_r.get('farm_id') or ag_r.get('agent_id') or '').strip()
+            if ag_fid:
+                agentes_por_farm.setdefault(ag_fid, []).append(ag_r)
+    except Exception:
+        pass
+
     cur.execute("""
         SELECT DISTINCT ON (COALESCE(NULLIF(farm_id, ''), agent_id), ip) *
         FROM mineros_activos
@@ -1712,7 +1714,6 @@ def granjas():
 
     cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
     nombres_rows = cur.fetchall() or []
-    nombres_dict_farm = {(r.get('farm_id') or '', r['ip']): r['nombre'] for r in nombres_rows if r.get('nombre')}
     nombres_dict = {row['ip']: row['nombre'] for row in nombres_rows if row.get('nombre')}
 
     grupos = {}
@@ -1725,11 +1726,70 @@ def granjas():
         dev_brand = str(s.get('brand') or '')
         dev_model = str(s.get('model') or '')
         dev_comercial, dev_code = resolver_nombre_dispositivo(dev_brand, dev_model, dev_type)
-        ag_sede = str(s.get('agent_id') or fid)
+        ag_sede = str(s.get('agent_id') or fid).strip()
+
+        # Construir lista completa de agentes asociados a este router/granja
+        lista_agentes = []
+        vistos_ag = set()
+        for ag_r in agentes_por_farm.get(fid, []):
+            ag_id_i = str(ag_r.get('agent_id') or '').strip()
+            if not ag_id_i or ag_id_i in vistos_ag:
+                continue
+            vistos_ag.add(ag_id_i)
+            segs_i = calcular_segundos_desconectado(ag_r.get('ultima_act')) if ag_r.get('ultima_act') else 999999
+            dt_i = str(ag_r.get('device_type') or 'Desconocido')
+            br_i = str(ag_r.get('brand') or '')
+            md_i = str(ag_r.get('model') or '')
+            com_i, cod_i = resolver_nombre_dispositivo(br_i, md_i, dt_i)
+            es_ultimo_sede = (ag_id_i == ag_sede)
+            lista_agentes.append({
+                'agent_id': ag_id_i,
+                'device_type': dt_i,
+                'device_commercial': com_i,
+                'device_code': cod_i,
+                'run_mode': str(ag_r.get('run_mode') or 'Agente'),
+                'brand': br_i,
+                'model': md_i,
+                'local_ip': str(ag_r.get('local_ip') or (s.get('local_ip') if es_ultimo_sede else '') or ''),
+                'app_version': str(ag_r.get('app_version') or (s.get('app_version') if es_ultimo_sede else '') or ''),
+                'os_info': str(s.get('os_info') or '') if es_ultimo_sede else '',
+                'has_battery': bool(a_int_seguro(s.get('has_battery'), 0) == 1) if es_ultimo_sede else False,
+                'battery_pct': a_int_seguro(s.get('battery_pct'), -1) if es_ultimo_sede else -1,
+                'charging': bool(a_int_seguro(s.get('charging'), 0) == 1) if es_ultimo_sede else False,
+                'battery_temp_c': a_float_seguro(s.get('battery_temp_c'), 0.0) if es_ultimo_sede else 0.0,
+                'online': segs_i < 300,
+                'tunel_activo': tunel_esta_activo(usr_actual, agent_id=ag_id_i, estricto=True)
+            })
+
+        # Respaldo: si el agente principal de granjas_sedes aún no está en agentes_conectados
+        if ag_sede and ag_sede not in vistos_ag and (s.get('agent_id') or s.get('ultima_act')):
+            lista_agentes.append({
+                'agent_id': ag_sede,
+                'device_type': dev_type,
+                'device_commercial': dev_comercial,
+                'device_code': dev_code,
+                'run_mode': str(s.get('run_mode') or 'Agente'),
+                'brand': dev_brand,
+                'model': dev_model,
+                'local_ip': str(s.get('local_ip') or ''),
+                'app_version': str(s.get('app_version') or ''),
+                'os_info': str(s.get('os_info') or ''),
+                'has_battery': bool(a_int_seguro(s.get('has_battery'), 0) == 1),
+                'battery_pct': a_int_seguro(s.get('battery_pct'), -1),
+                'charging': bool(a_int_seguro(s.get('charging'), 0) == 1),
+                'battery_temp_c': a_float_seguro(s.get('battery_temp_c'), 0.0),
+                'online': segs_ag < 300,
+                'tunel_activo': tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True)
+            })
+
+        # Priorizar agentes con túnel activo y en línea primero (para proxy del router)
+        lista_agentes.sort(key=lambda a: (0 if a['tunel_activo'] else 1, 0 if a['online'] else 1, a['agent_id']))
+        ag_preferido = lista_agentes[0] if lista_agentes else None
+        ag_sede_efectivo = ag_preferido['agent_id'] if ag_preferido else ag_sede
 
         grupos[fid] = {
             'farm_id': fid,
-            'agent_id': ag_sede,
+            'agent_id': ag_sede_efectivo,
             'nombre': str(s.get('nombre') or f"Sede {fid}"),
             'ciudad': str(s.get('ciudad') or 'Santa Cruz de la Sierra'),
             'subred': str(s.get('subred') or '192.168.0.x'),
@@ -1738,22 +1798,23 @@ def granjas():
             'cap_kw': a_float_seguro(s.get('cap_kw'), 50.0),
             'tarifa_kwh': a_float_seguro(s.get('tarifa_kwh'), 0.06),
             'notas': str(s.get('notas') or ''),
-            'device_type': dev_type,
-            'device_commercial': dev_comercial,
-            'device_code': dev_code,
-            'run_mode': str(s.get('run_mode') or 'Agente'),
-            'brand': dev_brand,
-            'model': dev_model,
-            'local_ip': str(s.get('local_ip') or ''),
-            'has_battery': bool(a_int_seguro(s.get('has_battery'), 0) == 1),
-            'battery_pct': a_int_seguro(s.get('battery_pct'), -1),
-            'charging': bool(a_int_seguro(s.get('charging'), 0) == 1),
-            'battery_temp_c': a_float_seguro(s.get('battery_temp_c'), 0.0),
-            'os_info': str(s.get('os_info') or ''),
-            'app_version': str(s.get('app_version') or ''),
-            'agent_online': segs_ag < 300,
-            'tunel_activo': tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True),
-            'es_manual': not bool(s.get('agent_id')),
+            'device_type': ag_preferido['device_type'] if ag_preferido else dev_type,
+            'device_commercial': ag_preferido['device_commercial'] if ag_preferido else dev_comercial,
+            'device_code': ag_preferido['device_code'] if ag_preferido else dev_code,
+            'run_mode': ag_preferido['run_mode'] if ag_preferido else str(s.get('run_mode') or 'Agente'),
+            'brand': ag_preferido['brand'] if ag_preferido else dev_brand,
+            'model': ag_preferido['model'] if ag_preferido else dev_model,
+            'local_ip': ag_preferido['local_ip'] if ag_preferido else str(s.get('local_ip') or ''),
+            'has_battery': ag_preferido['has_battery'] if ag_preferido else bool(a_int_seguro(s.get('has_battery'), 0) == 1),
+            'battery_pct': ag_preferido['battery_pct'] if ag_preferido else a_int_seguro(s.get('battery_pct'), -1),
+            'charging': ag_preferido['charging'] if ag_preferido else bool(a_int_seguro(s.get('charging'), 0) == 1),
+            'battery_temp_c': ag_preferido['battery_temp_c'] if ag_preferido else a_float_seguro(s.get('battery_temp_c'), 0.0),
+            'os_info': ag_preferido['os_info'] if ag_preferido else str(s.get('os_info') or ''),
+            'app_version': ag_preferido['app_version'] if ag_preferido else str(s.get('app_version') or ''),
+            'agent_online': any(a['online'] for a in lista_agentes) if lista_agentes else (segs_ag < 300),
+            'tunel_activo': any(a['tunel_activo'] for a in lista_agentes) if lista_agentes else tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True),
+            'agentes': lista_agentes,
+            'es_manual': not bool(s.get('agent_id')) and not bool(lista_agentes),
             'total': 0, 'online': 0, 'offline': 0,
             'hashrate': 0.0, 'consumo_kw': 0.0, 'temp_max': 0, 'mineros': []
         }
@@ -1777,6 +1838,8 @@ def granjas():
 
         if fid not in grupos:
             dev_type = 'Celular' if ag_id.startswith('AND-') else 'PC / Servidor'
+            tun_ok = tunel_esta_activo(usr_actual, agent_id=ag_id, estricto=True)
+            run_m = 'APK Directo' if ag_id.startswith('AND-') else ('Termux' if ag_id.startswith('TERMUX-') else 'Python PC')
             grupos[fid] = {
                 'farm_id': fid,
                 'agent_id': ag_id,
@@ -1786,12 +1849,23 @@ def granjas():
                 'device_type': dev_type,
                 'device_commercial': dev_type,
                 'device_code': '',
-                'run_mode': 'APK Directo' if ag_id.startswith('AND-') else ('Termux' if ag_id.startswith('TERMUX-') else 'Python PC'),
+                'run_mode': run_m,
                 'brand': '', 'model': '', 'local_ip': '',
                 'has_battery': False, 'battery_pct': -1, 'charging': False, 'battery_temp_c': 0.0, 'os_info': '',
                 'app_version': '',
                 'agent_online': es_online,
-                'tunel_activo': tunel_esta_activo(usr_actual, agent_id=ag_id, estricto=True),
+                'tunel_activo': tun_ok,
+                'agentes': [{
+                    'agent_id': ag_id,
+                    'device_type': dev_type,
+                    'device_commercial': dev_type,
+                    'device_code': '',
+                    'run_mode': run_m,
+                    'brand': '', 'model': '', 'local_ip': '', 'app_version': '', 'os_info': '',
+                    'has_battery': False, 'battery_pct': -1, 'charging': False, 'battery_temp_c': 0.0,
+                    'online': es_online,
+                    'tunel_activo': tun_ok
+                }],
                 'es_manual': False,
                 'total': 0, 'online': 0, 'offline': 0,
                 'hashrate': 0.0, 'consumo_kw': 0.0, 'temp_max': 0, 'mineros': []
@@ -1826,7 +1900,7 @@ def granjas():
         g['pct_carga'] = min(100, int(round((g['consumo_kw'] / cap) * 100)))
         g['costo_dia'] = round(g['consumo_kw'] * 24.0 * g['tarifa_kwh'], 2)
 
-    return render_seguro('granjas.html', active_page='granjas', granjas=lista_granjas)
+    return render_seguro('granjas.html', active_page='granjas', granjas=lista_granjas, apk_version_actual=APK_VERSION_NAME)
 
 @panel_bp.route('/alertas', methods=['GET', 'POST'])
 @login_required
@@ -2164,7 +2238,6 @@ def ajustes():
         cur.execute("UPDATE usuarios SET api_key=%s WHERE username=%s", (nueva_k, usr_actual))
         u_data['api_key'] = nueva_k
 
-    # 2FA y Dispositivos de Confianza
     totp_activo = bool(a_int_seguro(u_data.get('totp_activo'), 0) == 1)
     ahora_dt = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute(
@@ -2300,7 +2373,6 @@ def api_dispositivo_eliminar():
     cur.execute("DELETE FROM dispositivos_confianza WHERE id=%s AND LOWER(username)=LOWER(%s)", (disp_id, usr_actual))
     resp = jsonify({"status": "ok", "msg": f"Dispositivo '{row.get('dispositivo')}' olvidado correctamente."})
 
-    # Si era el dispositivo actual, limpiar la cookie local
     token_actual = request.cookies.get('emg_trusted_device')
     if token_actual:
         hash_act = hashlib.sha256(token_actual.encode('utf-8')).hexdigest()
@@ -2430,7 +2502,6 @@ def plan():
 @panel_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        # 1. Paso 2: Verificación de Código 2FA (Google Authenticator / Authy)
         cod_2fa = (request.form.get('codigo_2fa') or '').strip()
         pending_user = session.get('2fa_pending_user')
         if pending_user and cod_2fa:
@@ -2469,7 +2540,6 @@ def login():
                 fijar_cookie_dispositivo(resp, raw_token)
             return resp
 
-        # 2. Paso 1: Verificación de Usuario y Contraseña
         ip_c = _ip_cliente()
         if verificar_rate_limit(f"login:{ip_c}", max_intentos=8, ventana_seg=300):
             notificar_alerta_seguridad("Rate Limit Superado en Login", f"IP bloqueada temporalmente: {ip_c}", ip_c)
@@ -2777,7 +2847,6 @@ def comando_minero(ip, accion):
 
     usr_actual = session.get('usuario', 'Admin')
 
-    # Mitigación IDOR: Verificar que el minero pertenezca al usuario en sesión
     con = get_db(); con.autocommit = True; cur = con.cursor()
     if ip == 'all':
         cur.execute("SELECT 1 FROM mineros_activos WHERE owner=%s LIMIT 1", (usr_actual,))
