@@ -1,5 +1,9 @@
-import socket, json, time, requests, concurrent.futures, re, os, sys, subprocess, shutil, uuid, platform, threading
-from requests.auth import HTTPDigestAuth
+import socket, ssl, struct, base64, hashlib, ipaddress, json, time, requests, concurrent.futures, re, os, sys, subprocess, shutil, uuid, platform, threading
+from urllib.parse import urlparse, urlencode
+from requests.auth import HTTPDigestAuth, HTTPBasicAuth
+import urllib3
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 URL_NUBE = "https://elminerogris.com/api/recibir_datos"
 URL_LOGS = "https://elminerogris.com/api/recibir_logs"
@@ -7,6 +11,7 @@ URL_VERSION = "https://elminerogris.com/api/agente/version"
 URL_UPDATE = "https://elminerogris.com/api/agente/descargar_update"
 VERSION_AGENTE = "LOCAL"
 API_KEY = "TU_API_KEY_AQUI"
+
 def obtener_ip_local():
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -56,6 +61,7 @@ def actualizar_credenciales_http(usr, pwd):
 
 IPS_BASE = [f"{SUBNET}.{i}" for i in range(1, 31)]
 ips_conocidas = list(IPS_BASE)
+asics_confirmados = set()
 
 cache_info_estatica = {}
 cache_geo_wifi = {"lat": None, "lon": None, "ts": 0}
@@ -63,6 +69,7 @@ cache_hw_agente = None
 ultimo_escaneo_auto = 0
 ultimo_check_update = 0
 _escaneo_en_curso = threading.Lock()
+dispositivos_no_asic_detectados = {}
 
 def obtener_o_crear_agent_id():
     try:
@@ -91,6 +98,37 @@ def _leer_cmd_corto(cmd_list, timeout=2):
         return subprocess.check_output(cmd_list, **kwargs).decode("utf-8", errors="ignore").strip()
     except Exception:
         return ""
+
+def obtener_gateway_local():
+    try:
+        if os.path.exists("/proc/net/route"):
+            with open("/proc/net/route", "r", encoding="utf-8", errors="ignore") as f:
+                for line in f.readlines()[1:]:
+                    parts = line.strip().split()
+                    if len(parts) >= 3 and parts[1] == "00000000":
+                        gw_hex = parts[2]
+                        if len(gw_hex) == 8:
+                            gw_ip = socket.inet_ntoa(struct.pack("<L", int(gw_hex, 16)))
+                            if gw_ip and gw_ip != "0.0.0.0":
+                                return gw_ip
+    except Exception:
+        pass
+    return f"{SUBNET}.1"
+
+def obtener_mac_router_local(gw_ip=""):
+    gw = gw_ip or obtener_gateway_local()
+    try:
+        if os.path.exists("/proc/net/arp"):
+            with open("/proc/net/arp", "r", encoding="utf-8", errors="ignore") as f:
+                for line in f.readlines()[1:]:
+                    parts = line.split()
+                    if len(parts) >= 4 and parts[0] == gw:
+                        mac = parts[3].strip().upper()
+                        if len(mac) == 17 and mac not in ("00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF"):
+                            return mac
+    except Exception:
+        pass
+    return ""
 
 def _detectar_hw_estatico():
     global cache_hw_agente
@@ -166,6 +204,11 @@ def _detectar_hw_estatico():
 def obtener_telemetria_dispositivo():
     info = _detectar_hw_estatico()
     info["local_ip"] = obtener_ip_local()
+    gw_loc = obtener_gateway_local()
+    info["gateway"] = gw_loc
+    rtr_mac = obtener_mac_router_local(gw_loc)
+    if rtr_mac:
+        info["router_mac"] = rtr_mac
     info["has_battery"] = False
     info["battery_pct"] = -1
     info["charging"] = False
@@ -349,13 +392,436 @@ def verificar_actualizacion():
                 f.write(r_code.text)
             os.replace(ruta_tmp, ruta_actual)
             print("[UPDATE] ¡Agente actualizado con éxito! Reiniciando...")
-            if os.environ.get("EMG_MANAGED") == "1":
+            if os.environ.get("EMG_MANAGED") == "1" or os.environ.get("INVOCATION_ID"):
                 sys.exit(0)
             else:
-                subprocess.Popen([sys.executable, ruta_actual])
-                sys.exit(0)
+                os.execv(sys.executable, [sys.executable, ruta_actual])
     except Exception as e:
         print(f"[UPDATE] No se pudo verificar actualización: {e}")
+
+# ==================== TÚNEL WEBSOCKET NATIVO (SIN DEPENDENCIAS EXTERNAS) ====================
+_HEADERS_BLOQUEADOS_PROXY = {
+    "host", "connection", "content-length",
+    "accept-encoding", "upgrade", "sec-websocket-key"
+}
+
+def _es_ip_local_privada(ip_str):
+    try:
+        ip_obj = ipaddress.ip_address(str(ip_str or "").strip())
+        return ip_obj.version == 4 and ip_obj.is_private and not ip_obj.is_loopback and not ip_obj.is_link_local
+    except Exception:
+        return False
+
+class _ClienteWebSocketNativo:
+    """Cliente WebSocket RFC 6455 sobre ssl/socket estándar (0 dependencias externas)."""
+
+    def __init__(self, ws_url, on_message=None, on_open=None, on_close=None):
+        self.ws_url = ws_url
+        self.on_message = on_message
+        self.on_open = on_open
+        self.on_close = on_close
+        self.sock = None
+        self._buf = bytearray()
+        self._send_lock = threading.Lock()
+        self._cerrado = False
+
+    def _recv_exact(self, n):
+        while len(self._buf) < n:
+            chunk = self.sock.recv(max(4096, n - len(self._buf)))
+            if not chunk:
+                raise ConnectionError("WebSocket cerrado por el servidor")
+            self._buf.extend(chunk)
+        out = bytes(self._buf[:n])
+        del self._buf[:n]
+        return out
+
+    def _send_frame(self, opcode, payload=b""):
+        if self._cerrado or not self.sock:
+            return False
+        data = payload if isinstance(payload, (bytes, bytearray)) else str(payload).encode("utf-8")
+        n = len(data)
+        header = bytearray([0x80 | (opcode & 0x0F)])
+        if n < 126:
+            header.append(0x80 | n)
+        elif n < 65536:
+            header.append(0x80 | 126)
+            header.extend(struct.pack("!H", n))
+        else:
+            header.append(0x80 | 127)
+            header.extend(struct.pack("!Q", n))
+
+        mask = os.urandom(4)
+        header.extend(mask)
+        if n > 0:
+            mask_rep = (mask * ((n // 4) + 1))[:n]
+            masked = (int.from_bytes(data, "big") ^ int.from_bytes(mask_rep, "big")).to_bytes(n, "big")
+        else:
+            masked = b""
+
+        with self._send_lock:
+            if self._cerrado or not self.sock:
+                return False
+            self.sock.sendall(bytes(header) + masked)
+        return True
+
+    def send_text(self, text):
+        try:
+            return self._send_frame(0x1, str(text).encode("utf-8"))
+        except Exception:
+            return False
+
+    def send_json(self, obj):
+        return self.send_text(json.dumps(obj))
+
+    def close(self):
+        self._cerrado = True
+        try:
+            if self.sock:
+                try:
+                    self._send_frame(0x8, b"")
+                except Exception:
+                    pass
+                self.sock.close()
+        except Exception:
+            pass
+        self.sock = None
+
+    def connect_and_run(self):
+        parsed = urlparse(self.ws_url)
+        use_ssl = (parsed.scheme == "wss")
+        host = parsed.hostname
+        port = parsed.port or (443 if use_ssl else 80)
+        path_q = parsed.path or "/"
+        if parsed.query:
+            path_q += "?" + parsed.query
+
+        raw = socket.create_connection((host, port), timeout=15)
+        raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        if use_ssl:
+            ctx = ssl.create_default_context()
+            self.sock = ctx.wrap_socket(raw, server_hostname=host)
+        else:
+            self.sock = raw
+
+        ws_key = base64.b64encode(os.urandom(16)).decode("ascii")
+        host_hdr = f"{host}:{port}" if parsed.port else host
+        req = (
+            f"GET {path_q} HTTP/1.1\r\n"
+            f"Host: {host_hdr}\r\n"
+            f"Upgrade: websocket\r\n"
+            f"Connection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {ws_key}\r\n"
+            f"Sec-WebSocket-Version: 13\r\n"
+            f"User-Agent: ElMineroGris-AgentePython/2.0\r\n\r\n"
+        )
+        self.sock.sendall(req.encode("utf-8"))
+
+        # Leer cabecera HTTP hasta \r\n\r\n
+        resp_raw = bytearray()
+        while b"\r\n\r\n" not in resp_raw:
+            chunk = self.sock.recv(4096)
+            if not chunk:
+                raise ConnectionError("Handshake WS cerrado prematuramente")
+            resp_raw.extend(chunk)
+            if len(resp_raw) > 16384:
+                raise ConnectionError("Cabecera HTTP demasiado grande")
+
+        idx = resp_raw.index(b"\r\n\r\n")
+        head_txt = resp_raw[:idx].decode("iso-8859-1", errors="ignore")
+        self._buf.extend(resp_raw[idx + 4:])
+
+        status_line = head_txt.splitlines()[0] if head_txt else ""
+        if " 101 " not in status_line:
+            raise ConnectionError(f"Handshake WS rechazado: {status_line}")
+
+        self.sock.settimeout(25.0)
+        if self.on_open:
+            self.on_open(self)
+
+        frag_chunks = []
+        last_ping = time.time()
+
+        try:
+            while not self._cerrado:
+                try:
+                    b1, b2 = self._recv_exact(2)
+                except socket.timeout:
+                    if time.time() - last_ping >= 24.0:
+                        self._send_frame(0x9, b"ping")
+                        last_ping = time.time()
+                    continue
+
+                fin = bool(b1 & 0x80)
+                opcode = b1 & 0x0F
+                masked = bool(b2 & 0x80)
+                length = b2 & 0x7F
+
+                if length == 126:
+                    length = struct.unpack("!H", self._recv_exact(2))[0]
+                elif length == 127:
+                    length = struct.unpack("!Q", self._recv_exact(8))[0]
+
+                mask_key = self._recv_exact(4) if masked else None
+                payload = self._recv_exact(length) if length > 0 else b""
+                if mask_key and payload:
+                    mask_rep = (mask_key * ((len(payload) // 4) + 1))[:len(payload)]
+                    payload = (int.from_bytes(payload, "big") ^ int.from_bytes(mask_rep, "big")).to_bytes(len(payload), "big")
+
+                if opcode == 0x8:  # Close
+                    break
+                elif opcode == 0x9:  # Ping -> Pong
+                    self._send_frame(0xA, payload)
+                elif opcode == 0xA:  # Pong
+                    continue
+                elif opcode in (0x1, 0x2, 0x0):
+                    frag_chunks.append(payload)
+                    if fin:
+                        full_data = b"".join(frag_chunks)
+                        frag_chunks.clear()
+                        if self.on_message:
+                            try:
+                                self.on_message(self, full_data.decode("utf-8", errors="ignore"))
+                            except Exception as e_msg:
+                                print(f"[WS] Error procesando mensaje: {e_msg}")
+        finally:
+            self.close()
+            if self.on_close:
+                self.on_close()
+
+def _manejar_peticion_proxy_ws(ws, req_json):
+    req_id = str(req_json.get("req_id") or "")
+    ip = str(req_json.get("ip") or "").strip()
+    scheme = "https" if str(req_json.get("scheme") or "").lower() == "https" else "http"
+    method = str(req_json.get("method") or "GET").upper()
+    path = str(req_json.get("path") or "/")
+    headers_in = req_json.get("headers") if isinstance(req_json.get("headers"), dict) else {}
+    body_b64 = str(req_json.get("body_b64") or "")
+
+    if not _es_ip_local_privada(ip):
+        ws.send_json({"tipo": "http_resp", "req_id": req_id, "error": f"IP local no permitida: {ip}"})
+        return
+
+    try:
+        url = f"{scheme}://{ip}{path}"
+        body_bytes = base64.b64decode(body_b64) if body_b64 else b""
+        fwd_headers = {}
+        has_auth = False
+        for k, v in headers_in.items():
+            kl = str(k).lower()
+            if kl in _HEADERS_BLOQUEADOS_PROXY:
+                continue
+            if kl == "authorization" and str(v).strip():
+                has_auth = True
+            fwd_headers[str(k)] = str(v)
+
+        req_kwargs = {
+            "method": method,
+            "url": url,
+            "headers": fwd_headers,
+            "data": body_bytes if method in ("POST", "PUT", "PATCH", "DELETE") else None,
+            "timeout": (6, 15),
+            "allow_redirects": False,
+            "verify": False
+        }
+        r = requests.request(**req_kwargs)
+
+        if r.status_code == 401 and not has_auth:
+            www_auth = (r.headers.get("WWW-Authenticate") or "").lower()
+            for usr, pwd in list(CREDENCIALES_HTTP):
+                auth_obj = HTTPDigestAuth(usr, pwd) if "digest" in www_auth else HTTPBasicAuth(usr, pwd)
+                try:
+                    r_try = requests.request(auth=auth_obj, **req_kwargs)
+                    if r_try.status_code != 401:
+                        r = r_try
+                        break
+                except Exception:
+                    break
+
+        raw_resp = r.content or b""
+        if len(raw_resp) > 4 * 1024 * 1024:
+            ws.send_json({"tipo": "http_resp", "req_id": req_id, "error": "Respuesta demasiado grande (> 4 MB) para el túnel."})
+            return
+
+        resp_headers = {}
+        for k, v in r.headers.items():
+            if str(k).lower() == "set-cookie":
+                continue
+            resp_headers[str(k)] = str(v)
+
+        set_cookies = []
+        try:
+            if hasattr(r.raw, "headers") and hasattr(r.raw.headers, "getlist"):
+                set_cookies = r.raw.headers.getlist("Set-Cookie") or []
+        except Exception:
+            pass
+        if not set_cookies and r.headers.get("Set-Cookie"):
+            set_cookies = [r.headers.get("Set-Cookie")]
+        if set_cookies:
+            resp_headers["Set-Cookie"] = set_cookies
+
+        ws.send_json({
+            "tipo": "http_resp",
+            "req_id": req_id,
+            "status": int(r.status_code),
+            "headers": resp_headers,
+            "body_b64": base64.b64encode(raw_resp).decode("ascii")
+        })
+    except Exception as e:
+        ws.send_json({
+            "tipo": "http_resp",
+            "req_id": req_id,
+            "error": f"No se pudo conectar a {scheme}://{ip} ({path}): {e}"
+        })
+
+def _manejar_check_lan_ip_ws(ws, msg):
+    req_id = str(msg.get("req_id") or "")
+    ip = str(msg.get("ip") or "").strip()
+    if not _es_ip_local_privada(ip):
+        ws.send_json({"tipo": "check_lan_ip_resp", "req_id": req_id, "ocupada": False})
+        return
+
+    ocupada = False
+    tipo_disp = "lan_device"
+    nom_disp = "Dispositivo en Red Local"
+
+    puertos = [
+        (4028, "Minero ASIC", "minero"),
+        (80, "Dispositivo Web / Router", "lan_device"),
+        (443, "Dispositivo Seguro HTTPS", "lan_device"),
+        (554, "Cámara de Seguridad (RTSP)", "camara"),
+        (8000, "Cámara IP / Hikvision", "camara"),
+        (37777, "Cámara CCTV / Dahua", "camara"),
+        (8008, "Smart TV / Google Cast", "smart_tv"),
+        (8060, "Roku TV", "smart_tv"),
+        (3000, "Smart TV LG", "smart_tv"),
+        (7000, "Apple AirPlay", "smart_tv"),
+        (9080, "Samsung Smart TV", "smart_tv"),
+        (62078, "iPhone / Apple Sync", "lan_device"),
+        (22, "Equipo Linux / SSH", "lan_device"),
+        (445, "Computadora Windows (SMB)", "lan_device"),
+    ]
+    for port, label, tipo in puertos:
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(0.25)
+            err_code = s.connect_ex((ip, port))
+            s.close()
+            if err_code == 0:
+                ocupada = True
+                nom_disp = label
+                tipo_disp = tipo
+                break
+            if err_code in (111, 10061, 61):  # Connection refused -> host vivo
+                ocupada = True
+                nom_disp = "Dispositivo en Red Local"
+                tipo_disp = "lan_device"
+                break
+        except Exception:
+            pass
+
+    if not ocupada:
+        try:
+            s_u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s_u.sendto(b"\x00", (ip, 9))
+            s_u.close()
+            time.sleep(0.12)
+            if ip in obtener_ips_arp_red():
+                ocupada = True
+        except Exception:
+            pass
+
+    ws.send_json({
+        "tipo": "check_lan_ip_resp",
+        "req_id": req_id,
+        "ocupada": ocupada,
+        "tipo_disp": tipo_disp,
+        "nom_disp": nom_disp
+    })
+
+def _iniciar_hilo_tunel_ws():
+    """Mantiene el túnel WebSocket 24/7 con reconexión automática exponencial."""
+    def _loop_ws():
+        if not API_KEY or API_KEY == "TU_API_KEY_AQUI":
+            return
+        parsed_api = urlparse(URL_NUBE)
+        ws_scheme = "wss" if parsed_api.scheme == "https" else "ws"
+        qs = urlencode({"api_key": API_KEY, "agent_id": AGENT_ID})
+        ws_url = f"{ws_scheme}://{parsed_api.netloc}/ws/agente?{qs}"
+
+        delay_s = 3
+        while True:
+            conectado_desde = 0.0
+
+            def _on_open(ws_cli):
+                nonlocal conectado_desde
+                conectado_desde = time.time()
+                ws_cli.send_json({"tipo": "hello", "agent_id": AGENT_ID})
+                print(f"[WS] ⚡ Túnel en tiempo real CONECTADO (Sede: {AGENT_ID})")
+
+            def _on_msg(ws_cli, text):
+                try:
+                    data = json.loads(text)
+                except Exception:
+                    return
+                if not isinstance(data, dict):
+                    return
+
+                tipo = data.get("tipo")
+                if tipo == "http_req":
+                    threading.Thread(target=_manejar_peticion_proxy_ws, args=(ws_cli, data), daemon=True).start()
+                    return
+                if tipo == "check_lan_ip":
+                    threading.Thread(target=_manejar_check_lan_ip_ws, args=(ws_cli, data), daemon=True).start()
+                    return
+
+                ordenes = None
+                if isinstance(data.get("ordenes"), list):
+                    ordenes = data["ordenes"]
+                elif data.get("comando"):
+                    ordenes = [data]
+
+                if ordenes:
+                    ws_cli.send_json({"tipo": "ack", "ok": True})
+                    threading.Thread(target=procesar_comandos, args=(ordenes,), daemon=True).start()
+
+            def _on_close():
+                print("[WS] Túnel desconectado. Reintentando...")
+
+            try:
+                cli = _ClienteWebSocketNativo(ws_url, on_message=_on_msg, on_open=_on_open, on_close=_on_close)
+                cli.connect_and_run()
+            except Exception as e:
+                print(f"[WS] Error de conexión túnel: {e}")
+
+            if conectado_desde > 0 and (time.time() - conectado_desde) > 60:
+                delay_s = 3
+            time.sleep(delay_s)
+            delay_s = min(delay_s * 2, 60)
+
+    threading.Thread(target=_loop_ws, daemon=True).start()
+
+def diagnostico_red_pools():
+    destinos = [
+        ("ViaBTC (BTC)", "btc.viabtc.io", 3333),
+        ("Binance Pool", "sha256.poolbinance.com", 8888),
+        ("NiceHash (SHA256)", "sha256asicboost.auto.nicehash.com", 9200),
+        ("Braiins Pool", "stratum.braiins.com", 3333),
+        ("F2Pool", "btc.f2pool.com", 3333),
+        ("Google DNS", "8.8.8.8", 53)
+    ]
+    ahora_s = time.strftime("%Y-%m-%d %H:%M:%S")
+    lineas = [f"=== DIAGNÓSTICO DE RED DESDE AGENTE ({AGENT_ID} · {ahora_s}) ==="]
+    for nombre, host, puerto in destinos:
+        t0 = time.time()
+        try:
+            s = socket.create_connection((host, puerto), timeout=3.0)
+            s.close()
+            ms = int((time.time() - t0) * 1000)
+            res = f"{ms} ms (OK)"
+        except Exception as e:
+            res = f"SIN RESPUESTA ({type(e).__name__})"
+        lineas.append(f"{nombre:<22} -> {host}:{puerto} | {res}")
+    return "\n".join(lineas)
 
 def peticion_4028(ip, comando, parametro=""):
     try:
@@ -393,27 +859,61 @@ def peticion_4028(ip, comando, parametro=""):
     except:
         return None
 
-def peticion_http(ip, endpoint, metodo="GET", payload=None, timeout_sec=4.5):
+def peticion_http(ip, endpoint, metodo="GET", payload=None, timeout_sec=5.0):
     url = f"http://{ip}/cgi-bin/{endpoint}"
     headers = {'User-Agent': 'Mozilla/5.0', 'Referer': f'http://{ip}/'}
     for usr, pwd in list(CREDENCIALES_HTTP):
-        auth = HTTPDigestAuth(usr, pwd)
-        try:
-            if metodo == "GET":
-                r = requests.get(url, auth=auth, headers=headers, timeout=timeout_sec)
-            elif metodo == "POST_EMPTY":
-                r = requests.post(url, auth=auth, headers=headers, data="", timeout=timeout_sec)
-            elif metodo == "POST_FORM":
-                r = requests.post(url, auth=auth, headers=headers, data=payload, timeout=timeout_sec)
-            else:
-                r = requests.post(url, auth=auth, headers=headers, json=payload, timeout=timeout_sec)
-            if r.status_code == 200:
-                return r.text
-            if r.status_code != 401:
-                break
-        except:
-            break
+        for auth_cls in (HTTPDigestAuth, HTTPBasicAuth):
+            auth = auth_cls(usr, pwd)
+            try:
+                if metodo == "GET":
+                    r = requests.get(url, auth=auth, headers=headers, timeout=timeout_sec)
+                elif metodo == "POST_EMPTY":
+                    r = requests.post(url, auth=auth, headers=headers, data="", timeout=timeout_sec)
+                elif metodo == "POST_FORM":
+                    r = requests.post(url, auth=auth, headers=headers, data=payload, timeout=timeout_sec)
+                else:
+                    r = requests.post(url, auth=auth, headers=headers, json=payload, timeout=timeout_sec)
+                if r.status_code == 200:
+                    return r.text
+                if r.status_code != 401:
+                    return None
+            except requests.exceptions.ConnectionError:
+                return None
+            except Exception:
+                continue
     return None
+
+def _comando_vnish_api(ip, accion):
+    """Soporte REST API para Antminers con firmware Vnish (v1)."""
+    token = None
+    for _, pwd in list(CREDENCIALES_HTTP) + [("admin", "admin")]:
+        try:
+            r = requests.post(f"http://{ip}/api/v1/unlock", json={"pw": pwd}, timeout=3.5)
+            if r.status_code == 200:
+                token = (r.json() or {}).get("token")
+                if token:
+                    break
+        except Exception:
+            break
+    if not token:
+        return False
+
+    hdrs = {"Authorization": f"Bearer {token}"}
+    rutas = {
+        "restart": "/api/v1/system/reboot",
+        "sleep": "/api/v1/mining/pause",
+        "normal": "/api/v1/mining/resume",
+        "blink": "/api/v1/find-miner"
+    }
+    ruta = rutas.get(accion)
+    if not ruta:
+        return False
+    try:
+        r = requests.post(f"http://{ip}{ruta}", headers=hdrs, timeout=4.0)
+        return r.status_code in (200, 204)
+    except Exception:
+        return False
 
 def detectar_fw_custom(fw_str, st, st_sum):
     """Detecta firmwares custom (Vnish, Braiins OS, LuxOS, Hiveon) y su perfil de overclock/potencia."""
@@ -534,82 +1034,24 @@ def buscar_llave(dic, posibles, defecto=None):
     return defecto
 
 def determinar_credenciales_defecto(marca="", modelo=""):
-    """
-    Retorna la marca normalizada, usuario y contraseña por defecto para el acceso
-    web / SSH de cualquier marca de ASIC (Avalon, WhatsMiner, Antminer, Fluminer, IceRiver, etc.)
-    """
     txt = f"{marca} {modelo}".lower()
     if any(k in txt for k in ("avalon", "canaan", "q90", "a10", "a11", "a12", "a13", "a14", "a15", "nano")):
-        return {
-            "marca": "Canaan Avalon",
-            "user": "root",
-            "pass": "root",
-            "alt": "admin / (vacía) o admin / admin",
-            "nota": "AvalonMiner · Canaan"
-        }
+        return {"marca": "Canaan Avalon", "user": "root", "pass": "root", "alt": "admin / (vacía) o admin / admin", "nota": "AvalonMiner · Canaan"}
     if any(k in txt for k in ("whatsminer", "microbt", "btminer", "m20", "m21", "m30", "m31", "m32", "m33", "m50", "m53", "m60", "m63")):
-        return {
-            "marca": "MicroBT WhatsMiner",
-            "user": "admin",
-            "pass": "admin",
-            "alt": "",
-            "nota": "BTMiner · WhatsMiner"
-        }
+        return {"marca": "MicroBT WhatsMiner", "user": "admin", "pass": "admin", "alt": "", "nota": "BTMiner · WhatsMiner"}
     if any(k in txt for k in ("iceriver", "ks0", "ks1", "ks2", "ks3", "ks5")):
-        return {
-            "marca": "IceRiver",
-            "user": "admin",
-            "pass": "12345678",
-            "alt": "",
-            "nota": "IceRiver Kaspa"
-        }
+        return {"marca": "IceRiver", "user": "admin", "pass": "12345678", "alt": "", "nota": "IceRiver Kaspa"}
     if any(k in txt for k in ("goldshell", "box")):
-        return {
-            "marca": "Goldshell",
-            "user": "admin",
-            "pass": "12345678",
-            "alt": "admin / admin",
-            "nota": "Goldshell Miner"
-        }
+        return {"marca": "Goldshell", "user": "admin", "pass": "12345678", "alt": "admin / admin", "nota": "Goldshell Miner"}
     if any(k in txt for k in ("fluminer", "flux")):
-        return {
-            "marca": "Fluminer",
-            "user": "root",
-            "pass": "root",
-            "alt": "admin / admin",
-            "nota": "Fluminer Altcoin"
-        }
+        return {"marca": "Fluminer", "user": "root", "pass": "root", "alt": "admin / admin", "nota": "Fluminer Altcoin"}
     if any(k in txt for k in ("jasminer", "x4", "x16")):
-        return {
-            "marca": "Jasminer",
-            "user": "root",
-            "pass": "root",
-            "alt": "admin / admin",
-            "nota": "Jasminer Etchash"
-        }
+        return {"marca": "Jasminer", "user": "root", "pass": "root", "alt": "admin / admin", "nota": "Jasminer Etchash"}
     if any(k in txt for k in ("innosilicon", "t2t", "t3", "a10", "a11")):
-        return {
-            "marca": "Innosilicon",
-            "user": "admin",
-            "pass": "admin",
-            "alt": "root / root",
-            "nota": "Innosilicon A10/T2T"
-        }
+        return {"marca": "Innosilicon", "user": "admin", "pass": "admin", "alt": "root / root", "nota": "Innosilicon A10/T2T"}
     if any(k in txt for k in ("antminer", "bitmain", "bmminer")):
-        return {
-            "marca": "Bitmain Antminer",
-            "user": "root",
-            "pass": "root",
-            "alt": "root / admin (antiguos) o Braiins: root / root",
-            "nota": "Bitmain Antminer"
-        }
-    return {
-        "marca": "ASIC Estándar",
-        "user": "root",
-        "pass": "root",
-        "alt": "admin / admin",
-        "nota": "Acceso de fábrica"
-    }
+        return {"marca": "Bitmain Antminer", "user": "root", "pass": "root", "alt": "root / admin (antiguos) o Braiins: root / root", "nota": "Bitmain Antminer"}
+    return {"marca": "ASIC Estándar", "user": "root", "pass": "root", "alt": "admin / admin", "nota": "Acceso de fábrica"}
 
 def detectar_algoritmo_y_moneda(modelo_str, pool_url=""):
     mod = str(modelo_str or "").lower()
@@ -1204,7 +1646,6 @@ def extraer_todo(ip):
             except:
                 pass
 
-        # Si el CGI del sistema no incluyó parámetros de red (estándar en Bitmain S19/S21), consultar get_network_info.cgi
         if not p_cand:
             info_net = peticion_http(ip, "get_network_info.cgi", timeout_sec=3.5)
             if info_net:
@@ -1498,17 +1939,16 @@ def obtener_ips_arp_red():
         pass
     return ips
 
-dispositivos_no_asic_detectados = {}
-
 def escanear_red():
     global dispositivos_no_asic_detectados
     print(f"Escaneando subred {SUBNET}.1 - {SUBNET}.254 (máx. {MAX_WORKERS} conexiones)...")
     encontradas = list(IPS_BASE)
+    for ip_a in asics_confirmados:
+        if ip_a not in encontradas:
+            encontradas.append(ip_a)
     dispositivos_no_asic = {}
 
     def probar_ip(ip):
-        # 1. Enviar sonda UDP ultraligera para forzar la resolución ARP en el kernel
-        # (Esto hace que cualquier iPhone, Android, Smart TV o PC responda con ARP en la red local)
         try:
             s_u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             s_u.sendto(b'', (ip, 9))
@@ -1516,7 +1956,6 @@ def escanear_red():
         except:
             pass
 
-        # 2. ¿Es minero ASIC por el puerto 4028 (Antminer, WhatsMiner, Avalon, IceRiver, etc.)?
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(0.35)
@@ -1526,7 +1965,6 @@ def escanear_red():
         except:
             pass
 
-        # 3. ¿Es minero ASIC por HTTP (puerto 80) respondiendo a CGI de Antminer?
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(0.25)
@@ -1542,7 +1980,6 @@ def escanear_red():
         except:
             pass
 
-        # 4. Puertos comunes de cámaras, TVs y servicios
         for port, label in ((443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web"), (554, "Cámara RTSP"), (8000, "Cámara Hikvision"), (37777, "Cámara Dahua"), (8008, "Cast/TV"), (8060, "Roku TV"), (3000, "Smart TV")):
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -1578,7 +2015,6 @@ def escanear_red():
                         "temp": 0
                     }
 
-    # Leer la tabla ARP DESPUÉS del barrido UDP/TCP (el kernel ya resolvió la MAC de iPhones, celulares y PCs)
     time.sleep(0.25)
     arp_ips = obtener_ips_arp_red()
     for a_ip in arp_ips:
@@ -1636,21 +2072,22 @@ def cambiar_modo_inteligente(ip_dest, modo):
         peticion_4028(ip_dest, "power_off" if modo == "sleep" else "power_on")
         return
     if modo == "sleep":
-        actualizar_config_minero_segura(ip_dest, {"bitmain-work-mode": "1", "miner-mode": 1})
-        peticion_4028(ip_dest, "pause")
-        peticion_4028(ip_dest, "sleep")
-        peticion_http(ip_dest, "sleep.cgi", "POST_EMPTY", timeout_sec=5.0)
-        peticion_http(ip_dest, "sleep.cgi", "GET", timeout_sec=5.0)
+        if not _comando_vnish_api(ip_dest, "sleep"):
+            actualizar_config_minero_segura(ip_dest, {"bitmain-work-mode": "1", "miner-mode": 1})
+            peticion_4028(ip_dest, "pause")
+            peticion_4028(ip_dest, "sleep")
+            peticion_http(ip_dest, "sleep.cgi", "POST_EMPTY", timeout_sec=5.0)
+            peticion_http(ip_dest, "sleep.cgi", "GET", timeout_sec=5.0)
     elif modo == "normal":
-        actualizar_config_minero_segura(ip_dest, {"bitmain-work-mode": "0", "miner-mode": 0})
-        peticion_4028(ip_dest, "resume")
-        peticion_4028(ip_dest, "wakeup")
-        peticion_http(ip_dest, "resume.cgi", "POST_EMPTY", timeout_sec=5.0)
-        peticion_http(ip_dest, "resume.cgi", "GET", timeout_sec=5.0)
+        if not _comando_vnish_api(ip_dest, "normal"):
+            actualizar_config_minero_segura(ip_dest, {"bitmain-work-mode": "0", "miner-mode": 0})
+            peticion_4028(ip_dest, "resume")
+            peticion_4028(ip_dest, "wakeup")
+            peticion_http(ip_dest, "resume.cgi", "POST_EMPTY", timeout_sec=5.0)
+            peticion_http(ip_dest, "resume.cgi", "GET", timeout_sec=5.0)
 
 # ========= FIRMWARE OTA: Descargar + Flashear =========
 def reportar_progreso_firmware(fw_id, ip, estado, progreso, mensaje=""):
-    """Reporta progreso de flash al servidor."""
     try:
         requests.post(
             f"{URL_NUBE.replace('/api/recibir_datos', '')}/api/firmware/progreso",
@@ -1668,13 +2105,11 @@ def reportar_progreso_firmware(fw_id, ip, estado, progreso, mensaje=""):
         print(f"[FW-OTA] Error reportando progreso: {e}")
 
 def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
-    """Descarga firmware del servidor y lo flashea al minero vía HTTP upload."""
-    import hashlib, tempfile
+    import tempfile
     base_url = URL_NUBE.replace('/api/recibir_datos', '')
 
     reportar_progreso_firmware(fw_id, ip_dest, "en_progreso", 5, "Descargando firmware...")
 
-    # 1) Descargar firmware del servidor
     try:
         r = requests.get(
             f"{base_url}/api/firmware/descargar/{fw_id}",
@@ -1690,7 +2125,6 @@ def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
 
     reportar_progreso_firmware(fw_id, ip_dest, "en_progreso", 30, "Verificando checksum SHA256...")
 
-    # 2) Guardar en temporal y verificar checksum
     try:
         tmp_dir = tempfile.mkdtemp(prefix="fw_ota_")
         nombre_archivo = r.headers.get('Content-Disposition', '').split('filename=')[-1].strip('"') or f"firmware_{fw_id}.tar.gz"
@@ -1711,11 +2145,9 @@ def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
 
     reportar_progreso_firmware(fw_id, ip_dest, "en_progreso", 50, "Subiendo firmware al ASIC...")
 
-    # 3) Flashear al minero — intentar múltiples métodos
     exito = False
     msg_final = ""
 
-    # Método A: HTTP upgrade endpoint (Antminer stock firmware)
     for usr, pwd in list(CREDENCIALES_HTTP):
         try:
             auth = HTTPDigestAuth(usr, pwd)
@@ -1735,7 +2167,6 @@ def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
             msg_final = f"HTTP upgrade falló ({usr}): {e}"
             continue
 
-    # Método B: Braiins OS / sysupgrade via SSH (si HTTP no funcionó)
     if not exito:
         try:
             sshpass_bin = shutil.which("sshpass")
@@ -1772,7 +2203,6 @@ def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
         except Exception as e:
             msg_final = f"Error SSH: {e}"
 
-    # 4) Limpiar y reportar resultado final
     shutil.rmtree(tmp_dir, ignore_errors=True)
 
     if exito:
@@ -1782,26 +2212,39 @@ def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
         reportar_progreso_firmware(fw_id, ip_dest, "error", 0, msg_final)
         print(f"[FW-OTA ❌] {ip_dest}: {msg_final}")
 
-
 def procesar_comandos(ordenes):
     global ips_conocidas
     for cmd in ordenes:
-        accion = cmd['comando']
-        ip_dest = cmd['ip']
+        if not isinstance(cmd, dict):
+            continue
+        accion = str(cmd.get('comando') or '').strip()
+        ip_dest = str(cmd.get('ip') or '').strip()
+        if not accion:
+            continue
         es_wm = cache_info_estatica.get(ip_dest, {}).get('marca') == 'WhatsMiner'
-        print(f"--> Ejecutando orden remota [{accion}] en {ip_dest} ({'WhatsMiner' if es_wm else 'Antminer'})")
+        print(f"--> Ejecutando orden remota [{accion}] en {ip_dest} ({'WhatsMiner' if es_wm else 'ASIC'})")
 
         if accion in ("scan", "scan_now"):
             ejecutar_escaneo_fondo()
             threading.Thread(target=recolectar_y_enviar, daemon=True).start()
-        elif accion == "restart":
+        elif accion == "ping_pools":
+            reporte = diagnostico_red_pools()
+            destino_log = ip_dest or f"PING-{AGENT_ID}"
+            try:
+                requests.post(URL_LOGS, json={"api_key": API_KEY, "ip": destino_log, "log": reporte}, timeout=8)
+            except Exception:
+                pass
+        elif accion in ("restart", "reboot"):
             if es_wm:
                 peticion_4028(ip_dest, "reboot")
                 peticion_4028(ip_dest, "restart_btminer")
             else:
-                peticion_http(ip_dest, "reboot.cgi", "POST_EMPTY", timeout_sec=5.0)
-                peticion_http(ip_dest, "reboot.cgi", "GET", timeout_sec=5.0)
-                peticion_4028(ip_dest, "restart")
+                ok_vn = _comando_vnish_api(ip_dest, "restart")
+                if not ok_vn:
+                    peticion_http(ip_dest, "reboot.cgi", "GET", timeout_sec=6.0)
+                    peticion_http(ip_dest, "reboot.cgi", "POST_EMPTY", timeout_sec=6.0)
+                    peticion_4028(ip_dest, "restart")
+                    peticion_4028(ip_dest, "reboot")
         elif accion == "reset":
             if not es_wm:
                 formatear_de_fabrica(ip_dest)
@@ -1813,7 +2256,8 @@ def procesar_comandos(ordenes):
             if es_wm:
                 peticion_4028(ip_dest, "set_led")
             else:
-                peticion_http(ip_dest, "blink.cgi", "POST", {"blink": "true"}, timeout_sec=4.5)
+                if not _comando_vnish_api(ip_dest, "blink"):
+                    peticion_http(ip_dest, "blink.cgi", "POST", {"blink": "true"}, timeout_sec=4.5)
         elif accion == "blink_off":
             if es_wm:
                 peticion_4028(ip_dest, "set_led")
@@ -1838,10 +2282,7 @@ def procesar_comandos(ordenes):
             partes = accion.split('|')
             if len(partes) >= 7 and not es_wm:
                 host, proto, nip, mask, gw, dns = partes[1], partes[2], partes[3], partes[4], partes[5], partes[6]
-                p_proto_int = int(proto) if proto.isdigit() else 2
                 es_dhcp_mode = (proto == "1" or str(proto).lower() == "dhcp")
-
-                # Limpiar siempre el caché estático para que el siguiente reporte lea el nuevo estado real
                 cache_info_estatica.pop(ip_dest, None)
 
                 if es_dhcp_mode:
@@ -1880,10 +2321,9 @@ def procesar_comandos(ordenes):
                     }
 
                 print(f"[RED LAN] Aplicando configuración en {ip_dest} -> Modo: {'DHCP' if es_dhcp_mode else f'Fija {nip}'}")
-                # Enviar POST_FORM (estándar en Bitmain CGI) primero, y POST json como fallback
                 res_net = peticion_http(ip_dest, "set_network_conf.cgi", "POST_FORM", payload_form, timeout_sec=5.0)
                 if not res_net:
-                    res_net = peticion_http(ip_dest, "set_network_conf.cgi", "POST", payload_json, timeout_sec=5.0)
+                    peticion_http(ip_dest, "set_network_conf.cgi", "POST", payload_json, timeout_sec=5.0)
 
                 if nip and nip != ip_dest and not es_dhcp_mode:
                     if nip not in ips_conocidas:
@@ -1947,7 +2387,6 @@ def procesar_comandos(ordenes):
                 fw_id_str, fw_checksum, fw_api_key = partes[1], partes[2], partes[3]
                 print(f"[FW-OTA] Iniciando flash de firmware #{fw_id_str} en {ip_dest}")
                 try:
-                    import threading
                     t = threading.Thread(
                         target=flash_firmware_a_minero,
                         args=(int(fw_id_str), fw_checksum, fw_api_key, ip_dest),
@@ -1959,10 +2398,9 @@ def procesar_comandos(ordenes):
                     reportar_progreso_firmware(int(fw_id_str), ip_dest, "error", 0, f"Error lanzando flash: {e}")
 
 def recolectar_y_enviar():
-    global ips_conocidas, ultimo_escaneo_auto
+    global ips_conocidas, ultimo_escaneo_auto, dispositivos_no_asic_detectados
     verificar_actualizacion()
 
-    # Escaneo automático periódico (cada 180s o inicial) para descubrir y agregar cualquier ASIC
     ahora_scan = time.time()
     if ahora_scan - ultimo_escaneo_auto > 180:
         threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
@@ -1970,11 +2408,17 @@ def recolectar_y_enviar():
     for ip_b in IPS_BASE:
         if ip_b not in ips_conocidas:
             ips_conocidas.append(ip_b)
+    for ip_a in list(asics_confirmados):
+        if ip_a not in ips_conocidas:
+            ips_conocidas.append(ip_a)
 
+    dev_tel = obtener_telemetria_dispositivo()
     datos = {
         "api_key": API_KEY,
         "agent_id": AGENT_ID,
-        "device": obtener_telemetria_dispositivo(),
+        "device": dev_tel,
+        "gateway": dev_tel.get("gateway", f"{SUBNET}.1"),
+        "router_mac": dev_tel.get("router_mac", ""),
         "mineros": []
     }
     geo_wifi = obtener_ubicacion_wifi()
@@ -1984,14 +2428,12 @@ def recolectar_y_enviar():
         datos["geo_source"] = "Wi-Fi PC"
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-        for res in executor.map(extraer_todo, ips_conocidas):
+        for res in executor.map(extraer_todo, list(ips_conocidas)):
             if res:
+                asics_confirmados.add(res['ip'])
                 print(f"[{res['ip']}] {res['modelo']} ({res['fw_tipo']}) | {res['hashrate']} {res['unidad']} | Temp: {res['temp']}°C")
                 datos["mineros"].append(res)
 
-    # Sincronización activa ultraligera de tabla ARP:
-    # Envía un datagrama UDP de 0 bytes por IP (tarda 5ms en total, 0% CPU, 1 solo hilo)
-    # Esto fuerza al kernel Linux/Android a resolver ARP para todos los iPhones, Androids, TVs y PCs en la subred
     try:
         s_arp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         for i in range(1, 255):
@@ -2008,7 +2450,7 @@ def recolectar_y_enviar():
         arp_ips = obtener_ips_arp_red()
         nuevos_no_asic = {}
         for a_ip in arp_ips:
-            if a_ip not in ips_conocidas:
+            if a_ip not in ips_conocidas and a_ip not in asics_confirmados:
                 is_gw = a_ip.endswith('.1') or a_ip.endswith('.254')
                 nuevos_no_asic[a_ip] = {
                     "ip": a_ip,
@@ -2023,9 +2465,8 @@ def recolectar_y_enviar():
     except Exception:
         pass
 
-    # Adjuntar dispositivos de red no-ASIC detectados durante el escaneo para que el usuario vea todo su router
     mineros_ips_set = {m['ip'] for m in datos['mineros']}
-    for no_asic_dev in dispositivos_no_asic_detectados.values():
+    for no_asic_dev in list(dispositivos_no_asic_detectados.values()):
         if no_asic_dev['ip'] not in mineros_ips_set:
             datos["mineros"].append(no_asic_dev)
 
@@ -2035,9 +2476,11 @@ def recolectar_y_enviar():
             resp_json = r.json()
             actualizar_credenciales_http(resp_json.get("miner_user"), resp_json.get("miner_pass"))
             for s_ip in resp_json.get("mineros_ips", []):
-                if s_ip and s_ip not in ips_conocidas:
-                    ips_conocidas.append(s_ip)
-            print(f"[NUBE OK 200] {len(datos['mineros'])} mineros actualizados en línea (Sede: {AGENT_ID}).")
+                if s_ip:
+                    asics_confirmados.add(s_ip)
+                    if s_ip not in ips_conocidas:
+                        ips_conocidas.append(s_ip)
+            print(f"[NUBE OK 200] {len(datos['mineros'])} equipos actualizados en línea (Sede: {AGENT_ID}).")
             ordenes = resp_json.get("ordenes", [])
             if ordenes:
                 procesar_comandos(ordenes)
@@ -2049,6 +2492,7 @@ def recolectar_y_enviar():
 if __name__ == '__main__':
     print(f"Iniciando Agente Universal El Minero Gris | Sede ID: {AGENT_ID}")
     keep_awake()
+    _iniciar_hilo_tunel_ws()
     threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
     while True:
         recolectar_y_enviar()
