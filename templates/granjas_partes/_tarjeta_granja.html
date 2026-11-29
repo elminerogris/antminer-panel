@@ -25,10 +25,10 @@
                 </button>
             </div>
 
-            <!-- Botón Profesional de Ubicación (editable en 1 clic) -->
+            <!-- Botón Profesional de Ubicación GPS (abre mapa interactivo) -->
             <div class="farm-meta" style="margin-top:7px;">
-                <button type="button" class="farm-loc-btn" title="Clic para editar la ubicación de esta granja"
-                    onclick='abrirUbicacionGranjaModal({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw | tojson }}, {{ g.tarifa_kwh | tojson }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }})'>
+                <button type="button" class="farm-loc-btn" title="Clic para elegir ubicación y coordenadas GPS en el mapa"
+                    onclick='abrirUbicacionGranjaModal({{ g.farm_id | tojson }}, {{ g.agent_id | default("") | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.farm_lat | default("") | tojson }}, {{ g.farm_lon | default("") | tojson }})'>
                     <svg class="farm-loc-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
                         <circle cx="12" cy="10" r="3"></circle>
@@ -68,7 +68,7 @@
     <!-- Agentes Conectados -->
     {% include "granjas_partes/_agente_info.html" %}
 
-    <!-- Bloque Router / Gateway (Limpio: solo IP y MAC, sin botón HTTPS) -->
+    <!-- Bloque Router / Gateway -->
     <div class="router-card-box" translate="no">
         <div class="router-left">
             <div class="router-art" aria-hidden="true">
@@ -134,7 +134,7 @@
         {% endif %}
     </div>
 
-    <!-- Botonera de Acciones Masivas (Mismo estilo profesional SVG que la página de Minero) -->
+    <!-- Botonera de Acciones Masivas -->
     <div class="farm-actions-bar">
         <button type="button" class="btn-hdr-scan" title="Escanear red de esta granja"
             onclick='abrirSmartScannerParaGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }})'>
