@@ -1,4 +1,224 @@
 <style>
+    /* Icono Profesional de Granja / Datacenter (Header y Tarjeta) */
+    .farm-brand-icon, .farm-card-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.22) 0%, rgba(14, 165, 233, 0.14) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.42);
+        color: #60a5fa;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        flex-shrink: 0;
+    }
+    .farm-brand-icon { width: 34px; height: 34px; }
+    .farm-brand-icon svg { width: 19px; height: 19px; }
+    .farm-card-icon { width: 28px; height: 28px; border-radius: 7px; }
+    .farm-card-icon svg { width: 16px; height: 16px; }
+
+    /* Botón Profesional de Ubicación debajo del nombre de la granja */
+    .farm-loc-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px 4px 8px;
+        border-radius: 999px;
+        background: var(--bg-well);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        font-family: inherit;
+        font-size: 0.94em;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        max-width: 100%;
+    }
+    .farm-loc-btn:hover {
+        border-color: rgba(56, 189, 248, 0.65);
+        background: rgba(56, 189, 248, 0.10);
+        color: var(--text-main);
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.18);
+        transform: translateY(-1px);
+    }
+    .farm-loc-pin {
+        width: 14px;
+        height: 14px;
+        color: #38bdf8;
+        flex-shrink: 0;
+    }
+    .farm-loc-text {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 210px;
+    }
+    .farm-loc-edit {
+        width: 12px;
+        height: 12px;
+        color: var(--text-muted);
+        opacity: 0.65;
+        flex-shrink: 0;
+        transition: all 0.2s ease;
+    }
+    .farm-loc-btn:hover .farm-loc-edit {
+        color: #38bdf8;
+        opacity: 1;
+        transform: scale(1.1);
+    }
+
+    /* Botones Profesionales SVG (Idénticos a la página de Minero) */
+    .btn-hdr-scan, .btn-hdr-pools, .btn-hdr-reboot, .btn-hdr-reset {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 0.77em;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .btn-hdr-scan {
+        background: rgba(14, 165, 233, 0.09);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: var(--accent-cyan);
+    }
+    .btn-hdr-scan:hover {
+        background: #0284c7;
+        color: #ffffff;
+        border-color: #38bdf8;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+        transform: translateY(-1px);
+    }
+    .btn-hdr-pools {
+        background: rgba(16, 185, 129, 0.09);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: var(--accent-green);
+    }
+    .btn-hdr-pools:hover {
+        background: #059669;
+        color: #ffffff;
+        border-color: #34d399;
+        box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+        transform: translateY(-1px);
+    }
+    .btn-hdr-reboot {
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.32);
+        color: #38bdf8;
+    }
+    .btn-hdr-reboot:hover {
+        background: #0284c7;
+        color: #ffffff;
+        border-color: #38bdf8;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+        transform: translateY(-1px);
+    }
+    .btn-hdr-reboot:hover .hdr-btn-svg { transform: rotate(180deg); }
+    .btn-hdr-reset {
+        background: rgba(249, 115, 22, 0.08);
+        border: 1px solid rgba(249, 115, 22, 0.32);
+        color: #fb923c;
+    }
+    .btn-hdr-reset:hover {
+        background: #ea580c;
+        color: #ffffff;
+        border-color: #f97316;
+        box-shadow: 0 0 14px rgba(249, 115, 22, 0.45);
+        transform: translateY(-1px);
+    }
+    .btn-hdr-reset:hover .hdr-btn-svg { transform: rotate(-45deg); }
+    .btn-hdr-reboot:disabled, .btn-hdr-reset:disabled, .btn-hdr-pools:disabled {
+        opacity: 0.55;
+        cursor: wait;
+    }
+    .hdr-btn-svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+        transition: transform 0.3s ease;
+    }
+
+    /* Interruptor Reposo (Idéntico a la página de Minero) */
+    .hdr-switch-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        padding: 4px 9px;
+        border-radius: 16px;
+        font-size: 0.77em;
+        font-weight: 600;
+        color: var(--text-main);
+        transition: border-color 0.25s, background-color 0.25s, box-shadow 0.25s;
+    }
+    .hdr-switch-svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+        color: var(--text-muted);
+        transition: color 0.25s, filter 0.25s;
+    }
+    .hdr-switch-box:has(.farm-sleep-switch:checked) {
+        border-color: rgba(249, 115, 22, 0.45);
+        background: rgba(249, 115, 22, 0.08);
+        box-shadow: 0 0 10px rgba(249, 115, 22, 0.15);
+    }
+    .hdr-switch-box:has(.farm-sleep-switch:checked) .hdr-switch-svg {
+        color: #f97316;
+        filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.8));
+    }
+    .hdr-switch-title { user-select: none; }
+    .hdr-toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 34px;
+        height: 18px;
+        margin: 0;
+        cursor: pointer;
+    }
+    .hdr-toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+        position: absolute;
+    }
+    .hdr-toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: var(--border-subtle);
+        border: 1px solid var(--border-color);
+        transition: 0.22s;
+        border-radius: 18px;
+    }
+    .hdr-toggle-slider:before {
+        position: absolute;
+        content: "";
+        height: 12px;
+        width: 12px;
+        left: 2px;
+        bottom: 2px;
+        background-color: var(--text-muted);
+        transition: 0.22s;
+        border-radius: 50%;
+    }
+    .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider {
+        background-color: rgba(249, 115, 22, 0.25);
+        border-color: #f97316;
+        box-shadow: 0 0 8px rgba(249, 115, 22, 0.4);
+    }
+    .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before {
+        transform: translateX(16px);
+        background-color: #f97316;
+        box-shadow: 0 0 6px #f97316;
+    }
+
+    /* Drag & Drop */
     .farm-card.drag-over-target {
         outline: 2px dashed #3b82f6 !important;
         outline-offset: 2px;
@@ -22,24 +242,24 @@
         padding: 12px 14px;
         margin: 12px 0;
     }
-    .move-route-col {
-        flex: 1;
-        min-width: 0;
+    .move-route-col { flex: 1; min-width: 0; }
+    .move-route-lbl { font-size: 0.72em; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .move-route-val { font-weight: bold; font-size: 0.92em; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .pool-section-card {
+        background: var(--bg-well);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
     }
-    .move-route-lbl {
-        font-size: 0.72em;
-        color: var(--text-muted);
+    .pool-section-title {
+        font-size: 0.74em;
+        font-weight: 700;
+        color: var(--accent-cyan);
         text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    .move-route-val {
-        font-weight: bold;
-        font-size: 0.92em;
-        color: var(--text-main);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        margin-top: 2px;
+        letter-spacing: 0.4px;
+        margin-bottom: 8px;
     }
 </style>
 
@@ -47,7 +267,7 @@
 <div class="farm-modal-overlay" id="farmModal" onclick="if(event.target===this) cerrarFarmModal()">
     <div class="farm-modal-box">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-bottom:16px;">
-            <span style="font-weight:bold; font-size:1.08em;" id="farmModalTitle">🏭 Nueva Granja / Sede</span>
+            <span style="font-weight:bold; font-size:1.08em;" id="farmModalTitle">⚙️ Configurar Granja</span>
             <button type="button" class="btn-edit-cap" onclick="cerrarFarmModal()">✖</button>
         </div>
         <input type="hidden" id="fm_id">
@@ -81,10 +301,7 @@
             <button type="button" id="btnEliminarGranja" class="btn-farm-cmd reboot" style="flex:0 0 auto; padding:8px 12px; display:none;" onclick="eliminarGranjaActual()">🗑️ Eliminar</button>
             <div style="display:flex; gap:10px; margin-left:auto;">
                 <button type="button" class="btn-farm-cmd" style="flex:0 0 auto; padding:8px 14px;" onclick="cerrarFarmModal()">Cancelar</button>
-                <button type="button" id="btnGuardarConfigGranja" class="btn-emg-save" onclick="guardarConfigGranja()"
-                        data-save-title="💾 Guardar Configuración de Granja"
-                        data-save-desc="Guarda el nombre, ciudad, capacidad eléctrica (kW), tarifa, gateway y notas de esta sede."
-                        data-save-note="Los cambios se reflejan al instante en el panel de granjas">💾 Guardar</button>
+                <button type="button" id="btnGuardarConfigGranja" class="btn-emg-save" onclick="guardarConfigGranja()">💾 Guardar</button>
             </div>
         </div>
     </div>
@@ -116,15 +333,12 @@
         </div>
         <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
             <button type="button" class="btn-farm-cmd" style="flex:0 0 auto; padding:8px 14px;" onclick="cerrarMineroModal()">Cancelar</button>
-            <button type="button" id="btnGuardarEdicionMinero" class="btn-emg-save" onclick="guardarEdicionMinero()"
-                    data-save-title="💾 Guardar Cambios del ASIC"
-                    data-save-desc="Actualiza el nombre personalizado del minero y/o lo reasigna a la granja o sede seleccionada."
-                    data-save-note="No reinicia ni detiene el minado del equipo">💾 Guardar Cambios</button>
+            <button type="button" id="btnGuardarEdicionMinero" class="btn-emg-save" onclick="guardarEdicionMinero()">💾 Guardar Cambios</button>
         </div>
     </div>
 </div>
 
-<!-- Modal 3: Confirmación Profesional de Traslado (Drag & Drop) -->
+<!-- Modal 3: Confirmación de Traslado (Drag & Drop) -->
 <div class="farm-modal-overlay" id="dragConfirmModal" onclick="if(event.target===this) cancelarTrasladoDrag()">
     <div class="farm-modal-box" style="max-width:440px;">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-bottom:14px;">
@@ -170,7 +384,7 @@
                 <input type="radio" name="fd_accion" id="fd_mode_delete" value="delete" checked onchange="toggleFdMoveSelect()" style="margin-top:3px;">
                 <span>
                     <strong style="color:#ef4444; display:block;">Eliminar granja y todos sus registros</strong>
-                    <small style="color:var(--text-muted);">Quita la granja, sus ASICs, racks y cachés del panel y del mapa Admin.</small>
+                    <small style="color:var(--text-muted);">Quita la granja, sus ASICs, racks y cachés del panel.</small>
                 </span>
             </label>
             <label id="fd_move_row" style="display:none; align-items:flex-start; gap:9px; padding:10px 12px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-well); cursor:pointer; font-size:0.84em;">
@@ -195,8 +409,122 @@
     </div>
 </div>
 
+<!-- Modal 5: Editar Ubicación de Granja -->
+<div class="farm-modal-overlay" id="farmLocationModal" onclick="if(event.target===this) cerrarUbicacionGranjaModal()">
+    <div class="farm-modal-box" style="max-width:430px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-weight:bold; font-size:1.06em; display:inline-flex; align-items:center; gap:8px;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span>Editar Ubicación</span>
+            </span>
+            <button type="button" class="btn-edit-cap" onclick="cerrarUbicacionGranjaModal()">✖</button>
+        </div>
+        <div style="font-size:0.84em; color:var(--text-muted); margin-bottom:12px;">
+            Granja: <b id="floc_farm_label" style="color:var(--text-main);"></b>
+        </div>
+        <div class="fm-group">
+            <label>Ciudad / Región</label>
+            <input type="text" id="floc_ciudad" maxlength="60" class="fm-input" placeholder="Ej: Santa Cruz de la Sierra, Bolivia" onkeydown="if(event.key==='Enter') guardarUbicacionGranja()">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+            <button type="button" class="btn-farm-cmd" style="flex:0 0 auto; padding:8px 14px;" onclick="cerrarUbicacionGranjaModal()">Cancelar</button>
+            <button type="button" id="btnGuardarUbicacionGranja" class="btn-new-farm" onclick="guardarUbicacionGranja()">💾 Guardar Ubicación</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 6: Configurar Pools Masivamente en toda la Granja -->
+<div class="farm-modal-overlay" id="farmPoolsModal" onclick="if(event.target===this) cerrarModalPoolsGranja()">
+    <div class="farm-modal-box" style="max-width:540px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-weight:bold; font-size:1.06em; display:inline-flex; align-items:center; gap:8px;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
+                    <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path>
+                    <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"></path>
+                </svg>
+                <span>Configurar Pools de la Granja</span>
+            </span>
+            <button type="button" class="btn-edit-cap" onclick="cerrarModalPoolsGranja()">✖</button>
+        </div>
+
+        <div style="font-size:0.84em; color:var(--text-muted); margin-bottom:12px;">
+            Se aplicará a los <b id="fp_count" style="color:var(--accent-green);">0</b> equipos ASIC de <b id="fp_farm_name" style="color:var(--text-main);"></b>.
+        </div>
+
+        <div class="pool-section-card">
+            <div class="pool-section-title">Pool 1 (Principal)</div>
+            <div class="fm-group" style="margin-bottom:8px;">
+                <label>URL Stratum</label>
+                <input type="text" id="fp_u1" class="fm-input" placeholder="stratum+tcp://btc.viabtc.io:3333">
+            </div>
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+                <div class="fm-group" style="margin-bottom:0;">
+                    <label>Worker / Cuenta</label>
+                    <input type="text" id="fp_w1" class="fm-input" placeholder="miusuario">
+                </div>
+                <div class="fm-group" style="margin-bottom:0;">
+                    <label>Contraseña</label>
+                    <input type="text" id="fp_p1" class="fm-input" value="123">
+                </div>
+            </div>
+        </div>
+
+        <div class="pool-section-card">
+            <div class="pool-section-title">Pool 2 (Respaldo)</div>
+            <div class="fm-group" style="margin-bottom:8px;">
+                <label>URL Stratum</label>
+                <input type="text" id="fp_u2" class="fm-input" placeholder="stratum+tcp://btc.viabtc.io:443">
+            </div>
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+                <div class="fm-group" style="margin-bottom:0;">
+                    <label>Worker / Cuenta</label>
+                    <input type="text" id="fp_w2" class="fm-input" placeholder="Opcional (usa Pool 1 si está vacío)">
+                </div>
+                <div class="fm-group" style="margin-bottom:0;">
+                    <label>Contraseña</label>
+                    <input type="text" id="fp_p2" class="fm-input" value="123">
+                </div>
+            </div>
+        </div>
+
+        <div class="pool-section-card">
+            <div class="pool-section-title">Pool 3 (Respaldo 2)</div>
+            <div class="fm-group" style="margin-bottom:8px;">
+                <label>URL Stratum</label>
+                <input type="text" id="fp_u3" class="fm-input" placeholder="Opcional">
+            </div>
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+                <div class="fm-group" style="margin-bottom:0;">
+                    <label>Worker / Cuenta</label>
+                    <input type="text" id="fp_w3" class="fm-input" placeholder="Opcional">
+                </div>
+                <div class="fm-group" style="margin-bottom:0;">
+                    <label>Contraseña</label>
+                    <input type="text" id="fp_p3" class="fm-input" value="123">
+                </div>
+            </div>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.82em; color:var(--text-secondary); cursor:pointer; margin:10px 0 4px 0;">
+            <input type="checkbox" id="fp_auto_ip" checked>
+            <span>Agregar automáticamente el último octeto de IP al worker (ej: <code>miusuario.105</code>)</span>
+        </label>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+            <button type="button" class="btn-farm-cmd" style="flex:0 0 auto; padding:8px 14px;" onclick="cerrarModalPoolsGranja()">Cancelar</button>
+            <button type="button" id="btnGuardarPoolsGranja" class="btn-new-farm" onclick="guardarPoolsGranja()">💾 Aplicar Pools a la Granja</button>
+        </div>
+    </div>
+</div>
+
 <script>
     let _dragPayload = null;
+    let _locModalCtx = null;
+    let _poolsModalCtx = null;
 
     function mostrarFarmToast(msg, ok = true) {
         if (typeof mostrarToastScan === 'function') {
@@ -212,7 +540,7 @@
     }
 
     function abrirNuevaGranjaModal() {
-        document.getElementById('farmModalTitle').innerText = '🏭 Nueva Granja / Sede';
+        document.getElementById('farmModalTitle').innerText = '＋ Nueva Granja / Sede';
         document.getElementById('fm_id').value = '';
         document.getElementById('fm_nombre').value = '';
         document.getElementById('fm_ciudad').value = 'Santa Cruz de la Sierra';
@@ -281,6 +609,185 @@
         });
     }
 
+    // ==================== EDITAR UBICACIÓN RÁPIDA ====================
+    function abrirUbicacionGranjaModal(farmId, nombre, ciudad, capKw, tarifa, gateway, notas) {
+        _locModalCtx = {
+            farm_id: farmId || '',
+            nombre: nombre || farmId || 'Granja',
+            cap_kw: capKw || 50,
+            tarifa_kwh: tarifa !== undefined ? tarifa : 0.06,
+            gateway: gateway || '',
+            notas: notas || ''
+        };
+        document.getElementById('floc_farm_label').innerText = _locModalCtx.nombre;
+        const inp = document.getElementById('floc_ciudad');
+        inp.value = ciudad || '';
+        const btn = document.getElementById('btnGuardarUbicacionGranja');
+        if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Ubicación'; }
+        document.getElementById('farmLocationModal').style.display = 'flex';
+        setTimeout(() => { inp.focus(); inp.select(); }, 60);
+    }
+
+    function cerrarUbicacionGranjaModal() {
+        document.getElementById('farmLocationModal').style.display = 'none';
+    }
+
+    function guardarUbicacionGranja() {
+        if (!_locModalCtx) return;
+        const nuevaCiudad = document.getElementById('floc_ciudad').value.trim();
+        if (!nuevaCiudad) {
+            mostrarFarmToast('Escribe una ciudad o ubicación.', false);
+            return;
+        }
+        const btn = document.getElementById('btnGuardarUbicacionGranja');
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Guardando...'; }
+
+        const payload = Object.assign({}, _locModalCtx, { ciudad: nuevaCiudad });
+        fetch('/api/granjas/guardar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(r => r.json().then(d => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+            if (ok && d.status === 'ok') {
+                cerrarUbicacionGranjaModal();
+                mostrarFarmToast(`Ubicación actualizada a "${nuevaCiudad}".`);
+                setTimeout(() => window.location.reload(), 450);
+            } else {
+                mostrarFarmToast(d.msg || 'No se pudo actualizar la ubicación.', false);
+                if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Ubicación'; }
+            }
+        })
+        .catch(() => {
+            mostrarFarmToast('Error de conexión al guardar ubicación.', false);
+            if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Ubicación'; }
+        });
+    }
+
+    // ==================== CONFIGURAR POOLS MASIVAS POR GRANJA ====================
+    function abrirModalPoolsGranja(farmId, nombre, ips) {
+        if (!ips || ips.length === 0) {
+            mostrarFarmToast(`No hay equipos ASIC asignados en ${nombre}.`, false);
+            return;
+        }
+        _poolsModalCtx = { farm_id: farmId, nombre: nombre, ips: ips };
+        document.getElementById('fp_count').innerText = String(ips.length);
+        document.getElementById('fp_farm_name').innerText = nombre || farmId;
+        const btn = document.getElementById('btnGuardarPoolsGranja');
+        if (btn) { btn.disabled = false; btn.innerText = '💾 Aplicar Pools a la Granja'; }
+        document.getElementById('farmPoolsModal').style.display = 'flex';
+    }
+
+    function cerrarModalPoolsGranja() {
+        document.getElementById('farmPoolsModal').style.display = 'none';
+    }
+
+    function guardarPoolsGranja() {
+        if (!_poolsModalCtx || !_poolsModalCtx.ips || _poolsModalCtx.ips.length === 0) return;
+
+        const clean = s => String(s || '').replace(/\|/g, '').trim();
+        const u1 = clean(document.getElementById('fp_u1').value);
+        const w1Base = clean(document.getElementById('fp_w1').value);
+        const p1 = clean(document.getElementById('fp_p1').value) || '123';
+
+        const u2 = clean(document.getElementById('fp_u2').value);
+        const w2Base = clean(document.getElementById('fp_w2').value) || (u2 ? w1Base : '');
+        const p2 = clean(document.getElementById('fp_p2').value) || '123';
+
+        const u3 = clean(document.getElementById('fp_u3').value);
+        const w3Base = clean(document.getElementById('fp_w3').value) || (u3 ? w1Base : '');
+        const p3 = clean(document.getElementById('fp_p3').value) || '123';
+
+        if (!u1 || !w1Base) {
+            mostrarFarmToast('Completa al menos la URL y el Worker de la Pool 1.', false);
+            return;
+        }
+
+        const autoIp = Boolean(document.getElementById('fp_auto_ip').checked);
+        const ips = _poolsModalCtx.ips;
+        if (!confirm(`¿Aplicar esta configuración de pools en los ${ips.length} ASICs de "${_poolsModalCtx.nombre}"?`)) return;
+
+        const ordenesCustom = ips.map(ip => {
+            const octeto = String(ip).includes('.') ? String(ip).split('.').pop() : '1';
+            const fmtW = base => {
+                if (!base) return '';
+                if (!autoIp) return base;
+                const cleanBase = base.replace(/\.+$/, '');
+                return `${cleanBase}.${octeto}`;
+            };
+            const cmd = `guardar_pools|${u1}|${fmtW(w1Base)}|${p1}|${u2}|${fmtW(w2Base)}|${p2}|${u3}|${fmtW(w3Base)}|${p3}`;
+            return { ip: ip, comando: cmd };
+        });
+
+        const btn = document.getElementById('btnGuardarPoolsGranja');
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Enviando...'; }
+
+        fetch('/cmd_bulk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ordenes_custom: ordenesCustom })
+        })
+        .then(r => r.json().then(d => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+            if (ok && d.status === 'ok') {
+                cerrarModalPoolsGranja();
+                mostrarFarmToast(`Pools enviadas a ${ips.length} ASICs de ${_poolsModalCtx.nombre}.`);
+            } else {
+                mostrarFarmToast(d.msg || 'No se pudieron aplicar las pools.', false);
+                if (btn) { btn.disabled = false; btn.innerText = '💾 Aplicar Pools a la Granja'; }
+            }
+        })
+        .catch(() => {
+            mostrarFarmToast('Error de conexión al configurar pools.', false);
+            if (btn) { btn.disabled = false; btn.innerText = '💾 Aplicar Pools a la Granja'; }
+        });
+    }
+
+    // ==================== INTERRUPTOR REPOSO MASIVO POR GRANJA ====================
+    function toggleReposoGranja(chk, ips, nombreGranja) {
+        const activarSleep = chk.checked;
+        if (!ips || ips.length === 0) {
+            chk.checked = !activarSleep;
+            mostrarFarmToast(`No hay equipos asignados en ${nombreGranja}.`, false);
+            return;
+        }
+        const accion = activarSleep ? 'sleep' : 'normal';
+        const msg = activarSleep
+            ? `¿Poner en Modo Reposo (Sleep) los ${ips.length} ASICs de "${nombreGranja}"?`
+            : `¿Despertar y reanudar en Modo Normal los ${ips.length} ASICs de "${nombreGranja}"?`;
+
+        if (!confirm(msg)) {
+            chk.checked = !activarSleep;
+            return;
+        }
+
+        chk.disabled = true;
+        fetch('/cmd_bulk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accion: accion, ips: ips })
+        })
+        .then(r => r.json().then(d => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+            if (ok && d.status === 'ok') {
+                mostrarFarmToast(activarSleep
+                    ? `Modo Reposo enviado a ${ips.length} equipos de ${nombreGranja}.`
+                    : `Modo Normal enviado a ${ips.length} equipos de ${nombreGranja}.`);
+            } else {
+                chk.checked = !activarSleep;
+                mostrarFarmToast(d.msg || `No se pudo enviar "${accion}".`, false);
+            }
+        })
+        .catch(() => {
+            chk.checked = !activarSleep;
+            mostrarFarmToast(`Error de conexión al enviar "${accion}".`, false);
+        })
+        .finally(() => {
+            chk.disabled = false;
+        });
+    }
+
     function abrirModalEliminarGranja(farmId, nombre, totalMineros) {
         if (!farmId) return;
         const fid = String(farmId);
@@ -315,10 +822,7 @@
         toggleFdMoveSelect();
 
         const btn = document.getElementById('btnConfirmarEliminarGranja');
-        if (btn) {
-            btn.disabled = false;
-            btn.innerText = '🗑️ Eliminar Granja';
-        }
+        if (btn) { btn.disabled = false; btn.innerText = '🗑️ Eliminar Granja'; }
         document.getElementById('farmDeleteModal').style.display = 'flex';
     }
 
@@ -340,10 +844,7 @@
         const moverA = moveChecked ? (document.getElementById('fd_move_farm')?.value || '').trim() : '';
 
         const btn = document.getElementById('btnConfirmarEliminarGranja');
-        if (btn) {
-            btn.disabled = true;
-            btn.innerText = '⏳ Eliminando...';
-        }
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ Eliminando...'; }
 
         fetch('/api/granjas/eliminar', {
             method: 'POST',
@@ -434,7 +935,7 @@
         });
     }
 
-    // ==================== DRAG & DROP PROFESIONAL DE ASICs ====================
+    // ==================== DRAG & DROP DE ASICs ====================
     function iniciarArrastreAsic(ev, ip, nombre, origenFarmId) {
         const cardOrigen = ev.currentTarget.closest('.farm-card');
         const nombreOrigen = cardOrigen
@@ -549,14 +1050,25 @@
         window.initFarmDragDropTargets();
     });
 
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const mLoc = document.getElementById('farmLocationModal');
+        if (mLoc && mLoc.style.display === 'flex') { cerrarUbicacionGranjaModal(); return; }
+        const mPools = document.getElementById('farmPoolsModal');
+        if (mPools && mPools.style.display === 'flex') { cerrarModalPoolsGranja(); return; }
+    });
+
     function comandoGranja(accion, ips, nombreGranja, btn) {
         if (!ips || ips.length === 0) {
             mostrarFarmToast(`No hay equipos asignados en ${nombreGranja}.`, false);
             return;
         }
-        if (!confirm(`¿Ejecutar "${accion}" en los ${ips.length} mineros de ${nombreGranja}?`)) return;
+        const etiqueta = accion === 'reset'
+            ? 'RESTABLECER DE FÁBRICA (borrará pools y ajustes)'
+            : (accion === 'restart' ? 'REINICIAR' : accion);
+        if (!confirm(`¿Seguro que deseas ${etiqueta} los ${ips.length} mineros de "${nombreGranja}"?`)) return;
 
-        const origTxt = btn ? btn.innerText : '';
+        const origHtml = btn ? btn.innerHTML : '';
         if (btn) { btn.disabled = true; btn.innerText = '⏳ ...'; }
 
         fetch('/cmd_bulk', {
@@ -564,15 +1076,19 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ accion: accion, ips: ips })
         })
-        .then(r => {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            mostrarFarmToast(`Orden "${accion}" enviada a ${ips.length} equipos de ${nombreGranja}.`);
+        .then(r => r.json().then(d => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+            if (ok && d.status === 'ok') {
+                mostrarFarmToast(`Orden "${accion}" enviada a ${ips.length} equipos de ${nombreGranja}.`);
+            } else {
+                mostrarFarmToast(d.msg || `No se pudo enviar "${accion}".`, false);
+            }
         })
         .catch(() => {
             mostrarFarmToast(`Error al enviar "${accion}" a ${nombreGranja}.`, false);
         })
         .finally(() => {
-            if (btn) { btn.disabled = false; btn.innerText = origTxt; }
+            if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
         });
     }
 </script>
