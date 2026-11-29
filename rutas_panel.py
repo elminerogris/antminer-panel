@@ -24,6 +24,45 @@ panel_bp = Blueprint('panel_bp', __name__)
 _rate_lock = threading.Lock()
 _rate_buckets = {}
 _reset_codes = {}
+_tbl_excluidos_panel_ok = False
+
+def _asegurar_tabla_excluidos_panel(cur):
+    global _tbl_excluidos_panel_ok
+    if _tbl_excluidos_panel_ok:
+        return
+    try:
+        cur.execute('''CREATE TABLE IF NOT EXISTS mineros_excluidos (
+            id SERIAL PRIMARY KEY,
+            owner TEXT NOT NULL,
+            farm_id TEXT DEFAULT '',
+            ip TEXT NOT NULL,
+            mac TEXT DEFAULT '',
+            fecha TEXT DEFAULT ''
+        )''')
+        cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_excluidos_owner_farm_ip ON mineros_excluidos (owner, farm_id, ip)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_excluidos_owner_mac ON mineros_excluidos (owner, mac)")
+        _tbl_excluidos_panel_ok = True
+    except Exception as e:
+        print(f"Error asegurando mineros_excluidos en panel: {e}")
+
+def _marcar_minero_excluido_panel(cur, owner, ip_c, farm_id='', mac=''):
+    _asegurar_tabla_excluidos_panel(cur)
+    ip_clean = str(ip_c or '').strip()
+    if not ip_clean:
+        return
+    fid_clean = str(farm_id or '').strip()
+    mac_clean = normalizar_mac(mac)
+    ahora_ex = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        cur.execute("""
+            INSERT INTO mineros_excluidos (owner, farm_id, ip, mac, fecha)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (owner, farm_id, ip) DO UPDATE SET
+                mac=CASE WHEN EXCLUDED.mac != '' THEN EXCLUDED.mac ELSE mineros_excluidos.mac END,
+                fecha=EXCLUDED.fecha
+        """, (owner, fid_clean, ip_clean, mac_clean, ahora_ex))
+    except Exception as e:
+        print(f"Error marcando excluido {ip_clean} en panel: {e}")
 
 def _ip_cliente():
     cf = request.headers.get('CF-Connecting-IP', '')
@@ -735,11 +774,9 @@ def api_red_verificar_ip_ocupada():
             }), 200
 
     # 2.5. Si el túnel con el agente del router está activo, consultar en vivo por el puente local del agente
-    # Esto funciona al 100% incluso cuando el usuario está navegando desde datos móviles (4G / 5G) fuera de su granja
     if tunel_esta_activo(usr_actual, agent_id=agent_id):
         from tunel import verificar_ip_en_lan, enviar_peticion_proxy
         try:
-            # Consulta inteligente al agente puente en la LAN (detecta cualquier dispositivo activo por puertos, ARP y Ping)
             res_lan = verificar_ip_en_lan(usr_actual, ip_probar, agent_id=agent_id, timeout=2.5)
             if res_lan and isinstance(res_lan, dict) and res_lan.get("ocupada"):
                 t_disp = res_lan.get("tipo_disp") or "lan_device"
@@ -752,10 +789,8 @@ def api_red_verificar_ip_ocupada():
                     "msg": f"El agente local en tu router detectó que la IP {ip_probar} está ocupada por un dispositivo en tu red."
                 }), 200
 
-            # Sondeo proxy HTTP (para compatibilidad con versiones puente que aún procesan http_req)
             resp_tunel = enviar_peticion_proxy(usr_actual, ip_probar, "GET", "/", timeout=1.2, agent_id=agent_id)
             if resp_tunel and isinstance(resp_tunel, dict):
-                # Caso A: El dispositivo respondió HTTP
                 if not resp_tunel.get("error") or int(resp_tunel.get("status") or 0) > 0:
                     return jsonify({
                         "ok": True,
@@ -765,7 +800,6 @@ def api_red_verificar_ip_ocupada():
                         "msg": f"El agente local en tu router detectó respuesta activa en la IP {ip_probar}."
                     }), 200
 
-                # Caso B: El dispositivo rechazó la conexión (TCP RST / Connection Refused)
                 err_str = str(resp_tunel.get("error") or "").lower()
                 if any(w in err_str for w in ("connection refused", "rechazada", "connectexception", "rst", "reset by peer")):
                     return jsonify({
@@ -852,12 +886,29 @@ def api_eliminar_mineros():
     ips = data.get('ips', [])
     if not ips or not isinstance(ips, list):
         return jsonify({"status": "error", "msg": "No se recibieron IPs"}), 400
-    con = get_db(); con.autocommit = True; cur = con.cursor()
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     eliminados = 0
     for ip in ips:
         ip_clean = str(ip or '').strip()
         if not ip_clean:
             continue
+
+        # Registrar en mineros_excluidos (por IP, farm_id y MAC) para que el agente no lo vuelva a agregar solo
+        cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
+        filas_prev = cur.fetchall() or []
+        if filas_prev:
+            for fp in filas_prev:
+                _marcar_minero_excluido_panel(cur, usr_actual, ip_clean, fp.get('farm_id') or '', fp.get('mac') or '')
+        else:
+            cur.execute("SELECT farm_id, mac FROM mineros_descubiertos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_clean))
+            r_desc = cur.fetchone()
+            _marcar_minero_excluido_panel(
+                cur, usr_actual, ip_clean,
+                (r_desc.get('farm_id') if r_desc else '') or '',
+                (r_desc.get('mac') if r_desc else '') or ''
+            )
+
         cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
         eliminados += cur.rowcount
         cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
@@ -1230,7 +1281,6 @@ def detalle_minero(ip):
             conds_desc.append("agent_id = %s")
             params_desc.append(ag_actual)
     else:
-        # Mineros sin sede ni agente diferenciado: aislar por router gateway o subred
         if subred_pfx:
             conds_act.append("ip LIKE %s")
             params_act.append(subred_pfx + '%')
@@ -1255,7 +1305,6 @@ def detalle_minero(ip):
             continue
         r_mac = normalizar_mac(r.get('mac'))
         r_sn = normalizar_sn(r.get('serial'))
-        # Si coincide MAC o Serial con el minero que se está viendo, es este mismo equipo (su antigua IP liberada)
         if (cur_m_mac and r_mac and cur_m_mac == r_mac) or (cur_m_sn and r_sn and cur_m_sn == r_sn):
             continue
         ips_ocupadas.append(r_ip)
@@ -1269,7 +1318,6 @@ def detalle_minero(ip):
             continue
         r_mac = normalizar_mac(r.get('mac'))
         r_sn = normalizar_sn(r.get('serial'))
-        # Excluir si es el mismo equipo físico
         if (cur_m_mac and r_mac and cur_m_mac == r_mac) or (cur_m_sn and r_sn and cur_m_sn == r_sn):
             continue
         if r_ip not in ips_ocupadas:
@@ -2131,7 +2179,7 @@ def ajustes():
     for d in dispositivos_db:
         es_act = bool(hash_actual and d.get('token_hash') == hash_actual)
         disp_nom = d.get('dispositivo') or 'Navegador Web'
-        
+
         info = desglosar_dispositivo_info(disp_nom)
         ico = info['icono']
 
@@ -2283,12 +2331,12 @@ def api_dispositivos_actualizar_actual():
     token_actual = request.cookies.get('emg_trusted_device')
     if not token_actual:
         return jsonify({"status": "ok", "msg": "Sin cookie de dispositivo seguro."})
-    
+
     data = request.get_json(silent=True) or {}
     hint = str(data.get('client_hint') or '').strip()
     if not hint:
         return jsonify({"status": "ok"})
-        
+
     usr_actual = session.get('usuario')
     tok_hash = hashlib.sha256(token_actual.encode('utf-8')).hexdigest()
     ua = request.headers.get('User-Agent', '')
@@ -2296,7 +2344,7 @@ def api_dispositivos_actualizar_actual():
     info_nuevo = desglosar_dispositivo_info(disp_nuevo)
     ip_c = _ip_cliente()
     loc_c = obtener_ubicacion_ip(ip_c, request)
-    
+
     try:
         usr_dueno = session.get('admin_real') or session.get('usuario_real') or usr_actual
         con = get_db(); con.autocommit = True; cur = con.cursor()
@@ -2329,12 +2377,10 @@ def plan():
     session['plan'] = u.get('plan', session.get('plan', 'Gratis'))
     session['saldo'] = round(a_float_seguro(u.get('saldo'), 0.0), 2)
 
-    # Cantidad de mineros registrados en la cuenta
     cur.execute("SELECT COUNT(*) AS total_mineros FROM mineros_activos WHERE owner=%s", (usr_actual,))
     row_m = cur.fetchone()
     mineros_usados = a_int_seguro(row_m['total_mineros'] if row_m else 0, 0)
 
-    # Cantidad de granjas/sedes reales
     cur.execute("SELECT COUNT(DISTINCT NULLIF(farm_id,'')) AS total_granjas FROM mineros_activos WHERE owner=%s", (usr_actual,))
     row_g = cur.fetchone()
     cur.execute("SELECT COUNT(*) AS cnt FROM granjas_sedes WHERE owner=%s", (usr_actual,))
@@ -2347,7 +2393,6 @@ def plan():
     pro_hasta = str(u.get('pro_hasta') or '').strip()
     dias_rest = calcular_dias_pro_restantes(pro_hasta) if pro_hasta else None
 
-    # Límite efectivo de mineros
     if lim_m_cfg > 0:
         limite_mineros_efectivo = lim_m_cfg
     elif dias_rest is not None and dias_rest > 0:
@@ -2355,7 +2400,6 @@ def plan():
     else:
         limite_mineros_efectivo = 3
 
-    # Límites y nombre descriptivo del plan actual
     if limite_mineros_efectivo <= 4:
         granjas_max = 1
         plan_display = 'Free'
@@ -2398,7 +2442,6 @@ def login():
                 notificar_alerta_seguridad("Fallo de Código 2FA", f"Código 2FA incorrecto para usuario: {pending_user}", _ip_cliente())
                 return render_seguro('login.html', error='Código 2FA incorrecto o expirado. Intenta nuevamente.', mode='2fa')
 
-            # 2FA aprobado -> Sesión limpia y autenticada
             rec_pref = (request.form.get('recordar_dispositivo') == '1') or (session.get('recordar_dispositivo_pref') == '1')
             session.clear()
             session.permanent = True
@@ -2454,7 +2497,6 @@ def login():
             else:
                 cur.execute("UPDATE usuarios SET ultima_conexion=%s WHERE id=%s", (ahora_str, usr['id']))
 
-            # Si el usuario tiene 2FA activado, comprobar si este dispositivo ya fue recordado (Dispositivo de Confianza)
             disp_valido = False
             if a_int_seguro(usr.get('totp_activo'), 0) == 1 and usr.get('totp_secret'):
                 disp_token = request.cookies.get('emg_trusted_device')
@@ -2474,7 +2516,6 @@ def login():
                         session['recordar_dispositivo_pref'] = '1'
                     return render_seguro('login.html', mode='2fa')
 
-            # Anti-Session Fixation: limpiar identificador anterior antes de poblar la sesión
             session.clear()
             session.permanent = True
             session['usuario'] = usr['username']
@@ -2513,7 +2554,6 @@ def register():
         return redirect('/resumen')
 
     if request.method == 'POST':
-        # 1. Anti-Bot Honeypot (campo invisible para humanos)
         if (request.form.get('b_website') or '').strip():
             notificar_alerta_seguridad("Bot detectado en registro", f"Trampa honeypot activada desde IP: {_ip_cliente()}", _ip_cliente())
             return render_seguro('login.html', error='Solicitud inválida.', mode='register'), 400
@@ -2555,7 +2595,6 @@ def register():
                 VALUES (%s, %s, %s, %s, 'Gratis', 0.0, %s, 1, '', '')
             """, (u, em, hoy_str, pwd_hash, api_k))
 
-            # Auto-login directo para entrar directamente al panel
             session.clear()
             session.permanent = True
             session['usuario'] = u
@@ -2803,12 +2842,11 @@ def comando_minero(ip, accion):
                     WHERE owner=%s AND ip=%s
                 """, (host, 'DHCP' if proto == '1' else 'Static', mask, gw, dns, usr_actual, ip))
             if nip and nip != ip:
-                # Si nip tenía un registro fantasma de este mismo minero (misma MAC), liberarlo para permitir la reasignación limpia
                 try:
                     cur.execute("SELECT mac, serial FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip))
                     m_cur_sn = cur.fetchone()
                     if m_cur_sn:
-                        mc_act = normalizar_mac(m_cur_sn.get('mac'))
+                        mc_act = normalizar_mac(m_cur_sn.get('mac') if isinstance(m_cur_sn, dict) else m_cur_sn[0])
                         if mc_act:
                             cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, nip, mc_act))
                             cur.execute("DELETE FROM mineros_descubiertos WHERE owner=%s AND ip=%s AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, nip, mc_act))
@@ -2816,11 +2854,13 @@ def comando_minero(ip, accion):
                     pass
                 cur.execute("SELECT nombre FROM nombres_mineros WHERE owner=%s AND ip=%s", (usr_actual, ip))
                 n_row = cur.fetchone()
-                if n_row and n_row.get('nombre'):
-                    cur.execute("""
-                        INSERT INTO nombres_mineros (owner, ip, nombre, farm_id) VALUES (%s, %s, %s, %s)
-                        ON CONFLICT (owner, ip) DO UPDATE SET nombre=EXCLUDED.nombre, farm_id=EXCLUDED.farm_id
-                    """, (usr_actual, nip, n_row['nombre'], farm_cmd))
+                if n_row:
+                    nom_prev = n_row.get('nombre') if isinstance(n_row, dict) else n_row[0]
+                    if nom_prev:
+                        cur.execute("""
+                            INSERT INTO nombres_mineros (owner, ip, nombre, farm_id) VALUES (%s, %s, %s, %s)
+                            ON CONFLICT (owner, ip) DO UPDATE SET nombre=EXCLUDED.nombre, farm_id=EXCLUDED.farm_id
+                        """, (usr_actual, nip, nom_prev, farm_cmd))
         except Exception:
             pass
     elif accion == 'guardar_pools':
