@@ -1,38 +1,41 @@
-{% set lista_ag = g.agentes if g.agentes else [] %}
-<div class="agent-info-box" translate="no">
-    {% if lista_ag | length > 1 %}
-    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72em; color:var(--accent-cyan); font-weight:bold; text-transform:uppercase; letter-spacing:0.4px; padding-bottom:4px; border-bottom:1px solid var(--border-subtle);">
-        <span>📡 {{ lista_ag | length }} Agentes en este router</span>
-        <span style="color:var(--accent-green);">🛡️ Respaldo activo</span>
-    </div>
+{% set ns = namespace(activos=[]) %}
+{% for ag in (g.agentes or []) %}
+    {% if ag.online or ag.tunel_activo %}
+        {% set ns.activos = ns.activos + [ag] %}
     {% endif %}
+{% endfor %}
 
-    {% if lista_ag %}
-        {% for ag in lista_ag %}
+<div class="agent-info-box" translate="no">
+    {% if ns.activos | length > 0 %}
+        {% if ns.activos | length > 1 %}
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72em; color:var(--accent-cyan); font-weight:bold; text-transform:uppercase; letter-spacing:0.4px; padding-bottom:5px; border-bottom:1px solid var(--border-subtle);">
+            <span>📡 {{ ns.activos | length }} Agentes conectados</span>
+            <span style="color:var(--accent-green);">🛡️ Respaldo activo</span>
+        </div>
+        {% endif %}
+
+        {% for ag in ns.activos %}
         {% set dt_low = (ag.device_type or '') | lower %}
         {% set rm_low = (ag.run_mode or '') | lower %}
         {% set icono_dev = '🍓' if 'raspberry' in dt_low else ('📱' if 'celular' in dt_low else ('📺' if 'tv' in dt_low else ('💻' if 'laptop' in dt_low else '🖥️'))) %}
         {% set es_apk = ('apk' in rm_low) or (ag.agent_id and ag.agent_id.startswith('AND-')) %}
+        {% set nombre_ag_txt = ag.device_commercial or ag.model or ag.device_type or 'Dispositivo Agente' %}
         <div style="{% if not loop.first %}padding-top:8px; margin-top:4px; border-top:1px dashed var(--border-subtle);{% endif %} display:flex; flex-direction:column; gap:6px;">
             <div class="agent-info-top">
-                <div class="agent-dev-title">
+                <div class="agent-dev-title" title="ID del agente: {{ ag.agent_id }}">
                     <span>{{ icono_dev }}</span>
-                    <span>{{ ag.device_commercial or ag.model or ag.device_type }}</span>
+                    <span>{{ nombre_ag_txt }}</span>
                     {% if ag.device_code and ag.device_code != ag.device_commercial %}
                     <span style="font-weight:normal; font-size:0.86em; color:var(--text-muted);">{{ ag.device_code }}</span>
                     {% endif %}
                     <span style="color:var(--text-muted); font-weight:normal;">· {{ ag.device_type }} ·</span>
-                    {% if ag.online %}
-                        <span class="agent-status-on">● Online</span>
-                    {% else %}
-                        <span class="agent-status-off">● Offline</span>
-                    {% endif %}
+                    <span class="agent-status-on">● En línea</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                     {% if ag.tunel_activo %}
                         <span class="agent-mode-badge tunel-on">⚡ Túnel Activo</span>
                     {% else %}
-                        <span class="agent-mode-badge tunel-off">⏳ Sin Túnel</span>
+                        <span class="agent-mode-badge tunel-off">⏳ Conectando túnel</span>
                     {% endif %}
                     <span class="agent-mode-badge">{{ ag.run_mode }}</span>
                 </div>
@@ -40,9 +43,8 @@
 
             <div class="agent-specs-row">
                 {% if ag.local_ip %}
-                <span class="agent-chip">📶 IP Agente: {{ ag.local_ip }}</span>
+                <span class="agent-chip">📶 IP: {{ ag.local_ip }}</span>
                 {% endif %}
-                <span class="agent-chip" title="ID único de este agente">🆔 {{ ag.agent_id }}</span>
                 {% if ag.has_battery and ag.battery_pct >= 0 %}
                     {% set batt_cls = 'batt-crit' if (ag.battery_pct < 20 and not ag.charging) else ('batt-warn' if ag.battery_pct < 40 else 'batt-ok') %}
                     <span class="agent-chip {{ batt_cls }}">
@@ -54,7 +56,7 @@
                     {% if es_apk and apk_version_actual and ag.app_version != apk_version_actual %}
                     <button type="button" class="agent-mode-badge apk-upd" style="cursor:pointer;"
                             onclick="actualizarAgenteRemoto({{ ag.agent_id | tojson | forceescape }}, this)"
-                            title="Enviar orden de actualización al APK">
+                            title="Enviar orden de actualización al dispositivo">
                         ⬆️ Actualizar a v{{ apk_version_actual }}
                     </button>
                     {% endif %}
@@ -66,12 +68,22 @@
         </div>
         {% endfor %}
     {% else %}
-        <div class="agent-info-top">
-            <div class="agent-dev-title" style="color:var(--text-muted);">
-                <span>📡</span>
-                <span>Sin dispositivo agente vinculado todavía</span>
+        <div style="display:flex; flex-direction:column; gap:7px; padding:2px 0;">
+            <div class="agent-info-top">
+                <div class="agent-dev-title" style="color:var(--accent-red);">
+                    <span>🔴</span>
+                    <span>Agente desconectado</span>
+                </div>
+                <span class="agent-mode-badge" style="background:rgba(255,82,82,0.12); border-color:rgba(255,82,82,0.4); color:var(--accent-red);">
+                    Sin conexión
+                </span>
             </div>
-            <span class="agent-mode-badge tunel-off">⏳ Esperando conexión</span>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:0.78em; color:var(--text-muted); line-height:1.45;">
+                <span>No hay ningún dispositivo puente activo en esta granja. Revisa que tu celular, PC o Raspberry Pi tenga energía, Wi-Fi y la app abierta.</span>
+                <a href="/ajustes" class="btn-edit-cap" style="text-decoration:none; white-space:nowrap; font-weight:bold;">
+                    ⚙️ Vincular agente
+                </a>
+            </div>
         </div>
     {% endif %}
 </div>
@@ -90,7 +102,7 @@
             .then(r => r.json().then(d => ({ ok: r.ok, d })))
             .then(({ ok, d }) => {
                 if (ok && d.status === 'ok') {
-                    if (typeof mostrarFarmToast === 'function') mostrarFarmToast(`Orden de actualización enviada a ${agentId}.`);
+                    if (typeof mostrarFarmToast === 'function') mostrarFarmToast('Orden de actualización enviada al dispositivo.');
                     if (btn) btn.innerText = '✅ Enviada';
                 } else {
                     if (typeof mostrarFarmToast === 'function') mostrarFarmToast(d.msg || 'No se pudo enviar la actualización.', false);
