@@ -31,11 +31,11 @@ def tunel_esta_activo(owner, agent_id='default', estricto=False):
     owner_k = str(owner or 'Admin').strip().lower()
     ag_k = str(agent_id or 'default').strip()
     with _lock:
+        if estricto:
+            return (owner_k, ag_k) in agentes_conectados
         if ag_k and ag_k != 'default':
             if (owner_k, ag_k) in agentes_conectados:
                 return True
-            if estricto:
-                return False
         for k in agentes_conectados.keys():
             if k[0] == owner_k:
                 return True
@@ -136,12 +136,12 @@ def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", sc
                     break
 
     if ws_destino is None:
-        return {"error": "No hay ningún Agente Android conectado al túnel en tiempo real para esta cuenta."}
+        return {"error": "No hay ningún Agente conectado al túnel en tiempo real para esta cuenta."}
 
     sem = _obtener_semaforo_agente(clave_destino)
     adquirido = sem.acquire(timeout=10.0)
     if not adquirido:
-        return {"error": "El celular puente está ocupado procesando otras peticiones. Espera unos segundos y recarga."}
+        return {"error": "El dispositivo puente está ocupado procesando otras peticiones. Espera unos segundos y recarga."}
 
     try:
         req_id = uuid.uuid4().hex
@@ -290,7 +290,7 @@ def _construir_interceptor_js(prefix):
         "🔄",
         "Ventana reasignada",
         'Esta sesión se cerró automáticamente para dar prioridad a tu nueva pestaña de acceso remoto.',
-        'Mantenemos un máximo de 2 ventanas activas simultáneas para no saturar el <b style="color:#e2e8f0;">celular puente</b>.',
+        'Mantenemos un máximo de 2 ventanas activas simultáneas para no saturar el <b style="color:#e2e8f0;">dispositivo puente</b>.',
         "Reanudar aquí"
       );
     }}, 80);
@@ -333,12 +333,10 @@ def _construir_interceptor_js(prefix):
       return k !== TAB_ID && !activos[k].desalojado;
     }});
 
-    // Ordenar de más antigua a más reciente para cerrar primero la primera abierta (FIFO)
     otrosIds.sort(function(a, b){{
       return (activos[a].creado || 0) - (activos[b].creado || 0);
     }});
 
-    // Si ya hay 2 o más pestañas activas, expulsar las más antiguas automáticamente
     while (otrosIds.length >= MAX_TABS) {{
       var idViejo = otrosIds.shift();
       if (activos[idViejo]) {{
@@ -374,7 +372,7 @@ def _construir_interceptor_js(prefix):
         mostrarPantallaAviso(
           "⏱️",
           "Sesión pausada por inactividad",
-          'Esta ventana estuvo sin uso durante <b style="color:#60a5fa;">10 minutos</b>. Pausamos el túnel automáticamente para cuidar la batería y la memoria del <b style="color:#e2e8f0;">celular puente</b>.',
+          'Esta ventana estuvo sin uso durante <b style="color:#60a5fa;">10 minutos</b>. Pausamos el túnel automáticamente para cuidar la batería y la memoria del <b style="color:#e2e8f0;">dispositivo puente</b>.',
           'Tu cupo de ventana ya fue liberado. Pulsa <b>Reconectar</b> si necesitas seguir configurando.',
           "🔄 Reconectar"
         );
@@ -628,7 +626,6 @@ def init_tunel(app):
             elif kl == "cache-control" and not es_estatico:
                 flask_resp.headers[k] = str(v)
 
-        # Caché agresiva de 24h en el navegador para archivos estáticos del router/ASIC
         if es_estatico:
             flask_resp.headers["Cache-Control"] = "private, max-age=86400"
 
