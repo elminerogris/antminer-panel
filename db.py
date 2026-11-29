@@ -206,6 +206,16 @@ def init_db():
             ultima_act TEXT DEFAULT ''
         )''')
 
+        # --- Tabla de Mineros Excluidos Manualmente (evita auto-reagregado tras eliminar) ---
+        c.execute('''CREATE TABLE IF NOT EXISTS mineros_excluidos (
+            id SERIAL PRIMARY KEY,
+            owner TEXT NOT NULL,
+            farm_id TEXT DEFAULT '',
+            ip TEXT NOT NULL,
+            mac TEXT DEFAULT '',
+            fecha TEXT DEFAULT ''
+        )''')
+
         # --- Tabla de Agentes Conectados (múltiples celulares/PCs por granja) ---
         c.execute('''CREATE TABLE IF NOT EXISTS agentes_conectados (
             id SERIAL PRIMARY KEY,
@@ -446,6 +456,8 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS idx_firmware_jobs_owner ON firmware_ota_jobs (owner, estado, id DESC)",
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_descubiertos_owner_agent_ip ON mineros_descubiertos (owner, agent_id, ip)",
             "CREATE INDEX IF NOT EXISTS idx_descubiertos_owner_farm_ip ON mineros_descubiertos (owner, farm_id, ip)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_excluidos_owner_farm_ip ON mineros_excluidos (owner, farm_id, ip)",
+            "CREATE INDEX IF NOT EXISTS idx_excluidos_owner_mac ON mineros_excluidos (owner, mac)",
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_agentes_conectados_owner_ag ON agentes_conectados (owner, agent_id)",
             "CREATE INDEX IF NOT EXISTS idx_agentes_conectados_farm ON agentes_conectados (owner, farm_id)",
             "CREATE INDEX IF NOT EXISTS idx_historial_owner_agent_ip ON historial_nube (owner, agent_id, ip, id DESC)",
