@@ -12,10 +12,10 @@
         <div>
             <div class="router-title">
                 <span>Router / Gateway</span>
-                <span class="router-ip-txt" style="font-family:monospace;">{{ g.gateway }}</span>
+                <span class="router-ip-txt" style="font-family:monospace;">{{ g.gateway or 'Sin configurar' }}</span>
             </div>
             <div class="router-sub">
-                Agente: {{ g.agent_id }} · Red {{ g.subred }}
+                Agente: {{ g.agent_id or 'No vinculado' }} · Red {{ g.subred or '—' }}
                 {% if g.router_mac %}
                 <br><span class="router-mac-txt">MAC: {{ g.router_mac }}</span>
                 {% endif %}
@@ -23,11 +23,15 @@
         </div>
     </div>
     <div class="router-actions">
-        <a href="/proxy/{{ g.gateway }}/?scheme=http&agent_id={{ g.agent_id }}" target="_blank" rel="noopener" class="btn-router-enter" title="Abrir panel de administración del router (HTTP)">
+        {% if g.gateway and g.agent_id %}
+        <a href="/proxy/{{ g.gateway }}/?scheme=http&agent_id={{ g.agent_id }}" target="_blank" rel="noopener noreferrer" class="btn-router-enter" title="Abrir panel de administración del router (HTTP)">
             🌐 Entrar al Router ↗
         </a>
-        <a href="/proxy/{{ g.gateway }}/?scheme=https&agent_id={{ g.agent_id }}" target="_blank" rel="noopener" class="btn-router-ssl" title="Abrir panel del router usando HTTPS seguro">
+        <a href="/proxy/{{ g.gateway }}/?scheme=https&agent_id={{ g.agent_id }}" target="_blank" rel="noopener noreferrer" class="btn-router-ssl" title="Abrir panel del router usando HTTPS seguro">
             🔒 HTTPS
         </a>
+        {% else %}
+        <span style="font-size:0.74em; color:var(--text-muted); font-family:monospace;">Sin acceso remoto aún</span>
+        {% endif %}
     </div>
 </div>
