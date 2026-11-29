@@ -73,7 +73,6 @@
         gap: 8px;
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28), 0 0 14px rgba(14, 165, 233, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.15);
         transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        backdrop-filter: blur(8px);
         user-select: none;
         white-space: nowrap;
         text-decoration: none;
@@ -178,7 +177,6 @@
         border: 1px solid rgba(56, 189, 248, 0.28);
         border-radius: 12px;
         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
-        backdrop-filter: blur(6px);
     }
     .scanner-banner-info {
         display: flex;
@@ -550,12 +548,11 @@
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.74);
+        background: rgba(0, 0, 0, 0.76);
         z-index: 2000;
         align-items: center;
         justify-content: center;
         padding: 16px 12px;
-        backdrop-filter: blur(4px);
         overflow-y: auto;
         box-sizing: border-box;
         -webkit-overflow-scrolling: touch;
@@ -602,9 +599,9 @@
     }
     .fm-input:focus { border-color: #3b82f6; box-shadow: 0 0 8px rgba(59, 130, 246, 0.35); }
 
-    /* Modal Escáner Inteligente Enterprise */
+    /* Modal Escáner Inteligente Enterprise (sin backdrop-filter para scroll fluido 60fps) */
     .scan-modal-box {
-        background: radial-gradient(circle at 50% 0%, rgba(20, 32, 58, 0.97) 0%, rgba(11, 17, 33, 0.99) 100%);
+        background: linear-gradient(180deg, #131f38 0%, #0b1121 100%);
         border: 1px solid rgba(56, 189, 248, 0.38);
         border-radius: 16px;
         padding: 18px 20px 14px 20px;
@@ -620,7 +617,6 @@
         box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.85), 0 0 35px rgba(14, 165, 233, 0.16);
         box-sizing: border-box;
         margin: auto;
-        backdrop-filter: blur(20px);
         color: #f8fafc;
     }
     @media (max-width: 768px), (max-height: 700px) {
@@ -725,7 +721,7 @@
         }
     }
     .scan-kpi-card {
-        background: rgba(15, 23, 42, 0.6);
+        background: rgba(15, 23, 42, 0.72);
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 10px;
         padding: 9px 12px;
@@ -738,13 +734,13 @@
         user-select: none;
     }
     .scan-kpi-card:hover {
-        background: rgba(30, 41, 59, 0.75);
+        background: rgba(30, 41, 59, 0.85);
         border-color: rgba(56, 189, 248, 0.4);
         transform: translateY(-1px);
     }
     .scan-kpi-card.active {
         border-color: #38bdf8;
-        background: rgba(14, 165, 233, 0.14);
+        background: rgba(14, 165, 233, 0.16);
         box-shadow: 0 0 12px rgba(14, 165, 233, 0.2);
     }
     .scan-kpi-info {
@@ -786,7 +782,7 @@
         gap: 5px;
         align-items: center;
         flex-wrap: wrap;
-        background: rgba(15, 23, 42, 0.65);
+        background: rgba(15, 23, 42, 0.72);
         padding: 4px;
         border-radius: 10px;
         border: 1px solid rgba(255, 255, 255, 0.08);
@@ -831,7 +827,7 @@
         pointer-events: none;
     }
     .scan-search-inp {
-        background: rgba(15, 23, 42, 0.8);
+        background: rgba(15, 23, 42, 0.85);
         border: 1px solid rgba(255, 255, 255, 0.14);
         color: #f8fafc;
         padding: 7px 12px 7px 32px;
@@ -847,7 +843,7 @@
     .scan-search-inp:focus {
         border-color: #38bdf8;
         box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
-        background: rgba(15, 23, 42, 0.96);
+        background: rgba(15, 23, 42, 0.98);
     }
 
     /* Barra única de Progreso Enterprise */
@@ -913,7 +909,7 @@
         gap: 8px;
     }
 
-    /* Contenedor con SCROLL VERTICAL REAL Y FLUIDO */
+    /* Contenedor con SCROLL VERTICAL NATIVO FLUIDO */
     .scan-groups-wrap {
         flex: 1 1 auto;
         min-height: 0;
@@ -922,7 +918,7 @@
         display: flex;
         flex-direction: column;
         gap: 14px;
-        padding: 2px 6px 8px 2px;
+        padding: 2px 6px 12px 2px;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
     }
@@ -942,18 +938,15 @@
         background: rgba(56, 189, 248, 0.85);
     }
 
-    /* CLAVE: flex-shrink: 0 evita que Flexbox aplaste y recorte las tarjetas */
+    /* flex-shrink: 0 evita que Flexbox recorte las tarjetas */
     .scan-group-card {
         flex-shrink: 0;
         border: 1px solid rgba(255, 255, 255, 0.09);
         border-radius: 12px;
-        background: rgba(15, 23, 42, 0.58);
+        background: rgba(15, 23, 42, 0.68);
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
     }
     .scan-group-hdr {
-        position: sticky;
-        top: 0;
-        z-index: 12;
         padding: 11px 16px;
         background: linear-gradient(90deg, rgba(30, 41, 59, 0.98) 0%, rgba(15, 23, 42, 0.96) 100%);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -1381,7 +1374,7 @@
         </div>
 
         <!-- KPI Summary Cards Strip -->
-        <div class="scan-kpi-grid">
+        <div class="scan-kpi-grid" id="scanKpiGrid">
             <div class="scan-kpi-card active" id="kpiCardTodos" onclick="setFiltroTipoEscaner('todos')">
                 <div class="scan-kpi-info">
                     <span class="scan-kpi-num" id="cntTodos">0</span>
@@ -1440,7 +1433,7 @@
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
-                    <input type="text" id="scanSearchInput" class="scan-search-inp" placeholder="Buscar por IP, modelo..." oninput="renderizarEscaner()">
+                    <input type="text" id="scanSearchInput" class="scan-search-inp" placeholder="Buscar por IP, modelo..." oninput="renderizarEscaner(true)">
                 </div>
                 <button type="button" id="btnBulkAddHeader" class="btn-bulk-add-asics" style="display:none;" onclick="agregarTodosLosNuevos()">⚡ Agregar Todos (<span id="cntNuevosHeader">0</span>)</button>
             </div>
@@ -1491,6 +1484,8 @@
     let farmToastTimer = null;
     let scanPollTimer = null;
     let scanProgTimer = null;
+    let scanKpiObserver = null;
+    let _actualizandoKpisInterno = false;
 
     let scanState = {
         esPro: false,
@@ -1506,7 +1501,9 @@
         nombres: {},
         granjaPorIp: {},
         colapsados: new Set(),
-        huboCambios: false
+        huboCambios: false,
+        lastRenderSig: '',
+        lastKpis: { totAll: 0, totAsics: 0, totNuevos: 0, totNoAsics: 0 }
     };
 
     function escHtml(val) {
@@ -1520,6 +1517,72 @@
 
     function escJsArg(val) {
         return JSON.stringify(String(val ?? '')).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+
+    function ipToSortableNum(ip) {
+        const parts = String(ip || '').split('.');
+        if (parts.length !== 4) return 0;
+        return (((+parts[0] || 0) << 24) >>> 0)
+             + (((+parts[1] || 0) << 16) >>> 0)
+             + (((+parts[2] || 0) << 8) >>> 0)
+             + ((+parts[3] || 0) >>> 0);
+    }
+
+    // Orden profesional: 1) ASICs nuevos, 2) ASICs ya añadidos, 3) Equipos de red (No ASIC); desempate por IP numérica
+    function ordenarDispositivosEscaner(lista) {
+        return [...(lista || [])].sort((a, b) => {
+            const aNoAsic = (a.es_asic === false) ? 1 : 0;
+            const bNoAsic = (b.es_asic === false) ? 1 : 0;
+            if (aNoAsic !== bNoAsic) return aNoAsic - bNoAsic;
+
+            if (aNoAsic === 0) {
+                const aAdd = a.ya_agregado ? 1 : 0;
+                const bAdd = b.ya_agregado ? 1 : 0;
+                if (aAdd !== bAdd) return aAdd - bAdd;
+            }
+
+            return ipToSortableNum(a.ip) - ipToSortableNum(b.ip);
+        });
+    }
+
+    function aplicarKpisAlDom() {
+        _actualizandoKpisInterno = true;
+        const k = scanState.lastKpis;
+        const elTodos = document.getElementById('cntTodos');
+        const elAsics = document.getElementById('cntAsics');
+        const elNuevos = document.getElementById('cntNuevos');
+        const elNoAsics = document.getElementById('cntNoAsics');
+        if (elTodos) elTodos.textContent = String(k.totAll);
+        if (elAsics) elAsics.textContent = String(k.totAsics);
+        if (elNuevos) elNuevos.textContent = String(k.totNuevos);
+        if (elNoAsics) elNoAsics.textContent = String(k.totNoAsics);
+        _actualizandoKpisInterno = false;
+    }
+
+    // Protege los contadores KPI contra cualquier script externo (como live-update) que intente resetearlos a 0
+    function iniciarProteccionKpis() {
+        if (scanKpiObserver) scanKpiObserver.disconnect();
+        const grid = document.getElementById('scanKpiGrid');
+        if (!grid) return;
+        scanKpiObserver = new MutationObserver(() => {
+            if (_actualizandoKpisInterno) return;
+            const modal = document.getElementById('smartScannerModal');
+            if (!modal || modal.style.display !== 'flex') return;
+            if (scanState.lastKpis.totAll > 0) {
+                const cur = Number(document.getElementById('cntTodos')?.textContent || '0');
+                if (cur !== scanState.lastKpis.totAll) {
+                    aplicarKpisAlDom();
+                }
+            }
+        });
+        scanKpiObserver.observe(grid, { childList: true, subtree: true, characterData: true });
+    }
+
+    function detenerProteccionKpis() {
+        if (scanKpiObserver) {
+            scanKpiObserver.disconnect();
+            scanKpiObserver = null;
+        }
     }
 
     function setFiltroTipoEscaner(tipo) {
@@ -1540,7 +1603,7 @@
             document.getElementById('pillTodos')?.classList.add('active');
             document.getElementById('kpiCardTodos')?.classList.add('active');
         }
-        renderizarEscaner();
+        renderizarEscaner(true);
     }
 
     function copiarIpEscaner(ip, el) {
@@ -1608,7 +1671,6 @@
     }
 
     function restaurarEstadoBotonesEscaneo() {
-        const btnTrigger = document.getElementById('btnTriggerScan');
         const txtReset = scanState.farmFiltroNombre
             ? `Escanear ${scanState.farmFiltroNombre}`
             : 'Escanear Red Ahora';
@@ -1654,6 +1716,8 @@
         scanState.farmFiltroId = '';
         scanState.farmFiltroNombre = '';
         scanState.huboCambios = false;
+        scanState.lastRenderSig = '';
+        scanState.lastKpis = { totAll: 0, totAsics: 0, totNuevos: 0, totNoAsics: 0 };
 
         const titleEl = document.getElementById('scanModalTitleText');
         if (titleEl) titleEl.innerText = '🔍 Escáner y Descubrimiento de Red (Todas las Granjas)';
@@ -1670,8 +1734,9 @@
         document.getElementById('scanSearchInput').value = '';
         document.getElementById('scanGroupsWrap').scrollTop = 0;
 
+        iniciarProteccionKpis();
         setFiltroTipoEscaner('todos');
-        cargarResultadosEscaner('');
+        cargarResultadosEscaner('', true);
     }
 
     function abrirSmartScannerParaGranja(farmId, farmNombre) {
@@ -1682,6 +1747,8 @@
         scanState.farmFiltroId = farmId || '';
         scanState.farmFiltroNombre = farmNombre || farmId || '';
         scanState.huboCambios = false;
+        scanState.lastRenderSig = '';
+        scanState.lastKpis = { totAll: 0, totAsics: 0, totNuevos: 0, totNoAsics: 0 };
         scanState.colapsados.clear();
 
         const titleEl = document.getElementById('scanModalTitleText');
@@ -1702,13 +1769,15 @@
         document.getElementById('scanSearchInput').value = '';
         document.getElementById('scanGroupsWrap').scrollTop = 0;
 
+        iniciarProteccionKpis();
         setFiltroTipoEscaner('todos');
-        cargarResultadosEscaner(scanState.farmFiltroId);
+        cargarResultadosEscaner(scanState.farmFiltroId, true);
         lanzarEscaneoRed(scanState.farmFiltroId);
     }
 
     function cerrarSmartScanner() {
         document.body.style.overflow = '';
+        detenerProteccionKpis();
         document.getElementById('smartScannerModal').style.display = 'none';
         if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
         if (scanProgTimer) { clearInterval(scanProgTimer); scanProgTimer = null; }
@@ -1734,7 +1803,7 @@
     });
 
     function textoEncontrados() {
-        const tot = scanState.descubiertos.length;
+        const tot = scanState.lastKpis.totAll || scanState.descubiertos.length;
         if (scanState.farmFiltroNombre) {
             return `⛏ ${tot} encontrados en ${scanState.farmFiltroNombre}`;
         }
@@ -1744,16 +1813,13 @@
     }
 
     function mostrarResumenEscaneoCompleto() {
-        const total = scanState.descubiertos.length;
-        const totalAsics = scanState.descubiertos.filter(d => d.es_asic !== false).length;
-        const ya = scanState.descubiertos.filter(d => d.ya_agregado).length;
-        const nuevos = Math.max(0, totalAsics - ya);
-        const otros = Math.max(0, total - totalAsics);
+        const k = scanState.lastKpis;
+        const ya = Math.max(0, k.totAsics - k.totNuevos);
         const banner = document.getElementById('scanDoneBanner');
         const ubicacion = scanState.farmFiltroNombre
             ? ` en ${scanState.farmFiltroNombre}`
             : ((scanState.routersCount > 1) ? ` en ${scanState.routersCount} routers` : '');
-        banner.innerText = `✅ Escaneo completo${ubicacion} — ${total} dispositivo(s) (${totalAsics} ASIC, ${nuevos} nuevos, ${ya} añadidos, ${otros} equipos de red)`;
+        banner.innerText = `✅ Escaneo completo${ubicacion} — ${k.totAll} dispositivo(s) (${k.totAsics} ASIC, ${k.totNuevos} nuevos, ${ya} añadidos, ${k.totNoAsics} equipos de red)`;
         banner.style.display = 'flex';
     }
 
@@ -1808,7 +1874,7 @@
                 scanProgTimer = null;
                 card.style.display = 'none';
                 restaurarEstadoBotonesEscaneo();
-                await cargarResultadosEscaner(fid);
+                await cargarResultadosEscaner(fid, true);
                 mostrarResumenEscaneoCompleto();
             }
         }, 500);
@@ -1821,11 +1887,11 @@
             });
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
 
-            cargarResultadosEscaner(fid);
+            cargarResultadosEscaner(fid, false);
             let ticks = 0;
             scanPollTimer = setInterval(async () => {
                 ticks++;
-                await cargarResultadosEscaner(fid);
+                await cargarResultadosEscaner(fid, false);
                 if (ticks >= 8) {
                     clearInterval(scanPollTimer);
                     scanPollTimer = null;
@@ -1840,7 +1906,7 @@
         }
     }
 
-    async function cargarResultadosEscaner(farmIdFiltro = '') {
+    async function cargarResultadosEscaner(farmIdFiltro = '', forceRender = false) {
         const fid = (farmIdFiltro !== undefined && farmIdFiltro !== null && farmIdFiltro !== '')
             ? farmIdFiltro
             : (scanState.farmFiltroId || '');
@@ -1851,18 +1917,27 @@
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const j = await r.json();
             if (!j.ok) {
-                wrap.innerHTML = '<div style="text-align:center; padding:24px; color:#ff8a80;">Error cargando resultados del escáner.</div>';
+                if (scanState.grupos.length === 0) {
+                    wrap.innerHTML = '<div style="text-align:center; padding:24px; color:#ff8a80;">Error cargando resultados del escáner.</div>';
+                }
                 return;
             }
+
+            const nuevosGrupos = j.grupos || [];
+            const totalNuevosRecibidos = nuevosGrupos.reduce((acc, g) => acc + ((g.mineros || []).length), 0);
+
+            // Evita borrar resultados visibles si un sondeo intermedio durante el escaneo llega temporalmente vacío
+            if (scanProgTimer && totalNuevosRecibidos === 0 && scanState.lastKpis.totAll > 0) {
+                return;
+            }
+
             scanState.esPro = !!j.es_pro;
             scanState.limite = Number(j.limite || 0);
             scanState.activosCount = Number(j.activos_count || 0);
-            scanState.routersCount = Number(j.routers_count || (j.grupos ? j.grupos.length : 1) || 1);
+            scanState.routersCount = Number(j.routers_count || (nuevosGrupos.length) || 1);
             scanState.granjas = j.granjas || [];
-            scanState.grupos = j.grupos || [];
+            scanState.grupos = nuevosGrupos;
             scanState.descubiertos = j.descubiertos || [];
-
-            document.getElementById('scanProgFound').innerText = textoEncontrados();
 
             const hdrQ = document.getElementById('scanHeaderQuota');
             const ftrQ = document.getElementById('scanFooterQuota');
@@ -1890,19 +1965,22 @@
                 }
             });
 
-            renderizarEscaner();
+            renderizarEscaner(forceRender);
+            document.getElementById('scanProgFound').innerText = textoEncontrados();
         } catch (e) {
-            wrap.innerHTML = '<div style="text-align:center; padding:24px; color:#ff8a80;">Error de conexión con el servidor.</div>';
+            if (scanState.grupos.length === 0) {
+                wrap.innerHTML = '<div style="text-align:center; padding:24px; color:#ff8a80;">Error de conexión con el servidor.</div>';
+            }
         }
     }
 
     function toggleGrupoEscaner(farmId) {
         if (scanState.colapsados.has(farmId)) scanState.colapsados.delete(farmId);
         else scanState.colapsados.add(farmId);
-        renderizarEscaner();
+        renderizarEscaner(true);
     }
 
-    function renderizarEscaner() {
+    function renderizarEscaner(force = false) {
         const wrap = document.getElementById('scanGroupsWrap');
         const q = (document.getElementById('scanSearchInput').value || '').toLowerCase().trim();
 
@@ -1919,14 +1997,8 @@
             });
         });
 
-        const elTodos = document.getElementById('cntTodos');
-        const elAsics = document.getElementById('cntAsics');
-        const elNuevos = document.getElementById('cntNuevos');
-        const elNoAsics = document.getElementById('cntNoAsics');
-        if (elTodos) elTodos.innerText = totAll;
-        if (elAsics) elAsics.innerText = totAsics;
-        if (elNuevos) elNuevos.innerText = totNuevos;
-        if (elNoAsics) elNoAsics.innerText = totNoAsics;
+        scanState.lastKpis = { totAll, totAsics, totNuevos, totNoAsics };
+        aplicarKpisAlDom();
 
         const btnBulkHdr = document.getElementById('btnBulkAddHeader');
         const btnBulkFtr = document.getElementById('btnBulkAddFooter');
@@ -1939,6 +2011,33 @@
             btnBulkFtr.innerHTML = `⚡ Agregar ${txtBulk} (<span id="cntNuevosFooter">${totNuevos}</span>)`;
             btnBulkFtr.style.display = (totNuevos > 0) ? 'inline-flex' : 'none';
         }
+
+        // Si el usuario está escribiendo en un input dentro de la tabla, no reconstruimos el DOM en sondeos automáticos
+        const activeEl = document.activeElement;
+        if (!force && activeEl && wrap.contains(activeEl) && ['INPUT', 'SELECT'].includes(activeEl.tagName)) {
+            return;
+        }
+
+        // Firma de datos: si no cambió nada desde el último render, no tocamos el DOM (evita saltos de scroll)
+        const renderSig = JSON.stringify({
+            filtro: scanState.filtroTipo,
+            q,
+            farmFiltroId: scanState.farmFiltroId,
+            colapsados: Array.from(scanState.colapsados),
+            grupos: (scanState.grupos || []).map(g => ({
+                id: g.farm_id,
+                nom: g.farm_nombre,
+                ag: (g.agentes || []).map(a => [a.nombre, a.online]),
+                m: (g.mineros || []).map(m => [m.ip, m.modelo, m.es_asic, m.ya_agregado, m.farm_id])
+            }))
+        });
+
+        if (!force && renderSig === scanState.lastRenderSig) {
+            return;
+        }
+        scanState.lastRenderSig = renderSig;
+
+        const prevScrollTop = wrap.scrollTop;
 
         if (!scanState.grupos || scanState.grupos.length === 0) {
             const sedeTxt = scanState.farmFiltroNombre
@@ -1981,7 +2080,7 @@
         let html = '';
 
         scanState.grupos.forEach(g => {
-            const minerosFiltrados = (g.mineros || []).filter(m => {
+            const filtrados = (g.mineros || []).filter(m => {
                 if (scanState.filtroTipo === 'asics' && m.es_asic === false) return false;
                 if (scanState.filtroTipo === 'nuevos' && (m.es_asic === false || m.ya_agregado)) return false;
                 if (scanState.filtroTipo === 'no_asics' && m.es_asic !== false) return false;
@@ -1991,7 +2090,10 @@
                 return (m.ip || '').toLowerCase().includes(q) || (m.modelo || '').toLowerCase().includes(q) || nom.includes(q);
             });
 
-            if (q && minerosFiltrados.length === 0) return;
+            // Siempre ASICs primero (nuevos -> añadidos) y equipos de red al final
+            const minerosOrdenados = ordenarDispositivosEscaner(filtrados);
+
+            if (q && minerosOrdenados.length === 0) return;
 
             const isCol = scanState.colapsados.has(g.farm_id);
             const agentesHtml = (g.agentes || []).map(a => {
@@ -2006,9 +2108,9 @@
                 ? `<button type="button" class="btn-scan-router-bulk" title="Agregar todos los ASICs nuevos descubiertos en esta red" onclick="event.stopPropagation(); agregarNuevosDeRouter(${escJsArg(g.farm_id)})">➕ Agregar nuevos (${nuevosEnRouter.length})</button>`
                 : '';
 
-            const filasHtml = minerosFiltrados.length === 0
+            const filasHtml = minerosOrdenados.length === 0
                 ? '<tr><td colspan="5" style="text-align:center; padding:18px; color:#94a3b8;">Sin dispositivos que coincidan con este filtro en esta red.</td></tr>'
-                : minerosFiltrados.map(d => {
+                : minerosOrdenados.map(d => {
                     const itemKey = `${g.farm_id}_${d.ip}`;
                     const nomVal = escHtml(scanState.nombres[itemKey] !== undefined ? scanState.nombres[itemKey] : (d.nombre || ''));
                     const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || d.farm_id || d.router_farm_id || g.farm_id || '';
@@ -2085,7 +2187,7 @@
                 <div class="scan-group-hdr" onclick="toggleGrupoEscaner(${escJsArg(g.farm_id)})">
                     <div class="scan-group-title">
                         <span>${isCol ? '▸' : '▾'} 🏭 ${escHtml(g.farm_nombre)}</span>
-                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${minerosFiltrados.length})</span>
+                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${minerosOrdenados.length})</span>
                         ${agentesHtml}
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
@@ -2096,7 +2198,7 @@
                     <div class="scan-group-title">
                         <span style="font-weight:700; color:#f8fafc;">🏭 ${escHtml(g.farm_nombre)}</span>
                         ${g.subred ? `<span style="font-size:0.78em; color:#38bdf8; font-family:monospace; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); padding:2px 7px; border-radius:4px;">🌐 ${escHtml(g.subred)}</span>` : ''}
-                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${minerosFiltrados.length} dispositivos)</span>
+                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${minerosOrdenados.length} dispositivos)</span>
                         ${agentesHtml}
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
@@ -2126,6 +2228,11 @@
         });
 
         wrap.innerHTML = html || '<div style="text-align:center; padding:26px; color:#94a3b8;">No hay coincidencias con tu búsqueda.</div>';
+
+        // Restaura la posición exacta del scroll para que no salte al actualizar
+        if (prevScrollTop > 0) {
+            wrap.scrollTop = prevScrollTop;
+        }
     }
 
     async function blinkEscanerMinero(ip, agentId, btn) {
@@ -2199,7 +2306,7 @@
                 scanState.huboCambios = true;
                 const txtDestino = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'a tu flota';
                 mostrarToastScan(`✅ Se agregaron ${items.length} mineros exitosamente ${txtDestino}.`);
-                await cargarResultadosEscaner(scanState.farmFiltroId);
+                await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
                 }
@@ -2211,7 +2318,7 @@
         } finally {
             if (btnH) btnH.disabled = false;
             if (btnF) btnF.disabled = false;
-            renderizarEscaner();
+            renderizarEscaner(true);
         }
     }
 
@@ -2250,7 +2357,7 @@
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 mostrarToastScan(`✅ ${items.length} mineros de ${grupo.farm_nombre} agregados.`);
-                await cargarResultadosEscaner(scanState.farmFiltroId);
+                await cargarResultadosEscaner(scanState.farmFiltroId, true);
             } else {
                 mostrarToastScan(`⚠️ ${j.msg || 'No se pudieron agregar.'}`, false);
             }
@@ -2288,7 +2395,7 @@
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 mostrarToastScan(`✅ Minero ${nombre || ip} agregado a tu granja.`);
-                await cargarResultadosEscaner(scanState.farmFiltroId);
+                await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
                 }
@@ -2318,7 +2425,7 @@
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 mostrarToastScan(`✅ Minero ${ip} quitado de tu granja.`);
-                await cargarResultadosEscaner(scanState.farmFiltroId);
+                await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
                 }
@@ -2338,7 +2445,10 @@
         const doc = ev && ev.detail && ev.detail.doc;
         if (!doc) return;
         const modalAbierto = Array.from(document.querySelectorAll('.farm-modal-overlay')).some(m => m.style.display === 'flex');
-        if (modalAbierto || document.querySelector('.asic-dragging')) return;
+        if (modalAbierto || document.querySelector('.asic-dragging')) {
+            if (scanState.lastKpis.totAll > 0) aplicarKpisAlDom();
+            return;
+        }
 
         const nuevoGrid = doc.getElementById('farmsGridContainer');
         const actualGrid = document.getElementById('farmsGridContainer');
