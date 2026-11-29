@@ -1,16 +1,17 @@
 {% set ips_lista = g.mineros | map(attribute='ip') | list %}
-<div class="farm-card" data-farm-id="{{ g.farm_id }}">
+{% set pct_visual = [g.pct_carga, 100] | min %}
+<div class="farm-card" data-farm-id="{{ g.farm_id }}" data-total-mineros="{{ g.total }}">
     <div class="farm-card-top">
         <div>
             <div class="farm-name">
                 <span>🏭</span>
                 <span translate="no">{{ g.nombre }}</span>
                 <button type="button" class="btn-inline-edit"
-                    onclick='editarGranjaModal({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw }}, {{ g.tarifa_kwh }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }}, true)'
+                    onclick="editarGranjaModal({{ g.farm_id | tojson | forceescape }}, {{ g.nombre | tojson | forceescape }}, {{ g.ciudad | tojson | forceescape }}, {{ g.cap_kw | tojson | forceescape }}, {{ g.tarifa_kwh | tojson | forceescape }}, {{ g.gateway | tojson | forceescape }}, {{ g.notas | tojson | forceescape }}, true)"
                     title="Editar nombre y configuración de esta granja">✏️ Editar</button>
                 <button type="button" class="btn-inline-edit"
                     style="color:#ff5252; border-color:rgba(255,82,82,0.35);"
-                    onclick='abrirModalEliminarGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.total }})'
+                    onclick="abrirModalEliminarGranja({{ g.farm_id | tojson | forceescape }}, {{ g.nombre | tojson | forceescape }}, {{ g.total | tojson | forceescape }})"
                     title="Eliminar esta granja">🗑️</button>
             </div>
             <div class="farm-meta" translate="no">
@@ -65,12 +66,12 @@
                 ⚡ Carga Eléctrica: <b style="color:var(--text-main);">{{ g.consumo_kw }} / {{ g.cap_kw|int }} kW ({{ g.pct_carga }}%)</b>
             </span>
             <button type="button" class="btn-edit-cap"
-                onclick='editarGranjaModal({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw }}, {{ g.tarifa_kwh }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }}, true)'>
+                onclick="editarGranjaModal({{ g.farm_id | tojson | forceescape }}, {{ g.nombre | tojson | forceescape }}, {{ g.ciudad | tojson | forceescape }}, {{ g.cap_kw | tojson | forceescape }}, {{ g.tarifa_kwh | tojson | forceescape }}, {{ g.gateway | tojson | forceescape }}, {{ g.notas | tojson | forceescape }}, true)">
                 ⚙️ Ajustar kW
             </button>
         </div>
         <div class="power-bar-bg">
-            <div class="power-bar-fill" style="width: {{ g.pct_carga }}%; background: {{ '#ff5252' if g.pct_carga >= 85 else ('#ffb300' if g.pct_carga >= 70 else '#00e676') }};"></div>
+            <div class="power-bar-fill" style="width: {{ pct_visual }}%; background: {{ '#ff5252' if g.pct_carga >= 85 else ('#ffb300' if g.pct_carga >= 70 else '#00e676') }};"></div>
         </div>
     </div>
 
@@ -85,10 +86,10 @@
 
     <!-- Acciones Rápidas por Granja -->
     <div class="farm-actions-bar">
-        <button type="button" class="btn-farm-cmd scan" onclick="abrirSmartScannerParaGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }})" title="Buscar todos los dispositivos en {{ g.subred }}">🔍 Escanear</button>
-        <button type="button" class="btn-farm-cmd eco" onclick='comandoGranja("profile|low", {{ ips_lista | tojson }}, {{ g.nombre | tojson }})'>❄️ Eco</button>
-        <button type="button" class="btn-farm-cmd sleep" onclick='comandoGranja("sleep", {{ ips_lista | tojson }}, {{ g.nombre | tojson }})'>😴 Reposo</button>
-        <button type="button" class="btn-farm-cmd" onclick='comandoGranja("normal", {{ ips_lista | tojson }}, {{ g.nombre | tojson }})'>▶ Normal</button>
-        <button type="button" class="btn-farm-cmd reboot" onclick='comandoGranja("restart", {{ ips_lista | tojson }}, {{ g.nombre | tojson }})'>🔄 Reiniciar</button>
+        <button type="button" class="btn-farm-cmd scan" onclick="abrirSmartScannerParaGranja({{ g.farm_id | tojson | forceescape }}, {{ g.nombre | tojson | forceescape }})" title="Buscar todos los dispositivos en {{ g.subred }}">🔍 Escanear</button>
+        <button type="button" class="btn-farm-cmd eco" onclick="comandoGranja('profile|low', {{ ips_lista | tojson | forceescape }}, {{ g.nombre | tojson | forceescape }}, this)">❄️ Eco</button>
+        <button type="button" class="btn-farm-cmd sleep" onclick="comandoGranja('sleep', {{ ips_lista | tojson | forceescape }}, {{ g.nombre | tojson | forceescape }}, this)">😴 Reposo</button>
+        <button type="button" class="btn-farm-cmd" onclick="comandoGranja('normal', {{ ips_lista | tojson | forceescape }}, {{ g.nombre | tojson | forceescape }}, this)">▶ Normal</button>
+        <button type="button" class="btn-farm-cmd reboot" onclick="comandoGranja('restart', {{ ips_lista | tojson | forceescape }}, {{ g.nombre | tojson | forceescape }}, this)">🔄 Reiniciar</button>
     </div>
 </div>
