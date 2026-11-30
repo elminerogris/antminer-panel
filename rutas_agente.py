@@ -353,7 +353,6 @@ def api_agente_comando():
     if not owner:
         owner = 'Admin'
 
-    # Normalizar comando
     cmd_str = cmd_raw
     if cmd_raw in ['restart', 'reboot']:
         cmd_str = 'restart'
@@ -393,7 +392,6 @@ def api_agente_comando():
         p3 = str(pools[2].get('pass', '123') if len(pools) > 2 else '123').replace('|', '').strip()
         cmd_str = f"guardar_pools|{u1}|{w1}|{p1}|{u2}|{w2}|{p2}|{u3}|{w3}|{p3}"
 
-    # Si es guardar_pools, actualizar mineros_activos de inmediato para reflejar en tiempo real
     if cmd_str.startswith('guardar_pools|'):
         partes = cmd_str.split('|')
         if len(partes) >= 10:
@@ -414,7 +412,6 @@ def api_agente_comando():
             except Exception:
                 pass
 
-    # Obtener IPs objetivo
     if ip_raw == 'all':
         cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE owner=%s", (owner,))
         filas = cur.fetchall() or []
@@ -437,7 +434,6 @@ def api_agente_comando():
         )
         enviados += 1
 
-    # Registrar evento para gráfica y auditoría
     cmd_lower = cmd_str.lower()
     tipo_ev = 'CMD_RESTART' if 'restart' in cmd_lower else ('CMD_SLEEP' if 'sleep' in cmd_lower else ('CMD_NORMAL' if 'normal' in cmd_lower else ('CMD_POOLS' if 'guardar_pools' in cmd_lower else None)))
     if tipo_ev:
@@ -735,7 +731,6 @@ def recibir_logs():
     )
     return "OK", 200
 
-# ==================== APIs DE ZERO-TOUCH Y CAMBIO MASIVO DE CLAVE ====================
 @agente_bp.route('/api/granjas/zerotouch', methods=['POST'])
 @login_required
 def api_guardar_zerotouch():
@@ -858,7 +853,6 @@ def recibir_datos():
     owner_user = u_cfg['username']
     es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
 
-    # Cargar lista de ASICs excluidos manualmente por el usuario (para no re-agregarlos solos)
     excluidos_farm_ip = set()
     excluidos_global_ip = set()
     excluidos_mac = set()
@@ -929,6 +923,9 @@ def recibir_datos():
     router_mac_fmt = formatear_mac(router_mac_norm)
 
     mineros_payload = datos.get('mineros', [])
+    if not isinstance(mineros_payload, list):
+        mineros_payload = []
+
     subred_detectada = ""
     gw_detectado = ""
     macs_payload = []
@@ -954,10 +951,8 @@ def recibir_datos():
     if not gw_detectado:
         gw_detectado = subred_detectada.replace('.x', '.1') if subred_detectada.endswith('.x') else '192.168.0.1'
 
-    # ==================== RESOLUCIÓN ANTI-DUPLICADOS DE GRANJA (10 CELULARES EN 1 ROUTER = 1 GRANJA) ====================
     farm_id_efectivo = None
     try:
-        # Capa 1: Coincidencia por MAC del router (cubre 2.4GHz y 5GHz)
         if router_mac_fmt:
             mac_prefijo_5 = router_mac_fmt[:14]
             cur.execute("""
@@ -970,7 +965,6 @@ def recibir_datos():
             if row_rtr and row_rtr.get('farm_id'):
                 farm_id_efectivo = str(row_rtr['farm_id']).strip()
 
-        # Capa 2: Coincidencia por misma IP pública + misma subred + mismo gateway (si Android ocultó la MAC)
         if not farm_id_efectivo and ip_publica_agente and subred_detectada and gw_detectado:
             cur.execute("""
                 SELECT farm_id FROM granjas_sedes
@@ -981,7 +975,6 @@ def recibir_datos():
             if row_pub and row_pub.get('farm_id'):
                 farm_id_efectivo = str(row_pub['farm_id']).strip()
 
-        # Capa 3: Si algún minero reportado (por MAC) ya pertenece a una granja de este usuario
         if not farm_id_efectivo and macs_payload:
             cur.execute("""
                 SELECT farm_id FROM mineros_activos
@@ -992,7 +985,6 @@ def recibir_datos():
             if row_mm and row_mm.get('farm_id'):
                 farm_id_efectivo = str(row_mm['farm_id']).strip()
 
-        # Capa 4: Si este agente ya tenía su propia granja asignada previamente
         if not farm_id_efectivo:
             cur.execute(
                 "SELECT farm_id FROM granjas_sedes WHERE owner=%s AND (farm_id=%s OR agent_id=%s) ORDER BY id ASC LIMIT 1",
@@ -1002,7 +994,6 @@ def recibir_datos():
             if row_ag_exist and row_ag_exist.get('farm_id'):
                 farm_id_efectivo = str(row_ag_exist['farm_id']).strip()
 
-        # Si es realmente una granja nueva: generar ID limpio
         if not farm_id_efectivo:
             farm_id_efectivo = f"RTR-{router_mac_norm[-6:]}" if router_mac_norm else agent_id
     except Exception as err_rtr:
@@ -1131,7 +1122,6 @@ def recibir_datos():
     ordenes = [{"ip": c['ip'], "comando": c['comando']} for c in pend]
     for c in pend: cur.execute("UPDATE cola_comandos SET estado='enviado' WHERE id=%s", (c['id'],))
 
-    # Auto-escaneo al conectar nuevo agente o si la sede aún no tiene mineros activos:
     if not pend:
         mineros_agente_cnt = sum(1 for r in rows_exist if str(r.get('agent_id') or 'default') == agent_id or str(r.get('farm_id') or '') == farm_id_efectivo)
         if mineros_agente_cnt == 0:
@@ -1225,7 +1215,6 @@ def recibir_datos():
     batch_temp_ok = []
     batch_watchdog = []
 
-    # Detección temprana de apagón / corte de luz en la sede (si el agente reporta pero 0 mineros responden)
     if not mineros_payload:
         mineros_sede_previos = [
             r for r in rows_exist
@@ -1269,7 +1258,6 @@ def recibir_datos():
                 cand = por_ip_solo[ip_m]
                 cand_ag = str(cand.get('agent_id') or 'default')
                 cand_fid = str(cand.get('farm_id') or '')
-                # Solo reutilizar coincidencia por IP si pertenece al MISMO agente o a la MISMA granja (evita mezclar routers)
                 if cand_ag == agent_id or (farm_id_efectivo and cand_fid == farm_id_efectivo):
                     cand_mac = normalizar_mac(cand.get('mac'))
                     cand_sn = normalizar_sn(cand.get('serial'))
@@ -1278,9 +1266,6 @@ def recibir_datos():
 
             es_minero_nuevo = (prev_m is None)
 
-            # Detección de cambio de hardware físico en la misma IP (reemplazo de máquina):
-            # Si en esta IP existía otro equipo con diferente dirección MAC o Serial,
-            # limpiamos el historial anterior de esa IP para que la nueva máquina empiece desde cero.
             if es_minero_nuevo and (mac_norm or sn_norm):
                 antiguo_en_ip = por_ip_agent.get((agent_id, ip_m)) or por_ip_solo.get(ip_m)
                 antiguo_mac = normalizar_mac(antiguo_en_ip.get('mac')) if antiguo_en_ip else None
@@ -1369,11 +1354,9 @@ def recibir_datos():
             except Exception as err_desc:
                 print(f"Error guardando descubierto {ip_m}: {err_desc}")
 
-            # Si es un equipo de red genérico (no ASIC), se registra en mineros_descubiertos para la vista del escáner pero NO se activa en mineros_activos
             if not es_asic_item:
                 continue
 
-            # Si el usuario eliminó este ASIC manualmente, mantenerlo solo en el escáner y NO re-agregarlo a mineros_activos
             if _esta_excluido(ip_m, mac_norm, farm_id_efectivo):
                 continue
 
@@ -1595,7 +1578,6 @@ def recibir_datos():
                     enviar_telegram(tg_tok, tg_cid, f"🛡️ <b>PROTECCIÓN ACTIVADA ({accion_proteccion.upper()})</b>\nMinero: <b>{ip_m}</b> ({mod_m})\nMotivo: <b>{motivo_proteccion}</b>")
 
             if prot_activo and prot_wakeup_on and prot_sleep_desde and hr_m <= 0.01:
-                # Solo auto-despertar si el reposo fue automático por protección térmica, NUNCA si fue sleep manual del usuario
                 if prot_motivo != 'sleep' and estado_prev != 'sleep':
                     segs_dormido = calcular_segundos_desconectado(prot_sleep_desde)
                     clima_ok = True
@@ -1690,11 +1672,9 @@ def recibir_datos():
                                         'intento': nuevos_reb, 'max': wd_max_reinicios
                                     })
 
-            # --- Gestión Inteligente de Alertas (Anti-Spam, Agrupación y Silenciamiento Total en Modo Sleep) ---
             prev_alerta_hr = a_int_seguro(prev_m.get('alerta_hr_disparada'), 0)
             prev_alerta_temp = a_int_seguro(prev_m.get('alerta_temp_disparada'), 0)
 
-            # Si el equipo está en modo sleep manual o automático, suprimir el 100% de alertas (silencio absoluto)
             if es_modo_sleep:
                 if prev_alerta_hr != 0:
                     cur.execute(
@@ -1707,7 +1687,6 @@ def recibir_datos():
                         (owner_user, agent_id, ip_m)
                     )
             else:
-                # 1. Alerta por Caída de Hashrate (Anti-Flapping: requiere al menos 120s tras la última recuperación)
                 if umbral_h > 0 and hr_m < umbral_h and temp_m > 5:
                     if prev_alerta_hr == 0:
                         if not alerta_en_enfriamiento(cur, owner_user, ip_m, 'HASHRATE_OK', 120):
@@ -1739,7 +1718,6 @@ def recibir_datos():
                                     'hr': hr_m, 'unid': unid, 'temp': temp_m
                                 })
 
-                # 2. Alerta por Exceso de Temperatura (Histéresis de 5°C y Anti-Flapping de 120s)
                 if temp_m >= umbral_t:
                     if prev_alerta_temp == 0:
                         if not alerta_en_enfriamiento(cur, owner_user, ip_m, 'TEMP_OK', 120):
@@ -1773,9 +1751,32 @@ def recibir_datos():
         except Exception as err_m:
             print(f"Error guardando minero {m.get('ip')}: {err_m}")
 
-    # ==================== DESPACHO AGRUPADO E INTELIGENTE A TELEGRAM (SIN SPAM) ====================
+    # Limpiar dispositivos no-ASIC obsoletos de este agente/granja que ya no aparecen en el reporte actual
+    ips_reportadas_set = {
+        str(mp.get('ip') or '').strip()
+        for mp in mineros_payload
+        if isinstance(mp, dict) and str(mp.get('ip') or '').strip()
+    }
+    try:
+        if ips_reportadas_set:
+            cur.execute("""
+                DELETE FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s)
+                  AND (agent_id=%s OR farm_id=%s)
+                  AND COALESCE(es_asic, 0) = 0
+                  AND NOT (ip = ANY(%s))
+            """, (owner_user, agent_id, farm_id_efectivo, list(ips_reportadas_set)))
+        else:
+            cur.execute("""
+                DELETE FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s)
+                  AND (agent_id=%s OR farm_id=%s)
+                  AND COALESCE(es_asic, 0) = 0
+            """, (owner_user, agent_id, farm_id_efectivo))
+    except Exception as err_limp_noasic:
+        print(f"Error limpiando no_asic obsoletos: {err_limp_noasic}")
+
     if alertas_on and tg_tok and tg_cid:
-        # 1. Caídas de Hashrate (Si caen 2 o más: 1 solo mensaje agrupado)
         if len(batch_caida_hr) == 1:
             it = batch_caida_hr[0]
             enviar_telegram(
@@ -1805,7 +1806,6 @@ def recibir_datos():
                 (owner_user, farm_id_efectivo, f"Caída masiva de hashrate en {cant} equipos de sede {nombre_sede_act}.", ahora)
             )
 
-        # 2. Hashrate Recuperado (Si se recuperan 2 o más: 1 solo mensaje agrupado)
         if len(batch_recup_hr) == 1:
             it = batch_recup_hr[0]
             enviar_telegram(
@@ -1835,7 +1835,6 @@ def recibir_datos():
                 (owner_user, farm_id_efectivo, f"Hashrate normalizado en {cant} equipos de sede {nombre_sede_act}.", ahora)
             )
 
-        # 3. Alertas de Temperatura (Si sobrecalientan 2 o más: 1 solo mensaje agrupado)
         if len(batch_temp_alta) == 1:
             it = batch_temp_alta[0]
             enviar_telegram(
@@ -1865,7 +1864,6 @@ def recibir_datos():
                 (owner_user, farm_id_efectivo, f"Sobrecalentamiento masivo en {cant} equipos de sede {nombre_sede_act}.", ahora)
             )
 
-        # 4. Temperatura Normalizada (Si enfrían 2 o más: 1 solo mensaje agrupado)
         if len(batch_temp_ok) == 1:
             it = batch_temp_ok[0]
             enviar_telegram(
@@ -1888,7 +1886,6 @@ def recibir_datos():
                 lineas.append(f"<i>...y {cant - 15} equipo(s) más normalizados.</i>")
             enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
 
-        # 5. Watchdog Colectivo
         if len(batch_watchdog) == 1:
             it = batch_watchdog[0]
             if it['tipo'] == 'cuarentena':
@@ -1921,8 +1918,6 @@ def recibir_datos():
                 lineas.append(f"<i>...y {cant - 15} equipo(s) más.</i>")
             enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
 
-    # Auto-agregado de ASICs: Si hay mineros ASIC descubiertos para esta granja que aún no estén en mineros_activos,
-    # auto-incorporarlos a mineros_activos (respetando límite de plan, excluidos manuales y omitiendo dispositivos no-ASIC)
     try:
         cur.execute("""
             SELECT d.ip, d.agent_id, d.farm_id, d.marca, d.modelo, d.algoritmo, d.moneda, d.unidad,
@@ -1940,7 +1935,6 @@ def recibir_datos():
             mac_ad = normalizar_mac(ad.get('mac'))
             farm_ad = farm_id_efectivo or str(ad.get('farm_id') or '')
 
-            # Respetar exclusiones manuales del usuario
             if _esta_excluido(ip_ad, mac_ad, farm_ad):
                 continue
 
@@ -2003,7 +1997,6 @@ def recibir_datos():
         except Exception as err_clean:
             print(f"Error en limpieza automática BD: {err_clean}")
 
-    # Obtener todas las IPs de mineros ya registrados y activos para este agente/usuario/granja
     ips_registradas_db = []
     try:
         cur.execute("""
@@ -2012,7 +2005,6 @@ def recibir_datos():
         """, (owner_user, agent_id, farm_id_efectivo))
         ips_registradas_db = [r['ip'] for r in cur.fetchall() if r.get('ip')]
 
-        # También incluir IPs de ASICs descubiertos no excluidos en esta granja/sede
         cur.execute("""
             SELECT DISTINCT ip, mac FROM mineros_descubiertos
             WHERE owner=%s AND es_asic=1 AND (agent_id=%s OR farm_id=%s)
@@ -2035,7 +2027,6 @@ def recibir_datos():
         "miner_pass": u_cfg.get('miner_pass') or ''
     }), 200
 
-# ==================== DIAGNÓSTICO DE RED (PING A POOLS) DESDE EL PANEL ====================
 @agente_bp.route('/api/panel/sedes', methods=['GET'])
 @login_required
 def api_panel_sedes():
@@ -2091,7 +2082,6 @@ def api_panel_ping_pools_resultado():
         return jsonify({"ok": False, "pendiente": True}), 200
     return jsonify({"ok": True, "contenido": row['contenido'], "fecha": row['fecha']}), 200
 
-# ==================== ESCÁNER INTELIGENTE GLOBAL ====================
 def _obtener_agentes_usuario(cur, owner):
     cur.execute("""
         SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act
@@ -2128,7 +2118,6 @@ def _obtener_agentes_usuario(cur, owner):
             "ultima_act": r.get('ultima_act') or ''
         })
     return lista
-
 
 @agente_bp.route('/api/escaner/iniciar', methods=['POST'])
 @agente_bp.route('/api/agente/escanear_red', methods=['POST'])
@@ -2230,7 +2219,6 @@ def api_escaner_iniciar():
         "agentes": agentes
     }), 200
 
-
 @agente_bp.route('/api/escaner/resultados', methods=['GET'])
 @login_required
 def api_escaner_resultados():
@@ -2278,14 +2266,14 @@ def api_escaner_resultados():
             ag['farm_id'] = granjas[0]['farm_id']
             agent_to_farm[ag['agent_id']] = granjas[0]['farm_id']
 
-    hace_7d = (datetime.utcnow() - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+    hace_reciente = (datetime.utcnow() - timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
         SELECT agent_id, farm_id, ip, mac, serial, marca, modelo, algoritmo, moneda,
                unidad, hashrate, temp_max, consumo_w, worker1, pool1, cred_defecto, es_asic, ultima_act
         FROM mineros_descubiertos
         WHERE LOWER(owner)=LOWER(%s) AND ultima_act >= %s
         ORDER BY es_asic DESC, ultima_act DESC, ip ASC
-    """, (owner, hace_7d))
+    """, (owner, hace_reciente))
     descubiertos_raw = cur.fetchall() or []
 
     grupos_dict = {}
@@ -2323,7 +2311,6 @@ def api_escaner_resultados():
     target_farm_subnet = str(target_farm_obj.get('subred') or '').strip() if target_farm_obj else ''
     target_farm_agent = str(target_farm_obj.get('agent_id') or '').strip() if target_farm_obj else ''
 
-    # Deduplicación estricta por router / granja
     vistos_ip_por_granja = set()
     vistos_mac_por_granja = set()
     vistos_global = set()
@@ -2361,11 +2348,9 @@ def api_escaner_resultados():
                 continue
             router_fid = farm_filtro
 
-        # Evitar duplicados de la misma IP dentro de la misma granja
         if (router_fid, ip_d) in vistos_ip_por_granja:
             continue
 
-        # Evitar duplicados de la misma MAC dentro de la misma granja
         if mac_d and (router_fid, mac_d) in vistos_mac_por_granja:
             continue
 
@@ -2383,7 +2368,6 @@ def api_escaner_resultados():
         if not cred_d:
             cred_d = f"{cred_info['user']} / {cred_info['pass']}"
 
-        # Nombre: 1) guardado por granja/ip, 2) guardado por ip, 3) sufijo de worker1, 4) octeto IP
         nombre_defecto = nombres_map_farm.get((router_fid, ip_d)) or nombres_map.get(ip_d) or _extraer_nombre_desde_worker(d.get('worker1'), ip_d)
 
         activo_row = activos_por_farm_ip.get((router_fid, ip_d)) or activos_por_agent_ip.get((d_ag, ip_d)) or (activos_por_ip.get(ip_d) if len(granjas) <= 1 else None)
@@ -2434,7 +2418,6 @@ def api_escaner_resultados():
     for g in grupos_dict.values():
         if farm_filtro and g['farm_id'] != farm_filtro:
             continue
-        # Orden: 1) ASICs nuevos, 2) ASICs añadidos, 3) Equipos de red; desempate por IP numérica
         g["mineros"].sort(key=lambda x: (0 if x.get('es_asic', True) else 1, 0 if not x['ya_agregado'] else 1, _ip_sort_tuple(x['ip'])))
         g["agentes"].sort(key=lambda a: (0 if a['online'] else 1, a['nombre']))
         g["online_count"] = sum(1 for a in g["agentes"] if a["online"])
@@ -2458,7 +2441,6 @@ def api_escaner_resultados():
         "descubiertos": lista_final
     }), 200
 
-
 @agente_bp.route('/api/escaner/blink', methods=['POST'])
 @login_required
 def api_escaner_blink():
@@ -2480,7 +2462,6 @@ def api_escaner_blink():
         (owner, agent_id, ip, estado, ahora)
     )
     return jsonify({"ok": True, "ip": ip}), 200
-
 
 @agente_bp.route('/api/escaner/agregar', methods=['POST'])
 @login_required
@@ -2517,7 +2498,6 @@ def api_escaner_agregar():
         if not ip_c:
             continue
 
-        # Obtener MAC y farm_id antes de borrar para bloquear auto-reagregado
         if fid_del:
             cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s", (owner, ip_c, fid_del))
         else:
@@ -2560,7 +2540,6 @@ def api_escaner_agregar():
         farm_dest = str(it.get('farm_id') or '').strip()
         agent_src = str(it.get('agent_id') or '').strip()
 
-        # Determinar si ya está agregado en la granja o router correspondiente
         ya_existe = (farm_dest, ip_c) in existentes_farm_set or (agent_src and (agent_src, ip_c) in existentes_ag_set)
 
         if not ya_existe:
@@ -2599,7 +2578,6 @@ def api_escaner_agregar():
             sn_n = normalizar_sn(d.get('serial'))
             miner_uid = f"MAC:{mac_n}" if mac_n else (f"SN:{sn_n}" if sn_n else f"IP:{ag_id}:{ip_c}")
 
-            # Quitar de excluidos porque el usuario decidió agregarlo nuevamente
             _quitar_minero_excluido(cur, owner, ip_c, f_id, mac_n)
 
             cur.execute("""
