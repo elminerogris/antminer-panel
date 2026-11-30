@@ -798,9 +798,45 @@
         _poolsModalCtx = { farm_id: farmId, nombre: nombre, ips: ips };
         document.getElementById('fp_count').innerText = String(ips.length);
         document.getElementById('fp_farm_name').innerText = nombre || farmId;
+
+        document.getElementById('fp_u1').value = "";
+        document.getElementById('fp_u1').placeholder = "Cargando pools actuales...";
+        document.getElementById('fp_w1').value = "";
+        document.getElementById('fp_w1').placeholder = "Cargando worker...";
+        document.getElementById('fp_p1').value = "123";
+        document.getElementById('fp_u2').value = "";
+        document.getElementById('fp_w2').value = "";
+        document.getElementById('fp_p2').value = "123";
+        document.getElementById('fp_u3').value = "";
+        document.getElementById('fp_w3').value = "";
+        document.getElementById('fp_p3').value = "123";
+
         const btn = document.getElementById('btnGuardarPoolsGranja');
         if (btn) { btn.disabled = false; btn.innerText = '💾 Aplicar Pools a la Granja'; }
         document.getElementById('farmPoolsModal').style.display = 'flex';
+
+        fetch(`/api/granjas/${encodeURIComponent(farmId)}/pools_actuales`)
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.ok && d.encontrado) {
+                    if (d.pool1) document.getElementById('fp_u1').value = d.pool1;
+                    if (d.worker1) document.getElementById('fp_w1').value = d.worker1;
+                    if (d.pass1) document.getElementById('fp_p1').value = d.pass1;
+
+                    if (d.pool2) document.getElementById('fp_u2').value = d.pool2;
+                    if (d.worker2) document.getElementById('fp_w2').value = d.worker2;
+                    if (d.pass2) document.getElementById('fp_p2').value = d.pass2;
+
+                    if (d.pool3) document.getElementById('fp_u3').value = d.pool3;
+                    if (d.worker3) document.getElementById('fp_w3').value = d.worker3;
+                    if (d.pass3) document.getElementById('fp_p3').value = d.pass3;
+                }
+            })
+            .catch(() => {})
+            .finally(() => {
+                document.getElementById('fp_u1').placeholder = "stratum+tcp://btc.viabtc.io:3333";
+                document.getElementById('fp_w1').placeholder = "miusuario";
+            });
     }
 
     function cerrarModalPoolsGranja() {
@@ -1210,7 +1246,7 @@
             }
         })
         .catch(() => {
-            mostrarFarmToast(`Error de conexión al enviar "${accion}".`, false);
+            mostrarFarmToast(`Error de conexión al enviar "${accion}" a ${nombreGranja}.`, false);
         })
         .finally(() => {
             if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
