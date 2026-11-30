@@ -313,29 +313,6 @@
     .fk-val.fk-crit { color: var(--accent-red); }
     .fk-val.fk-cost { color: var(--accent-cyan); }
 
-    .power-gauge-box {
-        padding: 12px 18px;
-        border-bottom: 1px solid var(--border-subtle);
-    }
-    .power-gauge-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 0.78em;
-        margin-bottom: 6px;
-    }
-    .power-bar-bg {
-        width: 100%;
-        height: 7px;
-        background: var(--border-subtle);
-        border-radius: 4px;
-        overflow: hidden;
-    }
-    .power-bar-fill {
-        height: 100%;
-        border-radius: 4px;
-        transition: width 0.35s ease;
-    }
     .btn-edit-cap {
         background: transparent;
         border: 1px solid var(--border-color);
@@ -447,18 +424,6 @@
         gap: 5px;
         text-decoration: none;
     }
-    .btn-router-ssl {
-        background: var(--bg-well-soft);
-        border: 1px solid var(--border-color);
-        color: var(--text-muted);
-        padding: 6px 9px;
-        border-radius: 6px;
-        font-size: 0.73em;
-        font-weight: bold;
-        font-family: monospace;
-        text-decoration: none;
-    }
-    .btn-router-ssl:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
 
     /* Mapa Térmico de Rack */
     .rack-map-box { padding: 12px 18px; flex: 1; }
@@ -538,10 +503,6 @@
     }
     .btn-farm-cmd:hover { border-color: #3b82f6; background: rgba(51, 102, 255, 0.14); color: var(--text-main); }
     .btn-farm-cmd:disabled { opacity: 0.55; cursor: wait; }
-    .btn-farm-cmd.scan { color: var(--accent-cyan); border-color: rgba(56, 189, 248, 0.4); }
-    .btn-farm-cmd.eco { color: var(--accent-green); border-color: rgba(0, 230, 118, 0.35); }
-    .btn-farm-cmd.sleep { color: #ffb300; border-color: rgba(255, 179, 0, 0.35); }
-    .btn-farm-cmd.reboot { color: var(--accent-red); border-color: rgba(255, 82, 82, 0.35); }
 
     /* Modales */
     .farm-modal-overlay {
@@ -599,7 +560,7 @@
     }
     .fm-input:focus { border-color: #3b82f6; box-shadow: 0 0 8px rgba(59, 130, 246, 0.35); }
 
-    /* Modal Escáner Inteligente Enterprise (sin backdrop-filter para scroll fluido 60fps) */
+    /* Modal Escáner Inteligente Enterprise */
     .scan-modal-box {
         background: linear-gradient(180deg, #131f38 0%, #0b1121 100%);
         border: 1px solid rgba(56, 189, 248, 0.38);
@@ -938,7 +899,6 @@
         background: rgba(56, 189, 248, 0.85);
     }
 
-    /* flex-shrink: 0 evita que Flexbox recorte las tarjetas */
     .scan-group-card {
         flex-shrink: 0;
         border: 1px solid rgba(255, 255, 255, 0.09);
@@ -967,20 +927,6 @@
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
-    }
-    .scan-agent-chip {
-        font-size: 0.74em;
-        font-family: monospace;
-        padding: 3px 8px;
-        border-radius: 999px;
-        background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(56, 189, 248, 0.32);
-        color: #38bdf8;
-    }
-    .scan-agent-chip.off {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(255, 255, 255, 0.10);
-        color: #94a3b8;
     }
 
     .scan-table-responsive {
@@ -1013,6 +959,53 @@
     }
     .scan-table tr:last-child td { border-bottom: none; }
     .scan-table tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
+    /* Acordeón desplegable para Dispositivos de Red (No ASIC) */
+    .scan-nonasic-toggle-row td {
+        background: rgba(15, 23, 42, 0.92) !important;
+        border-top: 1px solid rgba(56, 189, 248, 0.18);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        padding: 10px 14px !important;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.16s ease;
+    }
+    .scan-nonasic-toggle-row:hover td {
+        background: rgba(30, 41, 59, 0.92) !important;
+    }
+    .scan-nonasic-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .scan-nonasic-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 0.85em;
+        color: #cbd5e1;
+    }
+    .scan-chevron-ico {
+        width: 15px;
+        height: 15px;
+        color: #38bdf8;
+        transition: transform 0.2s ease;
+        flex-shrink: 0;
+    }
+    .scan-chevron-ico.expanded {
+        transform: rotate(90deg);
+    }
+    .scan-nonasic-count {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78em;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #38bdf8;
+    }
 
     /* Tags y campos en la tabla */
     .scan-asic-badge {
@@ -1077,66 +1070,84 @@
         border-color: #38bdf8;
     }
 
-    .btn-scan-row-add {
-        background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-        color: #ffffff;
-        border: 1px solid rgba(52, 211, 153, 0.5);
-        padding: 6px 13px;
-        border-radius: 6px;
-        font-weight: 700;
-        font-size: 0.82em;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        white-space: nowrap;
-        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
-    }
-    .btn-scan-row-add:hover {
-        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.45);
-        transform: translateY(-1px);
-        filter: brightness(1.08);
-    }
-    .btn-scan-row-add:disabled { opacity: 0.55; cursor: wait; }
-    .btn-scan-row-added {
-        background: rgba(56, 189, 248, 0.10);
-        color: #38bdf8;
-        border: 1px solid rgba(56, 189, 248, 0.35);
-        padding: 6px 11px;
-        border-radius: 6px;
+    /* Botones Profesionales de Agregar / Añadido y LED en el Escáner */
+    .btn-scan-pro-add {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 12px;
+        border-radius: 7px;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        color: #34d399;
         font-weight: 700;
         font-size: 0.80em;
         cursor: pointer;
+        transition: all 0.18s ease;
         white-space: nowrap;
-        transition: all 0.15s;
     }
-    .btn-scan-row-added:hover {
-        background: rgba(239, 68, 68, 0.18);
-        color: #f87171;
-        border-color: rgba(239, 68, 68, 0.45);
-    }
-    .btn-scan-row-added:disabled { opacity: 0.55; cursor: wait; }
-
-    /* Botón LED y Acciones Masivas */
-    .btn-scan-blink {
-        background: rgba(245, 158, 11, 0.12);
-        color: #fbbf24;
-        border: 1px solid rgba(245, 158, 11, 0.40);
-        padding: 5px 10px;
-        border-radius: 6px;
-        font-size: 0.78em;
-        font-weight: 700;
-        cursor: pointer;
-        transition: all 0.15s;
-        white-space: nowrap;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-    .btn-scan-blink:hover {
-        background: rgba(245, 158, 11, 0.25);
-        border-color: #fbbf24;
-        box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    .btn-scan-pro-add:hover {
+        background: #059669;
+        border-color: #34d399;
+        color: #ffffff;
+        box-shadow: 0 0 12px rgba(16, 185, 129, 0.38);
         transform: translateY(-1px);
     }
+    .btn-scan-pro-add:disabled { opacity: 0.55; cursor: wait; }
+
+    .btn-scan-pro-added {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 11px;
+        border-radius: 7px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.38);
+        color: #38bdf8;
+        font-weight: 700;
+        font-size: 0.79em;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+    }
+    .btn-scan-pro-added:hover {
+        background: rgba(239, 68, 68, 0.16);
+        border-color: rgba(239, 68, 68, 0.5);
+        color: #f87171;
+    }
+    .btn-scan-pro-added:disabled { opacity: 0.55; cursor: wait; }
+
+    .btn-scan-pro-led {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 7px;
+        background: rgba(250, 204, 21, 0.10);
+        border: 1px solid rgba(250, 204, 21, 0.36);
+        color: #facc15;
+        font-weight: 700;
+        font-size: 0.79em;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+    }
+    .btn-scan-pro-led:hover {
+        background: rgba(250, 204, 21, 0.20);
+        border-color: #facc15;
+        box-shadow: 0 0 12px rgba(250, 204, 21, 0.3);
+        transform: translateY(-1px);
+    }
+    .btn-scan-pro-led.is-blinking {
+        background: rgba(250, 204, 21, 0.24);
+        border-color: #facc15;
+        box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+    }
+    .btn-scan-pro-led.is-blinking svg {
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.85));
+        animation: pulseBeaconLed 1.2s infinite ease-in-out;
+    }
+
     .btn-scan-router-bulk {
         background: rgba(16, 185, 129, 0.12);
         color: #34d399;
@@ -1257,12 +1268,7 @@
     :root[data-theme="light"] .fk-val.fk-warn,
     :root[data-theme="light"] .agent-mode-badge.tunel-off,
     :root[data-theme="light"] .agent-chip.batt-warn,
-    :root[data-theme="light"] .rack-tile.warn,
-    :root[data-theme="light"] .btn-farm-cmd.sleep { color: #b45309; }
-    :root[data-theme="light"] .btn-farm-cmd.scan:hover,
-    :root[data-theme="light"] .btn-farm-cmd.eco:hover,
-    :root[data-theme="light"] .btn-farm-cmd.sleep:hover,
-    :root[data-theme="light"] .btn-farm-cmd.reboot:hover { color: var(--text-main); }
+    :root[data-theme="light"] .rack-tile.warn { color: #b45309; }
     :root[data-theme="light"] .fk-val.fk-hashrate { color: #2563eb; }
     :root[data-theme="light"] .fk-val.fk-power { color: #7e22ce; }
     :root[data-theme="light"] .btn-scanner-pro { color: #0f172a; }
@@ -1399,7 +1405,7 @@
             <div class="scan-kpi-card" id="kpiCardNoAsics" onclick="setFiltroTipoEscaner('no_asics')">
                 <div class="scan-kpi-info">
                     <span class="scan-kpi-num" style="color:#38bdf8;" id="cntNoAsics">0</span>
-                    <span class="scan-kpi-lbl">Red / Routers</span>
+                    <span class="scan-kpi-lbl">Dispositivos de Red</span>
                 </div>
                 <span class="scan-kpi-icon">🌐</span>
             </div>
@@ -1424,7 +1430,7 @@
                     <button type="button" class="scan-pill-btn active" id="pillTodos" onclick="setFiltroTipoEscaner('todos')">Todos</button>
                     <button type="button" class="scan-pill-btn" id="pillAsics" onclick="setFiltroTipoEscaner('asics')">⛏️ Solo ASICs</button>
                     <button type="button" class="scan-pill-btn" id="pillNuevos" onclick="setFiltroTipoEscaner('nuevos')">🆕 Solo Nuevos</button>
-                    <button type="button" class="scan-pill-btn" id="pillNoAsics" onclick="setFiltroTipoEscaner('no_asics')">🌐 Equipos de Red</button>
+                    <button type="button" class="scan-pill-btn" id="pillNoAsics" onclick="setFiltroTipoEscaner('no_asics')">🌐 Dispositivos de Red</button>
                 </div>
             </div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -1487,6 +1493,10 @@
     let scanKpiObserver = null;
     let _actualizandoKpisInterno = false;
 
+    const SVG_SCAN_LED = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
+    const SVG_SCAN_PLUS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
+    const SVG_SCAN_CHECK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
     let scanState = {
         esPro: false,
         limite: 3,
@@ -1501,6 +1511,7 @@
         nombres: {},
         granjaPorIp: {},
         colapsados: new Set(),
+        noAsicsExpandidos: new Set(),
         huboCambios: false,
         lastRenderSig: '',
         lastKpis: { totAll: 0, totAsics: 0, totNuevos: 0, totNoAsics: 0 }
@@ -1528,21 +1539,8 @@
              + ((+parts[3] || 0) >>> 0);
     }
 
-    // Orden profesional: 1) ASICs nuevos, 2) ASICs ya añadidos, 3) Equipos de red (No ASIC); desempate por IP numérica
-    function ordenarDispositivosEscaner(lista) {
-        return [...(lista || [])].sort((a, b) => {
-            const aNoAsic = (a.es_asic === false) ? 1 : 0;
-            const bNoAsic = (b.es_asic === false) ? 1 : 0;
-            if (aNoAsic !== bNoAsic) return aNoAsic - bNoAsic;
-
-            if (aNoAsic === 0) {
-                const aAdd = a.ya_agregado ? 1 : 0;
-                const bAdd = b.ya_agregado ? 1 : 0;
-                if (aAdd !== bAdd) return aAdd - bAdd;
-            }
-
-            return ipToSortableNum(a.ip) - ipToSortableNum(b.ip);
-        });
+    function ordenarPorIpAsc(lista) {
+        return [...(lista || [])].sort((a, b) => ipToSortableNum(a.ip) - ipToSortableNum(b.ip));
     }
 
     function aplicarKpisAlDom() {
@@ -1559,7 +1557,6 @@
         _actualizandoKpisInterno = false;
     }
 
-    // Protege los contadores KPI contra cualquier script externo (como live-update) que intente resetearlos a 0
     function iniciarProteccionKpis() {
         if (scanKpiObserver) scanKpiObserver.disconnect();
         const grid = document.getElementById('scanKpiGrid');
@@ -1599,9 +1596,19 @@
         } else if (tipo === 'no_asics') {
             document.getElementById('pillNoAsics')?.classList.add('active');
             document.getElementById('kpiCardNoAsics')?.classList.add('active');
+            (scanState.grupos || []).forEach(g => scanState.noAsicsExpandidos.add(g.farm_id));
         } else {
             document.getElementById('pillTodos')?.classList.add('active');
             document.getElementById('kpiCardTodos')?.classList.add('active');
+        }
+        renderizarEscaner(true);
+    }
+
+    function toggleNoAsicsGrupo(farmId) {
+        if (scanState.noAsicsExpandidos.has(farmId)) {
+            scanState.noAsicsExpandidos.delete(farmId);
+        } else {
+            scanState.noAsicsExpandidos.add(farmId);
         }
         renderizarEscaner(true);
     }
@@ -1750,6 +1757,7 @@
         scanState.lastRenderSig = '';
         scanState.lastKpis = { totAll: 0, totAsics: 0, totNuevos: 0, totNoAsics: 0 };
         scanState.colapsados.clear();
+        scanState.noAsicsExpandidos.clear();
 
         const titleEl = document.getElementById('scanModalTitleText');
         if (titleEl) titleEl.innerText = `🔍 Escáner de Red · ${scanState.farmFiltroNombre}`;
@@ -1787,7 +1795,6 @@
         }
     }
 
-    // Cerrar cualquier modal abierto con Escape
     document.addEventListener('keydown', function(e) {
         if (e.key !== 'Escape') return;
         const mScan = document.getElementById('smartScannerModal');
@@ -1819,7 +1826,7 @@
         const ubicacion = scanState.farmFiltroNombre
             ? ` en ${scanState.farmFiltroNombre}`
             : ((scanState.routersCount > 1) ? ` en ${scanState.routersCount} routers` : '');
-        banner.innerText = `✅ Escaneo completo${ubicacion} — ${k.totAll} dispositivo(s) (${k.totAsics} ASIC, ${k.totNuevos} nuevos, ${ya} añadidos, ${k.totNoAsics} equipos de red)`;
+        banner.innerText = `✅ Escaneo completo${ubicacion} — ${k.totAll} dispositivo(s) (${k.totAsics} ASIC, ${k.totNuevos} nuevos, ${ya} añadidos, ${k.totNoAsics} dispositivos de red)`;
         banner.style.display = 'flex';
     }
 
@@ -1926,7 +1933,6 @@
             const nuevosGrupos = j.grupos || [];
             const totalNuevosRecibidos = nuevosGrupos.reduce((acc, g) => acc + ((g.mineros || []).length), 0);
 
-            // Evita borrar resultados visibles si un sondeo intermedio durante el escaneo llega temporalmente vacío
             if (scanProgTimer && totalNuevosRecibidos === 0 && scanState.lastKpis.totAll > 0) {
                 return;
             }
@@ -1980,6 +1986,104 @@
         renderizarEscaner(true);
     }
 
+    function _renderFilaAsicEscaner(g, d) {
+        const itemKey = `${g.farm_id}_${d.ip}`;
+        const nomVal = escHtml(scanState.nombres[itemKey] !== undefined ? scanState.nombres[itemKey] : (d.nombre || ''));
+        const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || d.farm_id || d.router_farm_id || g.farm_id || '';
+        const optsGranja = scanState.granjas.map(gr => {
+            const selAttr = (gr.farm_id === fSel) ? 'selected' : '';
+            return `<option value="${escHtml(gr.farm_id)}" ${selAttr}>${escHtml(gr.nombre || gr.farm_id)}</option>`;
+        }).join('');
+
+        const blinkBtn = `<button type="button" class="btn-scan-pro-led" title="Parpadear LED frontal para ubicar el equipo en el rack" onclick="blinkEscanerMinero(${escJsArg(d.ip)}, ${escJsArg(d.agent_id || '')}, this)">${SVG_SCAN_LED}<span>LED</span></button>`;
+
+        const btnAccion = d.ya_agregado
+            ? `<button type="button" class="btn-scan-pro-added" title="Clic para quitar de tu granja" onclick="quitarMineroDesdeEscaner(${escJsArg(d.ip)}, ${escJsArg(d.farm_id || g.farm_id)}, this)">${SVG_SCAN_CHECK}<span>Añadido</span></button>`
+            : `<button type="button" class="btn-scan-pro-add" onclick="agregarMineroDesdeEscaner(${escJsArg(d.ip)}, ${escJsArg(fSel)}, ${escJsArg(d.agent_id || '')}, ${escJsArg(itemKey)}, this)">${SVG_SCAN_PLUS}<span>Agregar</span></button>`;
+
+        const colGranjaHtml = scanState.farmFiltroId
+            ? `<span style="background:rgba(56, 189, 248, 0.12); color:#38bdf8; border:1px solid rgba(56, 189, 248, 0.30); padding:4px 9px; border-radius:6px; font-size:0.80em; font-weight:700; white-space:nowrap;">${escHtml(g.farm_nombre)}</span>`
+            : `<select class="scan-sel-farm" onchange="scanState.granjaPorIp[${escJsArg(itemKey)}]=this.value">
+                   ${optsGranja || '<option value="">Granja 001</option>'}
+               </select>`;
+
+        return `<tr>
+            <td translate="no">
+                <div class="scan-asic-badge">
+                    <span style="color:#10b981;">⛏️</span> <span>${escHtml(d.modelo || 'ASIC Miner')}</span>
+                </div>
+            </td>
+            <td>
+                <div class="scan-ip-box">
+                    <span>${escHtml(d.ip)}</span>
+                    <button type="button" class="btn-copy-ip" title="Copiar IP al portapapeles" onclick="copiarIpEscaner(${escJsArg(d.ip)}, this)">📋</button>
+                </div>
+            </td>
+            <td>
+                <input type="text" class="scan-inp-name" maxlength="40" value="${nomVal}" placeholder="Ej: ASIC-01" oninput="scanState.nombres[${escJsArg(itemKey)}]=this.value">
+            </td>
+            <td>
+                ${colGranjaHtml}
+            </td>
+            <td style="text-align:right;">
+                <div style="display:flex; gap:7px; justify-content:flex-end; align-items:center;">
+                    ${blinkBtn}
+                    ${btnAccion}
+                </div>
+            </td>
+        </tr>`;
+    }
+
+    function _renderSeccionNoAsics(g, noAsicsOrdenados, forzarAbierto = false) {
+        if (!noAsicsOrdenados || noAsicsOrdenados.length === 0) return '';
+        const expandido = forzarAbierto || scanState.noAsicsExpandidos.has(g.farm_id);
+        const chevronCls = expandido ? 'scan-chevron-ico expanded' : 'scan-chevron-ico';
+
+        const toggleRow = `
+            <tr class="scan-nonasic-toggle-row" onclick="toggleNoAsicsGrupo(${escJsArg(g.farm_id)})">
+                <td colspan="5">
+                    <div class="scan-nonasic-bar">
+                        <div class="scan-nonasic-left">
+                            <svg class="${chevronCls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                            <span>Dispositivos de Red</span>
+                        </div>
+                        <span class="scan-nonasic-count">${noAsicsOrdenados.length}</span>
+                    </div>
+                </td>
+            </tr>`;
+
+        if (!expandido) return toggleRow;
+
+        const rowsHtml = noAsicsOrdenados.map(d => `
+            <tr class="scan-nonasic-item-row">
+                <td translate="no">
+                    <div style="color:#cbd5e1; font-weight:600; display:flex; align-items:center; gap:8px;">
+                        <span style="color:#38bdf8;">🌐</span> <span>Dispositivo de Red</span>
+                    </div>
+                </td>
+                <td>
+                    <div class="scan-ip-box" style="color:#94a3b8;">
+                        <span>${escHtml(d.ip)}</span>
+                        <button type="button" class="btn-copy-ip" title="Copiar IP al portapapeles" onclick="copiarIpEscaner(${escJsArg(d.ip)}, this)">📋</button>
+                    </div>
+                </td>
+                <td>
+                    <span style="font-size:0.80em; color:#64748b;">—</span>
+                </td>
+                <td>
+                    <span style="font-size:0.80em; color:#94a3b8; font-family:monospace;">${escHtml(g.farm_nombre)}</span>
+                </td>
+                <td style="text-align:right;">
+                    <span class="scan-pill-btn" style="cursor:default; background:rgba(56,189,248,0.08); color:#94a3b8; border-color:rgba(255,255,255,0.08); font-weight:600;">Dispositivo de Red</span>
+                </td>
+            </tr>
+        `).join('');
+
+        return toggleRow + rowsHtml;
+    }
+
     function renderizarEscaner(force = false) {
         const wrap = document.getElementById('scanGroupsWrap');
         const q = (document.getElementById('scanSearchInput').value || '').toLowerCase().trim();
@@ -2012,22 +2116,20 @@
             btnBulkFtr.style.display = (totNuevos > 0) ? 'inline-flex' : 'none';
         }
 
-        // Si el usuario está escribiendo en un input dentro de la tabla, no reconstruimos el DOM en sondeos automáticos
         const activeEl = document.activeElement;
         if (!force && activeEl && wrap.contains(activeEl) && ['INPUT', 'SELECT'].includes(activeEl.tagName)) {
             return;
         }
 
-        // Firma de datos: si no cambió nada desde el último render, no tocamos el DOM (evita saltos de scroll)
         const renderSig = JSON.stringify({
             filtro: scanState.filtroTipo,
             q,
             farmFiltroId: scanState.farmFiltroId,
             colapsados: Array.from(scanState.colapsados),
+            noAsicsExpandidos: Array.from(scanState.noAsicsExpandidos),
             grupos: (scanState.grupos || []).map(g => ({
                 id: g.farm_id,
                 nom: g.farm_nombre,
-                ag: (g.agentes || []).map(a => [a.nombre, a.online]),
                 m: (g.mineros || []).map(m => [m.ip, m.modelo, m.es_asic, m.ya_agregado, m.farm_id])
             }))
         });
@@ -2057,7 +2159,7 @@
                     </div>
                     <h3 style="margin:0 0 8px 0; color:#f8fafc; font-size:1.12em;">Listo para escanear mineros ${sedeTxt}</h3>
                     <p style="color:#94a3b8; font-size:0.84em; max-width:540px; margin:0 auto 18px auto; line-height:1.5;">
-                        Tu agente realizará un sondeo activo en el rango de IPs buscando puertos de gestión Antminer (4028, 80, 443) y asociará los equipos detectados a tu panel.
+                        Tu agente realizará un sondeo activo en el rango de IPs buscando puertos de gestión Antminer y asociará los equipos detectados a tu panel.
                     </p>
                     <button type="button" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" style="padding:9px 20px; font-size:0.88em;">
                         <span class="btn-radar-wrap">
@@ -2080,115 +2182,52 @@
         let html = '';
 
         scanState.grupos.forEach(g => {
-            const filtrados = (g.mineros || []).filter(m => {
-                if (scanState.filtroTipo === 'asics' && m.es_asic === false) return false;
-                if (scanState.filtroTipo === 'nuevos' && (m.es_asic === false || m.ya_agregado)) return false;
-                if (scanState.filtroTipo === 'no_asics' && m.es_asic !== false) return false;
+            const itemsGrupo = (g.mineros || []).filter(m => {
                 if (!q) return true;
                 const itemKey = `${g.farm_id}_${m.ip}`;
                 const nom = (scanState.nombres[itemKey] || m.nombre || '').toLowerCase();
-                return (m.ip || '').toLowerCase().includes(q) || (m.modelo || '').toLowerCase().includes(q) || nom.includes(q);
+                return (m.ip || '').toLowerCase().includes(q)
+                    || (m.modelo || '').toLowerCase().includes(q)
+                    || nom.includes(q)
+                    || (m.es_asic === false && 'dispositivo de red'.includes(q));
             });
 
-            // Siempre ASICs primero (nuevos -> añadidos) y equipos de red al final
-            const minerosOrdenados = ordenarDispositivosEscaner(filtrados);
+            const asicsFiltrados = ordenarPorIpAsc(itemsGrupo.filter(m => {
+                if (m.es_asic === false) return false;
+                if (scanState.filtroTipo === 'no_asics') return false;
+                if (scanState.filtroTipo === 'nuevos' && m.ya_agregado) return false;
+                return true;
+            }));
 
-            if (q && minerosOrdenados.length === 0) return;
+            const noAsicsFiltrados = ordenarPorIpAsc(itemsGrupo.filter(m => {
+                if (m.es_asic !== false) return false;
+                if (scanState.filtroTipo === 'asics' || scanState.filtroTipo === 'nuevos') return false;
+                return true;
+            }));
+
+            if (q && asicsFiltrados.length === 0 && noAsicsFiltrados.length === 0) return;
 
             const isCol = scanState.colapsados.has(g.farm_id);
-            const agentesHtml = (g.agentes || []).map(a => {
-                const cls = a.online ? '' : 'off';
-                const ico = a.online ? '🟢' : '🔴';
-                const titleTxt = a.online ? 'En línea' : ('Sin conexión ' + (a.hace || ''));
-                return `<span class="scan-agent-chip ${cls}" title="${escHtml(titleTxt)}">${ico} ${escHtml(a.nombre)}</span>`;
-            }).join('');
-
             const nuevosEnRouter = (g.mineros || []).filter(m => m.es_asic !== false && !m.ya_agregado);
             const btnRouterBulk = (nuevosEnRouter.length > 0)
                 ? `<button type="button" class="btn-scan-router-bulk" title="Agregar todos los ASICs nuevos descubiertos en esta red" onclick="event.stopPropagation(); agregarNuevosDeRouter(${escJsArg(g.farm_id)})">➕ Agregar nuevos (${nuevosEnRouter.length})</button>`
                 : '';
 
-            const filasHtml = minerosOrdenados.length === 0
-                ? '<tr><td colspan="5" style="text-align:center; padding:18px; color:#94a3b8;">Sin dispositivos que coincidan con este filtro en esta red.</td></tr>'
-                : minerosOrdenados.map(d => {
-                    const itemKey = `${g.farm_id}_${d.ip}`;
-                    const nomVal = escHtml(scanState.nombres[itemKey] !== undefined ? scanState.nombres[itemKey] : (d.nombre || ''));
-                    const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || d.farm_id || d.router_farm_id || g.farm_id || '';
-                    const optsGranja = scanState.granjas.map(gr => {
-                        const selAttr = (gr.farm_id === fSel) ? 'selected' : '';
-                        return `<option value="${escHtml(gr.farm_id)}" ${selAttr}>${escHtml(gr.nombre || gr.farm_id)}</option>`;
-                    }).join('');
+            const asicsHtml = asicsFiltrados.map(d => _renderFilaAsicEscaner(g, d)).join('');
+            const forzarNoAsicsAbierto = (scanState.filtroTipo === 'no_asics') || Boolean(q && noAsicsFiltrados.length > 0);
+            const noAsicsHtml = _renderSeccionNoAsics(g, noAsicsFiltrados, forzarNoAsicsAbierto);
 
-                    if (d.es_asic === false) {
-                        return `<tr>
-                            <td translate="no">
-                                <div style="color:#94a3b8; font-weight:600; display:flex; align-items:center; gap:8px;">
-                                    <span>🌐</span> <span>${escHtml(d.modelo || 'Dispositivo de Red')}</span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="scan-ip-box" style="color:#94a3b8;">
-                                    <span>${escHtml(d.ip)}</span>
-                                    <button type="button" class="btn-copy-ip" title="Copiar IP al portapapeles" onclick="copiarIpEscaner(${escJsArg(d.ip)}, this)">📋</button>
-                                </div>
-                            </td>
-                            <td>
-                                <span style="font-size:0.80em; color:#64748b; font-style:italic;">Dispositivo de Red</span>
-                            </td>
-                            <td>
-                                <span style="font-size:0.80em; color:#94a3b8; font-family:monospace;">${escHtml(g.farm_nombre)}</span>
-                            </td>
-                            <td style="text-align:right;">
-                                <span class="scan-pill-btn" style="cursor:default; background:rgba(56,189,248,0.08); color:#94a3b8; border-color:rgba(255,255,255,0.08); font-weight:600;">📡 No ASIC</span>
-                            </td>
-                        </tr>`;
-                    }
+            let cuerpoFilasHtml = asicsHtml + noAsicsHtml;
+            if (!cuerpoFilasHtml) {
+                cuerpoFilasHtml = '<tr><td colspan="5" style="text-align:center; padding:18px; color:#94a3b8;">Sin dispositivos que coincidan con este filtro en esta red.</td></tr>';
+            }
 
-                    const blinkBtn = `<button type="button" class="btn-scan-blink" title="Parpadear LED frontal para identificar físicamente en el rack" onclick="blinkEscanerMinero(${escJsArg(d.ip)}, ${escJsArg(d.agent_id || '')}, this)">💡 LED</button>`;
-
-                    const btnAccion = d.ya_agregado
-                        ? `<button type="button" class="btn-scan-row-added" title="Clic para quitar de tu granja" onclick="quitarMineroDesdeEscaner(${escJsArg(d.ip)}, ${escJsArg(d.farm_id || g.farm_id)}, this)">✅ Añadido · ✕</button>`
-                        : `<button type="button" class="btn-scan-row-add" onclick="agregarMineroDesdeEscaner(${escJsArg(d.ip)}, ${escJsArg(fSel)}, ${escJsArg(d.agent_id || '')}, ${escJsArg(itemKey)}, this)">➕ Agregar</button>`;
-
-                    const colGranjaHtml = scanState.farmFiltroId
-                        ? `<span style="background:rgba(56,189,248,0.12); color:#38bdf8; border:1px solid rgba(56,189,248,0.30); padding:4px 9px; border-radius:6px; font-size:0.80em; font-weight:700; white-space:nowrap;">🏭 ${escHtml(g.farm_nombre)}</span>`
-                        : `<select class="scan-sel-farm" onchange="scanState.granjaPorIp[${escJsArg(itemKey)}]=this.value">
-                               ${optsGranja || '<option value="">Granja 001</option>'}
-                           </select>`;
-
-                    return `<tr>
-                        <td translate="no">
-                            <div class="scan-asic-badge">
-                                <span style="color:#10b981;">⛏️</span> <span>${escHtml(d.modelo || 'ASIC Miner')}</span>
-                            </div>
-                        </td>
-                        <td>
-                            <div class="scan-ip-box">
-                                <span>${escHtml(d.ip)}</span>
-                                <button type="button" class="btn-copy-ip" title="Copiar IP al portapapeles" onclick="copiarIpEscaner(${escJsArg(d.ip)}, this)">📋</button>
-                            </div>
-                        </td>
-                        <td>
-                            <input type="text" class="scan-inp-name" maxlength="40" value="${nomVal}" placeholder="Ej: ASIC-01" oninput="scanState.nombres[${escJsArg(itemKey)}]=this.value">
-                        </td>
-                        <td>
-                            ${colGranjaHtml}
-                        </td>
-                        <td style="text-align:right;">
-                            <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center;">
-                                ${blinkBtn}
-                                ${btnAccion}
-                            </div>
-                        </td>
-                    </tr>`;
-                }).join('');
-
+            const totalMostrados = asicsFiltrados.length + noAsicsFiltrados.length;
             const headerGrupoHtml = (multiRouter && !scanState.farmFiltroId) ? `
                 <div class="scan-group-hdr" onclick="toggleGrupoEscaner(${escJsArg(g.farm_id)})">
                     <div class="scan-group-title">
                         <span>${isCol ? '▸' : '▾'} 🏭 ${escHtml(g.farm_nombre)}</span>
-                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${minerosOrdenados.length})</span>
-                        ${agentesHtml}
+                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados})</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         ${btnRouterBulk}
@@ -2197,9 +2236,7 @@
                 <div class="scan-group-hdr" style="cursor:default; background:linear-gradient(90deg, rgba(30, 58, 138, 0.55) 0%, rgba(15, 23, 42, 0.96) 100%);">
                     <div class="scan-group-title">
                         <span style="font-weight:700; color:#f8fafc;">🏭 ${escHtml(g.farm_nombre)}</span>
-                        ${g.subred ? `<span style="font-size:0.78em; color:#38bdf8; font-family:monospace; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); padding:2px 7px; border-radius:4px;">🌐 ${escHtml(g.subred)}</span>` : ''}
-                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${minerosOrdenados.length} dispositivos)</span>
-                        ${agentesHtml}
+                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados} dispositivos)</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         ${btnRouterBulk}
@@ -2213,14 +2250,14 @@
                         <table class="scan-table">
                             <thead>
                                 <tr>
-                                    <th>Dispositivo / Modelo</th>
+                                    <th>Equipo / Modelo</th>
                                     <th>Dirección IP</th>
-                                    <th>Nombre Identificador</th>
+                                    <th>Identificador</th>
                                     <th>Sede / Granja</th>
                                     <th style="text-align:right;">Acciones</th>
                                 </tr>
                             </thead>
-                            <tbody>${filasHtml}</tbody>
+                            <tbody>${cuerpoFilasHtml}</tbody>
                         </table>
                     </div>
                 </div>
@@ -2229,7 +2266,6 @@
 
         wrap.innerHTML = html || '<div style="text-align:center; padding:26px; color:#94a3b8;">No hay coincidencias con tu búsqueda.</div>';
 
-        // Restaura la posición exacta del scroll para que no salte al actualizar
         if (prevScrollTop > 0) {
             wrap.scrollTop = prevScrollTop;
         }
@@ -2238,8 +2274,8 @@
     async function blinkEscanerMinero(ip, agentId, btn) {
         const orig = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '✨ Parpadeando...';
-        btn.style.borderColor = '#ffb300';
+        btn.classList.add('is-blinking');
+        btn.innerHTML = `${SVG_SCAN_LED}<span>LED Activo</span>`;
         try {
             const r = await fetch('/api/escaner/blink', {
                 method: 'POST',
@@ -2248,7 +2284,7 @@
             });
             const j = await r.json();
             if (r.ok && j.ok) {
-                mostrarToastScan(`💡 LED parpadeando en ${ip} para fácil ubicación en el rack`);
+                mostrarToastScan(`💡 LED activado en ${ip} para ubicarlo en el rack`);
             } else {
                 mostrarToastScan(`⚠️ ${j.msg || 'No se pudo enviar comando LED'}`, false);
             }
@@ -2257,8 +2293,8 @@
         } finally {
             setTimeout(() => {
                 btn.disabled = false;
+                btn.classList.remove('is-blinking');
                 btn.innerHTML = orig;
-                btn.style.borderColor = '';
             }, 3000);
         }
     }
@@ -2372,9 +2408,9 @@
             return;
         }
 
-        const orig = btn.innerText;
+        const orig = btn.innerHTML;
         btn.disabled = true;
-        btn.innerText = '⏳ ...';
+        btn.innerHTML = `<span>⏳ ...</span>`;
 
         const nombre = (scanState.nombres[itemKey] || '').trim();
         const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
@@ -2389,7 +2425,7 @@
             if (r.status === 403 || j.limite_alcanzado) {
                 mostrarAvisoLimitePlan(j.msg || `Tu plan Gratis permite ${scanState.limite} mineros. Mejora tu plan para añadir más.`);
                 btn.disabled = false;
-                btn.innerText = orig;
+                btn.innerHTML = orig;
                 return;
             }
             if (r.ok && j.ok) {
@@ -2402,19 +2438,19 @@
             } else {
                 mostrarToastScan(`⚠️ ${j.msg || 'No se pudo agregar.'}`, false);
                 btn.disabled = false;
-                btn.innerText = orig;
+                btn.innerHTML = orig;
             }
         } catch (e) {
             mostrarToastScan('⚠️ Error de conexión al agregar.', false);
             btn.disabled = false;
-            btn.innerText = orig;
+            btn.innerHTML = orig;
         }
     }
 
     async function quitarMineroDesdeEscaner(ip, farmId, btn) {
-        const orig = btn.innerText;
+        const orig = btn.innerHTML;
         btn.disabled = true;
-        btn.innerText = '⏳ ...';
+        btn.innerHTML = `<span>⏳ ...</span>`;
         try {
             const r = await fetch('/api/escaner/agregar', {
                 method: 'POST',
@@ -2432,12 +2468,12 @@
             } else {
                 mostrarToastScan(`⚠️ ${j.msg || 'No se pudo quitar el minero.'}`, false);
                 btn.disabled = false;
-                btn.innerText = orig;
+                btn.innerHTML = orig;
             }
         } catch (e) {
             mostrarToastScan('⚠️ Error de conexión al quitar.', false);
             btn.disabled = false;
-            btn.innerText = orig;
+            btn.innerHTML = orig;
         }
     }
 
