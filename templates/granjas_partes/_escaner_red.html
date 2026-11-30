@@ -963,6 +963,7 @@
     let scanProgTimer = null;
     let scanKpiObserver = null;
     let _actualizandoKpisInterno = false;
+    let _enviandoBulk = false;
 
     const SVG_SCAN_LED_OFF = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
     const SVG_SCAN_LED_ON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><line x1="12" y1="1" x2="12" y2="3" stroke-width="2.2"></line><line x1="4.2" y1="4.2" x2="5.6" y2="5.6" stroke-width="2.2"></line><line x1="19.8" y1="4.2" x2="18.4" y2="5.6" stroke-width="2.2"></line><path d="M9 18h6" fill="none" stroke-width="2"></path><path d="M10 22h4" fill="none" stroke-width="2"></path></svg>`;
@@ -1080,6 +1081,7 @@
     function actualizarBotonTrigger(btn, texto, disabled = false) {
         if (!btn) return;
         btn.disabled = disabled;
+        btn.dataset.busy = disabled ? '1' : '0';
         const lbl = btn.querySelector('.btn-scan-label');
         if (lbl) lbl.innerText = texto;
         else btn.innerText = texto;
@@ -1093,6 +1095,7 @@
         document.querySelectorAll('.btn-scanner-pro').forEach(b => {
             b.classList.remove('is-scanning');
             b.disabled = false;
+            b.dataset.busy = '0';
             if (b.id === 'btnTriggerScan') {
                 actualizarBotonTrigger(b, txtReset, false);
             } else {
@@ -1234,10 +1237,14 @@
     }
 
     async function lanzarEscaneoRed(farmIdFiltro = '') {
+        const btn = document.getElementById('btnTriggerScan');
+        if (btn && (btn.disabled || btn.dataset.busy === '1' || scanProgTimer !== null)) {
+            return;
+        }
+
         const fid = (farmIdFiltro !== undefined && farmIdFiltro !== null && farmIdFiltro !== '')
             ? farmIdFiltro
             : (scanState.farmFiltroId || '');
-        const btn = document.getElementById('btnTriggerScan');
         const card = document.getElementById('scanProgressCard');
         const banner = document.getElementById('scanDoneBanner');
         const fill = document.getElementById('scanProgFill');
@@ -1247,6 +1254,7 @@
 
         document.querySelectorAll('.btn-scanner-pro').forEach(b => {
             b.classList.add('is-scanning');
+            b.dataset.busy = '1';
             const lbl = b.querySelector('.btn-scan-label');
             if (lbl) lbl.innerText = 'Escaneando...';
             const bdg = b.querySelector('.btn-scan-badge');
@@ -1602,17 +1610,22 @@
 
     async function blinkEscanerMinero(ip, agentId, btn) {
         if (!ip || !btn) return;
+        if (btn.disabled || btn.dataset.busy === '1') return;
+
         const clave = `${ip}|${agentId || ''}`;
         const estadoActual = scanState.ledPorIp[clave] ?? scanState.ledPorIp[ip];
         const encender = !(estadoActual === true);
         const accionUrl = encender ? 'blink' : 'blink_off';
         const agQuery = agentId ? `?agent=${encodeURIComponent(agentId)}` : '';
 
-        // Actualización visual inmediata sin cambiar tamaño ni ocultar el botón
+        btn.dataset.busy = '1';
+        btn.disabled = true;
+        btn.classList.add('is-checking');
         scanState.ledPorIp[clave] = encender;
         scanState.ledPorIp[ip] = encender;
         _aplicarEstadoLedVisualBtn(btn, encender);
         btn.disabled = true;
+        btn.dataset.busy = '1';
         btn.classList.add('is-checking');
 
         try {
@@ -1627,11 +1640,13 @@
             mostrarToastScan('No se pudo cambiar el estado del LED en el ASIC', false);
         } finally {
             btn.disabled = false;
+            btn.dataset.busy = '0';
             btn.classList.remove('is-checking');
         }
     }
 
     async function agregarTodosLosNuevos() {
+        if (_enviandoBulk) return;
         const items = [];
         scanState.grupos.forEach(g => {
             (g.mineros || []).forEach(m => {
@@ -1654,6 +1669,7 @@
             return;
         }
 
+        _enviandoBulk = true;
         const btnH = document.getElementById('btnBulkAddHeader');
         const btnF = document.getElementById('btnBulkAddFooter');
         if (btnH) { btnH.disabled = true; btnH.innerText = 'Agregando...'; }
@@ -1684,6 +1700,7 @@
         } catch (e) {
             mostrarToastScan('Error de conexión al agregar masivamente', false);
         } finally {
+            _enviandoBulk = false;
             if (btnH) btnH.disabled = false;
             if (btnF) btnF.disabled = false;
             renderizarEscaner(true);
@@ -1691,6 +1708,7 @@
     }
 
     async function agregarNuevosDeRouter(farmId) {
+        if (_enviandoBulk) return;
         const grupo = (scanState.grupos || []).find(g => g.farm_id === farmId);
         if (!grupo) return;
 
@@ -1711,6 +1729,7 @@
             return;
         }
 
+        _enviandoBulk = true;
         try {
             const r = await fetch('/api/escaner/agregar', {
                 method: 'POST',
@@ -1731,12 +1750,15 @@
             }
         } catch (e) {
             mostrarToastScan('Error de conexión.', false);
+        } finally {
+            _enviandoBulk = false;
         }
     }
 
     function _actualizarBotonAgregarEnSitio(btn, agregado, ip, farmId, agentId, itemKey) {
         if (!btn) return;
         btn.disabled = false;
+        btn.dataset.busy = '0';
         if (agregado) {
             btn.className = 'btn-scan-pro-added';
             btn.title = 'Clic para quitar de tu granja';
@@ -1756,6 +1778,7 @@
 
     async function agregarMineroDesdeEscaner(ip, farmId, agentId, itemKey, btn) {
         if (!btn) return;
+        if (btn.disabled || btn.dataset.busy === '1') return;
         if (!scanState.esPro && scanState.limite > 0 && scanState.activosCount >= scanState.limite) {
             mostrarAvisoLimitePlan(`Tu plan actual permite ${scanState.limite} mineros. Amplía tu capacidad para añadir más.`);
             return;
@@ -1763,6 +1786,7 @@
 
         const estadoPrevioAgregado = false;
         btn.disabled = true;
+        btn.dataset.busy = '1';
 
         const nombre = (scanState.nombres[itemKey] || '').trim();
         const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
@@ -1808,8 +1832,10 @@
 
     async function quitarMineroDesdeEscaner(ip, farmId, agentId, itemKey, btn) {
         if (!btn) return;
+        if (btn.disabled || btn.dataset.busy === '1') return;
         const estadoPrevioAgregado = true;
         btn.disabled = true;
+        btn.dataset.busy = '1';
         const agId = agentId || scanState.agentPorIp[itemKey] || '';
         const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
 
