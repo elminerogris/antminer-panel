@@ -668,17 +668,17 @@
         transform: scale(1.05);
     }
 
-    /* Tarjetas KPI Superiores */
+    /* Tarjetas KPI Superiores (Solo ASICs) */
     .scan-kpi-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 8px;
         margin-bottom: 12px;
         flex-shrink: 0;
     }
-    @media (max-width: 768px) {
+    @media (max-width: 640px) {
         .scan-kpi-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: 1fr;
         }
     }
     .scan-kpi-card {
@@ -959,53 +959,6 @@
     }
     .scan-table tr:last-child td { border-bottom: none; }
     .scan-table tr:hover td { background: rgba(56, 189, 248, 0.05); }
-
-    /* Acordeón desplegable para Dispositivos de Red (No ASIC) */
-    .scan-nonasic-toggle-row td {
-        background: rgba(15, 23, 42, 0.92) !important;
-        border-top: 1px solid rgba(56, 189, 248, 0.18);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-        padding: 10px 14px !important;
-        cursor: pointer;
-        user-select: none;
-        transition: background 0.16s ease;
-    }
-    .scan-nonasic-toggle-row:hover td {
-        background: rgba(30, 41, 59, 0.92) !important;
-    }
-    .scan-nonasic-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-    }
-    .scan-nonasic-left {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-weight: 700;
-        font-size: 0.85em;
-        color: #cbd5e1;
-    }
-    .scan-chevron-ico {
-        width: 15px;
-        height: 15px;
-        color: #38bdf8;
-        transition: transform 0.2s ease;
-        flex-shrink: 0;
-    }
-    .scan-chevron-ico.expanded {
-        transform: rotate(90deg);
-    }
-    .scan-nonasic-count {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.78em;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(56, 189, 248, 0.28);
-        color: #38bdf8;
-    }
 
     /* Tags y campos en la tabla */
     .scan-asic-badge {
@@ -1304,11 +1257,11 @@
             </svg>
         </div>
         <div>
-            <strong>Escáner Inteligente de Red Local</strong>
-            <small>Detecta Antminer en tus redes conectadas, edita sus nombres y agrégalos a tu granja en 1 clic.</small>
+            <strong>Escáner Inteligente de ASICs</strong>
+            <small>Detecta equipos ASIC en tus redes conectadas, edita sus nombres y agrégalos a tu granja en 1 clic.</small>
         </div>
     </div>
-    <button type="button" class="btn-scanner-pro" onclick="abrirSmartScanner()" title="Escanear redes conectadas para detectar nuevos ASICs">
+    <button type="button" class="btn-scanner-pro" onclick="abrirSmartScanner()" title="Escanear redes conectadas para detectar ASICs">
         <span class="btn-radar-wrap">
             <span class="radar-dot"></span>
             <span class="radar-wave"></span>
@@ -1344,7 +1297,7 @@
                         <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
                     </svg>
                 </span>
-                <span class="btn-scan-label" data-default-label="Buscar Mineros en mi Red">Buscar Mineros en mi Red</span>
+                <span class="btn-scan-label" data-default-label="Buscar ASICs en mi Red">Buscar ASICs en mi Red</span>
             </button>
             <button type="button" class="btn-new-farm" onclick="abrirNuevaGranjaModal()">＋ Crear Primera Granja</button>
         </div>
@@ -1352,7 +1305,7 @@
     {% endfor %}
 </div>
 
-<!-- Modal Escáner Inteligente -->
+<!-- Modal Escáner Inteligente (Solo ASICs) -->
 <div id="smartScannerModal" class="farm-modal-overlay" onclick="if(event.target===this) cerrarSmartScanner()">
     <div class="scan-modal-box">
         <!-- Encabezado Enterprise -->
@@ -1367,36 +1320,29 @@
                         <line x1="6" y1="12" x2="2" y2="12"></line>
                         <line x1="12" y1="6" x2="12" y2="2"></line>
                         <line x1="12" y1="22" x2="12" y2="18"></line>
-                        <circle cx="12" cy="5" r="5"></circle>
+                        <circle cx="12" cy="12" r="5"></circle>
                     </svg>
                 </div>
                 <div class="scan-header-titles">
                     <div class="scan-header-title-row">
-                        <h2 id="scanModalTitleText">🔍 Escáner y Descubrimiento de Red</h2>
+                        <h2 id="scanModalTitleText">🔍 Escáner de ASICs en Red</h2>
                         <span id="scanFarmBadge" class="scan-farm-active-pill" style="display:none;"></span>
                         <button type="button" id="btnSwitchAllFarms" class="btn-scan-switch-all" style="display:none;" onclick="abrirSmartScanner()" title="Cambiar a vista de todas las granjas">🌐 Todas las Granjas</button>
                     </div>
                     <div id="scanHeaderQuota" class="scan-subtitle-meta">
-                        Detecta automáticamente Antminers y dispositivos en tus subredes locales.
+                        Detecta automáticamente equipos ASIC en tus subredes locales.
                     </div>
                 </div>
             </div>
             <button type="button" class="btn-scan-close" onclick="cerrarSmartScanner()" title="Cerrar ventana">✕</button>
         </div>
 
-        <!-- KPI Summary Cards Strip -->
+        <!-- KPI Summary Cards Strip (Solo ASICs) -->
         <div class="scan-kpi-grid" id="scanKpiGrid">
             <div class="scan-kpi-card active" id="kpiCardTodos" onclick="setFiltroTipoEscaner('todos')">
                 <div class="scan-kpi-info">
-                    <span class="scan-kpi-num" id="cntTodos">0</span>
-                    <span class="scan-kpi-lbl">Total Equipos</span>
-                </div>
-                <span class="scan-kpi-icon">📡</span>
-            </div>
-            <div class="scan-kpi-card" id="kpiCardAsics" onclick="setFiltroTipoEscaner('asics')">
-                <div class="scan-kpi-info">
-                    <span class="scan-kpi-num" style="color:#10b981;" id="cntAsics">0</span>
-                    <span class="scan-kpi-lbl">Mineros ASIC</span>
+                    <span class="scan-kpi-num" style="color:#10b981;" id="cntTodos">0</span>
+                    <span class="scan-kpi-lbl">ASICs Detectados</span>
                 </div>
                 <span class="scan-kpi-icon">⛏️</span>
             </div>
@@ -1407,19 +1353,19 @@
                 </div>
                 <span class="scan-kpi-icon">🆕</span>
             </div>
-            <div class="scan-kpi-card" id="kpiCardNoAsics" onclick="setFiltroTipoEscaner('no_asics')">
+            <div class="scan-kpi-card" id="kpiCardAnadidos" onclick="setFiltroTipoEscaner('anadidos')">
                 <div class="scan-kpi-info">
-                    <span class="scan-kpi-num" style="color:#38bdf8;" id="cntNoAsics">0</span>
-                    <span class="scan-kpi-lbl">Dispositivos de Red</span>
+                    <span class="scan-kpi-num" style="color:#38bdf8;" id="cntAnadidos">0</span>
+                    <span class="scan-kpi-lbl">Ya Añadidos</span>
                 </div>
-                <span class="scan-kpi-icon">🌐</span>
+                <span class="scan-kpi-icon">✓</span>
             </div>
         </div>
 
         <!-- Controles superiores / Toolbar -->
         <div class="scan-controls-row">
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <button type="button" id="btnTriggerScan" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" title="Iniciar escaneo completo de red">
+                <button type="button" id="btnTriggerScan" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" title="Iniciar escaneo completo de ASICs">
                     <span class="btn-radar-wrap">
                         <span class="radar-dot"></span>
                         <span class="radar-wave"></span>
@@ -1432,10 +1378,9 @@
                     <span class="btn-scan-label" data-default-label="Escanear Red Ahora">Escanear Red Ahora</span>
                 </button>
                 <div class="scan-filter-pills" id="scanTipoFiltros">
-                    <button type="button" class="scan-pill-btn active" id="pillTodos" onclick="setFiltroTipoEscaner('todos')">Todos</button>
-                    <button type="button" class="scan-pill-btn" id="pillAsics" onclick="setFiltroTipoEscaner('asics')">⛏️ Solo ASICs</button>
+                    <button type="button" class="scan-pill-btn active" id="pillTodos" onclick="setFiltroTipoEscaner('todos')">⛏️ Todos los ASICs</button>
                     <button type="button" class="scan-pill-btn" id="pillNuevos" onclick="setFiltroTipoEscaner('nuevos')">🆕 Solo Nuevos</button>
-                    <button type="button" class="scan-pill-btn" id="pillNoAsics" onclick="setFiltroTipoEscaner('no_asics')">🌐 Dispositivos de Red</button>
+                    <button type="button" class="scan-pill-btn" id="pillAnadidos" onclick="setFiltroTipoEscaner('anadidos')">✓ Ya Añadidos</button>
                 </div>
             </div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -1444,7 +1389,7 @@
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
-                    <input type="text" id="scanSearchInput" class="scan-search-inp" placeholder="Buscar por IP, modelo..." oninput="renderizarEscaner(true)">
+                    <input type="text" id="scanSearchInput" class="scan-search-inp" placeholder="Buscar por IP, modelo, nombre..." oninput="renderizarEscaner(true)">
                 </div>
                 <button type="button" id="btnBulkAddHeader" class="btn-bulk-add-asics" style="display:none;" onclick="agregarTodosLosNuevos()">⚡ Agregar Todos (<span id="cntNuevosHeader">0</span>)</button>
             </div>
@@ -1455,9 +1400,9 @@
             <div class="scan-progress-top">
                 <span id="scanProgTitle" style="color:#38bdf8; display:flex; align-items:center; gap:6px;">
                     <span style="display:inline-block; animation:radarSpin 1.5s linear infinite;">⏳</span>
-                    <span>Escaneando subred en tiempo real...</span>
+                    <span>Escaneando ASICs en tiempo real...</span>
                 </span>
-                <span id="scanProgFound" style="color:#10b981; font-weight:700;">⛏ 0 encontrados</span>
+                <span id="scanProgFound" style="color:#10b981; font-weight:700;">⛏ 0 ASICs</span>
             </div>
             <div class="scan-progress-track">
                 <div id="scanProgFill" class="scan-progress-fill"></div>
@@ -1474,7 +1419,7 @@
 
         <!-- Resultados agrupados por Granja/Router -->
         <div id="scanGroupsWrap" class="scan-groups-wrap">
-            <div style="text-align:center; padding:26px; color:#94a3b8; font-size:0.86em;">Cargando equipos detectados...</div>
+            <div style="text-align:center; padding:26px; color:#94a3b8; font-size:0.86em;">Cargando ASICs detectados...</div>
         </div>
 
         <!-- Footer Profesional Sticky -->
@@ -1517,11 +1462,14 @@
         granjaPorIp: {},
         ledPorIp: {},
         colapsados: new Set(),
-        noAsicsExpandidos: new Set(),
         huboCambios: false,
         lastRenderSig: '',
-        lastKpis: { totAll: 0, totAsics: 0, totNuevos: 0, totNoAsics: 0 }
+        lastKpis: { totAsics: 0, totNuevos: 0, totAnadidos: 0 }
     };
+
+    function _esAsicReal(m) {
+        return !!(m && m.es_asic !== false && m.tipo !== 'no_asic');
+    }
 
     function escHtml(val) {
         return String(val ?? '')
@@ -1553,13 +1501,11 @@
         _actualizandoKpisInterno = true;
         const k = scanState.lastKpis;
         const elTodos = document.getElementById('cntTodos');
-        const elAsics = document.getElementById('cntAsics');
         const elNuevos = document.getElementById('cntNuevos');
-        const elNoAsics = document.getElementById('cntNoAsics');
-        if (elTodos) elTodos.textContent = String(k.totAll);
-        if (elAsics) elAsics.textContent = String(k.totAsics);
+        const elAnadidos = document.getElementById('cntAnadidos');
+        if (elTodos) elTodos.textContent = String(k.totAsics);
         if (elNuevos) elNuevos.textContent = String(k.totNuevos);
-        if (elNoAsics) elNoAsics.textContent = String(k.totNoAsics);
+        if (elAnadidos) elAnadidos.textContent = String(k.totAnadidos);
         _actualizandoKpisInterno = false;
     }
 
@@ -1571,9 +1517,9 @@
             if (_actualizandoKpisInterno) return;
             const modal = document.getElementById('smartScannerModal');
             if (!modal || modal.style.display !== 'flex') return;
-            if (scanState.lastKpis.totAll > 0) {
+            if (scanState.lastKpis.totAsics > 0) {
                 const cur = Number(document.getElementById('cntTodos')?.textContent || '0');
-                if (cur !== scanState.lastKpis.totAll) {
+                if (cur !== scanState.lastKpis.totAsics) {
                     aplicarKpisAlDom();
                 }
             }
@@ -1589,32 +1535,22 @@
     }
 
     function setFiltroTipoEscaner(tipo) {
-        scanState.filtroTipo = tipo || 'todos';
+        if (tipo !== 'nuevos' && tipo !== 'anadidos') {
+            tipo = 'todos';
+        }
+        scanState.filtroTipo = tipo;
         document.querySelectorAll('.scan-pill-btn').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.scan-kpi-card').forEach(c => c.classList.remove('active'));
 
-        if (tipo === 'asics') {
-            document.getElementById('pillAsics')?.classList.add('active');
-            document.getElementById('kpiCardAsics')?.classList.add('active');
-        } else if (tipo === 'nuevos') {
+        if (tipo === 'nuevos') {
             document.getElementById('pillNuevos')?.classList.add('active');
             document.getElementById('kpiCardNuevos')?.classList.add('active');
-        } else if (tipo === 'no_asics') {
-            document.getElementById('pillNoAsics')?.classList.add('active');
-            document.getElementById('kpiCardNoAsics')?.classList.add('active');
-            (scanState.grupos || []).forEach(g => scanState.noAsicsExpandidos.add(g.farm_id));
+        } else if (tipo === 'anadidos') {
+            document.getElementById('pillAnadidos')?.classList.add('active');
+            document.getElementById('kpiCardAnadidos')?.classList.add('active');
         } else {
             document.getElementById('pillTodos')?.classList.add('active');
             document.getElementById('kpiCardTodos')?.classList.add('active');
-        }
-        renderizarEscaner(true);
-    }
-
-    function toggleNoAsicsGrupo(farmId) {
-        if (scanState.noAsicsExpandidos.has(farmId)) {
-            scanState.noAsicsExpandidos.delete(farmId);
-        } else {
-            scanState.noAsicsExpandidos.add(farmId);
         }
         renderizarEscaner(true);
     }
@@ -1669,7 +1605,7 @@
         const box = document.getElementById('planLimitToast');
         const txt = document.getElementById('planLimitToastTxt');
         if (!box || !txt) return;
-        txt.innerText = '🔒 ' + (msg || `Tu plan Gratis permite ${scanState.limite} mineros. Mejora tu plan para añadir más.`);
+        txt.innerText = '🔒 ' + (msg || `Tu plan actual permite ${scanState.limite} mineros. Amplía tu capacidad para añadir más.`);
         box.style.display = 'flex';
         if (planLimitTimer) clearTimeout(planLimitTimer);
         planLimitTimer = setTimeout(() => { box.style.display = 'none'; }, 6500);
@@ -1702,7 +1638,7 @@
     }
 
     function actualizarBadgesNuevos() {
-        const totNuevosGlobal = scanState.descubiertos.filter(d => d.es_asic !== false && !d.ya_agregado).length;
+        const totNuevosGlobal = scanState.descubiertos.filter(d => _esAsicReal(d) && !d.ya_agregado).length;
         document.querySelectorAll('.btn-scanner-pro').forEach(b => {
             if (b.classList.contains('is-scanning')) return;
             const bdg = b.querySelector('.btn-scan-badge');
@@ -1730,10 +1666,10 @@
         scanState.farmFiltroNombre = '';
         scanState.huboCambios = false;
         scanState.lastRenderSig = '';
-        scanState.lastKpis = { totAll: 0, totAsics: 0, totNuevos: 0, totNoAsics: 0 };
+        scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0 };
 
         const titleEl = document.getElementById('scanModalTitleText');
-        if (titleEl) titleEl.innerText = '🔍 Escáner y Descubrimiento de Red (Todas las Granjas)';
+        if (titleEl) titleEl.innerText = '🔍 Escáner de ASICs en Red (Todas las Granjas)';
         const farmBadge = document.getElementById('scanFarmBadge');
         if (farmBadge) farmBadge.style.display = 'none';
         const btnSwitch = document.getElementById('btnSwitchAllFarms');
@@ -1761,12 +1697,11 @@
         scanState.farmFiltroNombre = farmNombre || farmId || '';
         scanState.huboCambios = false;
         scanState.lastRenderSig = '';
-        scanState.lastKpis = { totAll: 0, totAsics: 0, totNuevos: 0, totNoAsics: 0 };
+        scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0 };
         scanState.colapsados.clear();
-        scanState.noAsicsExpandidos.clear();
 
         const titleEl = document.getElementById('scanModalTitleText');
-        if (titleEl) titleEl.innerText = `🔍 Escáner de Red · ${scanState.farmFiltroNombre}`;
+        if (titleEl) titleEl.innerText = `🔍 Escáner de ASICs · ${scanState.farmFiltroNombre}`;
         const farmBadge = document.getElementById('scanFarmBadge');
         if (farmBadge) {
             farmBadge.innerText = `🏭 ${scanState.farmFiltroNombre}`;
@@ -1816,23 +1751,22 @@
     });
 
     function textoEncontrados() {
-        const tot = scanState.lastKpis.totAll || scanState.descubiertos.length;
+        const tot = scanState.lastKpis.totAsics || scanState.descubiertos.filter(_esAsicReal).length;
         if (scanState.farmFiltroNombre) {
-            return `⛏ ${tot} encontrados en ${scanState.farmFiltroNombre}`;
+            return `⛏ ${tot} ASIC(s) en ${scanState.farmFiltroNombre}`;
         }
         const nRtr = scanState.routersCount || 1;
-        if (nRtr > 1) return `⛏ ${tot} encontrados en ${nRtr} routers`;
-        return `⛏ ${tot} encontrados`;
+        if (nRtr > 1) return `⛏ ${tot} ASIC(s) en ${nRtr} routers`;
+        return `⛏ ${tot} ASIC(s)`;
     }
 
     function mostrarResumenEscaneoCompleto() {
         const k = scanState.lastKpis;
-        const ya = Math.max(0, k.totAsics - k.totNuevos);
         const banner = document.getElementById('scanDoneBanner');
         const ubicacion = scanState.farmFiltroNombre
             ? ` en ${scanState.farmFiltroNombre}`
             : ((scanState.routersCount > 1) ? ` en ${scanState.routersCount} routers` : '');
-        banner.innerText = `✅ Escaneo completo${ubicacion} — ${k.totAll} dispositivo(s) (${k.totAsics} ASIC, ${k.totNuevos} nuevos, ${ya} añadidos, ${k.totNoAsics} dispositivos de red)`;
+        banner.innerText = `✅ Escaneo completo${ubicacion} — ${k.totAsics} ASIC(s) (${k.totNuevos} nuevos, ${k.totAnadidos} añadidos)`;
         banner.style.display = 'flex';
     }
 
@@ -1936,10 +1870,14 @@
                 return;
             }
 
-            const nuevosGrupos = j.grupos || [];
+            const nuevosGrupos = (j.grupos || []).map(g => ({
+                ...g,
+                mineros: (g.mineros || []).filter(_esAsicReal)
+            }));
+            const nuevosDescubiertos = (j.descubiertos || []).filter(_esAsicReal);
             const totalNuevosRecibidos = nuevosGrupos.reduce((acc, g) => acc + ((g.mineros || []).length), 0);
 
-            if (scanProgTimer && totalNuevosRecibidos === 0 && scanState.lastKpis.totAll > 0) {
+            if (scanProgTimer && totalNuevosRecibidos === 0 && scanState.lastKpis.totAsics > 0) {
                 return;
             }
 
@@ -1949,7 +1887,7 @@
             scanState.routersCount = Number(j.routers_count || (nuevosGrupos.length) || 1);
             scanState.granjas = j.granjas || [];
             scanState.grupos = nuevosGrupos;
-            scanState.descubiertos = j.descubiertos || [];
+            scanState.descubiertos = nuevosDescubiertos;
 
             const hdrQ = document.getElementById('scanHeaderQuota');
             const ftrQ = document.getElementById('scanFooterQuota');
@@ -2094,74 +2032,21 @@
         </tr>`;
     }
 
-    function _renderSeccionNoAsics(g, noAsicsOrdenados, forzarAbierto = false) {
-        if (!noAsicsOrdenados || noAsicsOrdenados.length === 0) return '';
-        const expandido = forzarAbierto || scanState.noAsicsExpandidos.has(g.farm_id);
-        const chevronCls = expandido ? 'scan-chevron-ico expanded' : 'scan-chevron-ico';
-
-        const toggleRow = `
-            <tr class="scan-nonasic-toggle-row" onclick="toggleNoAsicsGrupo(${escJsArg(g.farm_id)})">
-                <td colspan="5">
-                    <div class="scan-nonasic-bar">
-                        <div class="scan-nonasic-left">
-                            <svg class="${chevronCls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="9 18 15 12 9 6"></polyline>
-                            </svg>
-                            <span>Dispositivos de Red</span>
-                        </div>
-                        <span class="scan-nonasic-count">${noAsicsOrdenados.length}</span>
-                    </div>
-                </td>
-            </tr>`;
-
-        if (!expandido) return toggleRow;
-
-        const rowsHtml = noAsicsOrdenados.map(d => `
-            <tr class="scan-nonasic-item-row">
-                <td translate="no">
-                    <div style="color:#cbd5e1; font-weight:600; display:flex; align-items:center; gap:8px;">
-                        <span style="color:#38bdf8;">🌐</span> <span>Dispositivo de Red</span>
-                    </div>
-                </td>
-                <td>
-                    <div class="scan-ip-box" style="color:#94a3b8;">
-                        <span>${escHtml(d.ip)}</span>
-                        <button type="button" class="btn-copy-ip" title="Copiar IP al portapapeles" onclick="copiarIpEscaner(${escJsArg(d.ip)}, this)">📋</button>
-                    </div>
-                </td>
-                <td>
-                    <span style="font-size:0.80em; color:#64748b;">—</span>
-                </td>
-                <td>
-                    <span style="font-size:0.80em; color:#94a3b8; font-family:monospace;">${escHtml(g.farm_nombre)}</span>
-                </td>
-                <td style="text-align:right;">
-                    <span class="scan-pill-btn" style="cursor:default; background:rgba(56,189,248,0.08); color:#94a3b8; border-color:rgba(255,255,255,0.08); font-weight:600;">Dispositivo de Red</span>
-                </td>
-            </tr>
-        `).join('');
-
-        return toggleRow + rowsHtml;
-    }
-
     function renderizarEscaner(force = false) {
         const wrap = document.getElementById('scanGroupsWrap');
         const q = (document.getElementById('scanSearchInput').value || '').toLowerCase().trim();
 
-        let totAll = 0, totAsics = 0, totNuevos = 0, totNoAsics = 0;
+        let totAsics = 0, totNuevos = 0, totAnadidos = 0;
         (scanState.grupos || []).forEach(g => {
             (g.mineros || []).forEach(m => {
-                totAll++;
-                if (m.es_asic === false) {
-                    totNoAsics++;
-                } else {
-                    totAsics++;
-                    if (!m.ya_agregado) totNuevos++;
-                }
+                if (!_esAsicReal(m)) return;
+                totAsics++;
+                if (m.ya_agregado) totAnadidos++;
+                else totNuevos++;
             });
         });
 
-        scanState.lastKpis = { totAll, totAsics, totNuevos, totNoAsics };
+        scanState.lastKpis = { totAsics, totNuevos, totAnadidos };
         aplicarKpisAlDom();
 
         const btnBulkHdr = document.getElementById('btnBulkAddHeader');
@@ -2186,12 +2071,11 @@
             q,
             farmFiltroId: scanState.farmFiltroId,
             colapsados: Array.from(scanState.colapsados),
-            noAsicsExpandidos: Array.from(scanState.noAsicsExpandidos),
             ledPorIp: scanState.ledPorIp,
             grupos: (scanState.grupos || []).map(g => ({
                 id: g.farm_id,
                 nom: g.farm_nombre,
-                m: (g.mineros || []).map(m => [m.ip, m.modelo, m.es_asic, m.ya_agregado, m.farm_id])
+                m: (g.mineros || []).filter(_esAsicReal).map(m => [m.ip, m.modelo, m.ya_agregado, m.farm_id])
             }))
         });
 
@@ -2202,7 +2086,9 @@
 
         const prevScrollTop = wrap.scrollTop;
 
-        if (!scanState.grupos || scanState.grupos.length === 0) {
+        const gruposConAsics = (scanState.grupos || []).filter(g => (g.mineros || []).some(_esAsicReal));
+
+        if (gruposConAsics.length === 0) {
             const sedeTxt = scanState.farmFiltroNombre
                 ? `en la sede <b>${escHtml(scanState.farmFiltroNombre)}</b>`
                 : 'en tus subredes locales';
@@ -2218,9 +2104,9 @@
                             <circle cx="12" cy="12" r="5"></circle>
                         </svg>
                     </div>
-                    <h3 style="margin:0 0 8px 0; color:#f8fafc; font-size:1.12em;">Listo para escanear mineros ${sedeTxt}</h3>
+                    <h3 style="margin:0 0 8px 0; color:#f8fafc; font-size:1.12em;">Listo para escanear ASICs ${sedeTxt}</h3>
                     <p style="color:#94a3b8; font-size:0.84em; max-width:540px; margin:0 auto 18px auto; line-height:1.5;">
-                        Tu agente realizará un sondeo activo en el rango de IPs buscando puertos de gestión Antminer y asociará los equipos detectados a tu panel.
+                        Tu agente realizará un sondeo activo en el rango de IPs buscando equipos ASIC y los mostrará listos para agregar a tu panel.
                     </p>
                     <button type="button" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" style="padding:9px 20px; font-size:0.88em;">
                         <span class="btn-radar-wrap">
@@ -2232,63 +2118,52 @@
                                 <circle cx="12" cy="12" r="2"></circle>
                             </svg>
                         </span>
-                        <span class="btn-scan-label" data-default-label="Iniciar Escaneo de Red Ahora">Iniciar Escaneo de Red Ahora</span>
+                        <span class="btn-scan-label" data-default-label="Iniciar Escaneo de ASICs Ahora">Iniciar Escaneo de ASICs Ahora</span>
                     </button>
                 </div>
             `;
             return;
         }
 
-        const multiRouter = scanState.grupos.length > 1;
+        const multiRouter = gruposConAsics.length > 1;
         let html = '';
 
-        scanState.grupos.forEach(g => {
+        gruposConAsics.forEach(g => {
             const itemsGrupo = (g.mineros || []).filter(m => {
+                if (!_esAsicReal(m)) return false;
                 if (!q) return true;
                 const itemKey = `${g.farm_id}_${m.ip}`;
                 const nom = (scanState.nombres[itemKey] || m.nombre || '').toLowerCase();
                 return (m.ip || '').toLowerCase().includes(q)
                     || (m.modelo || '').toLowerCase().includes(q)
-                    || nom.includes(q)
-                    || (m.es_asic === false && 'dispositivo de red'.includes(q));
+                    || nom.includes(q);
             });
 
             const asicsFiltrados = ordenarPorIpAsc(itemsGrupo.filter(m => {
-                if (m.es_asic === false) return false;
-                if (scanState.filtroTipo === 'no_asics') return false;
                 if (scanState.filtroTipo === 'nuevos' && m.ya_agregado) return false;
+                if (scanState.filtroTipo === 'anadidos' && !m.ya_agregado) return false;
                 return true;
             }));
 
-            const noAsicsFiltrados = ordenarPorIpAsc(itemsGrupo.filter(m => {
-                if (m.es_asic !== false) return false;
-                if (scanState.filtroTipo === 'asics' || scanState.filtroTipo === 'nuevos') return false;
-                return true;
-            }));
-
-            if (q && asicsFiltrados.length === 0 && noAsicsFiltrados.length === 0) return;
+            if (q && asicsFiltrados.length === 0) return;
 
             const isCol = scanState.colapsados.has(g.farm_id);
-            const nuevosEnRouter = (g.mineros || []).filter(m => m.es_asic !== false && !m.ya_agregado);
+            const nuevosEnRouter = (g.mineros || []).filter(m => _esAsicReal(m) && !m.ya_agregado);
             const btnRouterBulk = (nuevosEnRouter.length > 0)
                 ? `<button type="button" class="btn-scan-router-bulk" title="Agregar todos los ASICs nuevos descubiertos en esta red" onclick="event.stopPropagation(); agregarNuevosDeRouter(${escJsArg(g.farm_id)})">➕ Agregar nuevos (${nuevosEnRouter.length})</button>`
                 : '';
 
-            const asicsHtml = asicsFiltrados.map(d => _renderFilaAsicEscaner(g, d)).join('');
-            const forzarNoAsicsAbierto = (scanState.filtroTipo === 'no_asics') || Boolean(q && noAsicsFiltrados.length > 0);
-            const noAsicsHtml = _renderSeccionNoAsics(g, noAsicsFiltrados, forzarNoAsicsAbierto);
-
-            let cuerpoFilasHtml = asicsHtml + noAsicsHtml;
+            let cuerpoFilasHtml = asicsFiltrados.map(d => _renderFilaAsicEscaner(g, d)).join('');
             if (!cuerpoFilasHtml) {
-                cuerpoFilasHtml = '<tr><td colspan="5" style="text-align:center; padding:18px; color:#94a3b8;">Sin dispositivos que coincidan con este filtro en esta red.</td></tr>';
+                cuerpoFilasHtml = '<tr><td colspan="5" style="text-align:center; padding:18px; color:#94a3b8;">Sin ASICs que coincidan con este filtro en esta red.</td></tr>';
             }
 
-            const totalMostrados = asicsFiltrados.length + noAsicsFiltrados.length;
+            const totalMostrados = asicsFiltrados.length;
             const headerGrupoHtml = (multiRouter && !scanState.farmFiltroId) ? `
                 <div class="scan-group-hdr" onclick="toggleGrupoEscaner(${escJsArg(g.farm_id)})">
                     <div class="scan-group-title">
                         <span>${isCol ? '▸' : '▾'} 🏭 ${escHtml(g.farm_nombre)}</span>
-                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados})</span>
+                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados} ASIC)</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         ${btnRouterBulk}
@@ -2297,7 +2172,7 @@
                 <div class="scan-group-hdr" style="cursor:default; background:linear-gradient(90deg, rgba(30, 58, 138, 0.55) 0%, rgba(15, 23, 42, 0.96) 100%);">
                     <div class="scan-group-title">
                         <span style="font-weight:700; color:#f8fafc;">🏭 ${escHtml(g.farm_nombre)}</span>
-                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados} dispositivos)</span>
+                        <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados} ASIC)</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         ${btnRouterBulk}
@@ -2325,7 +2200,7 @@
             `;
         });
 
-        wrap.innerHTML = html || '<div style="text-align:center; padding:26px; color:#94a3b8;">No hay coincidencias con tu búsqueda.</div>';
+        wrap.innerHTML = html || '<div style="text-align:center; padding:26px; color:#94a3b8;">No hay ASICs que coincidan con tu búsqueda.</div>';
 
         if (prevScrollTop > 0) {
             wrap.scrollTop = prevScrollTop;
@@ -2368,7 +2243,7 @@
         const items = [];
         scanState.grupos.forEach(g => {
             (g.mineros || []).forEach(m => {
-                if (m.es_asic !== false && !m.ya_agregado) {
+                if (_esAsicReal(m) && !m.ya_agregado) {
                     const itemKey = `${g.farm_id}_${m.ip}`;
                     const nombre = (scanState.nombres[itemKey] || m.nombre || '').trim();
                     const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || g.farm_id || '';
@@ -2378,7 +2253,7 @@
         });
 
         if (items.length === 0) {
-            mostrarToastScan('ℹ️ No hay equipos nuevos pendientes por agregar');
+            mostrarToastScan('ℹ️ No hay ASICs nuevos pendientes por agregar');
             return;
         }
 
@@ -2406,13 +2281,13 @@
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 const txtDestino = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'a tu flota';
-                mostrarToastScan(`✅ Se agregaron ${items.length} mineros exitosamente ${txtDestino}.`);
+                mostrarToastScan(`✅ Se agregaron ${items.length} ASIC(s) exitosamente ${txtDestino}.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
                 }
             } else {
-                mostrarToastScan(`⚠️ ${j.msg || 'Error al agregar equipos'}`, false);
+                mostrarToastScan(`⚠️ ${j.msg || 'Error al agregar ASICs'}`, false);
             }
         } catch (e) {
             mostrarToastScan('⚠️ Error de conexión al agregar masivamente', false);
@@ -2429,7 +2304,7 @@
 
         const items = [];
         (grupo.mineros || []).forEach(m => {
-            if (m.es_asic !== false && !m.ya_agregado) {
+            if (_esAsicReal(m) && !m.ya_agregado) {
                 const itemKey = `${farmId}_${m.ip}`;
                 const nombre = (scanState.nombres[itemKey] || m.nombre || '').trim();
                 const fId = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || farmId || '';
@@ -2457,7 +2332,7 @@
             }
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
-                mostrarToastScan(`✅ ${items.length} mineros de ${grupo.farm_nombre} agregados.`);
+                mostrarToastScan(`✅ ${items.length} ASIC(s) de ${grupo.farm_nombre} agregados.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
             } else {
                 mostrarToastScan(`⚠️ ${j.msg || 'No se pudieron agregar.'}`, false);
@@ -2469,7 +2344,7 @@
 
     async function agregarMineroDesdeEscaner(ip, farmId, agentId, itemKey, btn) {
         if (!scanState.esPro && scanState.limite > 0 && scanState.activosCount >= scanState.limite) {
-            mostrarAvisoLimitePlan(`Tu plan Gratis permite ${scanState.limite} mineros. Mejora tu plan para añadir más.`);
+            mostrarAvisoLimitePlan(`Tu plan actual permite ${scanState.limite} mineros. Amplía tu capacidad para añadir más.`);
             return;
         }
 
@@ -2488,14 +2363,14 @@
             });
             const j = await r.json();
             if (r.status === 403 || j.limite_alcanzado) {
-                mostrarAvisoLimitePlan(j.msg || `Tu plan Gratis permite ${scanState.limite} mineros. Mejora tu plan para añadir más.`);
+                mostrarAvisoLimitePlan(j.msg || `Tu plan actual permite ${scanState.limite} mineros. Amplía tu capacidad para añadir más.`);
                 btn.disabled = false;
                 btn.innerHTML = orig;
                 return;
             }
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
-                mostrarToastScan(`✅ Minero ${nombre || ip} agregado a tu granja.`);
+                mostrarToastScan(`✅ ASIC ${nombre || ip} agregado a tu granja.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
@@ -2525,7 +2400,7 @@
             const j = await r.json();
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
-                mostrarToastScan(`✅ Minero ${ip} quitado de tu granja.`);
+                mostrarToastScan(`✅ ASIC ${ip} quitado de tu granja.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
@@ -2547,7 +2422,7 @@
         if (!doc) return;
         const modalAbierto = Array.from(document.querySelectorAll('.farm-modal-overlay')).some(m => m.style.display === 'flex');
         if (modalAbierto || document.querySelector('.asic-dragging')) {
-            if (scanState.lastKpis.totAll > 0) aplicarKpisAlDom();
+            if (scanState.lastKpis.totAsics > 0) aplicarKpisAlDom();
             return;
         }
 
