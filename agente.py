@@ -36,7 +36,7 @@ def detectar_subred_automatica():
     return "192.168.0"
 
 SUBNET = detectar_subred_automatica()
-MAX_WORKERS = 15
+MAX_WORKERS = 25
 
 MINER_USER = "root"
 MINER_PASS = "root"
@@ -45,6 +45,7 @@ CREDENCIALES_HTTP = [
     ("admin", "admin"),
     ("root", "admin")
 ]
+_creds_lock = threading.Lock()
 
 def actualizar_credenciales_http(usr, pwd):
     u = str(usr or "").strip()
@@ -52,16 +53,23 @@ def actualizar_credenciales_http(usr, pwd):
     if not u or not p:
         return
     par = (u, p)
-    if par in CREDENCIALES_HTTP:
-        if CREDENCIALES_HTTP[0] != par:
-            CREDENCIALES_HTTP.remove(par)
+    with _creds_lock:
+        if par in CREDENCIALES_HTTP:
+            if CREDENCIALES_HTTP[0] != par:
+                CREDENCIALES_HTTP.remove(par)
+                CREDENCIALES_HTTP.insert(0, par)
+        else:
             CREDENCIALES_HTTP.insert(0, par)
-    else:
-        CREDENCIALES_HTTP.insert(0, par)
 
-IPS_BASE = [f"{SUBNET}.{i}" for i in range(1, 31)]
+def _obtener_credenciales_copia():
+    with _creds_lock:
+        return list(CREDENCIALES_HTTP)
+
+IPS_BASE = [f"{SUBNET}.{i}" for i in range(1, 255)]
+_estado_lock = threading.Lock()
 ips_conocidas = list(IPS_BASE)
 asics_confirmados = set()
+fallos_consecutivos_ip = {}
 
 cache_info_estatica = {}
 cache_geo_wifi = {"lat": None, "lon": None, "ts": 0}
@@ -69,6 +77,56 @@ cache_hw_agente = None
 ultimo_escaneo_auto = 0
 ultimo_check_update = 0
 _escaneo_en_curso = threading.Lock()
+_ciclo_envio_lock = threading.Lock()
+
+def _registrar_ip_activa(ip_str):
+    ip_c = str(ip_str or "").strip()
+    if not ip_c:
+        return
+    with _estado_lock:
+        asics_confirmados.add(ip_c)
+        fallos_consecutivos_ip[ip_c] = 0
+        if ip_c not in ips_conocidas:
+            ips_conocidas.append(ip_c)
+
+def _registrar_fallo_ip(ip_str):
+    ip_c = str(ip_str or "").strip()
+    if not ip_c:
+        return
+    with _estado_lock:
+        fallos = fallos_consecutivos_ip.get(ip_c, 0) + 1
+        fallos_consecutivos_ip[ip_c] = fallos
+        if fallos >= 12 and ip_c not in IPS_BASE:
+            asics_confirmados.discard(ip_c)
+            if ip_c in ips_conocidas:
+                try:
+                    ips_conocidas.remove(ip_c)
+                except ValueError:
+                    pass
+            cache_info_estatica.pop(ip_c, None)
+
+def _obtener_objetivos_consulta():
+    with _estado_lock:
+        base_set = set(IPS_BASE)
+        orden = []
+        vistos = set()
+        for ip_c in ips_conocidas:
+            if ip_c not in vistos:
+                vistos.add(ip_c)
+                orden.append(ip_c)
+        for ip_a in asics_confirmados:
+            if ip_a not in vistos:
+                vistos.add(ip_a)
+                orden.append(ip_a)
+        for ip_b in IPS_BASE:
+            if ip_b not in vistos:
+                vistos.add(ip_b)
+                orden.append(ip_b)
+        # Mantener cerca de 254 IPs activas priorizando confirmadas y base
+        if len(orden) > 254:
+            prioritarias = [x for x in orden if x in base_set or x in asics_confirmados]
+            orden = prioritarias[:254]
+        return orden
 
 def obtener_o_crear_agent_id():
     try:
@@ -131,8 +189,9 @@ def obtener_mac_router_local(gw_ip=""):
 
 def _detectar_hw_estatico():
     global cache_hw_agente
-    if cache_hw_agente is not None:
-        return dict(cache_hw_agente)
+    with _estado_lock:
+        if cache_hw_agente is not None:
+            return dict(cache_hw_agente)
 
     es_termux = bool("TERMUX_VERSION" in os.environ or "ANDROID_ROOT" in os.environ or os.path.exists("/data/data/com.termux"))
     info = {
@@ -197,7 +256,8 @@ def _detectar_hw_estatico():
             except Exception:
                 pass
 
-    cache_hw_agente = dict(info)
+    with _estado_lock:
+        cache_hw_agente = dict(info)
     return info
 
 def obtener_telemetria_dispositivo():
@@ -300,12 +360,13 @@ def keep_awake():
 def obtener_ubicacion_wifi():
     global cache_geo_wifi
     ahora_ts = time.time()
-    if cache_geo_wifi["ts"] > 0 and (ahora_ts - cache_geo_wifi["ts"] < 21600):
-        if cache_geo_wifi["lat"] is not None and cache_geo_wifi["lon"] is not None:
-            return {"lat": cache_geo_wifi["lat"], "lon": cache_geo_wifi["lon"]}
-        return None
+    with _estado_lock:
+        if cache_geo_wifi["ts"] > 0 and (ahora_ts - cache_geo_wifi["ts"] < 21600):
+            if cache_geo_wifi["lat"] is not None and cache_geo_wifi["lon"] is not None:
+                return {"lat": cache_geo_wifi["lat"], "lon": cache_geo_wifi["lon"]}
+            return None
+        cache_geo_wifi["ts"] = ahora_ts
 
-    cache_geo_wifi["ts"] = ahora_ts
     aps = []
     try:
         if sys.platform == "win32":
@@ -352,10 +413,12 @@ def obtener_ubicacion_wifi():
             if r_geo.status_code == 200:
                 loc = r_geo.json().get("location", {})
                 if "lat" in loc and "lng" in loc:
-                    cache_geo_wifi["lat"] = round(float(loc["lat"]), 6)
-                    cache_geo_wifi["lon"] = round(float(loc["lng"]), 6)
-                    print(f"[GEO Wi-Fi] Ubicación triangulada ({len(aps)} redes): {cache_geo_wifi['lat']}, {cache_geo_wifi['lon']}")
-                    return {"lat": cache_geo_wifi["lat"], "lon": cache_geo_wifi["lon"]}
+                    with _estado_lock:
+                        cache_geo_wifi["lat"] = round(float(loc["lat"]), 6)
+                        cache_geo_wifi["lon"] = round(float(loc["lng"]), 6)
+                        lat_v, lon_v = cache_geo_wifi["lat"], cache_geo_wifi["lon"]
+                    print(f"[GEO Wi-Fi] Ubicación triangulada ({len(aps)} redes): {lat_v}, {lon_v}")
+                    return {"lat": lat_v, "lon": lon_v}
     except Exception:
         pass
     return None
@@ -363,9 +426,10 @@ def obtener_ubicacion_wifi():
 def verificar_actualizacion():
     global ultimo_check_update
     ahora_ts = time.time()
-    if ahora_ts - ultimo_check_update < 1800:
-        return
-    ultimo_check_update = ahora_ts
+    with _estado_lock:
+        if ahora_ts - ultimo_check_update < 1800:
+            return
+        ultimo_check_update = ahora_ts
     if not API_KEY or API_KEY == "TU_API_KEY_AQUI":
         return
     try:
@@ -622,7 +686,7 @@ def _manejar_peticion_proxy_ws(ws, req_json):
 
         if r.status_code == 401 and not has_auth:
             www_auth = (r.headers.get("WWW-Authenticate") or "").lower()
-            for usr, pwd in list(CREDENCIALES_HTTP):
+            for usr, pwd in _obtener_credenciales_copia():
                 auth_obj = HTTPDigestAuth(usr, pwd) if "digest" in www_auth else HTTPBasicAuth(usr, pwd)
                 try:
                     r_try = requests.request(auth=auth_obj, **req_kwargs)
@@ -676,16 +740,14 @@ def _manejar_check_lan_ip_ws(ws, msg):
         return
 
     ocupada = False
-    tipo_disp = "lan_device"
-    nom_disp = "Dispositivo ASIC"
+    tipo_disp = "asic"
+    nom_disp = "Minero ASIC"
 
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.settimeout(0.30)
         if s.connect_ex((ip, 4028)) == 0:
             ocupada = True
-            tipo_disp = "minero"
-            nom_disp = "Minero ASIC"
         s.close()
     except Exception:
         pass
@@ -695,8 +757,6 @@ def _manejar_check_lan_ip_ws(ws, msg):
             raw_cgi = peticion_http(ip, "stats.cgi", timeout_sec=1.5)
             if raw_cgi and any(k in raw_cgi for k in ('STATS', 'minertype', 'miner_count', 'antminer', 'Antminer')):
                 ocupada = True
-                tipo_disp = "minero"
-                nom_disp = "Minero ASIC"
         except Exception:
             pass
 
@@ -818,20 +878,20 @@ def peticion_4028(ip, comando, parametro=""):
         if '}{' in txt:
             try:
                 return json.loads(txt.replace('}{', ','))
-            except:
+            except Exception:
                 pass
             try:
                 return json.loads(txt.split('}{')[0] + '}')
-            except:
+            except Exception:
                 pass
         return json.loads(txt)
-    except:
+    except Exception:
         return None
 
 def peticion_http(ip, endpoint, metodo="GET", payload=None, timeout_sec=5.0):
     url = f"http://{ip}/cgi-bin/{endpoint}"
     headers = {'User-Agent': 'Mozilla/5.0', 'Referer': f'http://{ip}/'}
-    for usr, pwd in list(CREDENCIALES_HTTP):
+    for usr, pwd in _obtener_credenciales_copia():
         for auth_cls in (HTTPDigestAuth, HTTPBasicAuth):
             auth = auth_cls(usr, pwd)
             try:
@@ -855,7 +915,7 @@ def peticion_http(ip, endpoint, metodo="GET", payload=None, timeout_sec=5.0):
 
 def _comando_vnish_api(ip, accion):
     token = None
-    for _, pwd in list(CREDENCIALES_HTTP) + [("admin", "admin")]:
+    for _, pwd in _obtener_credenciales_copia() + [("admin", "admin")]:
         try:
             r = requests.post(f"http://{ip}/api/v1/unlock", json={"pw": pwd}, timeout=3.5)
             if r.status_code == 200:
@@ -959,7 +1019,7 @@ def a_entero(val):
             return s.lower().count('o')
         nums = extraer_numeros(val)
         return max(nums) if nums else 0
-    except:
+    except Exception:
         return 0
 
 def a_entero_min(val):
@@ -974,7 +1034,7 @@ def a_float(val):
             return float(val)
         s_clean = re.sub(r'[^\d.-]', '', str(val).strip())
         return float(s_clean) if s_clean else 0.0
-    except:
+    except Exception:
         return 0.0
 
 def formatear_uptime(segundos):
@@ -1096,7 +1156,7 @@ def normalizar_hashrate_universal(valor_bruto, unidad_origen, modelo_str, algori
         return round(val / 1000.0, 2), "TH/s"
     if u_orig in ("THS", "TH/S") or (0 < val <= 1200):
         return round(val, 2), "TH/s"
-    return round(val / 1000.0, 2), "TH/s"
+    return round(val, 2), "TH/s"
 
 def es_whatsminer(st, st_sum, ver_resp):
     texto_check = " ".join([
@@ -1110,10 +1170,22 @@ def es_whatsminer(st, st_sum, ver_resp):
         return True
     return False
 
+def _leer_cache_estatica(ip):
+    with _estado_lock:
+        entry = cache_info_estatica.get(ip)
+        return dict(entry) if isinstance(entry, dict) else {}
+
+def _guardar_cache_estatica(ip, data):
+    with _estado_lock:
+        cache_info_estatica[ip] = dict(data)
+
+def _borrar_cache_estatica(ip):
+    with _estado_lock:
+        cache_info_estatica.pop(ip, None)
+
 def extraer_whatsminer(ip, st_sum, ver_resp):
-    global cache_info_estatica
     ahora_ts = time.time()
-    estatica = cache_info_estatica.get(ip, {})
+    estatica = _leer_cache_estatica(ip)
 
     if not estatica or (ahora_ts - estatica.get('ts', 0) > 600):
         info_wm = peticion_4028(ip, "get_miner_info")
@@ -1144,7 +1216,7 @@ def extraer_whatsminer(ip, st_sum, ver_resp):
             'serial': serial, 'fw': fw, 'hostname': hostname, 'net_proto': net_proto,
             'netmask': netmask, 'gateway': gateway, 'dns': dns
         }
-        cache_info_estatica[ip] = estatica
+        _guardar_cache_estatica(ip, estatica)
 
     modelo_str = estatica.get('modelo', 'WhatsMiner')
     fw_str = estatica.get('fw', 'BTMiner')
@@ -1254,9 +1326,8 @@ def es_avalon(st, st_sum, ver_resp):
     return False
 
 def extraer_avalon(ip, st_sum, ver_resp):
-    global cache_info_estatica
     ahora_ts = time.time()
-    estatica = cache_info_estatica.get(ip, {})
+    estatica = _leer_cache_estatica(ip)
 
     stats_raw = peticion_4028(ip, "stats")
     st_ava = {}
@@ -1293,7 +1364,7 @@ def extraer_avalon(ip, st_sum, ver_resp):
             'serial': dna, 'fw': fw, 'hostname': hostname, 'net_proto': 'Static',
             'netmask': '255.255.255.0', 'gateway': f"{SUBNET}.1", 'dns': '8.8.8.8'
         }
-        cache_info_estatica[ip] = estatica
+        _guardar_cache_estatica(ip, estatica)
 
     modelo_str = estatica.get('modelo', 'Avalon Q90')
     fw_str = estatica.get('fw', 'Canaan Avalon')
@@ -1407,9 +1478,8 @@ def es_fluminer_o_altcoin(st, st_sum, ver_resp):
     return False
 
 def extraer_fluminer_o_generico(ip, st, st_sum, ver_resp):
-    global cache_info_estatica
     ahora_ts = time.time()
-    estatica = cache_info_estatica.get(ip, {})
+    estatica = _leer_cache_estatica(ip)
 
     version_raw = peticion_4028(ip, "version")
     ver_str = ""
@@ -1462,7 +1532,7 @@ def extraer_fluminer_o_generico(ip, st, st_sum, ver_resp):
             'serial': serial, 'fw': fw, 'hostname': hostname, 'net_proto': 'Static',
             'netmask': '255.255.255.0', 'gateway': f"{SUBNET}.1", 'dns': '8.8.8.8'
         }
-        cache_info_estatica[ip] = estatica
+        _guardar_cache_estatica(ip, estatica)
 
     modelo_str = estatica.get('modelo', f"{marca} ASIC")
     algoritmo, moneda = detectar_algoritmo_y_moneda(modelo_str, p1_url)
@@ -1519,7 +1589,7 @@ def extraer_fluminer_o_generico(ip, st, st_sum, ver_resp):
     }
 
 def extraer_todo(ip):
-    global cache_info_estatica
+    ahora_ts = time.time()
     summary = peticion_4028(ip, "summary")
     st_sum = {}
     if summary and 'SUMMARY' in summary and len(summary['SUMMARY']) > 0:
@@ -1554,7 +1624,7 @@ def extraer_todo(ip):
                 j_st = json.loads(raw_st_cgi)
                 if isinstance(j_st, dict):
                     st = j_st.get('STATS', [j_st])[0] if isinstance(j_st.get('STATS'), list) and j_st.get('STATS') else j_st
-            except:
+            except Exception:
                 pass
         if not st:
             raw_sum_cgi = peticion_http(ip, "summary.cgi", timeout_sec=4.5)
@@ -1563,7 +1633,7 @@ def extraer_todo(ip):
                     j_sum = json.loads(raw_sum_cgi)
                     if isinstance(j_sum, dict):
                         st_sum = j_sum.get('SUMMARY', [j_sum])[0] if isinstance(j_sum.get('SUMMARY'), list) and j_sum.get('SUMMARY') else j_sum
-                except:
+                except Exception:
                     pass
 
     if not st and not st_sum:
@@ -1571,8 +1641,7 @@ def extraer_todo(ip):
 
     modelo_str = str(buscar_llave(st, ["Type", "Miner", "Model", "minertype", "Description"], buscar_llave(st_sum, ["Type", "Miner", "Description"], ""))).strip()
 
-    ahora_ts = time.time()
-    estatica = cache_info_estatica.get(ip, {})
+    estatica = _leer_cache_estatica(ip)
     if not estatica or (ahora_ts - estatica.get('ts', 0) > 600):
         mac = estatica.get('mac', '-')
         fw = estatica.get('fw', 'Desconocido')
@@ -1608,7 +1677,7 @@ def extraer_todo(ip):
                 netmask = str(buscar_llave(j_net, ['netmask', 'conf_netmask', 'ipSub'], netmask)).strip()
                 gateway = str(buscar_llave(j_net, ['gateway', 'conf_gateway', 'ipGateway'], gateway)).strip()
                 dns = str(buscar_llave(j_net, ['dnsservers', 'conf_dnsservers', 'ipDns'], dns)).strip()
-            except:
+            except Exception:
                 pass
 
         if not p_cand:
@@ -1623,14 +1692,14 @@ def extraer_todo(ip):
                     gateway = str(buscar_llave(j_net2, ['conf_gateway', 'gateway', 'ipGateway'], gateway)).strip()
                     dns = str(buscar_llave(j_net2, ['conf_dnsservers', 'dnsservers', 'ipDns'], dns)).strip()
                     hostname = str(buscar_llave(j_net2, ['conf_hostname', 'hostname', 'ipHost'], hostname)).strip()
-                except:
+                except Exception:
                     pass
 
         estatica = {
             'ts': ahora_ts, 'marca': 'Antminer', 'modelo': modelo_str, 'mac': mac, 'fw': fw,
             'hostname': hostname, 'net_proto': net_proto, 'netmask': netmask, 'gateway': gateway, 'dns': dns
         }
-        cache_info_estatica[ip] = estatica
+        _guardar_cache_estatica(ip, estatica)
 
     if not modelo_str and estatica.get('modelo'):
         modelo_str = estatica['modelo']
@@ -1884,10 +1953,8 @@ def extraer_todo(ip):
 
 def escanear_red():
     print(f"Escaneando ASICs en subred {SUBNET}.1 - {SUBNET}.254 (máx. {MAX_WORKERS} conexiones)...")
-    encontradas = list(IPS_BASE)
-    for ip_a in asics_confirmados:
-        if ip_a not in encontradas:
-            encontradas.append(ip_a)
+    with _estado_lock:
+        encontradas = list(asics_confirmados)
 
     def probar_asic(ip):
         try:
@@ -1897,7 +1964,7 @@ def escanear_red():
                 s.close()
                 return ip
             s.close()
-        except:
+        except Exception:
             pass
 
         try:
@@ -1910,7 +1977,7 @@ def escanear_red():
                     return ip
             else:
                 s.close()
-        except:
+        except Exception:
             pass
         return None
 
@@ -1921,23 +1988,27 @@ def escanear_red():
             if ip_res and ip_res not in encontradas:
                 encontradas.append(ip_res)
 
-    print(f"Escaneo finalizado: {len(encontradas)} objetivos ASIC en cola.")
+    print(f"Escaneo finalizado: {len(encontradas)} ASICs detectados.")
     return encontradas
 
 def ejecutar_escaneo_fondo():
-    global ips_conocidas, ultimo_escaneo_auto
+    global ultimo_escaneo_auto
     if not _escaneo_en_curso.acquire(blocking=False):
         return
     try:
-        ultimo_escaneo_auto = time.time()
+        with _estado_lock:
+            ultimo_escaneo_auto = time.time()
         print(f"[AUTO-SCAN] 🔍 Buscando ASICs en {SUBNET}.1 - {SUBNET}.254...")
         encontradas = escanear_red()
         nuevos = 0
-        for ip_enc in encontradas:
-            if ip_enc not in ips_conocidas:
-                ips_conocidas.append(ip_enc)
-                nuevos += 1
-        print(f"[AUTO-SCAN] ✅ Barrido finalizado. {len(ips_conocidas)} IPs en lista ({nuevos} nuevas).")
+        with _estado_lock:
+            for ip_enc in encontradas:
+                asics_confirmados.add(ip_enc)
+                if ip_enc not in ips_conocidas:
+                    ips_conocidas.append(ip_enc)
+                    nuevos += 1
+            total_lista = len(ips_conocidas)
+        print(f"[AUTO-SCAN] ✅ Barrido finalizado. {total_lista} IPs en lista ({nuevos} nuevas).")
     except Exception as e:
         print(f"[AUTO-SCAN] Error durante el barrido: {e}")
     finally:
@@ -1951,13 +2022,13 @@ def actualizar_config_minero_segura(ip_dest, nuevos_campos):
             j_conf = json.loads(raw_conf)
             if isinstance(j_conf, dict):
                 conf_actual = j_conf
-        except:
+        except Exception:
             pass
     conf_actual.update(nuevos_campos)
     return peticion_http(ip_dest, "set_miner_conf.cgi", "POST", conf_actual, timeout_sec=5.0)
 
 def cambiar_modo_inteligente(ip_dest, modo):
-    es_wm = cache_info_estatica.get(ip_dest, {}).get('marca') == 'WhatsMiner'
+    es_wm = _leer_cache_estatica(ip_dest).get('marca') == 'WhatsMiner'
     if es_wm:
         peticion_4028(ip_dest, "power_off" if modo == "sleep" else "power_on")
         return
@@ -2037,7 +2108,7 @@ def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
     exito = False
     msg_final = ""
 
-    for usr, pwd in list(CREDENCIALES_HTTP):
+    for usr, pwd in _obtener_credenciales_copia():
         try:
             auth = HTTPDigestAuth(usr, pwd)
             with open(ruta_fw, 'rb') as fw_file:
@@ -2063,7 +2134,7 @@ def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
             ssh_bin = shutil.which("ssh")
 
             if sshpass_bin and scp_bin and ssh_bin:
-                for usr, pwd in list(CREDENCIALES_HTTP):
+                for usr, pwd in _obtener_credenciales_copia():
                     reportar_progreso_firmware(fw_id, ip_dest, "en_progreso", 65, f"Intentando SSH ({usr})...")
                     ret_scp = subprocess.run(
                         [sshpass_bin, "-p", pwd, scp_bin,
@@ -2102,7 +2173,6 @@ def flash_firmware_a_minero(fw_id, checksum, api_key_fw, ip_dest):
         print(f"[FW-OTA ❌] {ip_dest}: {msg_final}")
 
 def procesar_comandos(ordenes):
-    global ips_conocidas
     for cmd in ordenes:
         if not isinstance(cmd, dict):
             continue
@@ -2110,11 +2180,11 @@ def procesar_comandos(ordenes):
         ip_dest = str(cmd.get('ip') or '').strip()
         if not accion:
             continue
-        es_wm = cache_info_estatica.get(ip_dest, {}).get('marca') == 'WhatsMiner'
+        es_wm = _leer_cache_estatica(ip_dest).get('marca') == 'WhatsMiner'
         print(f"--> Ejecutando orden remota [{accion}] en {ip_dest} ({'WhatsMiner' if es_wm else 'ASIC'})")
 
         if accion in ("scan", "scan_now"):
-            ejecutar_escaneo_fondo()
+            threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
             threading.Thread(target=recolectar_y_enviar, daemon=True).start()
         elif accion == "ping_pools":
             reporte = diagnostico_red_pools()
@@ -2172,7 +2242,7 @@ def procesar_comandos(ordenes):
             if len(partes) >= 7 and not es_wm:
                 host, proto, nip, mask, gw, dns = partes[1], partes[2], partes[3], partes[4], partes[5], partes[6]
                 es_dhcp_mode = (proto == "1" or str(proto).lower() == "dhcp")
-                cache_info_estatica.pop(ip_dest, None)
+                _borrar_cache_estatica(ip_dest)
 
                 if es_dhcp_mode:
                     payload_form = {
@@ -2215,12 +2285,15 @@ def procesar_comandos(ordenes):
                     peticion_http(ip_dest, "set_network_conf.cgi", "POST", payload_json, timeout_sec=5.0)
 
                 if nip and nip != ip_dest and not es_dhcp_mode:
-                    if nip not in ips_conocidas:
-                        ips_conocidas.append(nip)
-                    if ip_dest in ips_conocidas:
-                        try: ips_conocidas.remove(ip_dest)
-                        except ValueError: pass
-                    cache_info_estatica.pop(nip, None)
+                    _registrar_ip_activa(nip)
+                    with _estado_lock:
+                        if ip_dest in ips_conocidas:
+                            try:
+                                ips_conocidas.remove(ip_dest)
+                            except ValueError:
+                                pass
+                        asics_confirmados.discard(ip_dest)
+                    _borrar_cache_estatica(nip)
 
                 def _reporte_post_red():
                     time.sleep(8)
@@ -2234,13 +2307,13 @@ def procesar_comandos(ordenes):
                 u3, w3, p3 = partes[7], partes[8], partes[9]
                 if es_wm:
                     try: peticion_4028(ip_dest, "addpool", f"{u1},{w1},{p1}")
-                    except: pass
+                    except Exception: pass
                     if u2:
                         try: peticion_4028(ip_dest, "addpool", f"{u2},{w2},{p2}")
-                        except: pass
+                        except Exception: pass
                     if u3:
                         try: peticion_4028(ip_dest, "addpool", f"{u3},{w3},{p3}")
-                        except: pass
+                        except Exception: pass
                 else:
                     nuevas_pools = {
                         "pools": [
@@ -2258,7 +2331,7 @@ def procesar_comandos(ordenes):
                     peticion_http(ip_dest, "set_miner_conf.cgi", "POST_FORM", payload_form_pools, timeout_sec=5.0)
                     peticion_http(ip_dest, "set_miner_conf.cgi", "POST", nuevas_pools, timeout_sec=5.0)
                     try: peticion_4028(ip_dest, "addpool", f"{u1},{w1},{p1}")
-                    except: pass
+                    except Exception: pass
         elif accion in ["get_log", "clog", "hlog", "dlog"]:
             if not es_wm:
                 endpoint = f"{accion}.cgi" if accion != "get_log" else "log.cgi"
@@ -2268,7 +2341,7 @@ def procesar_comandos(ordenes):
                 if log_txt:
                     try:
                         requests.post(URL_LOGS, json={"api_key": API_KEY, "ip": ip_dest, "log": log_txt}, timeout=6)
-                    except:
+                    except Exception:
                         pass
         elif accion.startswith("flash_firmware|"):
             partes = accion.split('|')
@@ -2287,60 +2360,64 @@ def procesar_comandos(ordenes):
                     reportar_progreso_firmware(int(fw_id_str), ip_dest, "error", 0, f"Error lanzando flash: {e}")
 
 def recolectar_y_enviar():
-    global ips_conocidas, ultimo_escaneo_auto
-    verificar_actualizacion()
-
-    ahora_scan = time.time()
-    if ahora_scan - ultimo_escaneo_auto > 180:
-        threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
-
-    for ip_b in IPS_BASE:
-        if ip_b not in ips_conocidas:
-            ips_conocidas.append(ip_b)
-    for ip_a in list(asics_confirmados):
-        if ip_a not in ips_conocidas:
-            ips_conocidas.append(ip_a)
-
-    dev_tel = obtener_telemetria_dispositivo()
-    datos = {
-        "api_key": API_KEY,
-        "agent_id": AGENT_ID,
-        "device": dev_tel,
-        "gateway": dev_tel.get("gateway", f"{SUBNET}.1"),
-        "router_mac": dev_tel.get("router_mac", ""),
-        "mineros": []
-    }
-    geo_wifi = obtener_ubicacion_wifi()
-    if geo_wifi:
-        datos["lat"] = geo_wifi["lat"]
-        datos["lon"] = geo_wifi["lon"]
-        datos["geo_source"] = "Wi-Fi PC"
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-        for res in executor.map(extraer_todo, list(ips_conocidas)):
-            if res:
-                asics_confirmados.add(res['ip'])
-                print(f"[{res['ip']}] {res['modelo']} ({res['fw_tipo']}) | {res['hashrate']} {res['unidad']} | Temp: {res['temp']}°C")
-                datos["mineros"].append(res)
-
+    if not _ciclo_envio_lock.acquire(blocking=False):
+        return
     try:
-        r = requests.post(URL_NUBE, json=datos, timeout=15)
-        if r.status_code == 200:
-            resp_json = r.json()
-            actualizar_credenciales_http(resp_json.get("miner_user"), resp_json.get("miner_pass"))
-            for s_ip in resp_json.get("mineros_ips", []):
-                if s_ip:
-                    asics_confirmados.add(s_ip)
-                    if s_ip not in ips_conocidas:
-                        ips_conocidas.append(s_ip)
-            print(f"[NUBE OK 200] {len(datos['mineros'])} ASICs actualizados en línea (Sede: {AGENT_ID}).")
-            ordenes = resp_json.get("ordenes", [])
-            if ordenes:
-                procesar_comandos(ordenes)
-        else:
-            print(f"[ERROR NUBE {r.status_code}] Respuesta: {r.text[:150]}")
-    except Exception as e:
-        print(f"[ERROR CONEXIÓN NUBE]: {e}")
+        verificar_actualizacion()
+
+        ahora_scan = time.time()
+        with _estado_lock:
+            hace_scan = (ahora_scan - ultimo_escaneo_auto > 180)
+        if hace_scan:
+            threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
+
+        objetivos = _obtener_objetivos_consulta()
+        dev_tel = obtener_telemetria_dispositivo()
+        datos = {
+            "api_key": API_KEY,
+            "agent_id": AGENT_ID,
+            "device": dev_tel,
+            "gateway": dev_tel.get("gateway", f"{SUBNET}.1"),
+            "router_mac": dev_tel.get("router_mac", ""),
+            "mineros": []
+        }
+        geo_wifi = obtener_ubicacion_wifi()
+        if geo_wifi:
+            datos["lat"] = geo_wifi["lat"]
+            datos["lon"] = geo_wifi["lon"]
+            datos["geo_source"] = "Wi-Fi PC"
+
+        respondieron = set()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+            for ip_obj, res in zip(objetivos, executor.map(extraer_todo, objetivos)):
+                if res:
+                    respondieron.add(ip_obj)
+                    _registrar_ip_activa(res['ip'])
+                    print(f"[{res['ip']}] {res['modelo']} ({res['fw_tipo']}) | {res['hashrate']} {res['unidad']} | Temp: {res['temp']}°C")
+                    datos["mineros"].append(res)
+
+        for ip_obj in objetivos:
+            if ip_obj not in respondieron:
+                _registrar_fallo_ip(ip_obj)
+
+        try:
+            r = requests.post(URL_NUBE, json=datos, timeout=30)
+            if r.status_code == 200:
+                resp_json = r.json()
+                actualizar_credenciales_http(resp_json.get("miner_user"), resp_json.get("miner_pass"))
+                for s_ip in resp_json.get("mineros_ips", []):
+                    if s_ip:
+                        _registrar_ip_activa(s_ip)
+                print(f"[NUBE OK 200] {len(datos['mineros'])} ASICs actualizados en línea (Sede: {AGENT_ID}).")
+                ordenes = resp_json.get("ordenes", [])
+                if ordenes:
+                    procesar_comandos(ordenes)
+            else:
+                print(f"[ERROR NUBE {r.status_code}] Respuesta: {r.text[:150]}")
+        except Exception as e:
+            print(f"[ERROR CONEXIÓN NUBE]: {e}")
+    finally:
+        _ciclo_envio_lock.release()
 
 if __name__ == '__main__':
     print(f"Iniciando Agente Universal El Minero Gris | Sede ID: {AGENT_ID}")
