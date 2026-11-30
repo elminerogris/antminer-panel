@@ -549,7 +549,6 @@
             white-space: nowrap;
         }
 
-        /* Botón Guardar unificado */
         .btn-emg-save {
             background: linear-gradient(135deg, rgba(51, 102, 255, 0.25) 0%, rgba(37, 99, 235, 0.15) 100%);
             border: 1px solid rgba(82, 140, 255, 0.65);
@@ -607,7 +606,6 @@
             color: #ffffff;
         }
 
-        /* Tooltip inteligente flotante para botones Guardar */
         .emg-save-tooltip {
             position: fixed;
             display: none;
@@ -664,7 +662,6 @@
             color: var(--accent-cyan);
         }
 
-        /* Modal Ping Pools */
         .ping-modal-backdrop {
             display: none;
             position: fixed;
@@ -748,7 +745,6 @@
             white-space: pre-wrap;
         }
 
-        /* Ocultar barra superior en móvil al deslizar hacia abajo */
         @media (max-width: 768px) {
             .sidebar {
                 position: fixed;
@@ -761,11 +757,14 @@
             .logo-top { display: flex; }
             .top-bar {
                 padding: env(safe-area-inset-top) 10px 0 10px;
-                min-height: 54px;
+                min-height: calc(54px + env(safe-area-inset-top));
+                position: relative;
+                z-index: 500;
             }
             body.mobile-topbar-hidden .top-bar {
-                margin-top: -54px;
+                margin-top: calc(-54px - env(safe-area-inset-top));
                 transform: translateY(-100%);
+                pointer-events: none;
             }
             .top-lang-select { padding: 0 6px; font-size: 0.80em; max-width: 66px; height: 32px; text-align: center; display: flex; }
             .sidebar-mobile-lang { display: none; }
@@ -782,7 +781,6 @@
     <div id="emgSaveTooltip" class="emg-save-tooltip"></div>
     <div class="overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
 
-    <!-- Modal Diagnóstico Ping Pools -->
     <div class="ping-modal-backdrop" id="pingPoolsModal" onclick="if(event.target===this) cerrarModalPingPools()">
         <div class="ping-modal-box">
             <div class="ping-modal-head">
@@ -1257,7 +1255,6 @@
         let dedoEnPantalla = false;
         let actualizandoAhora = false;
 
-        // Control inteligente de barra superior en móvil al deslizar
         let lastScrollTopMobile = 0;
         let scrollAnchorDown = 0;
         let scrollAnchorUp = 0;
@@ -1294,13 +1291,11 @@
                 scrollAnchorDown = scrollTop;
                 scrollAnchorUp = scrollTop;
             } else if (diff > 0) {
-                // Deslizando hacia abajo
                 scrollAnchorUp = scrollTop;
                 if (!topBarHiddenMobile && (scrollTop - scrollAnchorDown) >= HIDE_THRESHOLD_PX) {
                     setMobileTopBarHidden(true);
                 }
             } else if (diff < 0) {
-                // Deslizando hacia arriba
                 scrollAnchorDown = scrollTop;
                 if (topBarHiddenMobile && (scrollAnchorUp - scrollTop) >= SHOW_THRESHOLD_PX) {
                     setMobileTopBarHidden(false);
