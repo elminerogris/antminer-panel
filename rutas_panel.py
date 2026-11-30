@@ -138,7 +138,6 @@ def despachar_comando(cur, owner, ip, comando, fecha=None, agent_id=None):
         (owner, ag_dest, ip, comando, estado_cmd, ahora)
     )
 
-    # Registrar evento para trazar líneas verticales de estado en los gráficos de telemetría
     cmd_lower = str(comando or '').strip().lower()
     tipo_ev = None
     msg_ev = None
@@ -188,7 +187,6 @@ def _calcular_horas_rango(ini_str, fin_str):
     except Exception:
         return 4.0
 
-# --- Portada Pública, Legales y SEO ---
 @panel_bp.route('/')
 def landing_o_resumen():
     if 'usuario' in session:
@@ -213,7 +211,6 @@ def landing_o_resumen():
 
 @panel_bp.route('/api/public/metricas_red')
 def api_public_metricas_red():
-    """Retorna métricas de la red Bitcoin en vivo para la calculadora pública y widgets."""
     datos_red = obtener_datos_red()
     p = float(datos_red.get('precio') or 60500.0)
     dif_t = float(datos_red.get('dificultad_t') or 134.8)
@@ -317,7 +314,6 @@ def sitemap_xml():
 </urlset>"""
     return Response(xml, mimetype="application/xml")
 
-# --- APIs de Backup y Restauración (JSON) ---
 @panel_bp.route('/api/ajustes/exportar_backup')
 @login_required
 def api_exportar_backup():
@@ -484,7 +480,6 @@ def api_importar_backup():
         "prefs": restauradas_prefs
     })
 
-# --- APIs de Granjas y Sedes ---
 @panel_bp.route('/api/granjas/actualizar_agente_remoto', methods=['POST'])
 @login_required
 def api_actualizar_agente_remoto():
@@ -617,7 +612,6 @@ def api_granjas_guardar():
     return jsonify({"status": "ok", "farm_id": farm_id, "nombre": nombre})
 
 def _borrar_granja_completa(cur, owner, farm_id, eliminar_mineros=True, mover_a_farm_id=""):
-    """Elimina una granja/sede por completo (o traslada sus mineros) evitando registros huérfanos."""
     cur.execute(
         "SELECT agent_id FROM granjas_sedes WHERE owner=%s AND farm_id=%s LIMIT 1",
         (owner, farm_id)
@@ -672,7 +666,6 @@ def _borrar_granja_completa(cur, owner, farm_id, eliminar_mineros=True, mover_a_
 
     cur.execute("DELETE FROM granjas_sedes WHERE owner=%s AND farm_id=%s", (owner, farm_id))
     return eliminados_m, movidos_m
-
 
 @panel_bp.route('/api/granjas/eliminar', methods=['POST'])
 @login_required
@@ -959,7 +952,6 @@ def api_red_verificar_ip_ocupada():
 
     return jsonify({"ok": True, "ocupada": False}), 200
 
-# --- APIs del Panel ---
 @panel_bp.route('/api/eliminar_mineros', methods=['POST'])
 @login_required
 def api_eliminar_mineros():
@@ -1155,7 +1147,6 @@ def api_guardar_gps():
     })
 
 def _calcular_rentabilidad_btc_dia(hr_th, consumo_w, datos_red, tarifa_kwh, comision_pool=0.0):
-    """Calcula (btc_dia, ingreso_usd, costo_elec_usd, neto_usd) para un minero SHA-256 activo."""
     dif_t = a_float_seguro((datos_red or {}).get('dificultad_t'), 0.0)
     precio = a_float_seguro((datos_red or {}).get('precio'), 0.0)
     recompensa = a_float_seguro((datos_red or {}).get('recompensa'), 3.125)
@@ -1166,7 +1157,6 @@ def _calcular_rentabilidad_btc_dia(hr_th, consumo_w, datos_red, tarifa_kwh, comi
     costo_elec_usd = (max(0.0, consumo_w) / 1000.0) * 24.0 * max(0.0, tarifa_kwh)
     return btc_dia, ingreso_usd, costo_elec_usd, (ingreso_usd - costo_elec_usd)
 
-# --- Vistas Principales ---
 @panel_bp.route('/resumen')
 @login_required
 def index():
@@ -1323,7 +1313,6 @@ def detalle_minero(ip):
 
     conds_act = ["LOWER(owner) = LOWER(%s)", "ip != %s"]
     params_act = [usr_actual, ip]
-
     conds_desc = ["LOWER(owner) = LOWER(%s)", "ip != %s"]
     params_desc = [usr_actual, ip]
 
@@ -1783,7 +1772,6 @@ def granjas():
     cur.execute("SELECT * FROM granjas_sedes WHERE owner=%s ORDER BY id ASC", (usr_actual,))
     sedes_db = cur.fetchall()
 
-    # Cargar todos los agentes conectados por sede/router (permite múltiples dispositivos por granja)
     agentes_por_farm = {}
     try:
         cur.execute("""
@@ -2413,7 +2401,6 @@ def ajustes():
     }
     return render_seguro('ajustes.html', active_page='ajustes', user=user_info, msg=msg)
 
-# ==================== 2FA Y DISPOSITIVOS SEGUROS (CLIENTES Y ADMIN) ====================
 @panel_bp.route('/api/2fa/configurar', methods=['POST'])
 @login_required
 def api_2fa_configurar():
@@ -2519,7 +2506,6 @@ def api_dispositivos_revocar_todos():
 @panel_bp.route('/api/dispositivos/actualizar_actual', methods=['POST'])
 @login_required
 def api_dispositivos_actualizar_actual():
-    """Actualiza en vivo el modelo exacto y ubicación de la sesión actual al abrir ajustes."""
     token_actual = request.cookies.get('emg_trusted_device')
     if not token_actual:
         return jsonify({"status": "ok", "msg": "Sin cookie de dispositivo seguro."})
@@ -2618,7 +2604,6 @@ def plan():
         pro_hasta=pro_hasta[:10] if pro_hasta else ''
     )
 
-# --- Autenticación y Recuperación (con Rate Limiting) ---
 @panel_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -2917,7 +2902,6 @@ def logout():
     resp.delete_cookie('session', path='/')
     return resp
 
-# --- Comandos, Logs, Exportación y Live ---
 @panel_bp.route('/guardar_nombre', methods=['POST'])
 @login_required
 def guardar_nombre():
@@ -3414,4 +3398,76 @@ def api_estado_hardware_minero(ip):
         "led": led_activo,
         "sleep": en_reposo if en_reposo is not None else es_sleep_db,
         "work_mode": work_mode
+    }), 200
+
+@panel_bp.route('/api/granjas/<farm_id>/pools_actuales', methods=['GET'])
+@login_required
+def api_granjas_pools_actuales(farm_id):
+    """Devuelve la configuración de pools del primer ASIC configurado de la granja."""
+    usr_actual = session.get('usuario', 'Admin')
+    fid = str(farm_id or '').strip()
+
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    cur.execute("""
+        SELECT pool1, worker1, pass1, pool2, worker2, pass2, pool3, worker3, pass3, ip
+        FROM mineros_activos
+        WHERE owner=%s AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))
+          AND pool1 IS NOT NULL AND pool1 != ''
+        ORDER BY ultima_act DESC
+        LIMIT 1
+    """, (usr_actual, fid, fid))
+    m = cur.fetchone()
+
+    if not m:
+        return jsonify({
+            "ok": True,
+            "encontrado": False,
+            "pool1": "", "worker1": "", "pass1": "123",
+            "pool2": "", "worker2": "", "pass2": "123",
+            "pool3": "", "worker3": "", "pass3": "123"
+        }), 200
+
+    w1_raw = str(m.get('worker1') or '').strip()
+    octeto = str(m.get('ip') or '').split('.')[-1]
+
+    w1_base = w1_raw
+    if octeto and w1_base.endswith(f".{octeto}"):
+        w1_base = w1_base[:-len(f".{octeto}")]
+    elif octeto and w1_base.endswith(f"_{octeto}"):
+        w1_base = w1_base[:-len(f"_{octeto}")]
+    elif re.search(r'[\._]\d{1,3}$', w1_base):
+        w1_base = re.sub(r'[\._]\d{1,3}$', '', w1_base)
+
+    w2_raw = str(m.get('worker2') or '').strip()
+    w2_base = w2_raw
+    if octeto and w2_base.endswith(f".{octeto}"):
+        w2_base = w2_base[:-len(f".{octeto}")]
+    elif octeto and w2_base.endswith(f"_{octeto}"):
+        w2_base = w2_base[:-len(f"_{octeto}")]
+    elif re.search(r'[\._]\d{1,3}$', w2_base):
+        w2_base = re.sub(r'[\._]\d{1,3}$', '', w2_base)
+
+    w3_raw = str(m.get('worker3') or '').strip()
+    w3_base = w3_raw
+    if octeto and w3_base.endswith(f".{octeto}"):
+        w3_base = w3_base[:-len(f".{octeto}")]
+    elif octeto and w3_base.endswith(f"_{octeto}"):
+        w3_base = w3_base[:-len(f"_{octeto}")]
+    elif re.search(r'[\._]\d{1,3}$', w3_base):
+        w3_base = re.sub(r'[\._]\d{1,3}$', '', w3_base)
+
+    return jsonify({
+        "ok": True,
+        "encontrado": True,
+        "pool1": str(m.get('pool1') or '').strip(),
+        "worker1": w1_base,
+        "pass1": str(m.get('pass1') or '123').strip(),
+        "pool2": str(m.get('pool2') or '').strip(),
+        "worker2": w2_base,
+        "pass2": str(m.get('pass2') or '123').strip(),
+        "pool3": str(m.get('pool3') or '').strip(),
+        "worker3": w3_base,
+        "pass3": str(m.get('pass3') or '123').strip()
     }), 200
