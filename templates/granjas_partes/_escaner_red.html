@@ -18,6 +18,7 @@
         user-select: none;
         white-space: nowrap;
         text-decoration: none;
+        min-height: 36px;
     }
     .btn-scanner-pro:hover {
         background: linear-gradient(135deg, rgba(14, 165, 233, 0.30) 0%, rgba(37, 99, 235, 0.42) 100%);
@@ -153,15 +154,16 @@
 
     /* Modal Escáner Profesional ASIC */
     #smartScannerModal.farm-modal-overlay {
+        z-index: 3000;
         overflow: hidden;
         align-items: center;
         justify-content: center;
         padding: 14px 10px;
     }
-    @media (max-height: 720px), (max-width: 600px) {
+    @media (max-width: 640px) {
         #smartScannerModal.farm-modal-overlay {
             align-items: center;
-            padding: 8px 4px;
+            padding: 8px 6px;
         }
     }
     .scan-modal-box {
@@ -183,34 +185,34 @@
         margin: auto;
         color: #f8fafc;
     }
-    @media (max-width: 768px), (max-height: 700px) {
+    @media (max-width: 640px) {
         .scan-modal-box {
             padding: 12px 10px 10px 10px;
-            height: 95dvh;
-            max-height: 95dvh;
+            height: 92dvh;
+            max-height: 92dvh;
             border-radius: 12px;
         }
     }
     .scan-modal-header {
         display: flex;
         justify-content: space-between;
-        align-items: center;
+        align-items: flex-start;
         margin-bottom: 12px;
         flex-shrink: 0;
-        gap: 12px;
+        gap: 10px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        padding-bottom: 12px;
+        padding-bottom: 10px;
     }
     .scan-header-left {
         display: flex;
         align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
+        gap: 10px;
+        flex: 1 1 auto;
         min-width: 0;
     }
     .scan-header-icon-box {
-        width: 40px;
-        height: 40px;
+        width: 38px;
+        height: 38px;
         border-radius: 10px;
         background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(37, 99, 235, 0.32) 100%);
         border: 1px solid rgba(56, 189, 248, 0.5);
@@ -225,27 +227,37 @@
     .scan-header-titles {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 5px;
         min-width: 0;
+        flex: 1 1 auto;
     }
     .scan-header-title-row {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
     }
     .scan-header-title-row h2 {
         margin: 0;
-        font-size: 1.18em;
+        font-size: 1.12em;
         font-weight: 700;
         color: #f8fafc;
         letter-spacing: -0.2px;
+        line-height: 1.25;
+    }
+    @media (max-width: 640px) {
+        .scan-header-title-row h2 {
+            font-size: 0.98em;
+        }
+        .scan-header-icon-box {
+            width: 34px;
+            height: 34px;
+        }
     }
     .scan-header-actions-inline {
-        display: inline-flex;
+        display: flex;
         align-items: center;
         gap: 8px;
-        margin-top: 4px;
         flex-wrap: wrap;
     }
     .btn-scan-close {
@@ -270,62 +282,83 @@
         transform: scale(1.05);
     }
 
-    /* Tarjetas KPI Enterprise */
+    /* Tarjetas KPI Enterprise: siempre en fila (3 columnas) */
     .scan-kpi-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-        margin-bottom: 14px;
+        gap: 8px;
+        margin-bottom: 12px;
         flex-shrink: 0;
     }
-    @media (max-width: 640px) {
-        .scan-kpi-grid {
-            grid-template-columns: 1fr;
-        }
-    }
     .scan-kpi-card {
-        background: rgba(15, 23, 42, 0.75);
+        background: rgba(15, 23, 42, 0.78);
         border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 10px 14px;
+        border-radius: 10px;
+        padding: 9px 12px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 6px;
         transition: all 0.2s ease;
         user-select: none;
-    }
-    .scan-kpi-card:hover {
-        background: rgba(30, 41, 59, 0.85);
-        border-color: rgba(56, 189, 248, 0.35);
-        transform: translateY(-1px);
+        min-width: 0;
     }
     .scan-kpi-info {
         display: flex;
         flex-direction: column;
+        min-width: 0;
     }
     .scan-kpi-num {
-        font-size: 1.35em;
+        font-size: 1.28em;
         font-weight: 800;
         line-height: 1.1;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     .scan-kpi-lbl {
-        font-size: 0.72em;
+        font-size: 0.68em;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.35px;
         color: #94a3b8;
-        margin-top: 4px;
+        margin-top: 3px;
         font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .scan-kpi-icon-box {
-        width: 36px;
-        height: 36px;
-        border-radius: 9px;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+    }
+    @media (max-width: 640px) {
+        .scan-kpi-grid {
+            gap: 6px;
+        }
+        .scan-kpi-card {
+            padding: 8px 8px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+        .scan-kpi-num {
+            font-size: 1.12em;
+        }
+        .scan-kpi-lbl {
+            font-size: 0.62em;
+            letter-spacing: 0;
+        }
+        .scan-kpi-icon-box {
+            width: 26px;
+            height: 26px;
+        }
+        .scan-kpi-icon-box svg {
+            width: 15px;
+            height: 15px;
+        }
     }
 
     /* Barra única de Progreso Enterprise */
@@ -384,7 +417,7 @@
         border-radius: 9px;
         padding: 9px 14px;
         margin-bottom: 12px;
-        font-size: 0.83em;
+        font-size: 0.82em;
         font-weight: 600;
         flex-shrink: 0;
         align-items: center;
@@ -417,7 +450,7 @@
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
     }
     .scan-group-hdr {
-        padding: 11px 16px;
+        padding: 10px 14px;
         background: linear-gradient(90deg, rgba(30, 41, 59, 0.98) 0%, rgba(15, 23, 42, 0.96) 100%);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 12px 12px 0 0;
@@ -431,11 +464,11 @@
     }
     .scan-group-title {
         font-weight: 700;
-        font-size: 0.90em;
+        font-size: 0.88em;
         color: #f8fafc;
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
     }
     .scan-farm-ico-box {
@@ -459,13 +492,13 @@
     }
     .scan-table {
         width: 100%;
-        min-width: 640px;
+        min-width: 620px;
         border-collapse: collapse;
         font-size: 0.82em;
     }
     .scan-table th {
         text-align: left;
-        padding: 10px 14px;
+        padding: 9px 12px;
         background: #0f172a;
         color: #94a3b8;
         font-size: 0.72em;
@@ -475,7 +508,7 @@
         font-weight: 700;
     }
     .scan-table td {
-        padding: 10px 14px;
+        padding: 9px 12px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         vertical-align: middle;
     }
@@ -510,7 +543,7 @@
         border: none;
         color: #94a3b8;
         cursor: pointer;
-        padding: 2px 5px;
+        padding: 4px 6px;
         border-radius: 4px;
         font-size: 0.85em;
         transition: all 0.15s;
@@ -526,7 +559,8 @@
         padding: 6px 10px;
         border-radius: 6px;
         font-size: 0.88em;
-        width: 160px;
+        width: 150px;
+        min-height: 32px;
         outline: none;
         transition: all 0.15s;
     }
@@ -542,7 +576,8 @@
         padding: 6px 9px;
         border-radius: 6px;
         font-size: 0.86em;
-        max-width: 185px;
+        max-width: 180px;
+        min-height: 32px;
         outline: none;
         transition: all 0.15s;
     }
@@ -553,6 +588,7 @@
         align-items: center;
         gap: 5px;
         padding: 6px 12px;
+        min-height: 32px;
         border-radius: 7px;
         background: rgba(16, 185, 129, 0.14);
         border: 1px solid rgba(16, 185, 129, 0.45);
@@ -577,6 +613,7 @@
         align-items: center;
         gap: 5px;
         padding: 6px 11px;
+        min-height: 32px;
         border-radius: 7px;
         background: rgba(56, 189, 248, 0.12);
         border: 1px solid rgba(56, 189, 248, 0.38);
@@ -599,6 +636,7 @@
         align-items: center;
         gap: 5px;
         padding: 6px 10px;
+        min-height: 32px;
         border-radius: 7px;
         background: rgba(148, 163, 184, 0.10);
         border: 1px solid rgba(148, 163, 184, 0.32);
@@ -628,6 +666,7 @@
         color: #34d399;
         border: 1px solid rgba(16, 185, 129, 0.4);
         padding: 5px 11px;
+        min-height: 30px;
         border-radius: 6px;
         font-size: 0.76em;
         font-weight: 700;
@@ -642,9 +681,10 @@
         background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
         color: #ffffff;
         border: 1px solid rgba(52, 211, 153, 0.5);
-        padding: 7px 16px;
+        padding: 7px 14px;
+        min-height: 36px;
         border-radius: 8px;
-        font-size: 0.82em;
+        font-size: 0.80em;
         font-weight: 700;
         cursor: pointer;
         transition: all 0.2s ease;
@@ -663,14 +703,14 @@
 
     .scan-modal-footer {
         flex-shrink: 0;
-        margin-top: 12px;
+        margin-top: 10px;
         padding-top: 10px;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px;
     }
     .scan-farm-active-pill {
         background: rgba(56, 189, 248, 0.16);
@@ -678,7 +718,7 @@
         border: 1px solid rgba(56, 189, 248, 0.45);
         padding: 3px 10px;
         border-radius: 999px;
-        font-size: 0.78em;
+        font-size: 0.76em;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
@@ -690,7 +730,7 @@
         border: 1px solid rgba(255, 255, 255, 0.12);
         padding: 4px 10px;
         border-radius: 6px;
-        font-size: 0.76em;
+        font-size: 0.75em;
         font-weight: 600;
         cursor: pointer;
         transition: 0.15s;
@@ -744,20 +784,20 @@
                 <div class="scan-header-icon-box">
                     <span class="radar-dot" style="position:absolute; width:7px; height:7px; border-radius:50%; background:#00e676; box-shadow:0 0 6px #00e676;"></span>
                     <span class="radar-wave" style="position:absolute; width:7px; height:7px; border-radius:50%; background:rgba(0,230,118,0.6); animation:sonarWave 2s infinite ease-out;"></span>
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
                         <line x1="22" y1="12" x2="18" y2="12"></line>
                         <line x1="6" y1="12" x2="2" y2="12"></line>
                         <line x1="12" y1="6" x2="12" y2="2"></line>
                         <line x1="12" y1="22" x2="12" y2="18"></line>
-                        <circle cx="12" cy="5" r="5"></circle>
+                        <circle cx="12" cy="12" r="5"></circle>
                     </svg>
                 </div>
                 <div class="scan-header-titles">
                     <div class="scan-header-title-row">
-                        <h2 id="scanModalTitleText">🔍 Escáner de ASICs en Red</h2>
+                        <h2 id="scanModalTitleText">Escáner de ASICs en Red</h2>
                         <span id="scanFarmBadge" class="scan-farm-active-pill" style="display:none;"></span>
-                        <button type="button" id="btnSwitchAllFarms" class="btn-scan-switch-all" style="display:none;" onclick="abrirSmartScanner()" title="Cambiar a vista de todas las granjas">🌐 Todas las Granjas</button>
+                        <button type="button" id="btnSwitchAllFarms" class="btn-scan-switch-all" style="display:none;" onclick="abrirSmartScanner()" title="Cambiar a vista de todas las granjas">Todas las Granjas</button>
                     </div>
                     <div class="scan-header-actions-inline">
                         <button type="button" id="btnTriggerScan" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" title="Iniciar escaneo completo de red">
@@ -779,7 +819,7 @@
             <button type="button" class="btn-scan-close" onclick="cerrarSmartScanner()" title="Cerrar ventana">✕</button>
         </div>
 
-        <!-- Tarjetas KPI Superiores (Iconos SVG Profesionales Diseñados Desde Cero) -->
+        <!-- Tarjetas KPI Superiores (Siempre en fila) -->
         <div class="scan-kpi-grid" id="scanKpiGrid">
             <div class="scan-kpi-card" id="kpiCardTodos">
                 <div class="scan-kpi-info">
@@ -1057,7 +1097,7 @@
         scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0 };
 
         const titleEl = document.getElementById('scanModalTitleText');
-        if (titleEl) titleEl.innerText = '🔍 Escáner de ASICs en Red (Todas las Granjas)';
+        if (titleEl) titleEl.innerText = 'Escáner de ASICs en Red (Todas las Granjas)';
         const farmBadge = document.getElementById('scanFarmBadge');
         if (farmBadge) farmBadge.style.display = 'none';
         const btnSwitch = document.getElementById('btnSwitchAllFarms');
@@ -1087,7 +1127,7 @@
         scanState.colapsados.clear();
 
         const titleEl = document.getElementById('scanModalTitleText');
-        if (titleEl) titleEl.innerText = `🔍 Escáner de ASICs · ${scanState.farmFiltroNombre}`;
+        if (titleEl) titleEl.innerText = `Escáner de ASICs · ${scanState.farmFiltroNombre}`;
         const farmBadge = document.getElementById('scanFarmBadge');
         if (farmBadge) {
             farmBadge.innerText = `🏭 ${scanState.farmFiltroNombre}`;
