@@ -69,7 +69,6 @@ cache_hw_agente = None
 ultimo_escaneo_auto = 0
 ultimo_check_update = 0
 _escaneo_en_curso = threading.Lock()
-dispositivos_no_asic_detectados = {}
 
 def obtener_o_crear_agent_id():
     try:
@@ -399,7 +398,6 @@ def verificar_actualizacion():
     except Exception as e:
         print(f"[UPDATE] No se pudo verificar actualización: {e}")
 
-# ==================== TÚNEL WEBSOCKET NATIVO (SIN DEPENDENCIAS EXTERNAS) ====================
 _HEADERS_BLOQUEADOS_PROXY = {
     "host", "connection", "content-length",
     "accept-encoding", "upgrade", "sec-websocket-key"
@@ -413,8 +411,6 @@ def _es_ip_local_privada(ip_str):
         return False
 
 class _ClienteWebSocketNativo:
-    """Cliente WebSocket RFC 6455 sobre ssl/socket estándar (0 dependencias externas)."""
-
     def __init__(self, ws_url, on_message=None, on_open=None, on_close=None):
         self.ws_url = ws_url
         self.on_message = on_message
@@ -516,7 +512,6 @@ class _ClienteWebSocketNativo:
         )
         self.sock.sendall(req.encode("utf-8"))
 
-        # Leer cabecera HTTP hasta \r\n\r\n
         resp_raw = bytearray()
         while b"\r\n\r\n" not in resp_raw:
             chunk = self.sock.recv(4096)
@@ -567,11 +562,11 @@ class _ClienteWebSocketNativo:
                     mask_rep = (mask_key * ((len(payload) // 4) + 1))[:len(payload)]
                     payload = (int.from_bytes(payload, "big") ^ int.from_bytes(mask_rep, "big")).to_bytes(len(payload), "big")
 
-                if opcode == 0x8:  # Close
+                if opcode == 0x8:
                     break
-                elif opcode == 0x9:  # Ping -> Pong
+                elif opcode == 0x9:
                     self._send_frame(0xA, payload)
-                elif opcode == 0xA:  # Pong
+                elif opcode == 0xA:
                     continue
                 elif opcode in (0x1, 0x2, 0x0):
                     frag_chunks.append(payload)
@@ -682,51 +677,26 @@ def _manejar_check_lan_ip_ws(ws, msg):
 
     ocupada = False
     tipo_disp = "lan_device"
-    nom_disp = "Dispositivo en Red Local"
+    nom_disp = "Dispositivo ASIC"
 
-    puertos = [
-        (4028, "Minero ASIC", "minero"),
-        (80, "Dispositivo Web / Router", "lan_device"),
-        (443, "Dispositivo Seguro HTTPS", "lan_device"),
-        (554, "Cámara de Seguridad (RTSP)", "camara"),
-        (8000, "Cámara IP / Hikvision", "camara"),
-        (37777, "Cámara CCTV / Dahua", "camara"),
-        (8008, "Smart TV / Google Cast", "smart_tv"),
-        (8060, "Roku TV", "smart_tv"),
-        (3000, "Smart TV LG", "smart_tv"),
-        (7000, "Apple AirPlay", "smart_tv"),
-        (9080, "Samsung Smart TV", "smart_tv"),
-        (62078, "iPhone / Apple Sync", "lan_device"),
-        (22, "Equipo Linux / SSH", "lan_device"),
-        (445, "Computadora Windows (SMB)", "lan_device"),
-    ]
-    for port, label, tipo in puertos:
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(0.25)
-            err_code = s.connect_ex((ip, port))
-            s.close()
-            if err_code == 0:
-                ocupada = True
-                nom_disp = label
-                tipo_disp = tipo
-                break
-            if err_code in (111, 10061, 61):  # Connection refused -> host vivo
-                ocupada = True
-                nom_disp = "Dispositivo en Red Local"
-                tipo_disp = "lan_device"
-                break
-        except Exception:
-            pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.30)
+        if s.connect_ex((ip, 4028)) == 0:
+            ocupada = True
+            tipo_disp = "minero"
+            nom_disp = "Minero ASIC"
+        s.close()
+    except Exception:
+        pass
 
     if not ocupada:
         try:
-            s_u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s_u.sendto(b"\x00", (ip, 9))
-            s_u.close()
-            time.sleep(0.12)
-            if ip in obtener_ips_arp_red():
+            raw_cgi = peticion_http(ip, "stats.cgi", timeout_sec=1.5)
+            if raw_cgi and any(k in raw_cgi for k in ('STATS', 'minertype', 'miner_count', 'antminer', 'Antminer')):
                 ocupada = True
+                tipo_disp = "minero"
+                nom_disp = "Minero ASIC"
         except Exception:
             pass
 
@@ -739,7 +709,6 @@ def _manejar_check_lan_ip_ws(ws, msg):
     })
 
 def _iniciar_hilo_tunel_ws():
-    """Mantiene el túnel WebSocket 24/7 con reconexión automática exponencial."""
     def _loop_ws():
         if not API_KEY or API_KEY == "TU_API_KEY_AQUI":
             return
@@ -885,7 +854,6 @@ def peticion_http(ip, endpoint, metodo="GET", payload=None, timeout_sec=5.0):
     return None
 
 def _comando_vnish_api(ip, accion):
-    """Soporte REST API para Antminers con firmware Vnish (v1)."""
     token = None
     for _, pwd in list(CREDENCIALES_HTTP) + [("admin", "admin")]:
         try:
@@ -916,7 +884,6 @@ def _comando_vnish_api(ip, accion):
         return False
 
 def detectar_fw_custom(fw_str, st, st_sum):
-    """Detecta firmwares custom (Vnish, Braiins OS, LuxOS, Hiveon) y su perfil de overclock/potencia."""
     texto = " ".join([
         str(fw_str or ""),
         str(st.get("Type", "")),
@@ -1271,7 +1238,6 @@ def extraer_whatsminer(ip, st_sum, ver_resp):
         "cred_defecto": f"{cred_wm['user']} / {cred_wm['pass']}"
     }
 
-# ==================== EXTRACTOR CANAAN AVALON (Q90 HYDRO, A12xx-A15xx, NANO) ====================
 def es_avalon(st, st_sum, ver_resp):
     texto_check = " ".join([
         str(st.get("Type", "")),
@@ -1427,7 +1393,6 @@ def extraer_avalon(ip, st_sum, ver_resp):
         "cred_defecto": f"{cred['user']} / {cred['pass']}"
     }
 
-# ==================== EXTRACTOR FLUMINER / ALTCOINS / ASICS UNIVERSALES ====================
 def es_fluminer_o_altcoin(st, st_sum, ver_resp):
     texto_check = " ".join([
         str(st.get("Type", "")),
@@ -1917,121 +1882,46 @@ def extraer_todo(ip):
         "cred_defecto": "root / root"
     }
 
-def obtener_ips_arp_red():
-    ips = set()
-    try:
-        if os.path.exists('/proc/net/arp'):
-            with open('/proc/net/arp', 'r') as f:
-                for line in f.readlines()[1:]:
-                    parts = line.split()
-                    if len(parts) >= 4 and parts[3] not in ('00:00:00:00:00:00', '00:00:00:00:00:00\n', 'incomplete'):
-                        ip_f = parts[0].strip()
-                        if ip_f.startswith(SUBNET + '.') or ip_f.startswith(('192.168.', '10.', '172.')):
-                            ips.add(ip_f)
-        else:
-            cmd = "arp -a"
-            res = subprocess.check_output(cmd, shell=True, text=True, stderr=subprocess.DEVNULL)
-            for m in re.finditer(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})', res):
-                ip_f = m.group(1).strip()
-                if not ip_f.endswith(('.255', '.0')) and (ip_f.startswith(SUBNET + '.') or ip_f.startswith(('192.168.', '10.', '172.'))):
-                    ips.add(ip_f)
-    except:
-        pass
-    return ips
-
 def escanear_red():
-    global dispositivos_no_asic_detectados
-    print(f"Escaneando subred {SUBNET}.1 - {SUBNET}.254 (máx. {MAX_WORKERS} conexiones)...")
+    print(f"Escaneando ASICs en subred {SUBNET}.1 - {SUBNET}.254 (máx. {MAX_WORKERS} conexiones)...")
     encontradas = list(IPS_BASE)
     for ip_a in asics_confirmados:
         if ip_a not in encontradas:
             encontradas.append(ip_a)
-    dispositivos_no_asic = {}
 
-    def probar_ip(ip):
-        try:
-            s_u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s_u.sendto(b'', (ip, 9))
-            s_u.close()
-        except:
-            pass
-
+    def probar_asic(ip):
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(0.35)
-            s.connect((ip, 4028))
+            if s.connect_ex((ip, 4028)) == 0:
+                s.close()
+                return ip
             s.close()
-            return (ip, True, "Antminer / ASIC 4028")
         except:
             pass
 
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(0.25)
-            s.connect((ip, 80))
-            s.close()
-            try:
+            if s.connect_ex((ip, 80)) == 0:
+                s.close()
                 raw_cgi = peticion_http(ip, "stats.cgi", timeout_sec=1.5)
                 if raw_cgi and any(k in raw_cgi for k in ('STATS', 'minertype', 'miner_count', 'antminer', 'Antminer')):
-                    return (ip, True, "Antminer Web")
-            except:
-                pass
-            return (ip, False, "HTTP")
+                    return ip
+            else:
+                s.close()
         except:
             pass
-
-        for port, label in ((443, "HTTPS"), (22, "SSH"), (53, "DNS"), (8080, "Web"), (554, "Cámara RTSP"), (8000, "Cámara Hikvision"), (37777, "Cámara Dahua"), (8008, "Cast/TV"), (8060, "Roku TV"), (3000, "Smart TV")):
-            try:
-                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                s.settimeout(0.20)
-                s.connect((ip, port))
-                s.close()
-                return (ip, False, label)
-            except:
-                pass
         return None
 
     ips_a_probar = [f"{SUBNET}.{i}" for i in range(1, 255)]
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-        for res in executor.map(probar_ip, ips_a_probar):
-            if res:
-                ip_res, es_min, lbl = res
-                if es_min:
-                    if ip_res not in encontradas:
-                        encontradas.append(ip_res)
-                else:
-                    is_gw = ip_res.endswith('.1') or ip_res.endswith('.254')
-                    is_cam = "Cámara" in lbl or "RTSP" in lbl
-                    is_tv = "TV" in lbl
-                    nom_dev = "Router / Gateway" if is_gw else ("Cámara de Seguridad IP" if is_cam else ("Smart TV" if is_tv else "Dispositivo de Red"))
-                    dispositivos_no_asic[ip_res] = {
-                        "ip": ip_res,
-                        "modelo": nom_dev,
-                        "marca": "Router / Gateway" if is_gw else ("Cámara IP / CCTV" if is_cam else ("Smart TV" if is_tv else "Equipo de Red")),
-                        "es_asic": False,
-                        "tipo": "no_asic",
-                        "hashrate": 0.0,
-                        "temp": 0
-                    }
+        for ip_res in executor.map(probar_asic, ips_a_probar):
+            if ip_res and ip_res not in encontradas:
+                encontradas.append(ip_res)
 
-    time.sleep(0.25)
-    arp_ips = obtener_ips_arp_red()
-    for a_ip in arp_ips:
-        if a_ip not in encontradas and a_ip not in dispositivos_no_asic:
-            is_gw = a_ip.endswith('.1') or a_ip.endswith('.254')
-            dispositivos_no_asic[a_ip] = {
-                "ip": a_ip,
-                "modelo": "Router / Gateway" if is_gw else "Dispositivo LAN (iPhone / Celular / PC)",
-                "marca": "Router / Gateway" if is_gw else "Equipo de Red",
-                "es_asic": False,
-                "tipo": "no_asic",
-                "hashrate": 0.0,
-                "temp": 0
-            }
-
-    dispositivos_no_asic_detectados = dispositivos_no_asic
-    print(f"Escaneo finalizado: {len(encontradas)} mineros, {len(dispositivos_no_asic)} otros dispositivos de red.")
+    print(f"Escaneo finalizado: {len(encontradas)} objetivos ASIC en cola.")
     return encontradas
 
 def ejecutar_escaneo_fondo():
@@ -2040,14 +1930,14 @@ def ejecutar_escaneo_fondo():
         return
     try:
         ultimo_escaneo_auto = time.time()
-        print(f"[AUTO-SCAN] 🔍 Iniciando barrido completo de red {SUBNET}.1 - {SUBNET}.254...")
+        print(f"[AUTO-SCAN] 🔍 Buscando ASICs en {SUBNET}.1 - {SUBNET}.254...")
         encontradas = escanear_red()
         nuevos = 0
         for ip_enc in encontradas:
             if ip_enc not in ips_conocidas:
                 ips_conocidas.append(ip_enc)
                 nuevos += 1
-        print(f"[AUTO-SCAN] ✅ Barrido finalizado. {len(ips_conocidas)} IPs conocidas ({nuevos} nuevas detectadas).")
+        print(f"[AUTO-SCAN] ✅ Barrido finalizado. {len(ips_conocidas)} IPs en lista ({nuevos} nuevas).")
     except Exception as e:
         print(f"[AUTO-SCAN] Error durante el barrido: {e}")
     finally:
@@ -2086,7 +1976,6 @@ def cambiar_modo_inteligente(ip_dest, modo):
             peticion_http(ip_dest, "resume.cgi", "POST_EMPTY", timeout_sec=5.0)
             peticion_http(ip_dest, "resume.cgi", "GET", timeout_sec=5.0)
 
-# ========= FIRMWARE OTA: Descargar + Flashear =========
 def reportar_progreso_firmware(fw_id, ip, estado, progreso, mensaje=""):
     try:
         requests.post(
@@ -2398,7 +2287,7 @@ def procesar_comandos(ordenes):
                     reportar_progreso_firmware(int(fw_id_str), ip_dest, "error", 0, f"Error lanzando flash: {e}")
 
 def recolectar_y_enviar():
-    global ips_conocidas, ultimo_escaneo_auto, dispositivos_no_asic_detectados
+    global ips_conocidas, ultimo_escaneo_auto
     verificar_actualizacion()
 
     ahora_scan = time.time()
@@ -2435,42 +2324,6 @@ def recolectar_y_enviar():
                 datos["mineros"].append(res)
 
     try:
-        s_arp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        for i in range(1, 255):
-            try:
-                s_arp.sendto(b'', (f"{SUBNET}.{i}", 9))
-            except Exception:
-                pass
-        s_arp.close()
-        time.sleep(0.25)
-    except Exception:
-        pass
-
-    try:
-        arp_ips = obtener_ips_arp_red()
-        nuevos_no_asic = {}
-        for a_ip in arp_ips:
-            if a_ip not in ips_conocidas and a_ip not in asics_confirmados:
-                is_gw = a_ip.endswith('.1') or a_ip.endswith('.254')
-                nuevos_no_asic[a_ip] = {
-                    "ip": a_ip,
-                    "modelo": "Router / Gateway" if is_gw else "Dispositivo LAN (iPhone / Celular / PC)",
-                    "marca": "Router / Gateway" if is_gw else "Equipo de Red",
-                    "es_asic": False,
-                    "tipo": "no_asic",
-                    "hashrate": 0.0,
-                    "temp": 0
-                }
-        dispositivos_no_asic_detectados = nuevos_no_asic
-    except Exception:
-        pass
-
-    mineros_ips_set = {m['ip'] for m in datos['mineros']}
-    for no_asic_dev in list(dispositivos_no_asic_detectados.values()):
-        if no_asic_dev['ip'] not in mineros_ips_set:
-            datos["mineros"].append(no_asic_dev)
-
-    try:
         r = requests.post(URL_NUBE, json=datos, timeout=15)
         if r.status_code == 200:
             resp_json = r.json()
@@ -2480,7 +2333,7 @@ def recolectar_y_enviar():
                     asics_confirmados.add(s_ip)
                     if s_ip not in ips_conocidas:
                         ips_conocidas.append(s_ip)
-            print(f"[NUBE OK 200] {len(datos['mineros'])} equipos actualizados en línea (Sede: {AGENT_ID}).")
+            print(f"[NUBE OK 200] {len(datos['mineros'])} ASICs actualizados en línea (Sede: {AGENT_ID}).")
             ordenes = resp_json.get("ordenes", [])
             if ordenes:
                 procesar_comandos(ordenes)
