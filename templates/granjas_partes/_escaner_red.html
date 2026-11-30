@@ -5,7 +5,7 @@
         background: linear-gradient(135deg, rgba(14, 165, 233, 0.18) 0%, rgba(37, 99, 235, 0.26) 100%);
         color: #f8fafc;
         border: 1px solid rgba(56, 189, 248, 0.42);
-        padding: 7px 13px;
+        padding: 7px 12px;
         border-radius: 8px;
         font-weight: 600;
         font-size: 0.82em;
@@ -19,6 +19,7 @@
         white-space: nowrap;
         text-decoration: none;
         min-height: 34px;
+        flex-shrink: 0;
     }
     .btn-scanner-pro:hover {
         background: linear-gradient(135deg, rgba(14, 165, 233, 0.30) 0%, rgba(37, 99, 235, 0.42) 100%);
@@ -154,29 +155,27 @@
         color: var(--text-muted);
     }
 
-    /* Modal Escáner Profesional ASIC encima de la barra de menú */
+    /* Modal Escáner siempre por encima del menú */
     #smartScannerModal.farm-modal-overlay {
-        z-index: 10050;
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2147483647 !important;
         overflow: hidden;
         align-items: center;
         justify-content: center;
-        padding: 12px;
-    }
-    @media (max-width: 640px) {
-        #smartScannerModal.farm-modal-overlay {
-            padding: 8px;
-        }
+        padding: 10px;
+        background: rgba(2, 6, 23, 0.82);
     }
     .scan-modal-box {
         background: linear-gradient(180deg, #131f38 0%, #0b1121 100%);
         border: 1px solid rgba(56, 189, 248, 0.38);
         border-radius: 16px;
-        padding: 16px 18px 12px 18px;
+        padding: 14px 16px 12px 16px;
         max-width: 1060px;
         width: 100%;
-        height: 90dvh;
-        max-height: 92dvh;
-        min-height: 360px;
+        height: calc(100dvh - 20px);
+        max-height: calc(100dvh - 20px);
+        min-height: 320px;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -184,12 +183,17 @@
         box-sizing: border-box;
         margin: auto;
         color: #f8fafc;
+        position: relative;
+        z-index: 1;
     }
     @media (max-width: 640px) {
+        #smartScannerModal.farm-modal-overlay {
+            padding: 8px 6px;
+        }
         .scan-modal-box {
-            padding: 12px;
-            height: 93dvh;
-            max-height: 93dvh;
+            padding: 11px;
+            height: calc(100dvh - 16px);
+            max-height: calc(100dvh - 16px);
             border-radius: 12px;
         }
     }
@@ -201,20 +205,20 @@
         align-items: flex-start;
         margin-bottom: 10px;
         flex-shrink: 0;
-        gap: 10px;
+        gap: 8px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         padding-bottom: 10px;
     }
     .scan-header-left {
         display: flex;
         align-items: flex-start;
-        gap: 10px;
+        gap: 9px;
         flex: 1 1 auto;
         min-width: 0;
     }
     .scan-header-icon-box {
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
         border-radius: 9px;
         background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(37, 99, 235, 0.32) 100%);
         border: 1px solid rgba(56, 189, 248, 0.5);
@@ -230,7 +234,7 @@
     .scan-header-titles {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 7px;
         min-width: 0;
         flex: 1 1 auto;
     }
@@ -243,42 +247,59 @@
     }
     .scan-header-title-row h2 {
         margin: 0;
-        font-size: 1.08em;
+        font-size: 1.06em;
         font-weight: 700;
         color: #f8fafc;
         letter-spacing: -0.2px;
         line-height: 1.25;
         word-break: break-word;
     }
-    /* Fila de botón escanear a la izquierda y capacidad a la derecha */
+
+    /* Fila alineada: botón escanear a la izquierda y capacidad a la derecha */
     .scan-header-actions-inline {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        flex-wrap: wrap;
         width: 100%;
+        min-width: 0;
     }
     .scan-actions-left {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-wrap: wrap;
+        min-width: 0;
     }
     .scan-header-capacity {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 4px 10px;
-        border-radius: 7px;
-        background: rgba(15, 23, 42, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.10);
+        gap: 6px;
+        padding: 5px 9px;
+        min-height: 34px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(56, 189, 248, 0.22);
         color: #cbd5e1;
-        font-size: 0.76em;
+        font-size: 0.75em;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         white-space: nowrap;
-        margin-left: auto;
+        flex-shrink: 0;
     }
+    .scan-cap-ico-wrap {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #34d399;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
     .btn-scan-close {
         width: 32px;
         height: 32px;
@@ -304,20 +325,23 @@
 
     @media (max-width: 640px) {
         .scan-header-title-row h2 {
-            font-size: 0.96em;
+            font-size: 0.94em;
         }
         .scan-header-icon-box {
-            width: 32px;
-            height: 32px;
+            width: 30px;
+            height: 30px;
         }
         .btn-scanner-pro {
-            padding: 6px 11px;
-            font-size: 0.78em;
+            padding: 6px 9px;
+            font-size: 0.75em;
+            gap: 6px;
             min-height: 32px;
         }
         .scan-header-capacity {
-            font-size: 0.72em;
+            font-size: 0.70em;
             padding: 4px 8px;
+            min-height: 32px;
+            gap: 5px;
         }
     }
 
@@ -704,10 +728,6 @@
     }
     .btn-bulk-add-asics:disabled { opacity: 0.6; cursor: wait; }
 
-    /* Footer limpio sin granja ni activos */
-    .scan-modal-footer:empty {
-        display: none;
-    }
     .scan-modal-footer {
         flex-shrink: 0;
         margin-top: 8px;
@@ -718,6 +738,9 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 8px;
+    }
+    .scan-modal-footer:empty {
+        display: none;
     }
 
     .scan-farm-active-pill {
@@ -793,7 +816,7 @@
                 <div class="scan-header-icon-box">
                     <span class="radar-dot" style="position:absolute; width:6px; height:6px; border-radius:50%; background:#00e676; box-shadow:0 0 6px #00e676;"></span>
                     <span class="radar-wave" style="position:absolute; width:6px; height:6px; border-radius:50%; background:rgba(0,230,118,0.6); animation:sonarWave 2s infinite ease-out;"></span>
-                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
                         <line x1="22" y1="12" x2="18" y2="12"></line>
                         <line x1="6" y1="12" x2="2" y2="12"></line>
@@ -917,6 +940,7 @@
     const SVG_SCAN_CHECK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
     const SVG_SCAN_ASIC_CHIP = `<svg class="scan-asic-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>`;
     const SVG_SCAN_FARM_RACK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>`;
+    const SVG_SCAN_CAPACITY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-6"/></svg>`;
 
     let scanState = {
         esPro: false,
@@ -979,10 +1003,10 @@
         const capEl = document.getElementById('scanHeaderCapacity');
         if (!capEl) return;
         if (scanState.limite <= 0) {
-            capEl.innerHTML = `<span style="color:#34d399; font-weight:700;">⚡ Capacidad: Ilimitada</span>`;
+            capEl.innerHTML = `<span class="scan-cap-ico-wrap">${SVG_SCAN_CAPACITY}</span><span style="color:#34d399; font-weight:700;">Cap: Ilimitada</span>`;
         } else {
             const colorCap = scanState.activosCount >= scanState.limite ? '#fbbf24' : '#34d399';
-            capEl.innerHTML = `Capacidad: <b style="color:${colorCap};">${scanState.activosCount}/${scanState.limite}</b>`;
+            capEl.innerHTML = `<span class="scan-cap-ico-wrap">${SVG_SCAN_CAPACITY}</span><span>Cap: <b style="color:${colorCap};">${scanState.activosCount}/${scanState.limite}</b></span>`;
         }
     }
 
