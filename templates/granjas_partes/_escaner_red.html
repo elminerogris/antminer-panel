@@ -548,7 +548,7 @@
     }
     .scan-table {
         width: 100%;
-        min-width: 560px;
+        min-width: 540px;
         border-collapse: collapse;
         font-size: 0.81em;
     }
@@ -603,7 +603,7 @@
         padding: 5px 8px;
         border-radius: 6px;
         font-size: 0.86em;
-        width: 110px;
+        width: 105px;
         min-height: 30px;
         outline: none;
     }
@@ -618,18 +618,36 @@
         padding: 5px 8px;
         border-radius: 6px;
         font-size: 0.84em;
-        max-width: 155px;
+        max-width: 150px;
         min-height: 30px;
         outline: none;
     }
     .scan-sel-farm:focus { border-color: #38bdf8; }
 
+    /* Contenedor de acciones con ancho estable para que nada salte */
+    .scan-row-actions {
+        display: inline-flex;
+        gap: 6px;
+        justify-content: flex-end;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    .btn-action-container {
+        display: inline-flex;
+        width: 86px;
+        justify-content: flex-end;
+        flex-shrink: 0;
+    }
+
     .btn-scan-pro-add {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 5px;
-        padding: 5px 10px;
-        min-height: 30px;
+        width: 84px;
+        padding: 5px 8px;
+        height: 30px;
+        box-sizing: border-box;
         border-radius: 7px;
         background: rgba(16, 185, 129, 0.14);
         border: 1px solid rgba(16, 185, 129, 0.45);
@@ -638,20 +656,24 @@
         font-size: 0.78em;
         cursor: pointer;
         white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .btn-scan-pro-add:hover {
         background: #059669;
         border-color: #34d399;
         color: #ffffff;
     }
-    .btn-scan-pro-add:disabled { opacity: 0.55; cursor: wait; }
+    .btn-scan-pro-add:disabled { opacity: 0.75; cursor: wait; }
 
     .btn-scan-pro-added {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 5px;
-        padding: 5px 10px;
-        min-height: 30px;
+        width: 84px;
+        padding: 5px 8px;
+        height: 30px;
+        box-sizing: border-box;
         border-radius: 7px;
         background: rgba(56, 189, 248, 0.12);
         border: 1px solid rgba(56, 189, 248, 0.38);
@@ -660,20 +682,25 @@
         font-size: 0.78em;
         cursor: pointer;
         white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .btn-scan-pro-added:hover {
         background: rgba(239, 68, 68, 0.16);
         border-color: rgba(239, 68, 68, 0.5);
         color: #f87171;
     }
-    .btn-scan-pro-added:disabled { opacity: 0.55; cursor: wait; }
+    .btn-scan-pro-added:disabled { opacity: 0.75; cursor: wait; }
 
+    /* Botón LED con ancho fijo y sin texto extra */
     .btn-scan-pro-led {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 5px;
-        padding: 5px 9px;
-        min-height: 30px;
+        width: 62px;
+        padding: 5px 8px;
+        height: 30px;
+        box-sizing: border-box;
         border-radius: 7px;
         background: rgba(148, 163, 184, 0.10);
         border: 1px solid rgba(148, 163, 184, 0.32);
@@ -682,6 +709,8 @@
         font-size: 0.78em;
         cursor: pointer;
         white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
     .btn-scan-pro-led:hover {
         background: rgba(250, 204, 21, 0.14);
@@ -694,7 +723,7 @@
         color: #facc15;
         box-shadow: 0 0 12px rgba(250, 204, 21, 0.38);
     }
-    .btn-scan-pro-led.is-checking { opacity: 0.65; cursor: wait; }
+    .btn-scan-pro-led.is-checking { opacity: 0.85; cursor: wait; }
 
     .btn-scan-router-bulk {
         background: rgba(16, 185, 129, 0.12);
@@ -935,7 +964,8 @@
     let scanKpiObserver = null;
     let _actualizandoKpisInterno = false;
 
-    const SVG_SCAN_LED = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
+    const SVG_SCAN_LED_OFF = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
+    const SVG_SCAN_LED_ON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><line x1="12" y1="1" x2="12" y2="3" stroke-width="2.2"></line><line x1="4.2" y1="4.2" x2="5.6" y2="5.6" stroke-width="2.2"></line><line x1="19.8" y1="4.2" x2="18.4" y2="5.6" stroke-width="2.2"></line><path d="M9 18h6" fill="none" stroke-width="2"></path><path d="M10 22h4" fill="none" stroke-width="2"></path></svg>`;
     const SVG_SCAN_PLUS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
     const SVG_SCAN_CHECK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
     const SVG_SCAN_ASIC_CHIP = `<svg class="scan-asic-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>`;
@@ -1352,41 +1382,11 @@
         btn.classList.remove('is-on', 'is-checking');
         if (estadoLed === true) {
             btn.classList.add('is-on');
-            btn.innerHTML = `${SVG_SCAN_LED}<span>LED On</span>`;
+            btn.innerHTML = `${SVG_SCAN_LED_ON}<span>LED</span>`;
             btn.title = 'LED prendido en el ASIC — Clic para apagar';
         } else {
-            btn.innerHTML = `${SVG_SCAN_LED}<span>LED</span>`;
+            btn.innerHTML = `${SVG_SCAN_LED_OFF}<span>LED</span>`;
             btn.title = 'Parpadear LED para ubicar el equipo en el rack';
-        }
-    }
-
-    async function consultarEstadoLedReal(ip, agentId, forzar = false) {
-        if (!ip) return null;
-        const clave = `${ip}|${agentId || ''}`;
-        if (!forzar && (clave in scanState.ledPorIp)) {
-            return scanState.ledPorIp[clave];
-        }
-
-        const wrap = document.getElementById('scanGroupsWrap');
-        const btns = wrap ? Array.from(wrap.querySelectorAll(`.btn-scan-pro-led[data-led-ip="${CSS.escape(ip)}"]`)) : [];
-        btns.forEach(b => b.classList.add('is-checking'));
-
-        try {
-            const url = `/api/minero/${encodeURIComponent(ip)}/estado_hardware` + (agentId ? `?agent=${encodeURIComponent(agentId)}` : '');
-            const r = await fetch(url, { cache: 'no-store' });
-            if (!r.ok) return null;
-            const j = await r.json();
-            if (j && j.ok && typeof j.led === 'boolean') {
-                scanState.ledPorIp[clave] = j.led;
-                scanState.ledPorIp[ip] = j.led;
-                btns.forEach(b => _aplicarEstadoLedVisualBtn(b, j.led));
-                return j.led;
-            }
-            btns.forEach(b => _aplicarEstadoLedVisualBtn(b, scanState.ledPorIp[clave] ?? scanState.ledPorIp[ip] ?? null));
-            return null;
-        } catch (e) {
-            btns.forEach(b => _aplicarEstadoLedVisualBtn(b, scanState.ledPorIp[clave] ?? scanState.ledPorIp[ip] ?? null));
-            return null;
         }
     }
 
@@ -1408,13 +1408,14 @@
 
         const claveLed = `${d.ip}|${agId}`;
         const estadoLed = scanState.ledPorIp[claveLed] ?? scanState.ledPorIp[d.ip] ?? null;
-        const ledExtraCls = estadoLed === true ? ' is-on' : '';
-        const ledTexto = estadoLed === true ? 'LED On' : 'LED';
-        const ledTitle = estadoLed === true
+        const ledEncendido = estadoLed === true;
+        const ledExtraCls = ledEncendido ? ' is-on' : '';
+        const ledIcono = ledEncendido ? SVG_SCAN_LED_ON : SVG_SCAN_LED_OFF;
+        const ledTitle = ledEncendido
             ? 'LED prendido en el ASIC — Clic para apagar'
             : 'Parpadear LED para ubicar el equipo en el rack';
 
-        const blinkBtn = `<button type="button" class="btn-scan-pro-led${ledExtraCls}" data-led-ip="${escHtml(d.ip)}" title="${escHtml(ledTitle)}" onclick="blinkEscanerMinero(${escJsArg(d.ip)}, ${escJsArg(agId)}, this)">${SVG_SCAN_LED}<span>${ledTexto}</span></button>`;
+        const blinkBtn = `<button type="button" class="btn-scan-pro-led${ledExtraCls}" data-led-ip="${escHtml(d.ip)}" title="${escHtml(ledTitle)}" onclick="blinkEscanerMinero(${escJsArg(d.ip)}, ${escJsArg(agId)}, this)">${ledIcono}<span>LED</span></button>`;
 
         const btnAccion = d.ya_agregado
             ? `<button type="button" class="btn-scan-pro-added" title="Clic para quitar de tu granja" onclick="quitarMineroDesdeEscaner(${escJsArg(d.ip)}, ${escJsArg(d.farm_id || g.farm_id)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">${SVG_SCAN_CHECK}<span>Añadido</span></button>`
@@ -1444,7 +1445,7 @@
                 ${colGranjaHtml}
             </td>
             <td style="text-align:right;">
-                <div style="display:flex; gap:6px; justify-content:flex-end; align-items:center;">
+                <div class="scan-row-actions">
                     ${blinkBtn}
                     <span class="btn-action-container">${btnAccion}</span>
                 </div>
@@ -1600,30 +1601,29 @@
     }
 
     async function blinkEscanerMinero(ip, agentId, btn) {
-        if (!ip) return;
+        if (!ip || !btn) return;
         const clave = `${ip}|${agentId || ''}`;
-        let estadoActual = scanState.ledPorIp[clave] ?? scanState.ledPorIp[ip];
-        if (typeof estadoActual !== 'boolean') {
-            estadoActual = await consultarEstadoLedReal(ip, agentId, true);
-        }
+        const estadoActual = scanState.ledPorIp[clave] ?? scanState.ledPorIp[ip];
         const encender = !(estadoActual === true);
         const accionUrl = encender ? 'blink' : 'blink_off';
         const agQuery = agentId ? `?agent=${encodeURIComponent(agentId)}` : '';
 
+        // Actualización visual inmediata sin cambiar tamaño ni ocultar el botón
+        scanState.ledPorIp[clave] = encender;
+        scanState.ledPorIp[ip] = encender;
+        _aplicarEstadoLedVisualBtn(btn, encender);
         btn.disabled = true;
         btn.classList.add('is-checking');
-        btn.innerHTML = `${SVG_SCAN_LED}<span>${encender ? 'On...' : 'LED...'}</span>`;
 
         try {
             const r = await fetch(`/cmd/${encodeURIComponent(ip)}/${accionUrl}${agQuery}`);
             if (!r.ok) throw new Error('HTTP ' + r.status);
-            scanState.ledPorIp[clave] = encender;
-            scanState.ledPorIp[ip] = encender;
-            _aplicarEstadoLedVisualBtn(btn, encender);
             mostrarToastScan(encender ? `LED prendido en ${ip}` : `LED apagado en ${ip}`);
-            setTimeout(() => consultarEstadoLedReal(ip, agentId, true), 2500);
         } catch (e) {
-            _aplicarEstadoLedVisualBtn(btn, estadoActual ?? null);
+            const revertir = estadoActual === true;
+            scanState.ledPorIp[clave] = revertir;
+            scanState.ledPorIp[ip] = revertir;
+            _aplicarEstadoLedVisualBtn(btn, revertir);
             mostrarToastScan('No se pudo cambiar el estado del LED en el ASIC', false);
         } finally {
             btn.disabled = false;
@@ -1734,15 +1734,35 @@
         }
     }
 
+    function _actualizarBotonAgregarEnSitio(btn, agregado, ip, farmId, agentId, itemKey) {
+        if (!btn) return;
+        btn.disabled = false;
+        if (agregado) {
+            btn.className = 'btn-scan-pro-added';
+            btn.title = 'Clic para quitar de tu granja';
+            btn.innerHTML = `${SVG_SCAN_CHECK}<span>Añadido</span>`;
+            btn.onclick = function() {
+                quitarMineroDesdeEscaner(ip, farmId, agentId, itemKey, btn);
+            };
+        } else {
+            btn.className = 'btn-scan-pro-add';
+            btn.title = 'Agregar ASIC a la granja';
+            btn.innerHTML = `${SVG_SCAN_PLUS}<span>Agregar</span>`;
+            btn.onclick = function() {
+                agregarMineroDesdeEscaner(ip, farmId, agentId, itemKey, btn);
+            };
+        }
+    }
+
     async function agregarMineroDesdeEscaner(ip, farmId, agentId, itemKey, btn) {
+        if (!btn) return;
         if (!scanState.esPro && scanState.limite > 0 && scanState.activosCount >= scanState.limite) {
             mostrarAvisoLimitePlan(`Tu plan actual permite ${scanState.limite} mineros. Amplía tu capacidad para añadir más.`);
             return;
         }
 
-        const origHtml = btn.outerHTML;
+        const estadoPrevioAgregado = false;
         btn.disabled = true;
-        btn.innerHTML = `<span>...</span>`;
 
         const nombre = (scanState.nombres[itemKey] || '').trim();
         const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
@@ -1757,7 +1777,7 @@
             const j = await r.json();
             if (r.status === 403 || j.limite_alcanzado) {
                 mostrarAvisoLimitePlan(j.msg || `Tu plan actual permite ${scanState.limite} mineros. Amplía tu capacidad para añadir más.`);
-                btn.outerHTML = origHtml;
+                _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, farm_id, agId, itemKey);
                 return;
             }
             if (r.ok && j.ok) {
@@ -1767,7 +1787,7 @@
                 scanState.descubiertos.forEach(d => { if (d.ip === ip) d.ya_agregado = true; });
                 scanState.grupos.forEach(g => { (g.mineros || []).forEach(m => { if (m.ip === ip) m.ya_agregado = true; }); });
 
-                btn.outerHTML = `<button type="button" class="btn-scan-pro-added" title="Clic para quitar de tu granja" onclick="quitarMineroDesdeEscaner(${escJsArg(ip)}, ${escJsArg(farm_id)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">${SVG_SCAN_CHECK}<span>Añadido</span></button>`;
+                _actualizarBotonAgregarEnSitio(btn, true, ip, farm_id, agId, itemKey);
 
                 scanState.lastKpis.totNuevos = Math.max(0, scanState.lastKpis.totNuevos - 1);
                 scanState.lastKpis.totAnadidos++;
@@ -1778,19 +1798,21 @@
                 mostrarToastScan(`ASIC ${nombre || ip} agregado a tu granja.`);
             } else {
                 mostrarToastScan(`${j.msg || 'No se pudo agregar.'}`, false);
-                btn.outerHTML = origHtml;
+                _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, farm_id, agId, itemKey);
             }
         } catch (e) {
             mostrarToastScan('Error de conexión al agregar.', false);
-            btn.outerHTML = origHtml;
+            _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, farm_id, agId, itemKey);
         }
     }
 
     async function quitarMineroDesdeEscaner(ip, farmId, agentId, itemKey, btn) {
-        const origHtml = btn.outerHTML;
+        if (!btn) return;
+        const estadoPrevioAgregado = true;
         btn.disabled = true;
-        btn.innerHTML = `<span>...</span>`;
         const agId = agentId || scanState.agentPorIp[itemKey] || '';
+        const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
+
         try {
             const r = await fetch('/api/escaner/agregar', {
                 method: 'POST',
@@ -1805,8 +1827,7 @@
                 scanState.descubiertos.forEach(d => { if (d.ip === ip) d.ya_agregado = false; });
                 scanState.grupos.forEach(g => { (g.mineros || []).forEach(m => { if (m.ip === ip) m.ya_agregado = false; }); });
 
-                const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
-                btn.outerHTML = `<button type="button" class="btn-scan-pro-add" onclick="agregarMineroDesdeEscaner(${escJsArg(ip)}, ${escJsArg(fSel)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">${SVG_SCAN_PLUS}<span>Agregar</span></button>`;
+                _actualizarBotonAgregarEnSitio(btn, false, ip, fSel, agId, itemKey);
 
                 scanState.lastKpis.totAnadidos = Math.max(0, scanState.lastKpis.totAnadidos - 1);
                 scanState.lastKpis.totNuevos++;
@@ -1817,11 +1838,11 @@
                 mostrarToastScan(`ASIC ${ip} quitado de tu granja.`);
             } else {
                 mostrarToastScan(`${j.msg || 'No se pudo quitar el minero.'}`, false);
-                btn.outerHTML = origHtml;
+                _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, fSel, agId, itemKey);
             }
         } catch (e) {
             mostrarToastScan('Error de conexión al quitar.', false);
-            btn.outerHTML = origHtml;
+            _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, fSel, agId, itemKey);
         }
     }
 </script>
