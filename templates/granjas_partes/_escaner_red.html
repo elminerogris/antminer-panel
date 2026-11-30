@@ -14,7 +14,7 @@
         align-items: center;
         gap: 8px;
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28), 0 0 14px rgba(14, 165, 233, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
         user-select: none;
         white-space: nowrap;
         text-decoration: none;
@@ -30,7 +30,6 @@
     }
     .btn-scanner-pro:active {
         transform: translateY(0) scale(0.98);
-        box-shadow: 0 1px 6px rgba(14, 165, 233, 0.25);
     }
     .btn-scanner-pro:disabled {
         opacity: 0.65;
@@ -38,37 +37,44 @@
     }
     .btn-radar-wrap {
         position: relative;
-        width: 17px;
-        height: 17px;
+        width: 18px;
+        height: 18px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
     }
     .btn-radar-wrap .radar-icon {
-        width: 16px;
-        height: 16px;
-        color: var(--accent-cyan, #38bdf8);
-        transition: transform 0.25s ease;
-    }
-    .btn-radar-wrap .radar-dot {
-        position: absolute;
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #00e676;
-        box-shadow: 0 0 6px #00e676;
+        width: 17px;
+        height: 17px;
+        color: #38bdf8;
+        position: relative;
         z-index: 2;
     }
-    .btn-radar-wrap .radar-wave {
+    .btn-radar-wrap .radar-ping {
         position: absolute;
-        width: 6px;
-        height: 6px;
+        width: 14px;
+        height: 14px;
         border-radius: 50%;
-        background: rgba(0, 230, 118, 0.6);
-        animation: sonarWave 2.2s infinite ease-out;
-        z-index: 1;
+        border: 1.5px solid rgba(56, 189, 248, 0.75);
+        opacity: 0;
         pointer-events: none;
+        z-index: 1;
+    }
+    .btn-scanner-pro.is-scanning .radar-icon {
+        color: #34d399;
+    }
+    .btn-scanner-pro.is-scanning .radar-ping {
+        border-color: rgba(52, 211, 153, 0.9);
+        animation: radarPulseRing 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    @keyframes radarPulseRing {
+        0% { transform: scale(0.45); opacity: 0.9; }
+        100% { transform: scale(1.45); opacity: 0; }
+    }
+    @keyframes radarSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
     }
     .btn-scan-badge {
         font-size: 0.70em;
@@ -80,32 +86,11 @@
         color: #00e676;
         border: 1px solid rgba(0, 230, 118, 0.35);
         letter-spacing: 0.4px;
-        transition: all 0.2s;
-    }
-    .btn-scanner-pro.is-scanning .radar-icon {
-        animation: radarSpin 1.2s linear infinite;
-        color: #60a5fa;
-    }
-    .btn-scanner-pro.is-scanning .radar-dot {
-        background: #60a5fa;
-        box-shadow: 0 0 8px #60a5fa;
-    }
-    .btn-scanner-pro.is-scanning .radar-wave {
-        background: rgba(96, 165, 250, 0.8);
-        animation: sonarWave 1s infinite ease-out;
     }
     .btn-scanner-pro.is-scanning .btn-scan-badge {
-        background: rgba(96, 165, 250, 0.18);
-        color: #60a5fa;
-        border-color: rgba(96, 165, 250, 0.4);
-    }
-    @keyframes sonarWave {
-        0% { transform: scale(0.9); opacity: 0.95; }
-        100% { transform: scale(2.6); opacity: 0; }
-    }
-    @keyframes radarSpin {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(360deg); }
+        background: rgba(52, 211, 153, 0.18);
+        color: #34d399;
+        border-color: rgba(52, 211, 153, 0.45);
     }
 
     /* Barra rápida del Escáner Inteligente */
@@ -504,6 +489,7 @@
         border: 1px solid rgba(255, 255, 255, 0.09);
         border-radius: 12px;
         background: rgba(15, 23, 42, 0.68);
+        position: relative;
     }
     .scan-group-hdr {
         padding: 10px 14px;
@@ -513,7 +499,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
         cursor: pointer;
         user-select: none;
@@ -538,6 +524,50 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+    }
+
+    /* Pista de deslizamiento lateral en móvil */
+    .scan-swipe-hint {
+        display: none;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.70em;
+        font-weight: 700;
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        padding: 3px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+        transition: opacity 0.25s ease;
+    }
+    .scan-swipe-hint.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+    }
+    @media (max-width: 768px) {
+        .scan-swipe-hint {
+            display: inline-flex;
+        }
+    }
+
+    .scan-table-stage {
+        position: relative;
+        border-radius: 0 0 12px 12px;
+        overflow: hidden;
+    }
+    @media (max-width: 768px) {
+        .scan-table-stage.has-more-right::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 24px;
+            background: linear-gradient(90deg, rgba(11, 17, 33, 0) 0%, rgba(11, 17, 33, 0.78) 100%);
+            pointer-events: none;
+            z-index: 2;
+        }
     }
 
     .scan-table-responsive {
@@ -665,6 +695,7 @@
     }
     .btn-scan-pro-add:disabled { opacity: 0.75; cursor: wait; }
 
+    /* Estado Añadido en verde esmeralda */
     .btn-scan-pro-added {
         display: inline-flex;
         align-items: center;
@@ -675,9 +706,9 @@
         height: 30px;
         box-sizing: border-box;
         border-radius: 7px;
-        background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(56, 189, 248, 0.38);
-        color: #38bdf8;
+        background: rgba(16, 185, 129, 0.20);
+        border: 1px solid rgba(16, 185, 129, 0.65);
+        color: #34d399;
         font-weight: 700;
         font-size: 0.78em;
         cursor: pointer;
@@ -685,9 +716,9 @@
         transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .btn-scan-pro-added:hover {
-        background: rgba(239, 68, 68, 0.16);
-        border-color: rgba(239, 68, 68, 0.5);
-        color: #f87171;
+        background: rgba(16, 185, 129, 0.30);
+        border-color: #34d399;
+        color: #a7f3d0;
     }
     .btn-scan-pro-added:disabled { opacity: 0.75; cursor: wait; }
 
@@ -781,7 +812,7 @@
         }
     }
 
-    /* Notificación nítida por encima de todo */
+    /* Notificación con entrada rápida y desvanecimiento suave de salida */
     #farmToast.farm-toast {
         position: fixed !important;
         bottom: 20px !important;
@@ -793,8 +824,14 @@
         border: 1px solid #10b981 !important;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
         backdrop-filter: none !important;
-        opacity: 1 !important;
+        opacity: 0;
+        transform: translateY(10px);
+        transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
         pointer-events: none;
+    }
+    #farmToast.farm-toast.is-visible {
+        opacity: 1 !important;
+        transform: translateY(0) !important;
     }
 
     .scan-farm-active-pill {
@@ -836,9 +873,9 @@
     <div class="scanner-banner-info">
         <div class="scanner-banner-icon-box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"></path>
-                <path d="M12 6a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"></path>
-                <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                <circle cx="12" cy="12" r="8"></circle>
+                <circle cx="12" cy="12" r="3.5"></circle>
+                <circle cx="12" cy="12" r="1.3" fill="currentColor"></circle>
             </svg>
         </div>
         <div>
@@ -848,12 +885,12 @@
     </div>
     <button type="button" class="btn-scanner-pro" onclick="abrirSmartScanner()" title="Escanear redes conectadas para detectar ASICs">
         <span class="btn-radar-wrap">
-            <span class="radar-dot"></span>
-            <span class="radar-wave"></span>
+            <span class="radar-ping"></span>
             <svg class="radar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"></path>
-                <path d="M12 6a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"></path>
-                <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                <circle cx="12" cy="12" r="8.5"></circle>
+                <circle cx="12" cy="12" r="4"></circle>
+                <line x1="12" y1="3.5" x2="12" y2="6.5"></line>
+                <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
             </svg>
         </span>
         <span class="btn-scan-label" data-default-label="Escanear Red">Escanear Red</span>
@@ -868,15 +905,11 @@
         <div class="scan-modal-header">
             <div class="scan-header-left">
                 <div class="scan-header-icon-box">
-                    <span class="radar-dot" style="position:absolute; width:6px; height:6px; border-radius:50%; background:#00e676; box-shadow:0 0 6px #00e676;"></span>
-                    <span class="radar-wave" style="position:absolute; width:6px; height:6px; border-radius:50%; background:rgba(0,230,118,0.6); animation:sonarWave 2s infinite ease-out;"></span>
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="22" y1="12" x2="18" y2="12"></line>
-                        <line x1="6" y1="12" x2="2" y2="12"></line>
-                        <line x1="12" y1="6" x2="12" y2="2"></line>
-                        <line x1="12" y1="22" x2="12" y2="18"></line>
-                        <circle cx="12" cy="12" r="5"></circle>
+                        <circle cx="12" cy="12" r="8.5"></circle>
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <line x1="12" y1="3.5" x2="12" y2="6.5"></line>
+                        <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
                     </svg>
                 </div>
                 <div class="scan-header-titles">
@@ -889,12 +922,12 @@
                         <div class="scan-actions-left">
                             <button type="button" id="btnTriggerScan" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" title="Iniciar escaneo completo de red">
                                 <span class="btn-radar-wrap">
-                                    <span class="radar-dot"></span>
-                                    <span class="radar-wave"></span>
+                                    <span class="radar-ping"></span>
                                     <svg class="radar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"></path>
-                                        <path d="M12 6a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"></path>
-                                        <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                                        <circle cx="12" cy="12" r="8.5"></circle>
+                                        <circle cx="12" cy="12" r="4"></circle>
+                                        <line x1="12" y1="3.5" x2="12" y2="6.5"></line>
+                                        <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
                                     </svg>
                                 </span>
                                 <span class="btn-scan-label" data-default-label="Escanear Red Ahora">Escanear Red Ahora</span>
@@ -989,6 +1022,10 @@
     let scanKpiObserver = null;
     let _actualizandoKpisInterno = false;
     let _enviandoBulk = false;
+    let _toastFadeTimer = null;
+    let _toastHideTimer = null;
+    let _demoScrollTimer = null;
+    let _demoScrollCancelado = false;
     const _mutacionesRecientes = new Map();
 
     const SVG_SCAN_LED_OFF = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
@@ -1028,6 +1065,78 @@
         if (t && t.parentElement !== document.body) {
             document.body.appendChild(t);
         }
+    }
+
+    function mostrarToastScan(msg, ok = true) {
+        _elevarToastEncimaDeTodo();
+        const t = document.getElementById('farmToast');
+        if (!t) return;
+        if (_toastFadeTimer) { clearTimeout(_toastFadeTimer); _toastFadeTimer = null; }
+        if (_toastHideTimer) { clearTimeout(_toastHideTimer); _toastHideTimer = null; }
+
+        t.style.borderColor = ok ? '#10b981' : '#ef4444';
+        t.innerText = msg;
+        t.style.display = 'block';
+        t.classList.remove('is-visible');
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                t.classList.add('is-visible');
+            });
+        });
+
+        _toastFadeTimer = setTimeout(() => {
+            t.classList.remove('is-visible');
+            _toastHideTimer = setTimeout(() => {
+                if (!t.classList.contains('is-visible')) {
+                    t.style.display = 'none';
+                }
+            }, 340);
+        }, 2800);
+    }
+
+    function _cancelarDemoScrollMovil() {
+        _demoScrollCancelado = true;
+        if (_demoScrollTimer) {
+            clearTimeout(_demoScrollTimer);
+            _demoScrollTimer = null;
+        }
+    }
+
+    function _actualizarIndicadoresScrollTabla(el) {
+        if (!el) return;
+        const stage = el.closest('.scan-table-stage');
+        const card = el.closest('.scan-group-card');
+        const hint = card ? card.querySelector('.scan-swipe-hint') : null;
+        const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+        const quedaDerecha = maxScroll > 6 && el.scrollLeft < (maxScroll - 6);
+
+        if (stage) {
+            stage.classList.toggle('has-more-right', quedaDerecha);
+        }
+        if (hint) {
+            hint.classList.toggle('is-hidden', !quedaDerecha || el.scrollLeft > 12);
+        }
+    }
+
+    function _iniciarPistaDesplazamientoMovil() {
+        if (!_esMovilScanner() || _demoScrollCancelado) return;
+        const contenedores = Array.from(document.querySelectorAll('#scanGroupsWrap .scan-table-responsive'));
+        const objetivo = contenedores.find(c => (c.scrollWidth - c.clientWidth) > 16);
+        if (!objetivo) return;
+
+        _actualizarIndicadoresScrollTabla(objetivo);
+        const desplazamientoPista = Math.min(86, Math.round((objetivo.scrollWidth - objetivo.clientWidth) * 0.45));
+        if (desplazamientoPista < 18) return;
+
+        _demoScrollTimer = setTimeout(() => {
+            if (_demoScrollCancelado || objetivo.scrollLeft > 4) return;
+            objetivo.scrollTo({ left: desplazamientoPista, behavior: 'smooth' });
+            _demoScrollTimer = setTimeout(() => {
+                if (_demoScrollCancelado) return;
+                objetivo.scrollTo({ left: 0, behavior: 'smooth' });
+            }, 950);
+        }, 650);
     }
 
     function _esAsicReal(m) {
@@ -1190,6 +1299,8 @@
     function _prepararAperturaModalScanner() {
         if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
         if (scanProgTimer) { clearInterval(scanProgTimer); scanProgTimer = null; }
+        _cancelarDemoScrollMovil();
+        _demoScrollCancelado = false;
         document.body.style.overflow = 'hidden';
         _elevarToastEncimaDeTodo();
 
@@ -1264,6 +1375,7 @@
     }
 
     function cerrarSmartScanner() {
+        _cancelarDemoScrollMovil();
         document.body.style.overflow = '';
         if (typeof window.setMobileTopBarHidden === 'function') {
             window.setMobileTopBarHidden(false);
@@ -1589,12 +1701,12 @@
                     </p>
                     <button type="button" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" style="padding:8px 18px; font-size:0.85em;">
                         <span class="btn-radar-wrap">
-                            <span class="radar-dot"></span>
-                            <span class="radar-wave"></span>
-                            <svg class="radar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <circle cx="12" cy="12" r="6"></circle>
-                                <circle cx="12" cy="12" r="2"></circle>
+                            <span class="radar-ping"></span>
+                            <svg class="radar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="8.5"></circle>
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <line x1="12" y1="3.5" x2="12" y2="6.5"></line>
+                                <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
                             </svg>
                         </span>
                         <span class="btn-scan-label" data-default-label="Iniciar Escaneo de ASICs Ahora">Iniciar Escaneo de ASICs Ahora</span>
@@ -1615,6 +1727,8 @@
                 ? `<button type="button" class="btn-scan-router-bulk" title="Agregar todos los ASICs nuevos descubiertos en esta red" onclick="event.stopPropagation(); agregarNuevosDeRouter(${escJsArg(g.farm_id)})">+ Nuevos (${nuevosEnRouter.length})</button>`
                 : '';
 
+            const swipeHintHtml = `<span class="scan-swipe-hint">Desliza →</span>`;
+
             let cuerpoFilasHtml = asicsFiltrados.map(d => _renderFilaAsicEscaner(g, d)).join('');
             if (!cuerpoFilasHtml) {
                 cuerpoFilasHtml = '<tr><td colspan="5" style="text-align:center; padding:18px; color:#94a3b8;">Sin ASICs detectados en esta red.</td></tr>';
@@ -1629,7 +1743,8 @@
                         <span>${escHtml(g.farm_nombre)}</span>
                         <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados} ASIC)</span>
                     </div>
-                    <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        ${swipeHintHtml}
                         ${btnRouterBulk}
                     </div>
                 </div>` : `
@@ -1639,7 +1754,8 @@
                         <span style="font-weight:700; color:#f8fafc;">${escHtml(g.farm_nombre)}</span>
                         <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados} ASIC)</span>
                     </div>
-                    <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        ${swipeHintHtml}
                         ${btnRouterBulk}
                     </div>
                 </div>`;
@@ -1647,19 +1763,21 @@
             html += `
                 <div class="scan-group-card">
                     ${headerGrupoHtml}
-                    <div style="display:${(multiRouter && !scanState.farmFiltroId && isCol) ? 'none' : 'block'};" class="scan-table-responsive">
-                        <table class="scan-table">
-                            <thead>
-                                <tr>
-                                    <th>Equipo / Modelo</th>
-                                    <th>IP</th>
-                                    <th>ID</th>
-                                    <th>Granja</th>
-                                    <th style="text-align:right;">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>${cuerpoFilasHtml}</tbody>
-                        </table>
+                    <div style="display:${(multiRouter && !scanState.farmFiltroId && isCol) ? 'none' : 'block'};" class="scan-table-stage has-more-right">
+                        <div class="scan-table-responsive">
+                            <table class="scan-table">
+                                <thead>
+                                    <tr>
+                                        <th>Equipo / Modelo</th>
+                                        <th>IP</th>
+                                        <th>ID</th>
+                                        <th>Granja</th>
+                                        <th style="text-align:right;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${cuerpoFilasHtml}</tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             `;
@@ -1668,6 +1786,20 @@
         wrap.innerHTML = html;
         if (prevScrollTop > 0) {
             wrap.scrollTop = prevScrollTop;
+        }
+
+        wrap.querySelectorAll('.scan-table-responsive').forEach(c => {
+            _actualizarIndicadoresScrollTabla(c);
+            c.addEventListener('scroll', () => {
+                _cancelarDemoScrollMovil();
+                _actualizarIndicadoresScrollTabla(c);
+            }, { passive: true });
+            c.addEventListener('touchstart', _cancelarDemoScrollMovil, { passive: true });
+            c.addEventListener('pointerdown', _cancelarDemoScrollMovil, { passive: true });
+        });
+
+        if (force) {
+            _iniciarPistaDesplazamientoMovil();
         }
     }
 
