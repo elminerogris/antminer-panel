@@ -154,9 +154,9 @@
         color: var(--text-muted);
     }
 
-    /* Modal Escáner Profesional ASIC */
+    /* Modal Escáner Profesional ASIC encima de la barra de menú */
     #smartScannerModal.farm-modal-overlay {
-        z-index: 3000;
+        z-index: 10050;
         overflow: hidden;
         align-items: center;
         justify-content: center;
@@ -194,7 +194,7 @@
         }
     }
 
-    /* Encabezado Responsivo para cualquier celular */
+    /* Encabezado Responsivo */
     .scan-modal-header {
         display: flex;
         justify-content: space-between;
@@ -250,11 +250,34 @@
         line-height: 1.25;
         word-break: break-word;
     }
+    /* Fila de botón escanear a la izquierda y capacidad a la derecha */
     .scan-header-actions-inline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    .scan-actions-left {
         display: flex;
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
+    }
+    .scan-header-capacity {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 7px;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        color: #cbd5e1;
+        font-size: 0.76em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        white-space: nowrap;
+        margin-left: auto;
     }
     .btn-scan-close {
         width: 32px;
@@ -291,6 +314,10 @@
             padding: 6px 11px;
             font-size: 0.78em;
             min-height: 32px;
+        }
+        .scan-header-capacity {
+            font-size: 0.72em;
+            padding: 4px 8px;
         }
     }
 
@@ -497,7 +524,7 @@
     }
     .scan-table {
         width: 100%;
-        min-width: 580px;
+        min-width: 560px;
         border-collapse: collapse;
         font-size: 0.81em;
     }
@@ -539,25 +566,11 @@
     .scan-ip-box {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.84em;
         font-weight: 700;
         color: #38bdf8;
         white-space: nowrap;
-    }
-    .btn-copy-ip {
-        background: transparent;
-        border: none;
-        color: #94a3b8;
-        cursor: pointer;
-        padding: 3px 5px;
-        border-radius: 4px;
-        font-size: 0.85em;
-    }
-    .btn-copy-ip:hover {
-        color: #38bdf8;
-        background: rgba(56, 189, 248, 0.15);
     }
     .scan-inp-name {
         background: rgba(15, 23, 42, 0.75);
@@ -691,44 +704,20 @@
     }
     .btn-bulk-add-asics:disabled { opacity: 0.6; cursor: wait; }
 
-    /* Footer Profesional Limpio (Sin botón Cerrar inferior) */
+    /* Footer limpio sin granja ni activos */
+    .scan-modal-footer:empty {
+        display: none;
+    }
     .scan-modal-footer {
         flex-shrink: 0;
-        margin-top: 10px;
-        padding-top: 10px;
+        margin-top: 8px;
+        padding-top: 8px;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
-        justify-content: space-between;
+        justify-content: flex-end;
         align-items: center;
         flex-wrap: wrap;
         gap: 8px;
-    }
-    .scan-footer-summary {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        font-size: 0.78em;
-        color: #94a3b8;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        flex: 1 1 auto;
-    }
-    .scan-footer-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 3px 9px;
-        border-radius: 6px;
-        background: rgba(15, 23, 42, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        color: #cbd5e1;
-        white-space: nowrap;
-    }
-    .scan-footer-chip.farm-tag {
-        background: rgba(56, 189, 248, 0.12);
-        border-color: rgba(56, 189, 248, 0.32);
-        color: #38bdf8;
-        font-weight: 700;
     }
 
     .scan-farm-active-pill {
@@ -820,19 +809,22 @@
                         <button type="button" id="btnSwitchAllFarms" class="btn-scan-switch-all" style="display:none;" onclick="abrirSmartScanner()" title="Cambiar a vista de todas las granjas">Todas las Granjas</button>
                     </div>
                     <div class="scan-header-actions-inline">
-                        <button type="button" id="btnTriggerScan" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" title="Iniciar escaneo completo de red">
-                            <span class="btn-radar-wrap">
-                                <span class="radar-dot"></span>
-                                <span class="radar-wave"></span>
-                                <svg class="radar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"></path>
-                                    <path d="M12 6a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"></path>
-                                    <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
-                                </svg>
-                            </span>
-                            <span class="btn-scan-label" data-default-label="Escanear Red Ahora">Escanear Red Ahora</span>
-                        </button>
-                        <button type="button" id="btnBulkAddHeader" class="btn-bulk-add-asics" style="display:none;" onclick="agregarTodosLosNuevos()">⚡ Agregar Todos (<span id="cntNuevosHeader">0</span>)</button>
+                        <div class="scan-actions-left">
+                            <button type="button" id="btnTriggerScan" class="btn-scanner-pro" onclick="lanzarEscaneoRed(scanState.farmFiltroId)" title="Iniciar escaneo completo de red">
+                                <span class="btn-radar-wrap">
+                                    <span class="radar-dot"></span>
+                                    <span class="radar-wave"></span>
+                                    <svg class="radar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"></path>
+                                        <path d="M12 6a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"></path>
+                                        <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                                    </svg>
+                                </span>
+                                <span class="btn-scan-label" data-default-label="Escanear Red Ahora">Escanear Red Ahora</span>
+                            </button>
+                            <button type="button" id="btnBulkAddHeader" class="btn-bulk-add-asics" style="display:none;" onclick="agregarTodosLosNuevos()">⚡ Agregar Todos (<span id="cntNuevosHeader">0</span>)</button>
+                        </div>
+                        <div id="scanHeaderCapacity" class="scan-header-capacity"></div>
                     </div>
                 </div>
             </div>
@@ -907,9 +899,8 @@
             <div style="text-align:center; padding:26px; color:#94a3b8; font-size:0.86em;">Cargando ASICs detectados...</div>
         </div>
 
-        <!-- Footer Profesional Limpio -->
+        <!-- Footer limpio (solo acción masiva si aplica) -->
         <div class="scan-modal-footer">
-            <div id="scanFooterQuota" class="scan-footer-summary"></div>
             <button type="button" id="btnBulkAddFooter" class="btn-bulk-add-asics" style="display:none;" onclick="agregarTodosLosNuevos()">⚡ Agregar Todos (<span id="cntNuevosFooter">0</span>)</button>
         </div>
     </div>
@@ -984,21 +975,15 @@
         });
     }
 
-    function _actualizarFooterResumen() {
-        const ftrQ = document.getElementById('scanFooterQuota');
-        if (!ftrQ) return;
-        const chips = [];
-        if (scanState.farmFiltroNombre) {
-            chips.push(`<span class="scan-footer-chip farm-tag">${SVG_SCAN_FARM_RACK}<span>${escHtml(scanState.farmFiltroNombre)}</span></span>`);
-        }
+    function _actualizarCapacidadHeader() {
+        const capEl = document.getElementById('scanHeaderCapacity');
+        if (!capEl) return;
         if (scanState.limite <= 0) {
-            chips.push(`<span class="scan-footer-chip" style="color:#34d399; border-color:rgba(16,185,129,0.3);">⚡ Capacidad: Ilimitada</span>`);
+            capEl.innerHTML = `<span style="color:#34d399; font-weight:700;">⚡ Capacidad: Ilimitada</span>`;
         } else {
             const colorCap = scanState.activosCount >= scanState.limite ? '#fbbf24' : '#34d399';
-            chips.push(`<span class="scan-footer-chip">Capacidad: <b style="color:${colorCap};">${scanState.activosCount} / ${scanState.limite}</b></span>`);
+            capEl.innerHTML = `Capacidad: <b style="color:${colorCap};">${scanState.activosCount}/${scanState.limite}</b>`;
         }
-        chips.push(`<span class="scan-footer-chip">${scanState.activosCount} activos</span>`);
-        ftrQ.innerHTML = chips.join('');
     }
 
     function aplicarKpisAlDom() {
@@ -1036,42 +1021,6 @@
             scanKpiObserver.disconnect();
             scanKpiObserver = null;
         }
-    }
-
-    function copiarIpEscaner(ip, el) {
-        if (!ip) return;
-        const feedback = () => {
-            if (el) {
-                const orig = el.innerHTML;
-                el.innerHTML = '✓';
-                el.style.color = '#10b981';
-                setTimeout(() => {
-                    el.innerHTML = orig;
-                    el.style.color = '';
-                }, 1400);
-            }
-            mostrarToastScan(`IP ${ip} copiada al portapapeles`);
-        };
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(ip).then(feedback).catch(() => fallbackCopiarIp(ip, feedback));
-        } else {
-            fallbackCopiarIp(ip, feedback);
-        }
-    }
-
-    function fallbackCopiarIp(ip, cb) {
-        try {
-            const inp = document.createElement('input');
-            inp.value = ip;
-            inp.style.position = 'fixed';
-            inp.style.opacity = '0';
-            document.body.appendChild(inp);
-            inp.select();
-            document.execCommand('copy');
-            document.body.removeChild(inp);
-            if (cb) cb();
-        } catch (e) {}
     }
 
     function actualizarBotonTrigger(btn, texto, disabled = false) {
@@ -1139,7 +1088,7 @@
         if (btnSwitch) btnSwitch.style.display = 'none';
 
         restaurarEstadoBotonesEscaneo();
-        _actualizarFooterResumen();
+        _actualizarCapacidadHeader();
 
         document.getElementById('smartScannerModal').style.display = 'flex';
         document.getElementById('scanProgressCard').style.display = 'none';
@@ -1173,7 +1122,7 @@
         if (btnSwitch) btnSwitch.style.display = 'inline-block';
 
         restaurarEstadoBotonesEscaneo();
-        _actualizarFooterResumen();
+        _actualizarCapacidadHeader();
 
         document.getElementById('smartScannerModal').style.display = 'flex';
         document.getElementById('scanProgressCard').style.display = 'none';
@@ -1336,7 +1285,7 @@
             scanState.grupos = nuevosGrupos;
             scanState.descubiertos = nuevosDescubiertos;
 
-            _actualizarFooterResumen();
+            _actualizarCapacidadHeader();
             actualizarBadgesNuevos();
 
             scanState.descubiertos.forEach(d => {
@@ -1368,9 +1317,6 @@
             btn.classList.add('is-on');
             btn.innerHTML = `${SVG_SCAN_LED}<span>LED On</span>`;
             btn.title = 'LED prendido en el ASIC — Clic para apagar';
-        } else if (estadoLed === false) {
-            btn.innerHTML = `${SVG_SCAN_LED}<span>LED Off</span>`;
-            btn.title = 'LED apagado en el ASIC — Clic para prender';
         } else {
             btn.innerHTML = `${SVG_SCAN_LED}<span>LED</span>`;
             btn.title = 'Parpadear LED para ubicar el equipo en el rack';
@@ -1426,10 +1372,10 @@
         const claveLed = `${d.ip}|${agId}`;
         const estadoLed = scanState.ledPorIp[claveLed] ?? scanState.ledPorIp[d.ip] ?? null;
         const ledExtraCls = estadoLed === true ? ' is-on' : '';
-        const ledTexto = estadoLed === true ? 'LED On' : (estadoLed === false ? 'LED Off' : 'LED');
+        const ledTexto = estadoLed === true ? 'LED On' : 'LED';
         const ledTitle = estadoLed === true
             ? 'LED prendido en el ASIC — Clic para apagar'
-            : (estadoLed === false ? 'LED apagado en el ASIC — Clic para prender' : 'Parpadear LED para ubicar el equipo en el rack');
+            : 'Parpadear LED para ubicar el equipo en el rack';
 
         const blinkBtn = `<button type="button" class="btn-scan-pro-led${ledExtraCls}" data-led-ip="${escHtml(d.ip)}" title="${escHtml(ledTitle)}" onclick="blinkEscanerMinero(${escJsArg(d.ip)}, ${escJsArg(agId)}, this)">${SVG_SCAN_LED}<span>${ledTexto}</span></button>`;
 
@@ -1452,7 +1398,6 @@
             <td>
                 <div class="scan-ip-box">
                     <span>${escHtml(d.ip)}</span>
-                    <button type="button" class="btn-copy-ip" title="Copiar IP al portapapeles" onclick="copiarIpEscaner(${escJsArg(d.ip)}, this)">📋</button>
                 </div>
             </td>
             <td>
@@ -1485,7 +1430,7 @@
 
         scanState.lastKpis = { totAsics, totNuevos, totAnadidos };
         aplicarKpisAlDom();
-        _actualizarFooterResumen();
+        _actualizarCapacidadHeader();
 
         const btnBulkHdr = document.getElementById('btnBulkAddHeader');
         const btnBulkFtr = document.getElementById('btnBulkAddFooter');
@@ -1630,7 +1575,7 @@
 
         btn.disabled = true;
         btn.classList.add('is-checking');
-        btn.innerHTML = `${SVG_SCAN_LED}<span>${encender ? 'On...' : 'Off...'}</span>`;
+        btn.innerHTML = `${SVG_SCAN_LED}<span>${encender ? 'On...' : 'LED...'}</span>`;
 
         try {
             const r = await fetch(`/cmd/${encodeURIComponent(ip)}/${accionUrl}${agQuery}`);
@@ -1790,7 +1735,7 @@
                 scanState.lastKpis.totNuevos = Math.max(0, scanState.lastKpis.totNuevos - 1);
                 scanState.lastKpis.totAnadidos++;
                 aplicarKpisAlDom();
-                _actualizarFooterResumen();
+                _actualizarCapacidadHeader();
                 actualizarBadgesNuevos();
 
                 mostrarToastScan(`ASIC ${nombre || ip} agregado a tu granja.`);
@@ -1829,7 +1774,7 @@
                 scanState.lastKpis.totAnadidos = Math.max(0, scanState.lastKpis.totAnadidos - 1);
                 scanState.lastKpis.totNuevos++;
                 aplicarKpisAlDom();
-                _actualizarFooterResumen();
+                _actualizarCapacidadHeader();
                 actualizarBadgesNuevos();
 
                 mostrarToastScan(`ASIC ${ip} quitado de tu granja.`);
