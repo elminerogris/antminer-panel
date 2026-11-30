@@ -159,7 +159,7 @@
     #smartScannerModal.farm-modal-overlay {
         position: fixed !important;
         inset: 0 !important;
-        z-index: 2147483647 !important;
+        z-index: 2147483640 !important;
         overflow: hidden;
         align-items: center;
         justify-content: center;
@@ -772,6 +772,31 @@
         display: none;
     }
 
+    /* En celular: ocultar botón Agregar Todos (arriba y abajo) y el pie vacío */
+    @media (max-width: 768px) {
+        #btnBulkAddHeader,
+        #btnBulkAddFooter,
+        .scan-modal-footer {
+            display: none !important;
+        }
+    }
+
+    /* Notificación nítida por encima de todo */
+    #farmToast.farm-toast {
+        position: fixed !important;
+        bottom: 20px !important;
+        right: 16px !important;
+        left: auto !important;
+        z-index: 2147483647 !important;
+        background: #0f172a !important;
+        color: #f8fafc !important;
+        border: 1px solid #10b981 !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
+        backdrop-filter: none !important;
+        opacity: 1 !important;
+        pointer-events: none;
+    }
+
     .scan-farm-active-pill {
         background: rgba(56, 189, 248, 0.16);
         color: #38bdf8;
@@ -951,7 +976,7 @@
             <div style="text-align:center; padding:26px; color:#94a3b8; font-size:0.86em;">Cargando ASICs detectados...</div>
         </div>
 
-        <!-- Footer limpio (solo acción masiva si aplica) -->
+        <!-- Footer limpio (solo acción masiva en escritorio si aplica) -->
         <div class="scan-modal-footer">
             <button type="button" id="btnBulkAddFooter" class="btn-bulk-add-asics" style="display:none;" onclick="agregarTodosLosNuevos()">⚡ Agregar Todos (<span id="cntNuevosFooter">0</span>)</button>
         </div>
@@ -964,6 +989,7 @@
     let scanKpiObserver = null;
     let _actualizandoKpisInterno = false;
     let _enviandoBulk = false;
+    const _mutacionesRecientes = new Map();
 
     const SVG_SCAN_LED_OFF = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
     const SVG_SCAN_LED_ON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><line x1="12" y1="1" x2="12" y2="3" stroke-width="2.2"></line><line x1="4.2" y1="4.2" x2="5.6" y2="5.6" stroke-width="2.2"></line><line x1="19.8" y1="4.2" x2="18.4" y2="5.6" stroke-width="2.2"></line><path d="M9 18h6" fill="none" stroke-width="2"></path><path d="M10 22h4" fill="none" stroke-width="2"></path></svg>`;
@@ -993,8 +1019,43 @@
         lastKpis: { totAsics: 0, totNuevos: 0, totAnadidos: 0 }
     };
 
+    function _esMovilScanner() {
+        return window.innerWidth <= 768;
+    }
+
+    function _elevarToastEncimaDeTodo() {
+        const t = document.getElementById('farmToast');
+        if (t && t.parentElement !== document.body) {
+            document.body.appendChild(t);
+        }
+    }
+
     function _esAsicReal(m) {
         return !!(m && m.es_asic !== false && m.tipo !== 'no_asic');
+    }
+
+    function _registrarMutacionReciente(ip, agregado) {
+        _mutacionesRecientes.set(String(ip), { agregado: !!agregado, ts: Date.now() });
+    }
+
+    function _aplicarMutacionesRecientes(minero) {
+        if (!minero || !minero.ip) return minero;
+        const rec = _mutacionesRecientes.get(String(minero.ip));
+        if (!rec) return minero;
+        if ((Date.now() - rec.ts) > 8000) {
+            _mutacionesRecientes.delete(String(minero.ip));
+            return minero;
+        }
+        return { ...minero, ya_agregado: rec.agregado };
+    }
+
+    function _fetchConTimeout(url, options = {}, timeoutMs = 12000) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+        const merged = ctrl ? { ...options, signal: ctrl.signal } : options;
+        return fetch(url, merged).finally(() => {
+            if (timer) clearTimeout(timer);
+        });
     }
 
     function escHtml(val) {
@@ -1130,6 +1191,7 @@
         if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
         if (scanProgTimer) { clearInterval(scanProgTimer); scanProgTimer = null; }
         document.body.style.overflow = 'hidden';
+        _elevarToastEncimaDeTodo();
 
         const modalEl = document.getElementById('smartScannerModal');
         if (modalEl && modalEl.parentElement !== document.body) {
@@ -1298,11 +1360,11 @@
         }, 500);
 
         try {
-            const resp = await fetch('/api/escaner/iniciar', {
+            const resp = await _fetchConTimeout('/api/escaner/iniciar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ farm_id: fid || '' })
-            });
+            }, 12000);
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
 
             cargarResultadosEscaner(fid, false);
@@ -1331,7 +1393,7 @@
         const wrap = document.getElementById('scanGroupsWrap');
         try {
             const url = fid ? `/api/escaner/resultados?farm_id=${encodeURIComponent(fid)}` : '/api/escaner/resultados';
-            const r = await fetch(url);
+            const r = await _fetchConTimeout(url, { cache: 'no-store' }, 12000);
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const j = await r.json();
             if (!j.ok) {
@@ -1343,9 +1405,9 @@
 
             const nuevosGrupos = (j.grupos || []).map(g => ({
                 ...g,
-                mineros: (g.mineros || []).filter(_esAsicReal)
+                mineros: (g.mineros || []).filter(_esAsicReal).map(_aplicarMutacionesRecientes)
             }));
-            const nuevosDescubiertos = (j.descubiertos || []).filter(_esAsicReal);
+            const nuevosDescubiertos = (j.descubiertos || []).filter(_esAsicReal).map(_aplicarMutacionesRecientes);
             const totalNuevosRecibidos = nuevosGrupos.reduce((acc, g) => acc + ((g.mineros || []).length), 0);
 
             if (scanProgTimer && totalNuevosRecibidos === 0 && scanState.lastKpis.totAsics > 0) {
@@ -1478,16 +1540,17 @@
         aplicarKpisAlDom();
         _actualizarCapacidadHeader();
 
+        const esMovil = _esMovilScanner();
         const btnBulkHdr = document.getElementById('btnBulkAddHeader');
         const btnBulkFtr = document.getElementById('btnBulkAddFooter');
         const txtBulk = scanState.farmFiltroNombre ? `a ${escHtml(scanState.farmFiltroNombre)}` : 'Todos los Nuevos';
         if (btnBulkHdr) {
             btnBulkHdr.innerHTML = `⚡ Agregar ${txtBulk} (<span id="cntNuevosHeader">${totNuevos}</span>)`;
-            btnBulkHdr.style.display = (totNuevos > 0) ? 'inline-flex' : 'none';
+            btnBulkHdr.style.display = (!esMovil && totNuevos > 0) ? 'inline-flex' : 'none';
         }
         if (btnBulkFtr) {
             btnBulkFtr.innerHTML = `⚡ Agregar ${txtBulk} (<span id="cntNuevosFooter">${totNuevos}</span>)`;
-            btnBulkFtr.style.display = (totNuevos > 0) ? 'inline-flex' : 'none';
+            btnBulkFtr.style.display = (!esMovil && totNuevos > 0) ? 'inline-flex' : 'none';
         }
 
         const activeEl = document.activeElement;
@@ -1548,7 +1611,7 @@
             const asicsFiltrados = ordenarPorEstadoIp((g.mineros || []).filter(_esAsicReal));
             const isCol = scanState.colapsados.has(g.farm_id);
             const nuevosEnRouter = (g.mineros || []).filter(m => _esAsicReal(m) && !m.ya_agregado);
-            const btnRouterBulk = (nuevosEnRouter.length > 0)
+            const btnRouterBulk = (!esMovil && nuevosEnRouter.length > 0)
                 ? `<button type="button" class="btn-scan-router-bulk" title="Agregar todos los ASICs nuevos descubiertos en esta red" onclick="event.stopPropagation(); agregarNuevosDeRouter(${escJsArg(g.farm_id)})">+ Nuevos (${nuevosEnRouter.length})</button>`
                 : '';
 
@@ -1629,7 +1692,7 @@
         btn.classList.add('is-checking');
 
         try {
-            const r = await fetch(`/cmd/${encodeURIComponent(ip)}/${accionUrl}${agQuery}`);
+            const r = await _fetchConTimeout(`/cmd/${encodeURIComponent(ip)}/${accionUrl}${agQuery}`, {}, 10000);
             if (!r.ok) throw new Error('HTTP ' + r.status);
             mostrarToastScan(encender ? `LED prendido en ${ip}` : `LED apagado en ${ip}`);
         } catch (e) {
@@ -1676,11 +1739,11 @@
         if (btnF) { btnF.disabled = true; btnF.innerText = 'Agregando...'; }
 
         try {
-            const r = await fetch('/api/escaner/agregar', {
+            const r = await _fetchConTimeout('/api/escaner/agregar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ items })
-            });
+            }, 20000);
             const j = await r.json();
             if (r.status === 403 || j.limite_alcanzado) {
                 mostrarAvisoLimitePlan(j.msg || 'Límite de plan alcanzado.');
@@ -1688,6 +1751,7 @@
             }
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
+                items.forEach(it => _registrarMutacionReciente(it.ip, true));
                 const txtDestino = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'a tu flota';
                 mostrarToastScan(`Se agregaron ${items.length} ASIC(s) ${txtDestino}.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
@@ -1731,11 +1795,11 @@
 
         _enviandoBulk = true;
         try {
-            const r = await fetch('/api/escaner/agregar', {
+            const r = await _fetchConTimeout('/api/escaner/agregar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ items })
-            });
+            }, 20000);
             const j = await r.json();
             if (r.status === 403 || j.limite_alcanzado) {
                 mostrarAvisoLimitePlan(j.msg || 'Límite de plan alcanzado.');
@@ -1743,6 +1807,7 @@
             }
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
+                items.forEach(it => _registrarMutacionReciente(it.ip, true));
                 mostrarToastScan(`${items.length} ASIC(s) de ${grupo.farm_nombre} agregados.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
             } else {
@@ -1793,11 +1858,11 @@
         const agId = agentId || scanState.agentPorIp[itemKey] || '';
 
         try {
-            const r = await fetch('/api/escaner/agregar', {
+            const r = await _fetchConTimeout('/api/escaner/agregar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ items: [{ ip, nombre, farm_id, agent_id: agId }] })
-            });
+            }, 15000);
             const j = await r.json();
             if (r.status === 403 || j.limite_alcanzado) {
                 mostrarAvisoLimitePlan(j.msg || `Tu plan actual permite ${scanState.limite} mineros. Amplía tu capacidad para añadir más.`);
@@ -1807,6 +1872,7 @@
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 scanState.activosCount++;
+                _registrarMutacionReciente(ip, true);
 
                 scanState.descubiertos.forEach(d => { if (d.ip === ip) d.ya_agregado = true; });
                 scanState.grupos.forEach(g => { (g.mineros || []).forEach(m => { if (m.ip === ip) m.ya_agregado = true; }); });
@@ -1840,15 +1906,16 @@
         const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
 
         try {
-            const r = await fetch('/api/escaner/agregar', {
+            const r = await _fetchConTimeout('/api/escaner/agregar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ eliminar_ips: [{ ip, farm_id: farmId || '' }] })
-            });
+            }, 15000);
             const j = await r.json();
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 scanState.activosCount = Math.max(0, scanState.activosCount - 1);
+                _registrarMutacionReciente(ip, false);
 
                 scanState.descubiertos.forEach(d => { if (d.ip === ip) d.ya_agregado = false; });
                 scanState.grupos.forEach(g => { (g.mineros || []).forEach(m => { if (m.ip === ip) m.ya_agregado = false; }); });
@@ -1871,4 +1938,10 @@
             _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, fSel, agId, itemKey);
         }
     }
+
+    window.addEventListener('resize', () => {
+        if (document.getElementById('smartScannerModal')?.style.display === 'flex') {
+            renderizarEscaner(true);
+        }
+    });
 </script>
