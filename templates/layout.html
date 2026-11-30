@@ -65,7 +65,7 @@
             --accent-gold: #ffd54f;
             --hover-bg: rgba(255, 255, 255, 0.04);
             --active-bg: rgba(51, 102, 255, 0.14);
-            --topbar-bg: rgba(13, 15, 23, 0.90);
+            --topbar-bg: rgba(13, 15, 23, 0.96);
             --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.72);
         }
         :root[data-theme="light"] {
@@ -93,11 +93,16 @@
             --accent-gold: #b45309;
             --hover-bg: #e2e8f0;
             --active-bg: rgba(37, 99, 235, 0.10);
-            --topbar-bg: rgba(255, 255, 255, 0.94);
+            --topbar-bg: rgba(255, 255, 255, 0.96);
             --shadow-card: 0 6px 20px rgba(15, 23, 42, 0.08);
         }
 
         * { box-sizing: border-box; }
+
+        html, body {
+            top: 0 !important;
+            margin-top: 0 !important;
+        }
 
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -108,7 +113,6 @@
             height: 100vh;
             height: 100dvh;
             overflow: hidden;
-            top: 0 !important;
             position: static !important;
             font-variant-numeric: tabular-nums;
         }
@@ -121,7 +125,6 @@
         .VIpgJd-ZVi9od-ORHb-OEVmcd,
         .VIpgJd-ZVi9od-aZ2wEe-wOHMyf { display: none !important; }
         body > .skiptranslate { display: none !important; }
-        html, body { top: 0px !important; }
         font { background-color: transparent !important; box-shadow: none !important; }
         #google_translate_element { display: none; }
         a { text-decoration: none; color: inherit; }
@@ -390,11 +393,11 @@
             flex-direction: column;
             overflow: hidden;
             width: 100%;
+            min-width: 0;
         }
         .top-bar {
-            min-height: 60px;
+            min-height: 58px;
             background: var(--topbar-bg);
-            backdrop-filter: blur(8px);
             border-bottom: 1px solid var(--border-color);
             display: flex;
             justify-content: space-between;
@@ -402,6 +405,8 @@
             padding: env(safe-area-inset-top) 20px 0 20px;
             z-index: 500;
             gap: 8px;
+            flex-shrink: 0;
+            transition: transform 0.22s ease, margin-top 0.22s ease;
         }
         .top-bar-left { display: flex; align-items: center; gap: 10px; }
         .top-bar-right { display: flex; align-items: center; gap: 8px; }
@@ -544,7 +549,7 @@
             white-space: nowrap;
         }
 
-        /* Botón Guardar unificado (estilo Neon Glow de Pools) */
+        /* Botón Guardar unificado */
         .btn-emg-save {
             background: linear-gradient(135deg, rgba(51, 102, 255, 0.25) 0%, rgba(37, 99, 235, 0.15) 100%);
             border: 1px solid rgba(82, 140, 255, 0.65);
@@ -743,6 +748,7 @@
             white-space: pre-wrap;
         }
 
+        /* Ocultar barra superior en móvil al deslizar hacia abajo */
         @media (max-width: 768px) {
             .sidebar {
                 position: fixed;
@@ -753,12 +759,19 @@
             .sidebar.active { transform: translateX(0); }
             .btn-menu { display: flex; }
             .logo-top { display: flex; }
-            .top-bar { padding: env(safe-area-inset-top) 10px 0 10px; }
-            .top-lang-select { display: flex; }
+            .top-bar {
+                padding: env(safe-area-inset-top) 10px 0 10px;
+                min-height: 54px;
+            }
+            body.mobile-topbar-hidden .top-bar {
+                margin-top: -54px;
+                transform: translateY(-100%);
+            }
+            .top-lang-select { padding: 0 6px; font-size: 0.80em; max-width: 66px; height: 32px; text-align: center; display: flex; }
             .sidebar-mobile-lang { display: none; }
             #relojTop { display: none; }
-            .top-status { padding: 0 9px; gap: 5px; font-size: 0.74em; }
-            .top-btn { width: 34px; }
+            .top-status { padding: 0 9px; gap: 5px; font-size: 0.74em; height: 32px; }
+            .top-btn { width: 34px; height: 32px; }
             .main-content { padding: 14px 10px; padding-bottom: calc(95px + env(safe-area-inset-bottom)); }
         }
     </style>
@@ -880,7 +893,7 @@
             ⚠️ Sin conexión a internet — El modo En Vivo se reanudará automáticamente al reconectar.
         </div>
 
-        <header class="top-bar">
+        <header class="top-bar" id="mainTopBar">
             <div class="top-bar-left">
                 <button type="button" class="btn-menu" onclick="toggleMenu()">☰ Menú</button>
                 <a href="/resumen" class="logo-top">
@@ -923,6 +936,7 @@
     <script>
         let pingPollTimer = null;
         let layoutToastTimer = null;
+        const _domParserLive = new DOMParser();
 
         async function abrirModalPingPools() {
             const modal = document.getElementById('pingPoolsModal');
@@ -1213,7 +1227,7 @@
             const el = document.getElementById('relojTop');
             if (el) el.innerText = d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
         }
-        setInterval(actualizarReloj, 1000);
+        setInterval(actualizarReloj, 15000);
         actualizarReloj();
 
         function sincronizarIconoTema() {
@@ -1234,7 +1248,7 @@
             window.dispatchEvent(new CustomEvent('emg:theme-change', { detail: { theme: next } }));
         }
 
-        const LIVE_INTERVAL_SEC = 20;
+        const LIVE_INTERVAL_SEC = 25;
         const RUTAS_SIN_AUTORELOAD = ['/ajustes', '/plan', '/admin', '/hosting', '/tecnicos', '/avanzada', '/firmware'];
         let liveSegundos = LIVE_INTERVAL_SEC;
         let livePausadoUsuario = (localStorage.getItem('emg_live_paused') === '1');
@@ -1242,6 +1256,59 @@
         let ultimoScrollTs = 0;
         let dedoEnPantalla = false;
         let actualizandoAhora = false;
+
+        // Control inteligente de barra superior en móvil al deslizar
+        let lastScrollTopMobile = 0;
+        let scrollAnchorDown = 0;
+        let scrollAnchorUp = 0;
+        let topBarHiddenMobile = false;
+        const HIDE_THRESHOLD_PX = 52;
+        const SHOW_THRESHOLD_PX = 38;
+        const TOP_SAFE_ZONE_PX = 60;
+
+        function setMobileTopBarHidden(ocultar) {
+            if (window.innerWidth > 768) {
+                ocultar = false;
+            }
+            if (topBarHiddenMobile === ocultar) return;
+            topBarHiddenMobile = ocultar;
+            document.body.classList.toggle('mobile-topbar-hidden', ocultar);
+        }
+
+        function manejarScrollBarraMovil(scrollTop) {
+            if (window.innerWidth > 768) {
+                setMobileTopBarHidden(false);
+                lastScrollTopMobile = scrollTop;
+                return;
+            }
+            if (hayModalAbierto()) {
+                setMobileTopBarHidden(true);
+                lastScrollTopMobile = scrollTop;
+                return;
+            }
+
+            const diff = scrollTop - lastScrollTopMobile;
+
+            if (scrollTop <= TOP_SAFE_ZONE_PX) {
+                setMobileTopBarHidden(false);
+                scrollAnchorDown = scrollTop;
+                scrollAnchorUp = scrollTop;
+            } else if (diff > 0) {
+                // Deslizando hacia abajo
+                scrollAnchorUp = scrollTop;
+                if (!topBarHiddenMobile && (scrollTop - scrollAnchorDown) >= HIDE_THRESHOLD_PX) {
+                    setMobileTopBarHidden(true);
+                }
+            } else if (diff < 0) {
+                // Deslizando hacia arriba
+                scrollAnchorDown = scrollTop;
+                if (topBarHiddenMobile && (scrollAnchorUp - scrollTop) >= SHOW_THRESHOLD_PX) {
+                    setMobileTopBarHidden(false);
+                }
+            }
+
+            lastScrollTopMobile = Math.max(0, scrollTop);
+        }
 
         function rutaPermiteLive() {
             const path = window.location.pathname || '/';
@@ -1280,7 +1347,6 @@
                 const tag = nodoActual.tagName;
                 if (['SCRIPT', 'STYLE', 'CANVAS', 'INPUT', 'TEXTAREA', 'SELECT', 'SVG', 'IFRAME', 'BUTTON'].includes(tag)) return;
                 if (nodoActual.hasAttribute('data-no-live-patch')) return;
-                // Nunca tocar el contenido interno de modales ni del Escáner Inteligente
                 if (
                     nodoActual.id === 'smartScannerModal' ||
                     (nodoActual.classList && (
@@ -1344,7 +1410,7 @@
                 });
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const html = await resp.text();
-                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const doc = _domParserLive.parseFromString(html, 'text/html');
                 const nuevoMain = doc.getElementById('mainScrollArea');
                 const actualMain = document.getElementById('mainScrollArea');
 
@@ -1514,7 +1580,11 @@
             aplicarIdiomaInicial();
             const area = document.getElementById('mainScrollArea');
             if (area) {
-                area.addEventListener('scroll', () => { ultimoScrollTs = Date.now(); ocultarSaveTooltip(); }, { passive: true });
+                area.addEventListener('scroll', () => {
+                    ultimoScrollTs = Date.now();
+                    ocultarSaveTooltip();
+                    manejarScrollBarraMovil(area.scrollTop);
+                }, { passive: true });
                 area.addEventListener('touchstart', () => { dedoEnPantalla = true; ultimoScrollTs = Date.now(); }, { passive: true });
                 area.addEventListener('touchmove', () => { dedoEnPantalla = true; ultimoScrollTs = Date.now(); }, { passive: true });
                 area.addEventListener('touchend', () => { dedoEnPantalla = false; ultimoScrollTs = Date.now(); }, { passive: true });
