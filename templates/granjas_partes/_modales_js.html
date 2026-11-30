@@ -1,4 +1,70 @@
 <style>
+    .farm-top-main {
+        min-width: 0;
+        flex: 1;
+    }
+    .farm-title-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+    .farm-name-view {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .farm-name-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 210px;
+    }
+    .farm-name-edit {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+    .farm-name-input {
+        background: var(--bg-input);
+        border: 1.5px solid #38bdf8;
+        color: var(--text-main);
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-family: inherit;
+        font-size: 0.90em;
+        font-weight: 700;
+        width: 170px;
+        max-width: 100%;
+        outline: none;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+    }
+    .btn-farm-inline-save, .btn-farm-inline-cancel {
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 6px;
+        font-size: 0.78em;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn-farm-inline-save {
+        background: #059669;
+        border: 1px solid #34d399;
+        color: #fff;
+    }
+    .btn-farm-inline-cancel {
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+    }
+
     /* Icono Profesional de Granja / Datacenter (Header y Tarjeta) */
     .farm-brand-icon, .farm-card-icon {
         display: inline-flex;
@@ -16,19 +82,19 @@
     .farm-card-icon { width: 28px; height: 28px; border-radius: 7px; }
     .farm-card-icon svg { width: 16px; height: 16px; }
 
-    /* Botón Profesional de Ubicación debajo del nombre de la granja */
+    /* Botón Profesional de Ubicación en la misma fila del nombre */
     .farm-loc-btn {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 4px 10px 4px 8px;
+        gap: 5px;
+        padding: 4px 10px;
         border-radius: 999px;
         background: var(--bg-well);
         border: 1px solid var(--border-color);
         color: var(--text-secondary);
-        font-family: inherit;
-        font-size: 0.94em;
-        font-weight: 500;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.70em;
+        font-weight: 600;
         cursor: pointer;
         transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
         max-width: 100%;
@@ -40,25 +106,67 @@
         box-shadow: 0 0 12px rgba(56, 189, 248, 0.18);
         transform: translateY(-1px);
     }
-    .farm-loc-pin { width: 14px; height: 14px; color: #38bdf8; flex-shrink: 0; }
-    .farm-loc-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
-    .farm-loc-edit { width: 12px; height: 12px; color: var(--text-muted); opacity: 0.65; flex-shrink: 0; transition: all 0.2s ease; }
-    .farm-loc-btn:hover .farm-loc-edit { color: #38bdf8; opacity: 1; transform: scale(1.1); }
+    .farm-loc-pin { width: 13px; height: 13px; color: #38bdf8; flex-shrink: 0; }
+    .farm-loc-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 155px; }
 
-    /* Botones Profesionales SVG (Idénticos a la página de Minero) */
+    /* Botones Escanear y Entrar al Router (juntos a la derecha) */
+    .btn-router-scan-side {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 7px;
+        background: rgba(14, 165, 233, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #38bdf8;
+        font-size: 0.78em;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+    }
+    .btn-router-scan-side:hover {
+        background: #0284c7;
+        border-color: #38bdf8;
+        color: #ffffff;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+        transform: translateY(-1px);
+    }
+    .router-card-box .btn-router-enter {
+        padding: 7px 13px;
+        border-radius: 7px;
+        font-size: 0.78em;
+        font-weight: 700;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+        transition: all 0.18s ease;
+        white-space: nowrap;
+    }
+    .router-card-box .btn-router-enter:hover {
+        box-shadow: 0 4px 16px rgba(59, 130, 246, 0.55);
+        transform: translateY(-1px);
+        color: #ffffff;
+    }
+    .router-no-access {
+        font-size: 0.74em;
+        color: var(--text-muted);
+        font-family: monospace;
+    }
+
+    /* Botones Profesionales SVG en Barra Inferior */
     .btn-hdr-scan, .btn-hdr-pools, .btn-hdr-reboot, .btn-hdr-reset {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 5px 10px;
-        border-radius: 6px;
+        padding: 6px 10px;
+        border-radius: 7px;
         font-size: 0.77em;
         font-weight: 600;
         letter-spacing: 0.2px;
         cursor: pointer;
         user-select: none;
         transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        white-space: nowrap;
     }
     .btn-hdr-scan { background: rgba(14, 165, 233, 0.09); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--accent-cyan); }
     .btn-hdr-scan:hover { background: #0284c7; color: #ffffff; border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.4); transform: translateY(-1px); }
@@ -86,19 +194,87 @@
         font-weight: 600;
         color: var(--text-main);
         transition: border-color 0.25s, background-color 0.25s, box-shadow 0.25s;
+        white-space: nowrap;
     }
     .hdr-switch-svg { width: 13px; height: 13px; flex-shrink: 0; color: var(--text-muted); transition: color 0.25s, filter 0.25s; }
     .hdr-switch-box:has(.farm-sleep-switch:checked) { border-color: rgba(249, 115, 22, 0.45); background: rgba(249, 115, 22, 0.08); box-shadow: 0 0 10px rgba(249, 115, 22, 0.15); }
     .hdr-switch-box:has(.farm-sleep-switch:checked) .hdr-switch-svg { color: #f97316; filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.8)); }
     .hdr-switch-title { user-select: none; }
-    .hdr-toggle-switch { position: relative; display: inline-block; width: 34px; height: 18px; margin: 0; cursor: pointer; }
+    .hdr-toggle-switch { position: relative; display: inline-block; width: 34px; height: 18px; margin: 0; cursor: pointer; flex-shrink: 0; }
     .hdr-toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
     .hdr-toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border-subtle); border: 1px solid var(--border-color); transition: 0.22s; border-radius: 18px; }
     .hdr-toggle-slider:before { position: absolute; content: ""; height: 12px; width: 12px; left: 2px; bottom: 2px; background-color: var(--text-muted); transition: 0.22s; border-radius: 50%; }
     .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider { background-color: rgba(249, 115, 22, 0.25); border-color: #f97316; box-shadow: 0 0 8px rgba(249, 115, 22, 0.4); }
     .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before { transform: translateX(16px); background-color: #f97316; box-shadow: 0 0 6px #f97316; }
 
+    /* Mejoras Móviles (Celular <= 640px) */
+    @media (max-width: 640px) {
+        .farms-header {
+            padding: 13px 14px;
+        }
+        .farms-header h1 {
+            font-size: 1.2em;
+        }
+        .scanner-banner {
+            padding: 12px 14px;
+        }
+        .farm-card-top {
+            padding: 13px 14px;
+        }
+        .farm-name-label {
+            max-width: 155px;
+        }
+        .farm-loc-text {
+            max-width: 120px;
+        }
+        .rack-hint-desktop {
+            display: none;
+        }
+        .rack-tiles-grid {
+            grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+            gap: 6px;
+        }
+        .router-card-box {
+            padding: 11px 14px;
+        }
+        .router-actions {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1.35fr;
+            gap: 8px;
+        }
+        .btn-router-scan-side, .router-card-box .btn-router-enter {
+            justify-content: center;
+            padding: 8px 10px;
+        }
+        .farm-actions-bar {
+            padding: 10px 12px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 7px;
+        }
+        .farm-actions-bar .btn-hdr-pools,
+        .farm-actions-bar .btn-hdr-reboot,
+        .farm-actions-bar .btn-hdr-reset {
+            padding: 8px 8px;
+            font-size: 0.76em;
+        }
+        .farm-actions-bar .hdr-switch-box {
+            justify-content: space-between;
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+        .scan-groups-wrap {
+            touch-action: pan-y;
+        }
+        .scan-search-wrap, .scan-search-inp {
+            width: 100%;
+            box-sizing: border-box;
+        }
+    }
+
     /* Drag & Drop */
+    .rack-tile-wrap { cursor: grab; }
     .farm-card.drag-over-target { outline: 2px dashed #3b82f6 !important; outline-offset: 2px; background: rgba(59, 130, 246, 0.08) !important; box-shadow: 0 0 24px rgba(59, 130, 246, 0.25) !important; transition: all 0.18s ease; }
     .asic-dragging { opacity: 0.45 !important; transform: scale(0.95); cursor: grabbing !important; }
     .move-route-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-well-deep); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
@@ -110,54 +286,12 @@
     .pool-section-title { font-size: 0.74em; font-weight: 700; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
 
     /* Mapa Interactivo de Ubicación GPS */
-    .gps-search-row {
-        display: flex;
-        gap: 6px;
-        margin-bottom: 10px;
-        flex-wrap: wrap;
-    }
-    .gps-map-canvas {
-        width: 100%;
-        height: 270px;
-        border-radius: 10px;
-        border: 1px solid var(--border-color);
-        overflow: hidden;
-        background: var(--bg-well-deep);
-        margin-bottom: 10px;
-        z-index: 1;
-    }
-    .gps-map-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 10px;
-        font-size: 0.76em;
-        color: var(--text-muted);
-    }
-    .gps-layer-pills {
-        display: inline-flex;
-        background: var(--bg-well);
-        border: 1px solid var(--border-color);
-        border-radius: 7px;
-        padding: 2px;
-        gap: 2px;
-    }
-    .gps-layer-btn {
-        background: transparent;
-        border: none;
-        color: var(--text-muted);
-        padding: 4px 9px;
-        border-radius: 5px;
-        font-size: 0.94em;
-        font-weight: 600;
-        cursor: pointer;
-    }
-    .gps-layer-btn.active {
-        background: rgba(56, 189, 248, 0.2);
-        color: #38bdf8;
-    }
+    .gps-search-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .gps-map-canvas { width: 100%; height: 270px; border-radius: 10px; border: 1px solid var(--border-color); overflow: hidden; background: var(--bg-well-deep); margin-bottom: 10px; z-index: 1; }
+    .gps-map-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.76em; color: var(--text-muted); }
+    .gps-layer-pills { display: inline-flex; background: var(--bg-well); border: 1px solid var(--border-color); border-radius: 7px; padding: 2px; gap: 2px; }
+    .gps-layer-btn { background: transparent; border: none; color: var(--text-muted); padding: 4px 9px; border-radius: 5px; font-size: 0.94em; font-weight: 600; cursor: pointer; }
+    .gps-layer-btn.active { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
 </style>
 
 <!-- Modal 1: Crear / Editar Granja -->
@@ -187,7 +321,7 @@
             </div>
         </div>
         <div class="fm-group">
-            <label>IP del Router / Gateway</label>
+            <label>IP del Router</label>
             <input type="text" id="fm_gateway" maxlength="60" class="fm-input" placeholder="Ej: 192.168.0.1 o 192.168.0.125">
         </div>
         <div class="fm-group">
@@ -324,14 +458,12 @@
             Sede: <b id="floc_farm_label" style="color:var(--text-main);"></b> · Haz clic o arrastra el pin en el mapa para fijar coordenadas exactas.
         </div>
 
-        <!-- Buscador de ciudad + Botón Mi Ubicación -->
         <div class="gps-search-row">
             <input type="text" id="floc_buscar" class="fm-input" style="flex:1; min-width:170px;" placeholder="Buscar ciudad (ej: Santa Cruz, Cochabamba...)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); buscarCiudadEnMapa(); }">
             <button type="button" class="btn-hdr-scan" onclick="buscarCiudadEnMapa()" title="Centrar mapa en esta ciudad">🔍 Buscar</button>
             <button type="button" class="btn-hdr-pools" onclick="usarMiUbicacionActual()" title="Usar GPS del dispositivo actual">🎯 Mi ubicación</button>
         </div>
 
-        <!-- Controles de capa del mapa -->
         <div class="gps-map-toolbar">
             <span id="floc_status_txt">Toca el mapa para mover el marcador</span>
             <div class="gps-layer-pills">
@@ -340,10 +472,8 @@
             </div>
         </div>
 
-        <!-- Contenedor Leaflet -->
         <div id="farmGpsMap" class="gps-map-canvas"></div>
 
-        <!-- Campos de Ciudad, País y Coordenadas -->
         <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px; margin-bottom:8px;">
             <div class="fm-group" style="margin-bottom:0;">
                 <label>Ciudad / Localidad</label>
@@ -479,6 +609,90 @@
         t.innerText = (ok ? '✅ ' : '⚠️ ') + msg;
         t.style.display = 'block';
         setTimeout(() => { t.style.display = 'none'; }, 3400);
+    }
+
+    // ==================== EDICIÓN IN-PLACE DEL NOMBRE DE GRANJA ====================
+    function activarEdicionNombreGranja(btnEl, farmId, nombreActual, ciudad, capKw, tarifa, gateway, notas) {
+        const titleLine = btnEl ? btnEl.closest('.farm-title-line') : null;
+        if (!titleLine) return;
+        const viewBox = titleLine.querySelector('.farm-name-view');
+        const editBox = titleLine.querySelector('.farm-name-edit');
+        const inp = titleLine.querySelector('.farm-name-input');
+        if (!viewBox || !editBox || !inp) return;
+
+        const lbl = titleLine.querySelector('.farm-name-label');
+        inp.value = (lbl ? lbl.textContent.trim() : nombreActual) || '';
+        viewBox.style.display = 'none';
+        editBox.style.display = 'inline-flex';
+        inp.focus();
+        inp.select();
+    }
+
+    function cancelarEdicionNombreGranjaInline(btnOrInput) {
+        const titleLine = btnOrInput ? btnOrInput.closest('.farm-title-line') : null;
+        if (!titleLine) return;
+        const viewBox = titleLine.querySelector('.farm-name-view');
+        const editBox = titleLine.querySelector('.farm-name-edit');
+        if (editBox) editBox.style.display = 'none';
+        if (viewBox) viewBox.style.display = 'inline-flex';
+    }
+
+    function manejarTeclaNombreGranja(ev, inpEl) {
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            const saveBtn = inpEl.parentElement?.querySelector('.btn-farm-inline-save');
+            if (saveBtn) saveBtn.click();
+        } else if (ev.key === 'Escape') {
+            ev.preventDefault();
+            cancelarEdicionNombreGranjaInline(inpEl);
+        }
+    }
+
+    function guardarNombreGranjaInline(btnEl, farmId, ciudad, capKw, tarifa, gateway, notas) {
+        const titleLine = btnEl ? btnEl.closest('.farm-title-line') : null;
+        const inp = titleLine ? titleLine.querySelector('.farm-name-input') : null;
+        if (!inp) return;
+        const nuevoNombre = inp.value.trim();
+        if (!nuevoNombre) {
+            mostrarFarmToast('Escribe un nombre para la granja.', false);
+            inp.focus();
+            return;
+        }
+
+        btnEl.disabled = true;
+        fetch('/api/granjas/guardar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                farm_id: farmId || '',
+                nombre: nuevoNombre,
+                ciudad: ciudad || 'Santa Cruz de la Sierra',
+                cap_kw: parseFloat(capKw) || 50,
+                tarifa_kwh: parseFloat(tarifa) || 0.06,
+                gateway: gateway || '',
+                notas: notas || ''
+            })
+        })
+        .then(r => r.json().then(d => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+            if (ok && d.status === 'ok') {
+                const lbl = titleLine.querySelector('.farm-name-label');
+                if (lbl) {
+                    lbl.textContent = d.nombre || nuevoNombre;
+                    lbl.title = d.nombre || nuevoNombre;
+                }
+                cancelarEdicionNombreGranjaInline(btnEl);
+                mostrarFarmToast('Nombre de granja actualizado.');
+            } else {
+                mostrarFarmToast(d.msg || 'No se pudo guardar el nombre.', false);
+            }
+        })
+        .catch(() => {
+            mostrarFarmToast('Error de conexión al guardar nombre.', false);
+        })
+        .finally(() => {
+            btnEl.disabled = false;
+        });
     }
 
     function asegurarLeafletCargado() {
@@ -1100,7 +1314,7 @@
     function iniciarArrastreAsic(ev, ip, nombre, origenFarmId) {
         const cardOrigen = ev.currentTarget.closest('.farm-card');
         const nombreOrigen = cardOrigen
-            ? (cardOrigen.querySelector('.farm-name span[translate="no"]')?.innerText?.trim() || origenFarmId)
+            ? (cardOrigen.querySelector('.farm-name-label')?.textContent?.trim() || origenFarmId)
             : origenFarmId;
 
         _dragPayload = {
@@ -1189,7 +1403,7 @@
                 const destinoId = card.getAttribute('data-farm-id');
                 if (!destinoId || destinoId === _dragPayload.origenFarmId) return;
 
-                const destinoNombre = card.querySelector('.farm-name span[translate="no"]')?.innerText?.trim() || destinoId;
+                const destinoNombre = card.querySelector('.farm-name-label')?.textContent?.trim() || destinoId;
                 _dragPayload.destinoFarmId = destinoId;
                 _dragPayload.destinoNombre = destinoNombre;
 
