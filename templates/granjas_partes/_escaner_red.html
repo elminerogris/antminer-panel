@@ -695,7 +695,7 @@
     }
     .btn-scan-pro-add:disabled { opacity: 0.75; cursor: wait; }
 
-    /* Estado Añadido en verde esmeralda */
+    /* Estado Añadido en azul para diferenciarlo de Agregar */
     .btn-scan-pro-added {
         display: inline-flex;
         align-items: center;
@@ -706,9 +706,9 @@
         height: 30px;
         box-sizing: border-box;
         border-radius: 7px;
-        background: rgba(16, 185, 129, 0.20);
-        border: 1px solid rgba(16, 185, 129, 0.65);
-        color: #34d399;
+        background: rgba(56, 189, 248, 0.18);
+        border: 1px solid rgba(56, 189, 248, 0.65);
+        color: #38bdf8;
         font-weight: 700;
         font-size: 0.78em;
         cursor: pointer;
@@ -716,9 +716,9 @@
         transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .btn-scan-pro-added:hover {
-        background: rgba(16, 185, 129, 0.30);
-        border-color: #34d399;
-        color: #a7f3d0;
+        background: rgba(37, 99, 235, 0.28);
+        border-color: #60a5fa;
+        color: #bae6fd;
     }
     .btn-scan-pro-added:disabled { opacity: 0.75; cursor: wait; }
 
@@ -821,12 +821,16 @@
         z-index: 2147483647 !important;
         background: #0f172a !important;
         color: #f8fafc !important;
-        border: 1px solid #10b981 !important;
+        border: 1px solid #38bdf8 !important;
+        border-radius: 10px !important;
+        padding: 11px 16px !important;
+        font-size: 0.84em !important;
+        font-weight: 700 !important;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
         backdrop-filter: none !important;
         opacity: 0;
-        transform: translateY(10px);
-        transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        transform: translateY(8px);
+        transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
         pointer-events: none;
     }
     #farmToast.farm-toast.is-visible {
@@ -1027,6 +1031,7 @@
     let _demoScrollTimer = null;
     let _demoScrollCancelado = false;
     const _mutacionesRecientes = new Map();
+    const MAX_NOMBRE_ASIC_CHARS = 32;
 
     const SVG_SCAN_LED_OFF = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
     const SVG_SCAN_LED_ON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><line x1="12" y1="1" x2="12" y2="3" stroke-width="2.2"></line><line x1="4.2" y1="4.2" x2="5.6" y2="5.6" stroke-width="2.2"></line><line x1="19.8" y1="4.2" x2="18.4" y2="5.6" stroke-width="2.2"></line><path d="M9 18h6" fill="none" stroke-width="2"></path><path d="M10 22h4" fill="none" stroke-width="2"></path></svg>`;
@@ -1056,6 +1061,18 @@
         lastKpis: { totAsics: 0, totNuevos: 0, totAnadidos: 0 }
     };
 
+    function _sanitizarNombreAsic(val) {
+        return String(val ?? '').slice(0, MAX_NOMBRE_ASIC_CHARS);
+    }
+
+    function _manejarInputNombreAsic(itemKey, inpEl) {
+        const limpio = _sanitizarNombreAsic(inpEl ? inpEl.value : '');
+        if (inpEl && inpEl.value !== limpio) {
+            inpEl.value = limpio;
+        }
+        scanState.nombres[itemKey] = limpio;
+    }
+
     function _esMovilScanner() {
         return window.innerWidth <= 768;
     }
@@ -1074,16 +1091,14 @@
         if (_toastFadeTimer) { clearTimeout(_toastFadeTimer); _toastFadeTimer = null; }
         if (_toastHideTimer) { clearTimeout(_toastHideTimer); _toastHideTimer = null; }
 
-        t.style.borderColor = ok ? '#10b981' : '#ef4444';
+        t.style.borderColor = ok ? '#38bdf8' : '#ef4444';
         t.innerText = msg;
-        t.style.display = 'block';
+        t.style.display = 'flex';
+        t.style.alignItems = 'center';
         t.classList.remove('is-visible');
 
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                t.classList.add('is-visible');
-            });
-        });
+        void t.offsetWidth;
+        t.classList.add('is-visible');
 
         _toastFadeTimer = setTimeout(() => {
             t.classList.remove('is-visible');
@@ -1091,7 +1106,7 @@
                 if (!t.classList.contains('is-visible')) {
                     t.style.display = 'none';
                 }
-            }, 340);
+            }, 360);
         }, 2800);
     }
 
@@ -1540,7 +1555,7 @@
             scanState.descubiertos.forEach(d => {
                 const itemKey = `${d.router_farm_id || d.farm_id || 'def'}_${d.ip}`;
                 if (!(itemKey in scanState.nombres)) {
-                    scanState.nombres[itemKey] = d.nombre || '';
+                    scanState.nombres[itemKey] = _sanitizarNombreAsic(d.nombre || '');
                 }
                 if (!(itemKey in scanState.granjaPorIp)) {
                     scanState.granjaPorIp[itemKey] = scanState.farmFiltroId || d.farm_id || d.router_farm_id || '';
@@ -1580,7 +1595,8 @@
 
     function _renderFilaAsicEscaner(g, d) {
         const itemKey = `${g.farm_id}_${d.ip}`;
-        const nomVal = escHtml(scanState.nombres[itemKey] !== undefined ? scanState.nombres[itemKey] : (d.nombre || ''));
+        const rawNom = scanState.nombres[itemKey] !== undefined ? scanState.nombres[itemKey] : (d.nombre || '');
+        const nomVal = escHtml(_sanitizarNombreAsic(rawNom));
         const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || d.farm_id || d.router_farm_id || g.farm_id || '';
         const agId = d.agent_id || scanState.agentPorIp[itemKey] || '';
         const optsGranja = scanState.granjas.map(gr => {
@@ -1621,7 +1637,7 @@
                 </div>
             </td>
             <td>
-                <input type="text" class="scan-inp-name" maxlength="40" value="${nomVal}" placeholder="ID" oninput="scanState.nombres[${escJsArg(itemKey)}]=this.value">
+                <input type="text" class="scan-inp-name" maxlength="32" value="${nomVal}" placeholder="ID" oninput="_manejarInputNombreAsic(${escJsArg(itemKey)}, this)">
             </td>
             <td>
                 ${colGranjaHtml}
@@ -1847,7 +1863,7 @@
             (g.mineros || []).forEach(m => {
                 if (_esAsicReal(m) && !m.ya_agregado) {
                     const itemKey = `${g.farm_id}_${m.ip}`;
-                    const nombre = (scanState.nombres[itemKey] || m.nombre || '').trim();
+                    const nombre = _sanitizarNombreAsic((scanState.nombres[itemKey] || m.nombre || '')).trim();
                     const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || g.farm_id || '';
                     items.push({ ip: m.ip, nombre, farm_id, agent_id: m.agent_id || '' });
                 }
@@ -1912,7 +1928,7 @@
         (grupo.mineros || []).forEach(m => {
             if (_esAsicReal(m) && !m.ya_agregado) {
                 const itemKey = `${farmId}_${m.ip}`;
-                const nombre = (scanState.nombres[itemKey] || m.nombre || '').trim();
+                const nombre = _sanitizarNombreAsic((scanState.nombres[itemKey] || m.nombre || '')).trim();
                 const fId = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || farmId || '';
                 items.push({ ip: m.ip, nombre, farm_id: fId, agent_id: m.agent_id || '' });
             }
@@ -1985,7 +2001,7 @@
         btn.disabled = true;
         btn.dataset.busy = '1';
 
-        const nombre = (scanState.nombres[itemKey] || '').trim();
+        const nombre = _sanitizarNombreAsic((scanState.nombres[itemKey] || '')).trim();
         const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
         const agId = agentId || scanState.agentPorIp[itemKey] || '';
 
