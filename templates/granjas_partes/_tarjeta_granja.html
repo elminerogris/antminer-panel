@@ -6,8 +6,8 @@
 <div class="farm-card" data-farm-id="{{ g.farm_id }}" data-total-mineros="{{ g.total }}">
     <!-- Cabecera de la Granja -->
     <div class="farm-card-top">
-        <div style="min-width:0; flex:1;">
-            <div class="farm-name">
+        <div class="farm-top-main">
+            <div class="farm-title-line">
                 <span class="farm-card-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="3" width="18" height="7" rx="2"></rect>
@@ -18,26 +18,39 @@
                         <line x1="11" y1="17.5" x2="17" y2="17.5"></line>
                     </svg>
                 </span>
-                <span translate="no" style="overflow:hidden; text-overflow:ellipsis;">{{ g.nombre }}</span>
-                <button type="button" class="btn-inline-edit" title="Configurar granja"
-                    onclick='editarGranjaModal({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw | tojson }}, {{ g.tarifa_kwh | tojson }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }}, {{ g.es_manual | tojson }})'>
-                    ⚙️
-                </button>
-            </div>
 
-            <!-- Botón Profesional de Ubicación GPS (abre mapa interactivo) -->
-            <div class="farm-meta" style="margin-top:7px;">
-                <button type="button" class="farm-loc-btn" title="Clic para elegir ubicación y coordenadas GPS en el mapa"
+                <!-- Modo Vista: Nombre + botón Renombrar in-place -->
+                <div class="farm-name-view" translate="no">
+                    <span class="farm-name-label" title="{{ g.nombre }}">{{ g.nombre }}</span>
+                    <button type="button" class="btn-inline-edit" title="Editar nombre de la granja"
+                        onclick='activarEdicionNombreGranja(this, {{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw | tojson }}, {{ g.tarifa_kwh | tojson }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }})'>
+                        ✏️
+                    </button>
+                </div>
+
+                <!-- Modo Edición In-Place en el mismo lugar del nombre -->
+                <div class="farm-name-edit" style="display:none;">
+                    <input type="text" class="farm-name-input" maxlength="50" value="{{ g.nombre }}"
+                        onkeydown='manejarTeclaNombreGranja(event, this)'>
+                    <button type="button" class="btn-farm-inline-save" title="Guardar nombre"
+                        onclick='guardarNombreGranjaInline(this, {{ g.farm_id | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw | tojson }}, {{ g.tarifa_kwh | tojson }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }})'>✔</button>
+                    <button type="button" class="btn-farm-inline-cancel" title="Cancelar"
+                        onclick='cancelarEdicionNombreGranjaInline(this)'>✕</button>
+                </div>
+
+                <!-- Ubicación en la misma fila a la derecha del nombre -->
+                <button type="button" class="farm-loc-btn" title="Elegir ubicación y coordenadas GPS en el mapa"
                     onclick='abrirUbicacionGranjaModal({{ g.farm_id | tojson }}, {{ g.agent_id | default("") | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.farm_lat | default("") | tojson }}, {{ g.farm_lon | default("") | tojson }})'>
                     <svg class="farm-loc-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
                         <circle cx="12" cy="10" r="3"></circle>
                     </svg>
                     <span class="farm-loc-text" translate="no">{{ g.ciudad or 'Definir ubicación' }}</span>
-                    <svg class="farm-loc-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 20h9"></path>
-                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                    </svg>
+                </button>
+
+                <button type="button" class="btn-inline-edit farm-cfg-gear" title="Ajustes avanzados de la granja"
+                    onclick='editarGranjaModal({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw | tojson }}, {{ g.tarifa_kwh | tojson }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }}, {{ g.es_manual | tojson }})'>
+                    ⚙️
                 </button>
             </div>
         </div>
@@ -68,11 +81,11 @@
     <!-- Agentes Conectados -->
     {% include "granjas_partes/_agente_info.html" %}
 
-    <!-- Bloque Router / Gateway -->
+    <!-- Bloque Router (sin palabra Gateway; Escanear a la izquierda de Entrar al Router) -->
     <div class="router-card-box" translate="no">
         <div class="router-left">
             <div class="router-art" aria-hidden="true">
-                <svg width="26" height="22" viewBox="0 0 26 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg width="24" height="20" viewBox="0 0 26 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M7 6C8.8 4.2 17.2 4.2 19 6" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
                     <path d="M9.5 8.5C10.9 7.2 15.1 7.2 16.5 8.5" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
                     <rect x="2" y="11" width="22" height="8" rx="2.5" fill="var(--bg-well-deep)" stroke="#3b82f6" stroke-width="1.5"/>
@@ -80,9 +93,9 @@
                     <circle cx="10.5" cy="15" r="1.4" fill="#38bdf8"/>
                 </svg>
             </div>
-            <div>
+            <div style="min-width:0;">
                 <div class="router-title">
-                    <span>Router / Gateway</span>
+                    <span>Router</span>
                     <span class="router-ip-txt" style="font-family:monospace;">{{ g.gateway or 'Sin configurar' }}</span>
                 </div>
                 {% if g.router_mac %}
@@ -93,12 +106,31 @@
             </div>
         </div>
         <div class="router-actions">
+            <button type="button" class="btn-router-scan-side" title="Escanear red de esta granja"
+                onclick='abrirSmartScannerParaGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }})'>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <circle cx="12" cy="12" r="1" fill="currentColor"></circle>
+                </svg>
+                <span>Escanear</span>
+            </button>
+
             {% if g.gateway and g.agent_id %}
             <a href="/proxy/{{ g.gateway }}/?scheme=http&agent_id={{ g.agent_id }}" target="_blank" rel="noopener noreferrer" class="btn-router-enter" title="Abrir panel de administración del router">
-                🌐 Entrar al Router ↗
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span>Entrar al Router</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 17L17 7"></path>
+                    <path d="M7 7h10v10"></path>
+                </svg>
             </a>
             {% else %}
-            <span style="font-size:0.74em; color:var(--text-muted); font-family:monospace;">Sin acceso remoto aún</span>
+            <span class="router-no-access">Sin acceso remoto</span>
             {% endif %}
         </div>
     </div>
@@ -107,7 +139,7 @@
     <div class="rack-map-box">
         <div class="rack-map-title">
             <span>🗺️ Equipos ASIC ({{ g.total }})</span>
-            <span style="font-weight:normal; font-size:0.9em;">Arrastra a otra granja o clic en ✏️</span>
+            <span class="rack-hint-desktop">Arrastra a otra granja o clic en ✏️</span>
         </div>
         {% if g.mineros %}
         <div class="rack-tiles-grid" translate="no">
@@ -115,7 +147,6 @@
             {% set tile_cls = 'off' if not m.online else ('crit' if m.temp_max >= 85 else ('warn' if m.temp_max >= 75 else 'ok')) %}
             <div class="rack-tile-wrap"
                  draggable="true"
-                 style="cursor:grab;"
                  ondragstart='iniciarArrastreAsic(event, {{ m.ip | tojson }}, {{ m.nombre | tojson }}, {{ m.farm_id | tojson }})'
                  ondragend="finalizarArrastreAsic(event)">
                 <a href="/minero/{{ m.ip }}?farm={{ g.farm_id }}" draggable="false" class="rack-tile {{ tile_cls }}" title="{{ m.nombre }} ({{ m.ip }}) - {{ m.hashrate }} {{ m.unidad }} - {{ m.temp_max }}°C">
@@ -134,18 +165,8 @@
         {% endif %}
     </div>
 
-    <!-- Botonera de Acciones Masivas -->
+    <!-- Botonera de Acciones Masivas: Pools, Reiniciar, Restablecer, Reposo -->
     <div class="farm-actions-bar">
-        <button type="button" class="btn-hdr-scan" title="Escanear red de esta granja"
-            onclick='abrirSmartScannerParaGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }})'>
-            <svg class="hdr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9"></circle>
-                <circle cx="12" cy="12" r="4"></circle>
-                <circle cx="12" cy="12" r="1" fill="currentColor"></circle>
-            </svg>
-            <span>Escanear</span>
-        </button>
-
         <button type="button" class="btn-hdr-pools" title="Configurar pools en todos los ASICs de esta granja"
             onclick='abrirModalPoolsGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ farm_ips | tojson }})'>
             <svg class="hdr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
