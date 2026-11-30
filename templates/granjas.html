@@ -1367,7 +1367,7 @@
                         <line x1="6" y1="12" x2="2" y2="12"></line>
                         <line x1="12" y1="6" x2="12" y2="2"></line>
                         <line x1="12" y1="22" x2="12" y2="18"></line>
-                        <circle cx="12" cy="12" r="5"></circle>
+                        <circle cx="12" cy="5" r="5"></circle>
                     </svg>
                 </div>
                 <div class="scan-header-titles">
@@ -1497,7 +1497,6 @@
     let scanProgTimer = null;
     let scanKpiObserver = null;
     let _actualizandoKpisInterno = false;
-    let _ledVerificadosEnSesion = new Set();
 
     const SVG_SCAN_LED = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
     const SVG_SCAN_PLUS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
@@ -1980,7 +1979,6 @@
 
             renderizarEscaner(forceRender);
             document.getElementById('scanProgFound').innerText = textoEncontrados();
-            verificarEstadosLedEscaner();
         } catch (e) {
             if (scanState.grupos.length === 0) {
                 wrap.innerHTML = '<div style="text-align:center; padding:24px; color:#ff8a80;">Error de conexión con el servidor.</div>';
@@ -2007,10 +2005,9 @@
     async function consultarEstadoLedReal(ip, agentId, forzar = false) {
         if (!ip) return null;
         const clave = `${ip}|${agentId || ''}`;
-        if (!forzar && _ledVerificadosEnSesion.has(clave) && (clave in scanState.ledPorIp)) {
+        if (!forzar && (clave in scanState.ledPorIp)) {
             return scanState.ledPorIp[clave];
         }
-        _ledVerificadosEnSesion.add(clave);
 
         const wrap = document.getElementById('scanGroupsWrap');
         const btns = wrap ? Array.from(wrap.querySelectorAll(`.btn-scan-pro-led[data-led-ip="${CSS.escape(ip)}"]`)) : [];
@@ -2032,29 +2029,6 @@
         } catch (e) {
             btns.forEach(b => _aplicarEstadoLedVisualBtn(b, scanState.ledPorIp[clave] ?? scanState.ledPorIp[ip] ?? null));
             return null;
-        }
-    }
-
-    async function verificarEstadosLedEscaner() {
-        const modal = document.getElementById('smartScannerModal');
-        if (!modal || modal.style.display !== 'flex') return;
-
-        const asics = [];
-        const vistos = new Set();
-        (scanState.grupos || []).forEach(g => {
-            (g.mineros || []).forEach(m => {
-                if (m.es_asic === false || !m.ip) return;
-                const k = `${m.ip}|${m.agent_id || ''}`;
-                if (!vistos.has(k) && !_ledVerificadosEnSesion.has(k)) {
-                    vistos.add(k);
-                    asics.push({ ip: m.ip, agentId: m.agent_id || '' });
-                }
-            });
-        });
-
-        for (let i = 0; i < asics.length; i += 3) {
-            const lote = asics.slice(i, i + 3);
-            await Promise.all(lote.map(item => consultarEstadoLedReal(item.ip, item.agentId, false)));
         }
     }
 
