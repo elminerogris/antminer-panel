@@ -164,7 +164,7 @@
         align-items: center;
         justify-content: center;
         padding: 10px;
-        background: rgba(2, 6, 23, 0.82);
+        background: rgba(2, 6, 23, 0.86);
     }
     .scan-modal-box {
         background: linear-gradient(180deg, #131f38 0%, #0b1121 100%);
@@ -1093,10 +1093,22 @@
         });
     }
 
-    function abrirSmartScanner() {
+    function _prepararAperturaModalScanner() {
         if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
         if (scanProgTimer) { clearInterval(scanProgTimer); scanProgTimer = null; }
         document.body.style.overflow = 'hidden';
+
+        const modalEl = document.getElementById('smartScannerModal');
+        if (modalEl && modalEl.parentElement !== document.body) {
+            document.body.appendChild(modalEl);
+        }
+        if (typeof window.setMobileTopBarHidden === 'function') {
+            window.setMobileTopBarHidden(true);
+        }
+    }
+
+    function abrirSmartScanner() {
+        _prepararAperturaModalScanner();
 
         scanState.farmFiltroId = '';
         scanState.farmFiltroNombre = '';
@@ -1124,9 +1136,7 @@
     }
 
     function abrirSmartScannerParaGranja(farmId, farmNombre) {
-        if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
-        if (scanProgTimer) { clearInterval(scanProgTimer); scanProgTimer = null; }
-        document.body.style.overflow = 'hidden';
+        _prepararAperturaModalScanner();
 
         scanState.farmFiltroId = farmId || '';
         scanState.farmFiltroNombre = farmNombre || farmId || '';
@@ -1160,6 +1170,9 @@
 
     function cerrarSmartScanner() {
         document.body.style.overflow = '';
+        if (typeof window.setMobileTopBarHidden === 'function') {
+            window.setMobileTopBarHidden(false);
+        }
         detenerProteccionKpis();
         document.getElementById('smartScannerModal').style.display = 'none';
         if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
