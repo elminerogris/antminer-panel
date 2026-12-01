@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from db import get_db
 from utils import (
-    login_required, es_super_admin, a_int_seguro, a_float_seguro,
+    LIMITE_MINEROS_GRATIS, login_required, es_super_admin, a_int_seguro, a_float_seguro,
     evaluar_plan_usuario, obtener_datos_red, calcular_segundos_desconectado,
     ordenar_ip_key, render_seguro, generar_totp_secret, verificar_totp, notificar_alerta_seguridad,
     generar_qr_base64
@@ -293,7 +293,8 @@ def admin_panel():
         elif accion == 'regalar_pro':
             uid = a_int_seguro(request.form.get('user_id'), 0)
             dias = max(1, min(3650, a_int_seguro(request.form.get('dias_pro'), 15)))
-            lim_m = max(0, min(5000, a_int_seguro(request.form.get('limite_mineros'), 0)))
+            lim_raw = a_int_seguro(request.form.get('limite_mineros'), 10)
+            lim_m = max(LIMITE_MINEROS_GRATIS, min(5000, lim_raw if lim_raw > 0 else 10))
             nota = (request.form.get('nota') or '').strip()
             cur.execute("SELECT username, pro_hasta FROM usuarios WHERE id=%s", (uid,))
             target = cur.fetchone()
@@ -310,7 +311,7 @@ def admin_panel():
                 nueva_exp = (base_dt + timedelta(days=dias)).strftime("%Y-%m-%d %H:%M:%S")
                 cur.execute("UPDATE usuarios SET plan='Pro', pro_hasta=%s, limite_mineros=%s WHERE id=%s",
                             (nueva_exp, lim_m, uid))
-                lim_txt = f"hasta {lim_m} máquinas" if lim_m > 0 else "máquinas ilimitadas"
+                lim_txt = f"hasta {lim_m} máquinas"
                 nota_reg = f"Regalo Pro: +{dias} días ({lim_txt})" + (f" · {nota}" if nota else "")
                 cur.execute("INSERT INTO movimientos_saldo (username, tipo, monto, nota, fecha) VALUES (%s, 'regalo_pro', 0, %s, %s)",
                             (target['username'], nota_reg, ahora_str))

@@ -615,7 +615,7 @@
                         {% endif %}
                         {% if u.pro_dias is not none and u.pro_dias > 0 %}
                         <div class="adm-purple-txt" style="font-size:0.78em; font-family:monospace; margin-top:3px;">
-                            ⏳ {{ u.pro_dias }}d · {{ (u.limite_efectivo ~ ' eq.') if u.limite_efectivo > 0 else 'Ilimitado' }}
+                            ⏳ {{ u.pro_dias }}d · {{ u.limite_efectivo }} eq.
                         </div>
                         {% endif %}
                     </td>
@@ -806,8 +806,8 @@
                 <input type="number" min="1" max="3650" name="dias_pro" class="adm-input" value="15" required>
             </div>
             <div class="adm-field">
-                <label>Límite de Máquinas (0 = Ilimitadas)</label>
-                <input type="number" min="0" max="5000" name="limite_mineros" class="adm-input" value="10" required>
+                <label>Límite de Máquinas (Mínimo 3)</label>
+                <input type="number" min="3" max="5000" name="limite_mineros" class="adm-input" value="10" required>
             </div>
             <div class="adm-field">
                 <label>Motivo / Nota</label>

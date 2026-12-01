@@ -2568,7 +2568,7 @@ def plan():
     usr_actual = session.get('usuario', 'Admin')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT plan, saldo, pro_hasta, limite_mineros FROM usuarios WHERE username=%s", (usr_actual,))
+    cur.execute("SELECT username, rol, plan, saldo, pro_hasta, limite_mineros FROM usuarios WHERE username=%s", (usr_actual,))
     u = cur.fetchone() or {}
     session['plan'] = u.get('plan', session.get('plan', 'Gratis'))
     session['saldo'] = round(a_float_seguro(u.get('saldo'), 0.0), 2)
@@ -2583,18 +2583,13 @@ def plan():
     cnt_gs = a_int_seguro(row_gs['cnt'] if row_gs else 0, 0)
     granjas_usadas = max(cnt_g, cnt_gs, 1 if mineros_usados > 0 else 0)
 
-    lim_m_cfg = a_int_seguro(u.get('limite_mineros'), 0)
+    _, limite_mineros_efectivo, dias_rest = evaluar_plan_usuario(cur, u)
     pro_hasta = str(u.get('pro_hasta') or '').strip()
-    dias_rest = calcular_dias_pro_restantes(pro_hasta) if pro_hasta else None
 
-    if lim_m_cfg > 0:
-        limite_mineros_efectivo = lim_m_cfg
-    elif dias_rest is not None and dias_rest > 0:
-        limite_mineros_efectivo = 10
-    else:
-        limite_mineros_efectivo = 3
-
-    if limite_mineros_efectivo <= 4:
+    if str(usr_actual).strip().lower() == 'admin':
+        granjas_max = 999
+        plan_display = f'Admin ({limite_mineros_efectivo} ASICs)'
+    elif limite_mineros_efectivo <= 4:
         granjas_max = 1
         plan_display = 'Free'
     elif limite_mineros_efectivo <= 10:

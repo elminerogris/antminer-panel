@@ -8,6 +8,7 @@ from email.mime.multipart import MIMEMultipart
 from datetime import datetime
 
 LIMITE_MINEROS_GRATIS = 3
+LIMITE_MINEROS_ADMIN = 100
 APK_VERSION_CODE = 4
 APK_VERSION_NAME = "1.3"
 
@@ -288,35 +289,35 @@ def calcular_dias_pro_restantes(pro_hasta_str):
 
 def evaluar_plan_usuario(cur, u_row):
     """Verifica límites de máquinas y cupones promocionales de capacidad.
-    Todas las funciones avanzadas son 100% gratuitas; el límite rige únicamente la cantidad de mineros permitidos.
+    Solo la cuenta Admin principal tiene un tope fijo de 100 ASICs; el resto inicia con 3 gratis
+    y nunca puede obtener límite 0 (ilimitado) por omisión o escalado de privilegios.
     """
     if not u_row:
         return True, LIMITE_MINEROS_GRATIS, None
-    uname = u_row.get('username', '')
-    if str(uname).lower() == 'admin':
-        return True, 0, None  # 0 = sin límite de máquinas para Admin
+    uname = str(u_row.get('username') or '').strip()
+    rol = str(u_row.get('rol') or 'owner').strip().lower()
+    if uname.lower() == 'admin' and rol != 'tecnico':
+        return True, LIMITE_MINEROS_ADMIN, None
 
     pro_hasta = str(u_row.get('pro_hasta') or '').strip()
     lim_cfg = a_int_seguro(u_row.get('limite_mineros'), 0)
 
-    # Si tiene vigencia temporal activa (cupón promocional o suscripción por capacidad)
+    # Si tiene vigencia temporal activa (cupón promocional o suscripción pagada)
     if pro_hasta:
         dias_rest = calcular_dias_pro_restantes(pro_hasta)
         if dias_rest is not None and dias_rest > 0:
-            # Si tiene límite fijado (ej: 10 máquinas con cupón), se respeta; si es 0, ilimitado
-            return True, (lim_cfg if lim_cfg > 0 else 0), dias_rest
+            lim_efectivo = lim_cfg if lim_cfg > LIMITE_MINEROS_GRATIS else LIMITE_MINEROS_GRATIS
+            return True, lim_efectivo, dias_rest
         try:
-            # Al vencer el cupón, vuelve al límite gratuito base de 3 mineros
-            cur.execute("UPDATE usuarios SET pro_hasta='', limite_mineros=0 WHERE username=%s", (uname,))
-        except:
+            cur.execute("UPDATE usuarios SET plan='Gratis', pro_hasta='', limite_mineros=0 WHERE username=%s", (uname,))
+        except Exception:
             pass
         return True, LIMITE_MINEROS_GRATIS, 0
 
-    # Si tiene límite configurado manualmente (ej. asignado por Admin)
-    if lim_cfg > 0:
+    # Sin plan temporal activo ni cupón: estrictamente 3 mineros gratis (nunca hereda límites mayores)
+    if lim_cfg > 0 and str(u_row.get('plan') or 'Gratis').strip().lower() != 'gratis':
         return True, lim_cfg, None
 
-    # Plan base: hasta 3 mineros gratis con todas las funciones
     return True, LIMITE_MINEROS_GRATIS, None
 
 def clave_granja_minero(ip, ciudad):

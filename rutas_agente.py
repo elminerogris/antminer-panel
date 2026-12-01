@@ -2241,8 +2241,8 @@ def api_escaner_resultados():
     u_cfg = cur.fetchone() or {}
     es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
 
-    cur.execute("SELECT ip, mac, farm_id, agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
-    activos = cur.fetchall() or []
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner,))
+    activos = deduplicar_mineros_activos(cur, owner, cur.fetchall(), limpiar_db=True)
     activos_por_ip = {r['ip']: r for r in activos}
     activos_por_farm_ip = {(r.get('farm_id') or '', r['ip']): r for r in activos}
     activos_por_agent_ip = {(r.get('agent_id') or '', r['ip']): r for r in activos}
@@ -2531,8 +2531,8 @@ def api_escaner_agregar():
         if cur.rowcount > 0:
             eliminados += 1
 
-    cur.execute("SELECT ip, farm_id, agent_id, mac, serial FROM mineros_activos WHERE owner=%s", (owner,))
-    activos_all = cur.fetchall() or []
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner,))
+    activos_all = deduplicar_mineros_activos(cur, owner, cur.fetchall(), limpiar_db=True)
     existentes_farm_set = {(r.get('farm_id') or '', r['ip']) for r in activos_all}
     existentes_ag_set = {(r.get('agent_id') or '', r['ip']) for r in activos_all}
     existentes_mac_map = {}
@@ -2658,11 +2658,16 @@ def api_escaner_agregar():
             """, (owner, farm_dest, agent_src or 'default', ip_c, nombre_custom))
 
     if agregados == 0 and eliminados == 0 and actualizados == 0 and bloqueados > 0:
+        msg_lim = (
+            f"Límite máximo de Administrador alcanzado ({limite_efectivo} ASICs)."
+            if str(owner).strip().lower() == 'admin'
+            else f"Tu plan actual permite {limite_efectivo} mineros. Amplía tu capacidad en Planes para añadir más."
+        )
         return jsonify({
             "ok": False,
             "limite_alcanzado": True,
             "limite": limite_efectivo,
-            "msg": f"Tu plan Gratis permite {limite_efectivo} mineros. Mejora tu plan para añadir más.",
+            "msg": msg_lim,
             "bloqueados": bloqueados
         }), 403
 

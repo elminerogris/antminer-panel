@@ -1250,12 +1250,8 @@
 
             const hdrQ = document.getElementById('scanHeaderQuota');
             const ftrQ = document.getElementById('scanFooterQuota');
-            let qHtml = '';
-            if (scanState.limite <= 0) {
-                qHtml = `<span style="color:#00e676;">⚡ Capacidad: Mineros ilimitados</span> · ${scanState.activosCount} activos`;
-            } else {
-                qHtml = `Capacidad: <b style="color:${scanState.activosCount >= scanState.limite ? '#ffb300' : '#00e676'};">${scanState.activosCount} / ${scanState.limite} mineros</b>`;
-            }
+            const limShow = scanState.limite > 0 ? scanState.limite : {{ limite_efectivo if (limite_efectivo is defined and limite_efectivo > 0) else 3 }};
+            let qHtml = `Capacidad: <b style="color:${scanState.activosCount >= limShow ? '#ffb300' : '#00e676'};">${scanState.activosCount} / ${limShow} mineros</b>`;
             if (hdrQ) hdrQ.innerHTML = qHtml;
             if (ftrQ) ftrQ.innerHTML = qHtml;
 

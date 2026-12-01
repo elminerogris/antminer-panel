@@ -859,7 +859,7 @@
 
                     {% if pro_dias_restantes is not none and pro_dias_restantes > 0 %}
                     <div class="pro-days-chip" translate="no">
-                        ⚡ Plan: {{ pro_dias_restantes }}d · {{ (limite_efectivo ~ ' ASICs') if limite_efectivo > 0 else 'Ilimitado' }}
+                        ⚡ Plan: {{ pro_dias_restantes }}d · {{ (limite_efectivo if limite_efectivo > 0 else limite_gratis) ~ ' ASICs' }}
                     </div>
                     {% endif %}
                 {% endif %}

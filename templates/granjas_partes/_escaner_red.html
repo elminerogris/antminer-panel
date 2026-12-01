@@ -1070,7 +1070,7 @@
 
     let scanState = {
         esPro: false,
-        limite: 3,
+        limite: {{ limite_efectivo if (limite_efectivo is defined and limite_efectivo > 0) else 3 }},
         activosCount: 0,
         routersCount: 1,
         farmFiltroId: '',
@@ -1301,12 +1301,9 @@
 function _actualizarCapacidadHeader() {
         const capEl = document.getElementById('scanHeaderCapacity');
         if (!capEl) return;
-        if (scanState.limite <= 0) {
-            capEl.innerHTML = `<span class="scan-cap-ico-wrap">${SVG_SCAN_CAPACITY}</span><span style="color:#34d399; font-weight:700;">Capacidad: Ilimitada</span>`;
-        } else {
-            const colorCap = scanState.activosCount >= scanState.limite ? '#fbbf24' : '#34d399';
-            capEl.innerHTML = `<span class="scan-cap-ico-wrap">${SVG_SCAN_CAPACITY}</span><span>Capacidad: <b style="color:${colorCap};">${scanState.activosCount}/${scanState.limite}</b></span>`;
-        }
+        const limShow = scanState.limite > 0 ? scanState.limite : {{ limite_efectivo if (limite_efectivo is defined and limite_efectivo > 0) else 3 }};
+        const colorCap = scanState.activosCount >= limShow ? '#fbbf24' : '#34d399';
+        capEl.innerHTML = `<span class="scan-cap-ico-wrap">${SVG_SCAN_CAPACITY}</span><span>Capacidad: <b style="color:${colorCap};">${scanState.activosCount}/${limShow}</b></span>`;
     }
 
     function aplicarKpisAlDom() {
