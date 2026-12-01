@@ -5,6 +5,73 @@
     {% endif %}
 {% endfor %}
 
+<style>
+    .tunnel-svg-ico {
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    .agent-mode-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+    }
+    .agent-dev-icon {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    @media (max-width: 640px) {
+        .agent-dev-icon {
+            display: none !important;
+        }
+        .agent-info-box {
+            padding: 10px 12px !important;
+        }
+        .agent-info-top {
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 5px !important;
+        }
+        .agent-dev-title {
+            font-size: 0.76em !important;
+            gap: 4px !important;
+            min-width: 0;
+            flex: 1 1 auto;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .agent-dev-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .agent-badges-inline {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            flex-wrap: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+        .agent-mode-badge {
+            font-size: 0.64em !important;
+            padding: 2px 6px !important;
+        }
+        .agent-specs-row {
+            gap: 5px !important;
+            font-size: 0.70em !important;
+        }
+        .agent-chip {
+            padding: 2px 6px !important;
+        }
+    }
+</style>
+
 <div class="agent-info-box" translate="no">
     {% if ns.activos | length > 0 %}
         {% if ns.activos | length > 1 %}
@@ -23,13 +90,19 @@
         <div style="{% if not loop.first %}padding-top:8px; margin-top:4px; border-top:1px dashed var(--border-subtle);{% endif %} display:flex; flex-direction:column; gap:6px;">
             <div class="agent-info-top">
                 <div class="agent-dev-title" title="ID del agente: {{ ag.agent_id }}">
-                    <span>{{ icono_dev }}</span>
-                    <span>{{ nombre_ag_txt }}</span>
+                    <span class="agent-dev-icon">{{ icono_dev }}</span>
+                    <span class="agent-dev-name">{{ nombre_ag_txt }}</span>
                     <span class="agent-status-on">● En línea</span>
                 </div>
-                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                <div class="agent-badges-inline" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                     {% if ag.tunel_activo %}
-                        <span class="agent-mode-badge tunel-on">⚡ Túnel Activo</span>
+                        <span class="agent-mode-badge tunel-on">
+                            <svg class="tunnel-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                <path d="M9 12l2 2 4-4"></path>
+                            </svg>
+                            <span>Túnel Activo</span>
+                        </span>
                     {% else %}
                         <span class="agent-mode-badge tunel-off">⏳ Conectando túnel</span>
                     {% endif %}
@@ -56,9 +129,6 @@
                         ⬆️ Actualizar a v{{ apk_version_actual }}
                     </button>
                     {% endif %}
-                {% endif %}
-                {% if ag.os_info %}
-                <span class="agent-chip">⚙️ {{ ag.os_info }}</span>
                 {% endif %}
             </div>
         </div>
