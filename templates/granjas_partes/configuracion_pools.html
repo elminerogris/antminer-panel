@@ -1,4 +1,4 @@
-<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Móvil Avanzada) -->
+<!-- Modal Profesional: Configuración Inteligente de Pools (Alineación Automática Universal) -->
 <style>
     /* Bloqueo estricto del fondo para que nada se mueva detrás */
     html.cp-modal-open,
@@ -133,7 +133,7 @@
         color: #ef4444;
     }
 
-    /* Cuerpo con scroll propio con aceleración por hardware */
+    /* Cuerpo con scroll vertical acelerado */
     .cp-body {
         padding: 14px 18px;
         flex: 1 1 0;
@@ -465,7 +465,7 @@
     }
 
     /* ========================================================
-       CAJÓN ACORDEÓN: DESLIZAMIENTO CON FLUIDEZ COMPLETA
+       CAJÓN ACORDEÓN: TABLA NATIVA CON ALINEACIÓN PERFECTA
        ======================================================== */
     .cp-drawer {
         display: none;
@@ -484,64 +484,67 @@
         -webkit-overflow-scrolling: touch;
         touch-action: pan-x pan-y;
         padding-bottom: 4px;
-        scroll-behavior: smooth;
-    }
-    .cp-drawer-content {
-        min-width: 530px;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
     }
 
-    /* Encabezado del Acordeón */
-    .cp-drawer-head {
-        display: grid;
-        grid-template-columns: 2.1fr 1.2fr 0.7fr;
-        gap: 10px;
-        padding: 4px 8px 6px 8px;
-        font-size: 0.66em;
+    /* Tabla que auto-iguala el ancho exacto del texto más largo */
+    .cp-drawer-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 4px;
+        min-width: max-content;
+    }
+    .cp-drawer-table th {
+        padding: 4px 10px 6px 10px;
+        font-size: 0.65em;
         font-weight: 700;
         text-transform: uppercase;
-        color: #94a3b8;
         letter-spacing: 0.4px;
+        text-align: left;
+        white-space: nowrap;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 4px;
-        align-items: center;
     }
-    .cp-dh-pool { color: #38bdf8; }
-    .cp-dh-user { color: #cbd5e1; }
-    .cp-dh-pass { color: #cbd5e1; }
+    .cp-th-pool { color: #38bdf8; }
+    .cp-th-user { color: #cbd5e1; }
+    .cp-th-pass { color: #cbd5e1; }
 
-    /* Filas limpias sin números */
-    .cp-drawer-row {
-        display: grid;
-        grid-template-columns: 2.1fr 1.2fr 0.7fr;
-        align-items: center;
-        gap: 10px;
-        background: rgba(2, 6, 23, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 6px;
-        padding: 7px 9px;
+    .cp-drawer-table tbody tr {
+        background: rgba(2, 6, 23, 0.60);
+        transition: background 0.15s ease;
     }
-    .cp-dr-url {
+    .cp-drawer-table tbody tr:hover {
+        background: rgba(15, 23, 42, 0.85);
+    }
+    .cp-drawer-table td {
+        padding: 7px 10px;
+        white-space: nowrap;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .cp-drawer-table td:first-child {
+        border-left: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 6px 0 0 6px;
+    }
+    .cp-drawer-table td:last-child {
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 0 6px 6px 0;
+    }
+
+    .cp-td-url {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.76em;
         color: #e2e8f0;
-        white-space: nowrap;
         user-select: all;
     }
-    .cp-dr-worker {
+    .cp-td-worker {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.76em;
         font-weight: 700;
         color: #38bdf8;
-        white-space: nowrap;
     }
-    .cp-dr-pass {
+    .cp-td-pass {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.76em;
         color: #94a3b8;
-        white-space: nowrap;
     }
 
     /* Indicador móvil con 1 sola flecha */
@@ -819,7 +822,18 @@
             height: 30px !important;
         }
 
-        /* Mostrar indicador de deslizamiento */
+        /* Tabla Móvil del Acordeón con alineación fluida */
+        .cp-drawer-table th {
+            font-size: clamp(0.58rem, 2.1vw, 0.64rem) !important;
+            padding: 3px 8px 5px 8px !important;
+        }
+        .cp-drawer-table td {
+            padding: 6px 8px !important;
+        }
+        .cp-td-url, .cp-td-worker, .cp-td-pass {
+            font-size: clamp(0.68rem, 2.4vw, 0.74rem) !important;
+        }
+
         .cp-scroll-hint {
             display: inline-flex !important;
         }
@@ -1229,7 +1243,7 @@
         actualizarVistasPrevia();
     }
 
-    // Renderizar la lista de ASICs con cajón deslizable horizontalmente
+    // Renderizar la lista de ASICs con tabla CSS nativa auto-alineable
     function _renderizarFilasAsics() {
         const container = document.getElementById('cpRowsList');
         if (!container) return;
@@ -1265,7 +1279,7 @@
                     </div>
                 </div>
 
-                <!-- Cajón Acordeón Deslizable Horizontalmente -->
+                <!-- Cajón Acordeón con Tabla NATIVA auto-alineable -->
                 <div class="cp-drawer" id="cpDrawer_${CSS.escape(asic.ip)}">
                     <!-- Indicador móvil con 1 sola flecha -->
                     <div class="cp-scroll-hint">
@@ -1276,30 +1290,32 @@
                         <span>Desliza para ver completo</span>
                     </div>
                     <div class="cp-drawer-scroll-wrap">
-                        <div class="cp-drawer-content">
-                            <!-- Fila de Encabezados -->
-                            <div class="cp-drawer-head">
-                                <span class="cp-dh-pool">DIRECCIÓN STRATUM</span>
-                                <span class="cp-dh-user">USUARIO</span>
-                                <span class="cp-dh-pass">CONTRASEÑA</span>
-                            </div>
-                            <!-- 3 Filas limpias sin números -->
-                            <div class="cp-drawer-row">
-                                <span class="cp-dr-url dw-s1">-</span>
-                                <span class="cp-dr-worker dw-w1">-</span>
-                                <span class="cp-dr-pass dw-p1">-</span>
-                            </div>
-                            <div class="cp-drawer-row">
-                                <span class="cp-dr-url dw-s2">-</span>
-                                <span class="cp-dr-worker dw-w2">-</span>
-                                <span class="cp-dr-pass dw-p2">-</span>
-                            </div>
-                            <div class="cp-drawer-row">
-                                <span class="cp-dr-url dw-s3">-</span>
-                                <span class="cp-dr-worker dw-w3">-</span>
-                                <span class="cp-dr-pass dw-p3">-</span>
-                            </div>
-                        </div>
+                        <table class="cp-drawer-table">
+                            <thead>
+                                <tr>
+                                    <th class="cp-th-pool">DIRECCIÓN STRATUM</th>
+                                    <th class="cp-th-user">USUARIO</th>
+                                    <th class="cp-th-pass">CONTRASEÑA</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="cp-td-url dw-s1">-</td>
+                                    <td class="cp-td-worker dw-w1">-</td>
+                                    <td class="cp-td-pass dw-p1">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="cp-td-url dw-s2">-</td>
+                                    <td class="cp-td-worker dw-w2">-</td>
+                                    <td class="cp-td-pass dw-p2">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="cp-td-url dw-s3">-</td>
+                                    <td class="cp-td-worker dw-w3">-</td>
+                                    <td class="cp-td-pass dw-p3">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             `;
@@ -1309,7 +1325,7 @@
         actualizarVistasPrevia();
     }
 
-    // Animación de "Peek / Nudge": empujón sutil que enseña el contenido y retorna a su lugar
+    // Animación de "Peek / Nudge": empujón que solo actúa si existe contenido oculto
     function _ejecutarNudgeDrawer(drawerEl) {
         if (!drawerEl || window.innerWidth > 640) return;
         const scrollWrap = drawerEl.querySelector('.cp-drawer-scroll-wrap');
@@ -1322,17 +1338,17 @@
         scrollWrap.addEventListener('touchstart', cancelarNudge, { passive: true, once: true });
         scrollWrap.addEventListener('pointerdown', cancelarNudge, { passive: true, once: true });
 
-        // Esperar a que el acordeón termine de abrirse visualmente
         setTimeout(() => {
             if (cancelado || !scrollWrap.isConnected) return;
-            // Deslizar 45px suavemente a la derecha para mostrar el resto de la fila
-            scrollWrap.scrollTo({ left: 45, behavior: 'smooth' });
+            // Solo hacer el empujoncito si el contenido realmente se desborda y se puede deslizar
+            if (scrollWrap.scrollWidth <= scrollWrap.clientWidth) return;
 
-            // Retorno automático suave a su lugar
+            scrollWrap.scrollTo({ left: 42, behavior: 'smooth' });
+
             setTimeout(() => {
                 if (cancelado || !scrollWrap.isConnected) return;
                 scrollWrap.scrollTo({ left: 0, behavior: 'smooth' });
-            }, 400);
+            }, 380);
         }, 260);
     }
 
