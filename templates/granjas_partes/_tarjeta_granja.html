@@ -28,9 +28,9 @@
                     </button>
                 </div>
 
-                <!-- Modo Edición In-Place en el mismo lugar del nombre -->
+                <!-- Modo Edición In-Place (Máximo 15 caracteres) -->
                 <div class="farm-name-edit" style="display:none;">
-                    <input type="text" class="farm-name-input" maxlength="50" value="{{ g.nombre }}"
+                    <input type="text" class="farm-name-input" maxlength="15" value="{{ g.nombre[:15] }}"
                         onkeydown='manejarTeclaNombreGranja(event, this)'>
                     <button type="button" class="btn-farm-inline-save" title="Guardar nombre"
                         onclick='guardarNombreGranjaInline(this, {{ g.farm_id | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw | tojson }}, {{ g.tarifa_kwh | tojson }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }})'>✔</button>
@@ -46,11 +46,6 @@
                         <circle cx="12" cy="10" r="3"></circle>
                     </svg>
                     <span class="farm-loc-text" translate="no">{{ g.ciudad or 'Definir ubicación' }}</span>
-                </button>
-
-                <button type="button" class="btn-inline-edit farm-cfg-gear" title="Ajustes avanzados de la granja"
-                    onclick='editarGranjaModal({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.ciudad | tojson }}, {{ g.cap_kw | tojson }}, {{ g.tarifa_kwh | tojson }}, {{ g.gateway | tojson }}, {{ g.notas | tojson }}, {{ g.es_manual | tojson }})'>
-                    ⚙️
                 </button>
             </div>
         </div>
@@ -81,7 +76,7 @@
     <!-- Agentes Conectados -->
     {% include "granjas_partes/_agente_info.html" %}
 
-    <!-- Bloque Router (sin palabra Gateway; Escanear a la izquierda de Entrar al Router) -->
+    <!-- Bloque Router (Info + Entrar al Router en la misma fila) -->
     <div class="router-card-box" translate="no">
         <div class="router-left">
             <div class="router-art" aria-hidden="true">
@@ -106,16 +101,6 @@
             </div>
         </div>
         <div class="router-actions">
-            <button type="button" class="btn-router-scan-side" title="Escanear red de esta granja"
-                onclick='abrirSmartScannerParaGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }})'>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <circle cx="12" cy="12" r="4"></circle>
-                    <circle cx="12" cy="12" r="1" fill="currentColor"></circle>
-                </svg>
-                <span>Escanear</span>
-            </button>
-
             {% if g.gateway and g.agent_id %}
             <a href="/proxy/{{ g.gateway }}/?scheme=http&agent_id={{ g.agent_id }}" target="_blank" rel="noopener noreferrer" class="btn-router-enter" title="Abrir panel de administración del router">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -160,7 +145,7 @@
         </div>
         {% else %}
         <div style="font-size:0.8em; color:var(--text-muted); padding:8px 0;">
-            Sin ASICs asignados todavía. Puedes escanear esta granja o arrastrar un equipo aquí.
+            Sin ASICs asignados todavía. Usa el escáner global arriba o arrastra un equipo aquí.
         </div>
         {% endif %}
     </div>
