@@ -1,9 +1,12 @@
-<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Final Móvil + Desktop) -->
+<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Móvil + Desktop) -->
 <style>
-    /* Bloqueo de scroll en el fondo cuando el modal está abierto */
+    /* Bloqueo total del fondo para que el scroll táctil ocurra dentro del modal */
     body.cp-modal-open {
         overflow: hidden !important;
+        position: fixed !important;
+        width: 100vw !important;
         height: 100vh !important;
+        left: 0 !important;
         touch-action: none !important;
     }
 
@@ -19,7 +22,8 @@
         justify-content: center;
         padding: 14px;
         box-sizing: border-box;
-        overflow: hidden; /* El scroll ocurre adentro del modal, no en el overlay */
+        overflow: hidden;
+        touch-action: none;
     }
     .cp-modal {
         background: linear-gradient(180deg, #0f172a 0%, #090e17 100%);
@@ -36,6 +40,7 @@
         font-family: inherit;
         overflow: hidden;
         animation: cpFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        touch-action: auto;
     }
     @keyframes cpFadeIn {
         from { opacity: 0; transform: scale(0.97) translateY(8px); }
@@ -44,25 +49,26 @@
 
     /* Cabecera */
     .cp-header {
-        padding: 14px 18px;
+        padding: 12px 18px;
         background: rgba(15, 23, 42, 0.95);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
         flex-shrink: 0;
     }
     .cp-title-wrap {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         min-width: 0;
+        flex: 1;
     }
     .cp-icon-badge {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
         background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(56, 189, 248, 0.18) 100%);
         border: 1px solid rgba(16, 185, 129, 0.45);
         color: #34d399;
@@ -72,13 +78,14 @@
         flex-shrink: 0;
     }
     .cp-title {
-        font-size: 1.05em;
+        font-size: 1.02em;
         font-weight: 700;
         color: #f8fafc;
         display: flex;
         align-items: center;
         gap: 8px;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        min-width: 0;
     }
     .cp-farm-pill {
         font-size: 0.72em;
@@ -88,6 +95,21 @@
         padding: 2px 8px;
         border-radius: 999px;
         font-family: monospace;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 160px;
+    }
+
+    /* Acciones en la cabecera */
+    .cp-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+    .cp-btn-save-header {
+        display: none; /* Oculto en PC, activo en celular al lado de la X */
     }
     .cp-btn-close {
         background: rgba(255, 255, 255, 0.06);
@@ -101,6 +123,7 @@
         align-items: center;
         justify-content: center;
         transition: all 0.18s ease;
+        flex-shrink: 0;
     }
     .cp-btn-close:hover {
         background: rgba(239, 68, 68, 0.2);
@@ -108,18 +131,20 @@
         color: #ef4444;
     }
 
-    /* Cuerpo con scroll corregido para celulares */
+    /* Cuerpo con scroll optimizado con aceleración por hardware */
     .cp-body {
         padding: 14px 18px;
         flex: 1 1 0;
         min-height: 0;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        touch-action: pan-y;
-        overscroll-behavior: contain;
+        height: 100%;
+        overflow-y: scroll !important; /* Fuerza la barra táctil nativa inmediata */
+        -webkit-overflow-scrolling: touch !important;
+        touch-action: pan-y !important;
+        overscroll-behavior-y: contain;
         display: flex;
         flex-direction: column;
         gap: 14px;
+        transform: translateZ(0); /* Aceleración GPU */
     }
 
     /* Tarjeta de Plantillas de Pools */
@@ -148,6 +173,7 @@
         flex-wrap: nowrap;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
         gap: 6px;
         margin-bottom: 12px;
         padding-bottom: 4px;
@@ -200,7 +226,7 @@
         padding: 5px 8px;
         border-radius: 6px;
         white-space: nowrap;
-        min-width: 52px;
+        min-width: 54px;
         text-align: center;
         flex-shrink: 0;
     }
@@ -244,21 +270,22 @@
         color: #cbd5e1;
     }
 
-    /* Icono de Usuario Base Hecho Desde Cero */
+    /* Icono Rediseñado desde Cero para Usuario Base */
     .cp-user-badge-icon {
-        width: 24px;
-        height: 24px;
-        border-radius: 6px;
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(14, 165, 233, 0.1) 100%);
-        border: 1px solid rgba(56, 189, 248, 0.4);
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22) 0%, rgba(14, 165, 233, 0.12) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.45);
         color: #38bdf8;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.18);
     }
     .cp-quick-inp {
-        width: 170px;
+        width: 165px;
         padding: 5px 8px;
         font-size: 0.88em;
     }
@@ -279,10 +306,10 @@
     }
     /* Estado ON (Prendido con Alumbrado) */
     .cp-toggle-autonum.on {
-        background: rgba(16, 185, 129, 0.16);
+        background: rgba(16, 185, 129, 0.18);
         border: 1px solid #10b981;
         color: #34d399;
-        box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+        box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
     }
     .cp-toggle-autonum.on .cp-autonum-led {
         background: #10b981;
@@ -313,6 +340,7 @@
         border-radius: 10px;
         overflow: hidden;
         background: rgba(11, 17, 30, 0.6);
+        flex-shrink: 0;
     }
     .cp-table-head {
         display: grid;
@@ -381,7 +409,7 @@
         transform: rotate(90deg);
     }
 
-    /* Nombre del ASIC desde su Sistema Operativo */
+    /* Nombre del ASIC del Sistema Operativo */
     .cp-asic-meta {
         min-width: 0;
         display: flex;
@@ -456,7 +484,7 @@
         color: #38bdf8;
     }
 
-    /* Pie de Modal: Ajustado para Computadora y Celular */
+    /* Pie de Modal: visible en computadora */
     .cp-footer {
         padding: 12px 18px;
         background: rgba(15, 23, 42, 0.95);
@@ -504,7 +532,7 @@
         cursor: not-allowed;
     }
 
-    /* Adaptación Experta a Celulares */
+    /* Adaptación Completa a Celulares */
     @media (max-width: 640px) {
         .cp-overlay {
             padding: 0;
@@ -516,18 +544,93 @@
             border-radius: 18px 18px 0 0;
             max-width: 100%;
         }
+
+        /* Cabecera Móvil en 1 sola fila sin quiebre */
         .cp-header {
-            padding: 12px 14px;
-        }
-        .cp-body {
             padding: 10px 12px;
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .cp-title-wrap {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow: hidden;
+        }
+        .cp-icon-badge {
+            display: none; /* Se oculta para dar todo el espacio a los textos y botones */
+        }
+        .cp-title {
+            font-size: 0.88em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .cp-title-text {
+            white-space: nowrap;
+        }
+        .cp-farm-pill {
+            max-width: 85px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.68em;
+            padding: 1px 6px;
+        }
+
+        /* Botón Guardar / Aplicar en la Cabecera Móvil a la izquierda de la X */
+        .cp-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .cp-btn-save-header {
+            display: inline-flex !important;
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            border: 1px solid #34d399;
+            color: #ffffff;
+            padding: 6px 12px;
+            border-radius: 7px;
+            font-size: 0.78em;
+            font-weight: 700;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+        }
+        .cp-btn-save-header:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+        .cp-btn-close {
+            width: 30px;
+            height: 30px;
+        }
+
+        /* Eliminación completa de la fila inferior en celular */
+        .cp-footer {
+            display: none !important;
+        }
+
+        .cp-body {
+            padding: 10px 10px;
             gap: 10px;
         }
         .cp-presets-card {
-            padding: 10px 10px;
+            padding: 10px 8px;
         }
         .cp-quick-inp {
-            width: 130px;
+            width: 125px;
         }
         /* Tipografía a 16px en inputs para evitar zoom molesto de iOS/Android que traba el scroll */
         .cp-input {
@@ -545,42 +648,7 @@
             gap: 5px;
         }
         .cp-dr-url {
-            min-width: 100px;
-        }
-
-        /* Pie móvil ordenado sin desbordes */
-        .cp-footer {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 8px;
-            padding: 10px 14px 14px 14px;
-        }
-        .cp-footer-info {
-            text-align: center;
-            font-size: 0.72em;
-            color: #94a3b8;
-            background: rgba(2, 6, 23, 0.45);
-            padding: 4px 8px;
-            border-radius: 6px;
-        }
-        .cp-footer-btns {
-            display: flex;
-            width: 100%;
-            gap: 8px;
-        }
-        .cp-footer-btns .btn-farm-cmd {
-            flex: 1;
-            padding: 10px 8px;
-            font-size: 0.82em;
-            text-align: center;
-            justify-content: center;
-        }
-        .cp-footer-btns .cp-btn-save {
-            flex: 2;
-            padding: 10px 12px;
-            font-size: 0.84em;
-            text-align: center;
-            justify-content: center;
+            min-width: 95px;
         }
     }
 </style>
@@ -591,26 +659,38 @@
         <div class="cp-header">
             <div class="cp-title-wrap">
                 <span class="cp-icon-badge" aria-hidden="true">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
                         <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path>
                         <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"></path>
                     </svg>
                 </span>
                 <span class="cp-title" id="cpModalTitle">
-                    <span>Configurar Pools</span>
+                    <span class="cp-title-text">Configurar Pools</span>
                     <span class="cp-farm-pill" id="cpFarmPill">-</span>
                 </span>
             </div>
-            <button type="button" class="cp-btn-close" onclick="cerrarModalPoolsGranja()" title="Cerrar ventana">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
+
+            <!-- Botones a la derecha: Aplicar (en celular) y la X de cerrar -->
+            <div class="cp-header-actions">
+                <button type="button" id="btnGuardarHeader" class="cp-btn-save-header" onclick="guardarConfiguracionPoolsFinal()" title="Aplicar configuración a la granja">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    <span id="cpBtnSaveHeaderText">Aplicar</span>
+                </button>
+                <button type="button" class="cp-btn-close" onclick="cerrarModalPoolsGranja()" title="Cerrar ventana">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
         </div>
 
-        <!-- Cuerpo con scroll -->
+        <!-- Cuerpo con scroll acelerado -->
         <div class="cp-body" id="cpBodyContainer">
             <!-- Fila 1: Presets y Direcciones Stratum -->
             <div class="cp-presets-card">
@@ -650,9 +730,10 @@
             <div class="cp-quick-bar">
                 <div class="cp-quick-left">
                     <span class="cp-user-badge-icon" aria-hidden="true" title="Usuario Base">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
                             <circle cx="12" cy="7" r="4"></circle>
+                            <path d="M19 8v6m3-3h-6" stroke-width="2"></path>
                         </svg>
                     </span>
                     <span>Usuario Base:</span>
@@ -682,13 +763,13 @@
             </div>
         </div>
 
-        <!-- Pie Móvil / Desktop -->
+        <!-- Pie: Visible solo en PC, ocultado automáticamente en celulares -->
         <div class="cp-footer">
             <div class="cp-footer-info">
                 Se aplicará a <b id="cpFooterCount">0</b> equipos ASIC (ordenados por IP).
             </div>
             <div class="cp-footer-btns">
-                <button type="button" class="btn-farm-cmd" onclick="cerrarModalPoolsGranja()">Cancelar</button>
+                <button type="button" class="btn-farm-cmd" style="padding:6px 12px; font-size:0.82em;" onclick="cerrarModalPoolsGranja()">Cancelar</button>
                 <button type="button" id="btnGuardarPoolsGlobal" class="cp-btn-save" onclick="guardarConfiguracionPoolsFinal()">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -711,6 +792,7 @@
     let _cpOpenDrawerIp = null;
     let _isSavingPools = false;
     let _autoNumerarActivo = true; // Por defecto viene prendido
+    let _scrollTopFondo = 0;
 
     // Presets oficiales sin Binance
     const _CP_PRESETS = {
@@ -753,7 +835,7 @@
         return 0;
     }
 
-    // Toggle del botón Auto-Numerar (Prendido / Apagado)
+    // Toggle del botón Auto-Numerar (Prendido / Apagado con LED)
     function toggleAutoNumerar() {
         _autoNumerarActivo = !_autoNumerarActivo;
         const btn = document.getElementById('cpBtnToggleAutoNum');
@@ -771,22 +853,29 @@
         }
     }
 
-    // Apertura del modal con bloqueo de scroll en el fondo
+    // Apertura del modal con bloqueo total del fondo
     function abrirModalPoolsGranja(farmId, nombreGranja, listaIps) {
         _cpContext.farmId = farmId || '';
         _cpContext.farmName = nombreGranja || farmId || 'Granja';
         _cpOpenDrawerIp = null;
         _isSavingPools = false;
 
-        // Bloquear scroll de la página de fondo
+        // Congelar posición y scroll del fondo
+        _scrollTopFondo = window.pageYOffset || document.documentElement.scrollTop || 0;
+        document.body.style.top = `-${_scrollTopFondo}px`;
         document.body.classList.add('cp-modal-open');
 
         document.getElementById('cpFarmPill').textContent = _cpContext.farmName;
-        const btnSave = document.getElementById('btnGuardarPoolsGlobal');
-        if (btnSave) {
-            btnSave.disabled = false;
-            document.getElementById('cpBtnSaveText').textContent = 'Aplicar a la Granja';
-        }
+        
+        // Habilitar ambos botones de guardar
+        ['btnGuardarPoolsGlobal', 'btnGuardarHeader'].forEach(id => {
+            const b = document.getElementById(id);
+            if (b) b.disabled = false;
+        });
+        const txtFooter = document.getElementById('cpBtnSaveText');
+        if (txtFooter) txtFooter.textContent = 'Aplicar a la Granja';
+        const txtHeader = document.getElementById('cpBtnSaveHeaderText');
+        if (txtHeader) txtHeader.textContent = 'Aplicar';
 
         const asicsMap = new Map();
         let farmCard = document.querySelector(`.farm-card[data-farm-id="${farmId}"]`);
@@ -807,7 +896,7 @@
                 let ip = '';
                 let nombreReal = '';
 
-                // 1. Extraer IP desde atributos o enlaces
+                // 1. Extraer IP
                 if (btnEdit) {
                     const oc = btnEdit.getAttribute('onclick') || '';
                     const rawMatches = [...oc.matchAll(/'([^']*)'/g)].map(x => x[1].trim());
@@ -823,35 +912,42 @@
                     if (matchIp) ip = matchIp[1].trim();
                 }
 
-                // 2. Extraer el nombre real que el sistema operativo o el usuario le puso
-                // Revisar atributos de datos en el elemento
+                // 2. Extraer nombre real desde atributos de datos
                 if (!nombreReal) {
                     nombreReal = wrap.getAttribute('data-hostname') ||
                                  wrap.getAttribute('data-nombre') ||
+                                 wrap.getAttribute('data-model') ||
                                  tile?.getAttribute('data-hostname') ||
                                  tile?.getAttribute('data-nombre') || '';
                 }
 
-                // 3. Revisar el texto del nombre en la tarjeta del rack
+                // 3. Revisar en scanState si existe en memoria global
+                if ((!nombreReal || nombreReal.match(/^\d+\.\d+\.\d+\.\d+$/)) && typeof scanState !== 'undefined') {
+                    const lista = scanState.asics || scanState.mineros || [];
+                    const enc = lista.find(m => m.ip === ip);
+                    if (enc) {
+                        nombreReal = enc.hostname || enc.nombre || enc.modelo || '';
+                    }
+                }
+
+                // 4. Revisar el texto en el rack si no es una IP pura
                 if (!nombreReal && nameEl) {
                     const txt = nameEl.textContent.trim();
-                    // Si el texto visible no es la IP cruda, es el nombre del minero
-                    if (txt && !txt.match(/^\d+\.\d+\.\d+\.\d+$/)) {
+                    if (txt && !txt.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/)) {
                         nombreReal = txt;
                     }
                 }
 
-                // 4. Revisar si está en el título emergente
+                // 5. Revisar si está en el title del tile
                 if (!nombreReal && tile) {
                     const tTitle = tile.getAttribute('title') || '';
-                    if (tTitle && !tTitle.match(/^\d+\.\d+\.\d+\.\d+$/) && tTitle.length < 25) {
-                        nombreReal = tTitle;
+                    if (tTitle && !tTitle.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/) && tTitle.length < 30) {
+                        nombreReal = tTitle.split('-')[0].trim();
                     }
                 }
 
-                // Si se detectó la IP, guardar el nombre real del equipo
+                // Asignar el nombre final real
                 if (ip) {
-                    // Si no tiene nombre en la tarjeta, dejar el hostname limpio o su identificador de equipo
                     const finalNombre = (nombreReal && nombreReal !== ip && nombreReal !== 'None' && nombreReal !== 'null')
                         ? nombreReal
                         : `Minero ${ip.split('.').pop()}`;
@@ -864,7 +960,12 @@
         const rawIps = Array.isArray(listaIps) ? listaIps : [];
         rawIps.forEach(ip => {
             if (!asicsMap.has(ip)) {
-                asicsMap.set(ip, `Minero ${ip.split('.').pop()}`);
+                let nomParam = '';
+                if (typeof scanState !== 'undefined') {
+                    const enc = (scanState.asics || scanState.mineros || []).find(m => m.ip === ip);
+                    if (enc) nomParam = enc.hostname || enc.nombre || enc.modelo || '';
+                }
+                asicsMap.set(ip, nomParam || `Minero ${ip.split('.').pop()}`);
             }
         });
 
@@ -875,11 +976,14 @@
 
         if (_cpContext.asics.length === 0) {
             document.body.classList.remove('cp-modal-open');
+            document.body.style.top = '';
+            window.scrollTo(0, _scrollTopFondo);
             mostrarFarmToast(`No hay equipos ASIC detectados en "${_cpContext.farmName}".`, false);
             return;
         }
 
-        document.getElementById('cpFooterCount').textContent = String(_cpContext.asics.length);
+        const countEl = document.getElementById('cpFooterCount');
+        if (countEl) countEl.textContent = String(_cpContext.asics.length);
 
         // Seleccionar ViaBTC por defecto
         aplicarPlantillaPool('viabtc');
@@ -908,11 +1012,17 @@
             .catch(() => {});
 
         document.getElementById('customPoolsModal').style.display = 'flex';
+        // Resetear scroll interno arriba
+        const bodyCont = document.getElementById('cpBodyContainer');
+        if (bodyCont) bodyCont.scrollTop = 0;
     }
 
     function cerrarModalPoolsGranja() {
         document.getElementById('customPoolsModal').style.display = 'none';
-        document.body.classList.remove('cp-modal-open'); // Restaurar scroll del fondo
+        // Restaurar posición y scroll del fondo
+        document.body.classList.remove('cp-modal-open');
+        document.body.style.top = '';
+        window.scrollTo(0, _scrollTopFondo);
         _cpOpenDrawerIp = null;
     }
 
@@ -1077,7 +1187,7 @@
 
     // Sincronización de contraseña global
     function sincronizarPasswordsGlobal(nuevoPass) {
-        if (!_autoNumerarActivo) return; // Si está apagado, no sobreescribe en masa
+        if (!_autoNumerarActivo) return;
         document.querySelectorAll('.cp-row-pass').forEach(inp => {
             inp.value = nuevoPass;
         });
@@ -1163,10 +1273,14 @@
         }
 
         _isSavingPools = true;
-        const btnSave = document.getElementById('btnGuardarPoolsGlobal');
-        const txtSave = document.getElementById('cpBtnSaveText');
-        if (btnSave) btnSave.disabled = true;
-        if (txtSave) txtSave.textContent = 'Enviando...';
+        ['btnGuardarPoolsGlobal', 'btnGuardarHeader'].forEach(id => {
+            const b = document.getElementById(id);
+            if (b) b.disabled = true;
+        });
+        const txtFooter = document.getElementById('cpBtnSaveText');
+        if (txtFooter) txtFooter.textContent = 'Enviando...';
+        const txtHeader = document.getElementById('cpBtnSaveHeaderText');
+        if (txtHeader) txtHeader.textContent = 'Enviando...';
 
         fetch('/cmd_bulk', {
             method: 'POST',
@@ -1187,10 +1301,26 @@
         })
         .finally(() => {
             _isSavingPools = false;
-            if (btnSave) btnSave.disabled = false;
-            if (txtSave) txtSave.textContent = 'Aplicar a la Granja';
+            ['btnGuardarPoolsGlobal', 'btnGuardarHeader'].forEach(id => {
+                const b = document.getElementById(id);
+                if (b) b.disabled = false;
+            });
+            if (txtFooter) txtFooter.textContent = 'Aplicar a la Granja';
+            if (txtHeader) txtHeader.textContent = 'Aplicar';
         });
     }
+
+    // Evitar fuga de eventos táctiles hacia el fondo en móviles
+    document.addEventListener('DOMContentLoaded', () => {
+        const overlayEl = document.getElementById('customPoolsModal');
+        if (overlayEl) {
+            overlayEl.addEventListener('touchmove', function(e) {
+                if (e.target === this) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        }
+    });
 
     // Tecla Escape para cerrar
     document.addEventListener('keydown', (e) => {
