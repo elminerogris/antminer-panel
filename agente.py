@@ -549,14 +549,14 @@ _HEADERS_BLOQUEADOS_PROXY = {
     "origin", "referer"
 }
 
-_PROXY_SEMAPHORE = threading.Semaphore(10)
+_PROXY_SEMAPHORE = threading.Semaphore(12)
 _PROXY_SESSION = requests.Session()
 try:
     import http.cookiejar as _hcj
     _PROXY_SESSION.cookies.set_policy(_hcj.DefaultCookiePolicy(allowed_domains=[]))
 except Exception:
     pass
-_PROXY_ADAPTER = requests.adapters.HTTPAdapter(pool_connections=12, pool_maxsize=12)
+_PROXY_ADAPTER = requests.adapters.HTTPAdapter(pool_connections=16, pool_maxsize=16)
 _PROXY_SESSION.mount("http://", _PROXY_ADAPTER)
 _PROXY_SESSION.mount("https://", _PROXY_ADAPTER)
 
@@ -764,7 +764,7 @@ def _manejar_peticion_proxy_ws(ws, req_json):
         try:
             url = f"{scheme}://{ip}{path}"
             body_bytes = base64.b64decode(body_b64) if body_b64 else b""
-            es_router = (ip == obtener_gateway_local()) or ip.endswith(".1") or ip.endswith(".254")
+            es_router = bool(req_json.get("is_router")) or (ip == obtener_gateway_local()) or ip.endswith(".1") or ip.endswith(".254")
             fwd_headers = {
                 "Origin": f"{scheme}://{ip}",
                 "Referer": str(headers_in.get("Referer") or f"{scheme}://{ip}/")

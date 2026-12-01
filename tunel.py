@@ -22,8 +22,19 @@ _EXT_ESTATICAS = (
 )
 _COOKIES_PANEL_INTERNAS = frozenset({
     'session', 'emg_proxy_scheme', 'emg_proxy_agent_id',
-    'emg_proxy_farm_id', 'emg_trusted_device'
+    'emg_proxy_farm_id', 'emg_proxy_is_router', 'emg_trusted_device'
 })
+_DOMINIOS_ROUTERS_LOCALES = (
+    'tplinkwifi.net', 'tplinklogin.net', 'tplinkap.net', 'tplinkrepeater.net',
+    'tplinkmodem.net', 'tplinkdeco.net', 'mwlogin.net', 'tendawifi.com',
+    'routerlogin.net', 'routerlogin.com', 'asusrouter.com', 'router.asus.com',
+    'miwifi.com', 'dlinkrouter.local'
+)
+_RUTAS_PANEL_RESERVADAS = (
+    '/api/', '/ws/', '/static/', '/proxy/', '/admin', '/minero', '/granja',
+    '/resumen', '/racks', '/hosting', '/tecnicos', '/plan', '/alertas',
+    '/ajustes', '/login', '/register', '/logout', '/favicon.ico', '/robots.txt'
+)
 _HEADERS_PROXY_NO_REENVIAR = frozenset({
     'host', 'connection', 'content-length', 'accept-encoding',
     'origin', 'referer', 'upgrade', 'cookie',
@@ -34,7 +45,7 @@ def _obtener_semaforo_agente(clave):
     with _lock:
         sem = _agent_semaphores.get(clave)
         if sem is None:
-            sem = threading.BoundedSemaphore(8)
+            sem = threading.BoundedSemaphore(12)
             _agent_semaphores[clave] = sem
         return sem
 
@@ -202,7 +213,7 @@ def _buscar_agente_respaldo_granja(owner, ag_k, farm_id=''):
             except: pass
     return None
 
-def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", scheme="http", agent_id="default", timeout=18.0, farm_id=""):
+def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", scheme="http", agent_id="default", timeout=18.0, farm_id="", is_router=False):
     """Envía una petición HTTP local a través del túnel WebSocket con control de saturación."""
     if not _es_ip_local_privada(ip):
         return {"error": "IP no permitida (solo red local privada)."}
@@ -256,7 +267,8 @@ def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", sc
             "method": method,
             "path": path,
             "headers": headers or {},
-            "body_b64": body_b64 or ""
+            "body_b64": body_b64 or "",
+            "is_router": bool(is_router)
         })
 
         try:
@@ -349,7 +361,7 @@ def _filtrar_qs_proxy(raw_qs):
         if not seg:
             continue
         clave = seg.split("=", 1)[0]
-        if clave in ("scheme", "agent_id", "farm_id"):
+        if clave in ("scheme", "agent_id", "farm_id", "is_router"):
             continue
         partes_ok.append(seg)
     return "&".join(partes_ok)
@@ -516,23 +528,27 @@ def _construir_interceptor_js(prefix, target_ip=""):
     window.addEventListener("pagehide", liberarTab);
   }}
 
+  var DOMINIOS_ROUTER = {json.dumps(list(_DOMINIOS_ROUTERS_LOCALES))};
   function fixUrl(u){{
     if (typeof u !== "string") return u;
     var s = u.trim();
     if (!s || s.startsWith("#") || s.startsWith("javascript:") || s.startsWith("data:") || s.startsWith("blob:") || s.startsWith("mailto:")) {{
       return u;
     }}
-    if (TIP) {{
-      var sl = s.toLowerCase();
-      var p1 = "http://" + TIP.toLowerCase();
-      var p2 = "https://" + TIP.toLowerCase();
+    var hostsReemplazar = TIP ? [TIP.toLowerCase()].concat(DOMINIOS_ROUTER) : DOMINIOS_ROUTER;
+    var sl = s.toLowerCase();
+    for (var i = 0; i < hostsReemplazar.length; i++) {{
+      var h = hostsReemplazar[i];
+      var p1 = "http://" + h;
+      var p2 = "https://" + h;
       var mBase = sl.startsWith(p1) ? p1 : (sl.startsWith(p2) ? p2 : "");
-      if (mBase && (s.length === mBase.length || s[mBase.length] === "/" || s[mBase.length] === ":")) {{
+      if (mBase && (s.length === mBase.length || s[mBase.length] === "/" || s[mBase.length] === ":" || s[mBase.length] === "?")) {{
         var rest = s.slice(mBase.length);
         if (rest.startsWith(":")) {{
           var idxSl = rest.indexOf("/");
           rest = idxSl >= 0 ? rest.slice(idxSl) : "/";
         }}
+        if (rest.startsWith("?")) rest = "/" + rest;
         return P + (rest || "/");
       }}
     }}
@@ -642,27 +658,14 @@ def _construir_interceptor_js(prefix, target_ip=""):
 }})();
 </script>"""
 
-_JS_RUTAS_PREFIJO = (
-    'cgi-bin', 'cgi', 'webpages', 'data', 'api', 'goform', 'boaform', 'boafrm',
-    'luci-static', 'userRpm', 'userRpmWlan', 'ubus', 'rest', 'asp', 'html',
-    'js', 'css', 'themes', 'assets', 'modules', 'res', 'img', 'images',
-    'app', 'sys', 'home', 'setup', 'login', 'main', 'index', 'admin',
-    'status', 'network', 'wireless', 'system', 'frame', 'menu'
-)
-_JS_RUTA_RX = re.compile(
-    r'''(["'])/((?:''' + '|'.join(_JS_RUTAS_PREFIJO) + r''')(?:/|["'?#]))'''
-)
-_JS_URL_PROP_RX = re.compile(
-    r'''(\b(?:url|href|src|action|redirect|next|target|loginUrl|indexUrl)\s*[:=]\s*["'])(?!//|/proxy/)/''',
-    re.IGNORECASE
-)
-
 def _reescribir_urls_absolutas_ip(txt, prefix, target_ip):
-    if not target_ip:
+    hosts = [re.escape(target_ip)] if target_ip else []
+    hosts.extend(re.escape(d) for d in _DOMINIOS_ROUTERS_LOCALES)
+    if not hosts:
         return txt
-    ip_esc = re.escape(target_ip)
+    hosts_pat = "|".join(hosts)
     return re.sub(
-        rf'https?://{ip_esc}(?::\d+)?(/(?=[^\s"\'<>\)]*)|(?=["\'\s<>)]|$))',
+        rf'https?://(?:{hosts_pat})(?::\d+)?(/(?=[^\s"\'<>\)]*)|(?=["\'\s<>)]|$))',
         lambda m: f"{prefix}{m.group(1) or '/'}",
         txt,
         flags=re.IGNORECASE
@@ -699,8 +702,6 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
             txt = re.sub(r'(?i)url\(([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', txt)
             txt = re.sub(r'(?i)(content=[\'"][^\'"]*url=)(?!//|/proxy/)/', rf'\1{prefix}/', txt)
             txt = _reescribir_js_redirects(txt, prefix)
-            txt = _JS_URL_PROP_RX.sub(rf'\1{prefix}/', txt)
-            txt = _JS_RUTA_RX.sub(rf'\1{prefix}/\2', txt)
             interceptor = _construir_interceptor_js(prefix, target_ip=target_ip)
             if re.search(r'(?i)<head[^>]*>', txt):
                 txt = re.sub(r'(?i)(<head[^>]*>)', rf'\1{interceptor}', txt, count=1)
@@ -712,8 +713,6 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
         elif "javascript" in ct:
             txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
             txt = _reescribir_js_redirects(txt, prefix)
-            txt = _JS_URL_PROP_RX.sub(rf'\1{prefix}/', txt)
-            txt = _JS_RUTA_RX.sub(rf'\1{prefix}/\2', txt)
         return txt.encode("utf-8")
     except Exception:
         return body_bytes
@@ -779,6 +778,12 @@ def init_tunel(app):
             scheme = 'http'
 
         farm_id = (request.args.get('farm_id') or request.cookies.get('emg_proxy_farm_id') or '').strip()
+        is_router = (
+            request.args.get('is_router') == '1'
+            or request.cookies.get('emg_proxy_is_router') == '1'
+            or ip.endswith('.1')
+            or ip.endswith('.254')
+        )
 
         agent_id = (
             (request.args.get('agent_id') or '').strip()
@@ -828,8 +833,29 @@ def init_tunel(app):
             scheme=scheme,
             agent_id=agent_id,
             timeout=18.0,
-            farm_id=farm_id
+            farm_id=farm_id,
+            is_router=is_router
         )
+
+        if resp.get("error") and subpath == "" and request.method == "GET" and scheme == "http" and "No hay ningún Agente" not in str(resp.get("error")):
+            fwd_headers['Referer'] = f'https://{ip}{ref_path}'
+            fwd_headers['Origin'] = f'https://{ip}'
+            resp_https = enviar_peticion_proxy(
+                owner=owner,
+                ip=ip,
+                method="GET",
+                path=target_path,
+                headers=fwd_headers,
+                body_b64="",
+                scheme="https",
+                agent_id=agent_id,
+                timeout=12.0,
+                farm_id=farm_id,
+                is_router=is_router
+            )
+            if not resp_https.get("error"):
+                resp = resp_https
+                scheme = "https"
 
         if resp.get("error"):
             fid_q = f"&farm_id={quote(farm_id)}" if farm_id else ""
@@ -882,7 +908,8 @@ def init_tunel(app):
                 continue
             if kl == "location":
                 loc = str(v).strip()
-                m_abs = re.match(rf'^(https?)://{re.escape(ip)}(?::\d+)?(/.*)?$', loc, re.IGNORECASE)
+                hosts_loc = "|".join([re.escape(ip)] + [re.escape(d) for d in _DOMINIOS_ROUTERS_LOCALES])
+                m_abs = re.match(rf'^(https?)://(?:{hosts_loc})(?::\d+)?(/.*)?$', loc, re.IGNORECASE)
                 if m_abs:
                     loc_scheme = m_abs.group(1).lower()
                     loc_path = m_abs.group(2) or "/"
@@ -917,11 +944,34 @@ def init_tunel(app):
         if es_estatico:
             flask_resp.headers["Cache-Control"] = "private, max-age=86400"
 
-        if request.args.get('scheme'):
+        if request.args.get('scheme') or scheme == 'https':
             flask_resp.set_cookie('emg_proxy_scheme', scheme, path=f'{prefix}/', max_age=3600)
         if request.args.get('agent_id'):
             flask_resp.set_cookie('emg_proxy_agent_id', agent_id, path=f'{prefix}/', max_age=3600)
         if request.args.get('farm_id'):
             flask_resp.set_cookie('emg_proxy_farm_id', farm_id, path=f'{prefix}/', max_age=3600)
+        if request.args.get('is_router'):
+            flask_resp.set_cookie('emg_proxy_is_router', '1' if is_router else '0', path=f'{prefix}/', max_age=3600)
 
         return flask_resp
+
+    @app.errorhandler(404)
+    def _proxy_fallback_404(err):
+        try:
+            if not session.get('usuario'):
+                return "Not Found", 404
+            raw_ref = request.headers.get('Referer') or ""
+            m_ref = re.match(r'^https?://[^/]+/proxy/(\d+\.\d+\.\d+\.\d+)/', raw_ref)
+            if not m_ref:
+                return "Not Found", 404
+            ip_ref = m_ref.group(1)
+            if not _es_ip_local_privada(ip_ref):
+                return "Not Found", 404
+            p_req = request.path or "/"
+            if p_req.startswith(_RUTAS_PANEL_RESERVADAS):
+                return "Not Found", 404
+            qs_r = request.query_string.decode('utf-8', errors='ignore')
+            dest = f"/proxy/{ip_ref}{p_req}" + (f"?{qs_r}" if qs_r else "")
+            return redirect(dest, code=307)
+        except Exception:
+            return "Not Found", 404
