@@ -66,10 +66,11 @@ def _obtener_credenciales_copia():
     with _creds_lock:
         return list(CREDENCIALES_HTTP)
 
-IPS_BASE = [f"{SUBNET}.{i}" for i in range(1, 255)]
+IPS_BASE = []
 _estado_lock = threading.Lock()
-ips_conocidas = list(IPS_BASE)
+ips_conocidas = []
 asics_confirmados = set()
+ips_nube_registradas = set()
 fallos_consecutivos_ip = {}
 
 cache_info_estatica = {}
@@ -80,12 +81,14 @@ ultimo_check_update = 0
 _escaneo_en_curso = threading.Lock()
 _ciclo_envio_lock = threading.Lock()
 
-def _registrar_ip_activa(ip_str):
+def _registrar_ip_activa(ip_str, desde_nube=False):
     ip_c = str(ip_str or "").strip()
     if not ip_c:
         return
     with _estado_lock:
         asics_confirmados.add(ip_c)
+        if desde_nube:
+            ips_nube_registradas.add(ip_c)
         fallos_consecutivos_ip[ip_c] = 0
         if ip_c not in ips_conocidas:
             ips_conocidas.append(ip_c)
@@ -97,7 +100,7 @@ def _registrar_fallo_ip(ip_str):
     with _estado_lock:
         fallos = fallos_consecutivos_ip.get(ip_c, 0) + 1
         fallos_consecutivos_ip[ip_c] = fallos
-        if fallos >= 12 and ip_c not in IPS_BASE:
+        if fallos >= 12 and ip_c not in ips_nube_registradas:
             asics_confirmados.discard(ip_c)
             if ip_c in ips_conocidas:
                 try:
@@ -108,25 +111,21 @@ def _registrar_fallo_ip(ip_str):
 
 def _obtener_objetivos_consulta():
     with _estado_lock:
-        base_set = set(IPS_BASE)
         orden = []
         vistos = set()
-        for ip_c in ips_conocidas:
-            if ip_c not in vistos:
-                vistos.add(ip_c)
-                orden.append(ip_c)
         for ip_a in asics_confirmados:
             if ip_a not in vistos:
                 vistos.add(ip_a)
                 orden.append(ip_a)
-        for ip_b in IPS_BASE:
-            if ip_b not in vistos:
-                vistos.add(ip_b)
-                orden.append(ip_b)
-        if len(orden) > 254:
-            prioritarias = [x for x in orden if x in base_set or x in asics_confirmados]
-            orden = prioritarias[:254]
-        return orden
+        for ip_n in ips_nube_registradas:
+            if ip_n not in vistos:
+                vistos.add(ip_n)
+                orden.append(ip_n)
+        for ip_c in ips_conocidas:
+            if ip_c not in vistos:
+                vistos.add(ip_c)
+                orden.append(ip_c)
+        return orden[:254]
 
 def obtener_o_crear_agent_id():
     try:
@@ -463,6 +462,9 @@ def verificar_actualizacion():
             print("[UPDATE] ¡Agente actualizado con éxito! Reiniciando...")
             if os.environ.get("EMG_MANAGED") == "1" or os.environ.get("INVOCATION_ID"):
                 sys.exit(0)
+            elif sys.platform == "win32":
+                subprocess.Popen([sys.executable, ruta_actual])
+                sys.exit(0)
             else:
                 os.execv(sys.executable, [sys.executable, ruta_actual])
     except Exception as e:
@@ -570,6 +572,10 @@ class _ClienteWebSocketNativo:
 
         raw = socket.create_connection((host, port), timeout=15)
         raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        try:
+            raw.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        except Exception:
+            pass
         if use_ssl:
             ctx = ssl.create_default_context()
             self.sock = ctx.wrap_socket(raw, server_hostname=host)
@@ -615,10 +621,13 @@ class _ClienteWebSocketNativo:
 
         try:
             while not self._cerrado:
+                if time.time() - last_ping >= 20.0:
+                    self._send_frame(0x9, b"ping")
+                    last_ping = time.time()
                 try:
                     b1, b2 = self._recv_exact(2)
                 except socket.timeout:
-                    if time.time() - last_ping >= 24.0:
+                    if time.time() - last_ping >= 20.0:
                         self._send_frame(0x9, b"ping")
                         last_ping = time.time()
                     continue
@@ -873,7 +882,7 @@ def diagnostico_red_pools():
 def peticion_4028(ip, comando, parametro=""):
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(3.0)
+        s.settimeout(1.2)
         s.connect((ip, 4028))
         cmd_dict = {"command": comando}
         if parametro != "":
@@ -909,23 +918,24 @@ def peticion_4028(ip, comando, parametro=""):
 def peticion_http(ip, endpoint, metodo="GET", payload=None, timeout_sec=5.0):
     url = f"http://{ip}/cgi-bin/{endpoint}"
     headers = {'User-Agent': 'Mozilla/5.0', 'Referer': f'http://{ip}/'}
+    tout = (1.2, timeout_sec)
     for usr, pwd in _obtener_credenciales_copia():
         for auth_cls in (HTTPDigestAuth, HTTPBasicAuth):
             auth = auth_cls(usr, pwd)
             try:
                 if metodo == "GET":
-                    r = requests.get(url, auth=auth, headers=headers, timeout=timeout_sec)
+                    r = requests.get(url, auth=auth, headers=headers, timeout=tout)
                 elif metodo == "POST_EMPTY":
-                    r = requests.post(url, auth=auth, headers=headers, data="", timeout=timeout_sec)
+                    r = requests.post(url, auth=auth, headers=headers, data="", timeout=tout)
                 elif metodo == "POST_FORM":
-                    r = requests.post(url, auth=auth, headers=headers, data=payload, timeout=timeout_sec)
+                    r = requests.post(url, auth=auth, headers=headers, data=payload, timeout=tout)
                 else:
-                    r = requests.post(url, auth=auth, headers=headers, json=payload, timeout=timeout_sec)
+                    r = requests.post(url, auth=auth, headers=headers, json=payload, timeout=tout)
                 if r.status_code == 200:
                     return r.text
                 if r.status_code != 401:
                     return None
-            except requests.exceptions.ConnectionError:
+            except (requests.exceptions.ConnectionError, requests.exceptions.ConnectTimeout):
                 return None
             except Exception:
                 continue
@@ -1619,7 +1629,7 @@ def extraer_todo(ip):
     if st_sum and es_avalon({}, st_sum, summary.get("STATUS", "")):
         return extraer_avalon(ip, st_sum, summary.get("STATUS", ""))
 
-    stats = peticion_4028(ip, "stats")
+    stats = peticion_4028(ip, "stats") if summary is not None else None
     st = {}
     if stats and 'STATS' in stats:
         for item in stats['STATS']:
@@ -2001,7 +2011,7 @@ def escanear_red():
 
     ips_a_probar = [f"{SUBNET}.{i}" for i in range(1, 255)]
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(MAX_WORKERS, 40)) as executor:
         for ip_res in executor.map(probar_asic, ips_a_probar):
             if ip_res and ip_res not in encontradas:
                 encontradas.append(ip_res)
@@ -2425,7 +2435,7 @@ def recolectar_y_enviar():
                 actualizar_credenciales_http(resp_json.get("miner_user"), resp_json.get("miner_pass"))
                 for s_ip in resp_json.get("mineros_ips", []):
                     if s_ip:
-                        _registrar_ip_activa(s_ip)
+                        _registrar_ip_activa(s_ip, desde_nube=True)
                 print(f"[NUBE OK 200] {len(datos['mineros'])} ASICs actualizados en línea (Sede: {AGENT_ID}).")
                 ordenes = resp_json.get("ordenes", [])
                 if ordenes:
@@ -2441,7 +2451,7 @@ if __name__ == '__main__':
     print(f"Iniciando Agente Universal El Minero Gris | Sede ID: {AGENT_ID}")
     keep_awake()
     _iniciar_hilo_tunel_ws()
-    threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
+    ejecutar_escaneo_fondo()
     while True:
         recolectar_y_enviar()
         time.sleep(25)

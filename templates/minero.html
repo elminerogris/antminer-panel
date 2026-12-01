@@ -239,8 +239,11 @@
                 {% endif %}
             </div>
             <div class="proxy-btn-group">
-                <a href="/proxy/{{ ip }}/" target="_blank" rel="noopener" class="btn-proxy-open">
+                <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open">
                     🌐 Abrir Web Local ↗
+                </a>
+                <a href="/proxy/{{ ip }}/?scheme=https&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-ssl" title="Abrir usando HTTPS si el firmware lo requiere">
+                    🔒 HTTPS
                 </a>
             </div>
         </div>

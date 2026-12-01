@@ -33,20 +33,34 @@ def request_entity_too_large(error):
 # Cabeceras de Seguridad HTTP (Anti-Clickjacking, Anti-MIME sniffing, CSP y HTTPS forzado)
 @app.after_request
 def agregar_cabeceras_seguridad(response):
-    response.headers['X-Frame-Options'] = 'DENY'
+    es_proxy = request.path.startswith('/proxy/')
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN' if es_proxy else 'DENY'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-XSS-Protection'] = '1; mode=block'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
-    response.headers['Content-Security-Policy'] = (
-        "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://translate.google.com https://translate.googleapis.com; "
-        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://fonts.googleapis.com; "
-        "font-src 'self' data: https://fonts.gstatic.com; "
-        "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.google.com https://mt0.google.com https://mt1.google.com https://mt2.google.com https://mt3.google.com https://api.qrserver.com https://quickchart.io https://unpkg.com https://translate.google.com https://www.gstatic.com; "
-        "connect-src 'self' wss: ws: https://api.qrserver.com https://quickchart.io https://api.binance.com https://api.coinbase.com https://api.coingecko.com https://mempool.space https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.bigdatacloud.net https://ipapi.co https://translate.googleapis.com; "
-        "object-src 'none'; "
-        "frame-ancestors 'none';"
-    )
+    if es_proxy:
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self' data: blob:; "
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; "
+            "style-src 'self' 'unsafe-inline' data: blob:; "
+            "font-src 'self' data: blob:; "
+            "img-src 'self' data: blob:; "
+            "connect-src 'self' ws: wss:; "
+            "frame-src 'self' data: blob:; "
+            "frame-ancestors 'self'; "
+            "object-src 'none';"
+        )
+    else:
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://translate.google.com https://translate.googleapis.com; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://fonts.googleapis.com; "
+            "font-src 'self' data: https://fonts.gstatic.com; "
+            "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.google.com https://mt0.google.com https://mt1.google.com https://mt2.google.com https://mt3.google.com https://api.qrserver.com https://quickchart.io https://unpkg.com https://translate.google.com https://www.gstatic.com; "
+            "connect-src 'self' wss: ws: https://api.qrserver.com https://quickchart.io https://api.binance.com https://api.coinbase.com https://api.coingecko.com https://mempool.space https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.bigdatacloud.net https://ipapi.co https://translate.googleapis.com; "
+            "object-src 'none'; "
+            "frame-ancestors 'none';"
+        )
     if os.environ.get("RENDER") or os.environ.get("DATABASE_URL"):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
     return response

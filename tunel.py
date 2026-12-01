@@ -1,6 +1,7 @@
 from flask_sock import Sock
 from flask import request, session, Response, redirect
-import base64, ipaddress, json, re, threading, uuid, psycopg2, psycopg2.extras
+from urllib.parse import quote
+import base64, html, ipaddress, json, re, threading, uuid, psycopg2, psycopg2.extras
 from db import DB_URL
 from utils import login_required
 
@@ -67,20 +68,52 @@ def _verificar_api_key(api_key):
             except: pass
     return None
 
-def _resolver_agent_id_para_ip(owner, ip):
+def _resolver_agent_id_para_ip(owner, ip, farm_id=''):
     if not DB_URL:
         return 'default'
+    owner_k = str(owner or 'Admin').strip().lower()
+    fid_pref = str(farm_id or '').strip()
     con = None
     try:
         con = psycopg2.connect(DB_URL, connect_timeout=5)
         cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         cur.execute(
-            "SELECT agent_id FROM mineros_activos WHERE owner=%s AND (ip=%s OR gateway=%s) ORDER BY ultima_act DESC LIMIT 1",
-            (owner, ip, ip)
+            """
+            SELECT agent_id, farm_id FROM mineros_activos
+            WHERE LOWER(owner)=LOWER(%s) AND (ip=%s OR gateway=%s)
+            ORDER BY CASE WHEN farm_id=%s THEN 0 ELSE 1 END, ultima_act DESC
+            LIMIT 10
+            """,
+            (owner, ip, ip, fid_pref)
         )
-        row = cur.fetchone()
-        if row and row.get('agent_id'):
-            return str(row['agent_id']).strip()
+        rows = cur.fetchall() or []
+        farm_detectada = fid_pref
+        candidatos = []
+        for r in rows:
+            ag = str(r.get('agent_id') or '').strip()
+            if ag and ag not in candidatos:
+                candidatos.append(ag)
+            if not farm_detectada and r.get('farm_id'):
+                farm_detectada = str(r.get('farm_id') or '').strip()
+
+        with _lock:
+            for ag in candidatos:
+                if (owner_k, ag) in agentes_conectados:
+                    return ag
+
+        if farm_detectada:
+            cur.execute(
+                "SELECT agent_id FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s ORDER BY ultima_act DESC",
+                (owner, farm_detectada)
+            )
+            with _lock:
+                for r_ag in (cur.fetchall() or []):
+                    ag_b = str(r_ag.get('agent_id') or '').strip()
+                    if ag_b and (owner_k, ag_b) in agentes_conectados:
+                        return ag_b
+
+        if candidatos:
+            return candidatos[0]
     except Exception:
         pass
     finally:
@@ -114,7 +147,42 @@ def enviar_orden_tunel(owner, ip, comando, agent_id='default'):
                 agentes_conectados.pop(k, None)
     return enviado
 
-def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", scheme="http", agent_id="default", timeout=18.0):
+def _buscar_agente_respaldo_granja(owner, ag_k, farm_id=''):
+    if not DB_URL:
+        return None
+    owner_k = str(owner or 'Admin').strip().lower()
+    fid = str(farm_id or '').strip()
+    con = None
+    try:
+        con = psycopg2.connect(DB_URL, connect_timeout=4)
+        cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        if not fid and ag_k and ag_k != 'default':
+            cur.execute(
+                "SELECT farm_id FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s LIMIT 1",
+                (owner, ag_k)
+            )
+            r_f = cur.fetchone()
+            if r_f and r_f.get('farm_id'):
+                fid = str(r_f['farm_id']).strip()
+        if fid:
+            cur.execute(
+                "SELECT agent_id FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s ORDER BY ultima_act DESC",
+                (owner, fid)
+            )
+            with _lock:
+                for r_ag in (cur.fetchall() or []):
+                    cand = str(r_ag.get('agent_id') or '').strip()
+                    if cand and (owner_k, cand) in agentes_conectados:
+                        return cand
+    except Exception:
+        pass
+    finally:
+        if con is not None and con.closed == 0:
+            try: con.close()
+            except: pass
+    return None
+
+def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", scheme="http", agent_id="default", timeout=18.0, farm_id=""):
     """Envía una petición HTTP local a través del túnel WebSocket con control de saturación."""
     if not _es_ip_local_privada(ip):
         return {"error": "IP no permitida (solo red local privada)."}
@@ -128,12 +196,23 @@ def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", sc
         if ag_k != 'default' and (owner_k, ag_k) in agentes_conectados:
             clave_destino = (owner_k, ag_k)
             ws_destino = agentes_conectados[clave_destino]
-        else:
-            for k, ws in list(agentes_conectados.items()):
-                if k[0] == owner_k:
-                    clave_destino = k
-                    ws_destino = ws
-                    break
+
+    if ws_destino is None:
+        ag_backup = _buscar_agente_respaldo_granja(owner, ag_k, farm_id=farm_id)
+        with _lock:
+            if ag_backup and (owner_k, ag_backup) in agentes_conectados:
+                clave_destino = (owner_k, ag_backup)
+                ws_destino = agentes_conectados[clave_destino]
+            elif ag_k == 'default' and not farm_id:
+                for k, ws in list(agentes_conectados.items()):
+                    if k[0] == owner_k:
+                        clave_destino = k
+                        ws_destino = ws
+                        break
+            else:
+                activos_owner = [(k, ws) for k, ws in list(agentes_conectados.items()) if k[0] == owner_k]
+                if len(activos_owner) == 1 and not farm_id:
+                    clave_destino, ws_destino = activos_owner[0]
 
     if ws_destino is None:
         return {"error": "No hay ningún Agente conectado al túnel en tiempo real para esta cuenta."}
@@ -232,8 +311,8 @@ def _construir_interceptor_js(prefix):
     return f"""<script>
 (function(){{
   var P = "{prefix}";
-  var MAX_TABS = 2;
-  var IDLE_MS = 10 * 60 * 1000; // 10 minutos de inactividad
+  var MAX_TABS = 6;
+  var IDLE_MS = 20 * 60 * 1000; // 20 minutos de inactividad
   var STORAGE_KEY = "emg_proxy_active_tabs_v2";
   var TAB_ID = "tab_" + Math.random().toString(36).slice(2) + "_" + Date.now();
   var bloqueado = false;
@@ -262,7 +341,7 @@ def _construir_interceptor_js(prefix):
         var creado = (typeof item === "object") ? (item.creado || ahora) : item;
         var ping = (typeof item === "object") ? (item.ping || ahora) : item;
         var desalojado = (typeof item === "object") ? !!item.desalojado : false;
-        if (ahora - ping < 6000) {{
+        if (ahora - ping < 20000) {{
           limpios[k] = {{ creado: creado, ping: ping, desalojado: desalojado }};
         }}
       }});
@@ -521,13 +600,15 @@ def init_tunel(app):
         if scheme not in ('http', 'https'):
             scheme = 'http'
 
+        farm_id = (request.args.get('farm_id') or request.cookies.get('emg_proxy_farm_id') or '').strip()
+
         agent_id = (
             (request.args.get('agent_id') or '').strip()
             or (request.cookies.get('emg_proxy_agent_id') or '').strip()
-            or _resolver_agent_id_para_ip(owner, ip)
+            or _resolver_agent_id_para_ip(owner, ip, farm_id=farm_id)
         )
 
-        qs_pairs = [(k, v) for k, v in request.args.items(multi=True) if k not in ('scheme', 'agent_id')]
+        qs_pairs = [(k, v) for k, v in request.args.items(multi=True) if k not in ('scheme', 'agent_id', 'farm_id')]
         qs_clean = "&".join(f"{k}={v}" for k, v in qs_pairs)
         target_path = "/" + subpath + (f"?{qs_clean}" if qs_clean else "")
 
@@ -552,16 +633,20 @@ def init_tunel(app):
             body_b64=body_b64,
             scheme=scheme,
             agent_id=agent_id,
-            timeout=18.0
+            timeout=18.0,
+            farm_id=farm_id
         )
 
         if resp.get("error"):
+            fid_q = f"&farm_id={quote(farm_id)}" if farm_id else ""
+            ag_q = quote(agent_id)
+            err_msg = html.escape(str(resp['error']))
             html_err = f"""
             <div style="background:#0d0f17;color:#fff;font-family:sans-serif;padding:36px;min-height:100vh;">
-                <h2 style="color:#ff5252;">⚠️ Proxy Web Local — {ip}</h2>
-                <p style="color:#9499b0;">{resp['error']}</p>
-                <p style="font-size:0.9em;color:#cbd5e1;">Si es un router que usa HTTPS, prueba cambiar el protocolo:</p>
-                <a href="/proxy/{ip}/?scheme={'http' if scheme=='https' else 'https'}&agent_id={agent_id}" style="display:inline-block;background:#3366ff;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:bold;margin-right:8px;">
+                <h2 style="color:#ff5252;">⚠️ Proxy Web Local — {html.escape(ip)}</h2>
+                <p style="color:#9499b0;">{err_msg}</p>
+                <p style="font-size:0.9em;color:#cbd5e1;">Si el equipo o router usa HTTPS, o si estás en otra red, prueba cambiar el protocolo:</p>
+                <a href="/proxy/{quote(ip)}/?scheme={'http' if scheme=='https' else 'https'}&agent_id={ag_q}{fid_q}" style="display:inline-block;background:#3366ff;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:bold;margin-right:8px;">
                     🔄 Probar con {'HTTP' if scheme=='https' else 'HTTPS'}
                 </a>
                 <a href="/granjas" style="display:inline-block;background:#25283a;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;">
@@ -595,7 +680,7 @@ def init_tunel(app):
 
         for k, v in resp_headers.items():
             kl = str(k).lower()
-            if kl in ("content-type", "content-length", "transfer-encoding", "connection", "content-encoding"):
+            if kl in ("content-type", "content-length", "transfer-encoding", "connection", "content-encoding", "x-frame-options", "content-security-policy"):
                 continue
             if kl == "location":
                 loc = str(v).strip()
@@ -633,5 +718,7 @@ def init_tunel(app):
             flask_resp.set_cookie('emg_proxy_scheme', scheme, path=f'{prefix}/', max_age=3600)
         if request.args.get('agent_id'):
             flask_resp.set_cookie('emg_proxy_agent_id', agent_id, path=f'{prefix}/', max_age=3600)
+        if request.args.get('farm_id'):
+            flask_resp.set_cookie('emg_proxy_farm_id', farm_id, path=f'{prefix}/', max_age=3600)
 
         return flask_resp

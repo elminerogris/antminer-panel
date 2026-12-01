@@ -1593,7 +1593,24 @@ def detalle_minero(ip):
 
     ag_minero = str(m.get('agent_id') or 'default').strip() or 'default'
     farm_id_minero = str(m.get('farm_id') or '').strip()
-    tunel_ok = tunel_esta_activo(usr_actual, agent_id=ag_minero)
+    proxy_agent_id = ag_minero
+    tunel_ok = tunel_esta_activo(usr_actual, agent_id=ag_minero, estricto=True)
+    if not tunel_ok and farm_id_minero:
+        try:
+            cur.execute(
+                "SELECT agent_id FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s ORDER BY ultima_act DESC",
+                (usr_actual, farm_id_minero)
+            )
+            for r_ag in (cur.fetchall() or []):
+                ag_cand = str(r_ag.get('agent_id') or '').strip()
+                if ag_cand and tunel_esta_activo(usr_actual, agent_id=ag_cand, estricto=True):
+                    proxy_agent_id = ag_cand
+                    tunel_ok = True
+                    break
+        except Exception:
+            pass
+    if not tunel_ok:
+        tunel_ok = tunel_esta_activo(usr_actual, agent_id=ag_minero)
 
     nombre_sede = "Granja Principal"
     try:
@@ -1637,7 +1654,7 @@ def detalle_minero(ip):
     return render_seguro(
         'minero.html', active_page='mineros', ip=ip, nombre=nombre_minero, modelo=mod_str,
         ultimo=dt, extra=extra, dispositivo=disp, offline=offline, tunel_activo=tunel_ok,
-        es_sleep=es_sleep, farm_id=farm_id_minero, agent_id=ag_minero, nombre_sede=nombre_sede,
+        es_sleep=es_sleep, farm_id=farm_id_minero, agent_id=ag_minero, proxy_agent_id=proxy_agent_id, nombre_sede=nombre_sede,
         graf_fechas_raw=json.dumps(f_raw), graf_hashrate=json.dumps(hr_g),
         graf_temps=json.dumps(tp_g), graf_temp_amb=json.dumps(tamb_g),
         graf_errores=json.dumps(err_g), cadenas_json=json.dumps(cadenas),
