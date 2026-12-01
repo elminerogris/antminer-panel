@@ -272,9 +272,6 @@
     .move-route-lbl { font-size: 0.72em; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .move-route-val { font-weight: bold; font-size: 0.92em; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
-    .pool-section-card { background: var(--bg-well); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-    .pool-section-title { font-size: 0.74em; font-weight: 700; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
-
     /* Mapa Interactivo de Ubicación GPS (Rediseñado) */
     .gps-map-canvas { width: 100%; height: 270px; border-radius: 10px; border: 1px solid var(--border-color); overflow: hidden; background: var(--bg-well-deep); margin-bottom: 10px; z-index: 1; }
     .gps-map-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.76em; color: var(--text-muted); }
@@ -622,95 +619,9 @@
     </div>
 </div>
 
-<!-- Modal 6: Configurar Pools Masivamente en toda la Granja -->
-<div class="farm-modal-overlay" id="farmPoolsModal" onclick="if(event.target===this) cerrarModalPoolsGranja()">
-    <div class="farm-modal-box" style="max-width:540px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-bottom:14px;">
-            <span style="font-weight:bold; font-size:1.06em; display:inline-flex; align-items:center; gap:8px;">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
-                    <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path>
-                    <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"></path>
-                </svg>
-                <span>Configurar Pools de la Granja</span>
-            </span>
-            <button type="button" class="btn-edit-cap" onclick="cerrarModalPoolsGranja()">✖</button>
-        </div>
-
-        <div style="font-size:0.84em; color:var(--text-muted); margin-bottom:12px;">
-            Se aplicará a los <b id="fp_count" style="color:var(--accent-green);">0</b> equipos ASIC de <b id="fp_farm_name" style="color:var(--text-main);"></b>.
-        </div>
-
-        <div class="pool-section-card">
-            <div class="pool-section-title">Pool 1 (Principal)</div>
-            <div class="fm-group" style="margin-bottom:8px;">
-                <label>URL Stratum</label>
-                <input type="text" id="fp_u1" class="fm-input" placeholder="stratum+tcp://btc.viabtc.io:3333">
-            </div>
-            <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
-                <div class="fm-group" style="margin-bottom:0;">
-                    <label>Worker / Cuenta</label>
-                    <input type="text" id="fp_w1" class="fm-input" placeholder="miusuario">
-                </div>
-                <div class="fm-group" style="margin-bottom:0;">
-                    <label>Contraseña</label>
-                    <input type="text" id="fp_p1" class="fm-input" value="123">
-                </div>
-            </div>
-        </div>
-
-        <div class="pool-section-card">
-            <div class="pool-section-title">Pool 2 (Respaldo)</div>
-            <div class="fm-group" style="margin-bottom:8px;">
-                <label>URL Stratum</label>
-                <input type="text" id="fp_u2" class="fm-input" placeholder="stratum+tcp://btc.viabtc.io:443">
-            </div>
-            <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
-                <div class="fm-group" style="margin-bottom:0;">
-                    <label>Worker / Cuenta</label>
-                    <input type="text" id="fp_w2" class="fm-input" placeholder="Opcional (usa Pool 1 si está vacío)">
-                </div>
-                <div class="fm-group" style="margin-bottom:0;">
-                    <label>Contraseña</label>
-                    <input type="text" id="fp_p2" class="fm-input" value="123">
-                </div>
-            </div>
-        </div>
-
-        <div class="pool-section-card">
-            <div class="pool-section-title">Pool 3 (Respaldo 2)</div>
-            <div class="fm-group" style="margin-bottom:8px;">
-                <label>URL Stratum</label>
-                <input type="text" id="fp_u3" class="fm-input" placeholder="Opcional">
-            </div>
-            <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
-                <div class="fm-group" style="margin-bottom:0;">
-                    <label>Worker / Cuenta</label>
-                    <input type="text" id="fp_w3" class="fm-input" placeholder="Opcional">
-                </div>
-                <div class="fm-group" style="margin-bottom:0;">
-                    <label>Contraseña</label>
-                    <input type="text" id="fp_p3" class="fm-input" value="123">
-                </div>
-            </div>
-        </div>
-
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.82em; color:var(--text-secondary); cursor:pointer; margin:10px 0 4px 0;">
-            <input type="checkbox" id="fp_auto_ip" checked>
-            <span>Agregar automáticamente el último octeto de IP al worker (ej: <code>miusuario.105</code>)</span>
-        </label>
-
-        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
-            <button type="button" class="btn-farm-cmd" style="flex:0 0 auto; padding:8px 14px;" onclick="cerrarModalPoolsGranja()">Cancelar</button>
-            <button type="button" id="btnGuardarPoolsGranja" class="btn-new-farm" onclick="guardarPoolsGranja()">💾 Aplicar Pools a la Granja</button>
-        </div>
-    </div>
-</div>
-
 <script>
     let _dragPayload = null;
     let _locModalCtx = null;
-    let _poolsModalCtx = null;
     let _gpsMap = null;
     let _gpsMarker = null;
     let _gpsLayerCalle = null;
@@ -1142,122 +1053,6 @@
         });
     }
 
-    // ==================== CONFIGURAR POOLS MASIVAS POR GRANJA ====================
-    function abrirModalPoolsGranja(farmId, nombre, ips) {
-        if (!ips || ips.length === 0) {
-            mostrarFarmToast(`No hay equipos ASIC asignados en ${nombre}.`, false);
-            return;
-        }
-        _poolsModalCtx = { farm_id: farmId, nombre: nombre, ips: ips };
-        document.getElementById('fp_count').innerText = String(ips.length);
-        document.getElementById('fp_farm_name').innerText = nombre || farmId;
-
-        document.getElementById('fp_u1').value = "";
-        document.getElementById('fp_u1').placeholder = "Cargando pools actuales...";
-        document.getElementById('fp_w1').value = "";
-        document.getElementById('fp_w1').placeholder = "Cargando worker...";
-        document.getElementById('fp_p1').value = "123";
-        document.getElementById('fp_u2').value = "";
-        document.getElementById('fp_w2').value = "";
-        document.getElementById('fp_p2').value = "123";
-        document.getElementById('fp_u3').value = "";
-        document.getElementById('fp_w3').value = "";
-        document.getElementById('fp_p3').value = "123";
-
-        const btn = document.getElementById('btnGuardarPoolsGranja');
-        if (btn) { btn.disabled = false; btn.innerText = '💾 Aplicar Pools a la Granja'; }
-        document.getElementById('farmPoolsModal').style.display = 'flex';
-
-        fetch(`/api/granjas/${encodeURIComponent(farmId)}/pools_actuales`)
-            .then(r => r.json())
-            .then(d => {
-                if (d && d.ok && d.encontrado) {
-                    if (d.pool1) document.getElementById('fp_u1').value = d.pool1;
-                    if (d.worker1) document.getElementById('fp_w1').value = d.worker1;
-                    if (d.pass1) document.getElementById('fp_p1').value = d.pass1;
-
-                    if (d.pool2) document.getElementById('fp_u2').value = d.pool2;
-                    if (d.worker2) document.getElementById('fp_w2').value = d.worker2;
-                    if (d.pass2) document.getElementById('fp_p2').value = d.pass2;
-
-                    if (d.pool3) document.getElementById('fp_u3').value = d.pool3;
-                    if (d.worker3) document.getElementById('fp_w3').value = d.worker3;
-                    if (d.pass3) document.getElementById('fp_p3').value = d.pass3;
-                }
-            })
-            .catch(() => {})
-            .finally(() => {
-                document.getElementById('fp_u1').placeholder = "stratum+tcp://btc.viabtc.io:3333";
-                document.getElementById('fp_w1').placeholder = "miusuario";
-            });
-    }
-
-    function cerrarModalPoolsGranja() {
-        document.getElementById('farmPoolsModal').style.display = 'none';
-    }
-
-    function guardarPoolsGranja() {
-        if (!_poolsModalCtx || !_poolsModalCtx.ips || _poolsModalCtx.ips.length === 0) return;
-
-        const clean = s => String(s || '').replace(/\|/g, '').trim();
-        const u1 = clean(document.getElementById('fp_u1').value);
-        const w1Base = clean(document.getElementById('fp_w1').value);
-        const p1 = clean(document.getElementById('fp_p1').value) || '123';
-
-        const u2 = clean(document.getElementById('fp_u2').value);
-        const w2Base = clean(document.getElementById('fp_w2').value) || (u2 ? w1Base : '');
-        const p2 = clean(document.getElementById('fp_p2').value) || '123';
-
-        const u3 = clean(document.getElementById('fp_u3').value);
-        const w3Base = clean(document.getElementById('fp_w3').value) || (u3 ? w1Base : '');
-        const p3 = clean(document.getElementById('fp_p3').value) || '123';
-
-        if (!u1 || !w1Base) {
-            mostrarFarmToast('Completa al menos la URL y el Worker de la Pool 1.', false);
-            return;
-        }
-
-        const autoIp = Boolean(document.getElementById('fp_auto_ip').checked);
-        const ips = _poolsModalCtx.ips;
-        if (!confirm(`¿Aplicar esta configuración de pools en los ${ips.length} ASICs de "${_poolsModalCtx.nombre}"?`)) return;
-
-        const ordenesCustom = ips.map(ip => {
-            const octeto = String(ip).includes('.') ? String(ip).split('.').pop() : '1';
-            const fmtW = base => {
-                if (!base) return '';
-                if (!autoIp) return base;
-                return `${base.replace(/\.+$/, '')}.${octeto}`;
-            };
-            return {
-                ip: ip,
-                comando: `guardar_pools|${u1}|${fmtW(w1Base)}|${p1}|${u2}|${fmtW(w2Base)}|${p2}|${u3}|${fmtW(w3Base)}|${p3}`
-            };
-        });
-
-        const btn = document.getElementById('btnGuardarPoolsGranja');
-        if (btn) { btn.disabled = true; btn.innerText = '⏳ Enviando...'; }
-
-        fetch('/cmd_bulk', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ordenes_custom: ordenesCustom })
-        })
-        .then(r => r.json().then(d => ({ ok: r.ok, d })))
-        .then(({ ok, d }) => {
-            if (ok && d.status === 'ok') {
-                cerrarModalPoolsGranja();
-                mostrarFarmToast(`Pools enviadas a ${ips.length} ASICs de ${_poolsModalCtx.nombre}.`);
-            } else {
-                mostrarFarmToast(d.msg || 'No se pudieron aplicar las pools.', false);
-                if (btn) { btn.disabled = false; btn.innerText = '💾 Aplicar Pools a la Granja'; }
-            }
-        })
-        .catch(() => {
-            mostrarFarmToast('Error de conexión al configurar pools.', false);
-            if (btn) { btn.disabled = false; btn.innerText = '💾 Aplicar Pools a la Granja'; }
-        });
-    }
-
     // ==================== INTERRUPTOR REPOSO MASIVO POR GRANJA ====================
     function toggleReposoGranja(chk, ips, nombreGranja) {
         const activarSleep = chk.checked;
@@ -1568,8 +1363,6 @@
         if (e.key !== 'Escape') return;
         const mLoc = document.getElementById('farmLocationModal');
         if (mLoc && mLoc.style.display === 'flex') { cerrarUbicacionGranjaModal(); return; }
-        const mPools = document.getElementById('farmPoolsModal');
-        if (mPools && mPools.style.display === 'flex') { cerrarModalPoolsGranja(); return; }
     });
 
     function comandoGranja(accion, ips, nombreGranja, btn) {
