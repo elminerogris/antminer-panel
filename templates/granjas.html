@@ -85,7 +85,7 @@
         background: var(--bg-well-soft);
         border-bottom: 1px solid var(--border-subtle);
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 10px;
     }
@@ -130,30 +130,47 @@
         font-weight: bold;
         font-family: monospace;
         white-space: nowrap;
+        flex-shrink: 0;
     }
     .farm-pill-status.ok { background: rgba(0, 230, 118, 0.12); color: var(--accent-green); border: 1px solid rgba(0, 230, 118, 0.35); }
     .farm-pill-status.warn { background: rgba(255, 179, 0, 0.14); color: #ffb300; border: 1px solid rgba(255, 179, 0, 0.4); }
     .farm-pill-status.crit { background: rgba(255, 82, 82, 0.15); color: var(--accent-red); border: 1px solid rgba(255, 82, 82, 0.4); }
     .farm-pill-status.empty { background: var(--bg-well-soft); color: var(--text-muted); border: 1px solid var(--border-color); }
 
+    /* KPIs de cada granja: siempre en 1 sola fila (4 columnas), compactos en celular */
     .farm-kpis {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 8px;
         padding: 14px 18px;
         border-bottom: 1px solid var(--border-subtle);
-    }
-    @media (max-width: 520px) {
-        .farm-kpis { grid-template-columns: repeat(2, 1fr); }
     }
     .fk-item {
         background: var(--bg-well);
         border: 1px solid var(--border-subtle);
         border-radius: 6px;
         padding: 8px 10px;
+        min-width: 0;
     }
-    .fk-label { font-size: 0.68em; color: var(--text-muted); text-transform: uppercase; font-weight: bold; }
-    .fk-val { font-size: 1.05em; font-weight: bold; font-family: monospace; margin-top: 3px; color: var(--text-main); }
+    .fk-label {
+        font-size: 0.68em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: bold;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .fk-val {
+        font-size: 1.05em;
+        font-weight: bold;
+        font-family: monospace;
+        margin-top: 3px;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .fk-val.fk-hashrate { color: #3b82f6; }
     .fk-val.fk-power { color: #a855f7; }
     .fk-val.fk-ok { color: var(--accent-green); }
@@ -231,7 +248,7 @@
     .agent-chip.batt-warn { border-color: rgba(255, 179, 0, 0.45); color: #ffb300; }
     .agent-chip.batt-crit { border-color: rgba(255, 82, 82, 0.5); color: var(--accent-red); }
 
-    /* Bloque Router */
+    /* Bloque Router: info + botón Entrar en la misma fila */
     .router-card-box {
         padding: 12px 18px;
         border-bottom: 1px solid var(--border-subtle);
@@ -239,13 +256,19 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
+        gap: 10px;
+        flex-wrap: nowrap;
     }
-    .router-left { display: flex; align-items: center; gap: 11px; }
+    .router-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
     .router-art {
-        width: 44px;
-        height: 38px;
+        width: 40px;
+        height: 34px;
         border-radius: 8px;
         background: rgba(51, 102, 255, 0.12);
         border: 1px solid rgba(96, 165, 250, 0.35);
@@ -254,11 +277,34 @@
         justify-content: center;
         flex-shrink: 0;
     }
-    .router-title { font-size: 0.85em; font-weight: bold; color: var(--text-main); display: flex; align-items: center; gap: 6px; }
-    .router-sub { font-size: 0.74em; color: var(--text-muted); font-family: monospace; margin-top: 2px; }
+    .router-title {
+        font-size: 0.85em;
+        font-weight: bold;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .router-sub {
+        font-size: 0.74em;
+        color: var(--text-muted);
+        font-family: monospace;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .router-ip-txt { color: var(--accent-blue-light); }
     .router-mac-txt { color: var(--accent-cyan); }
-    .router-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .router-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
     .btn-router-enter {
         background: linear-gradient(135deg, #3366ff 0%, #2563eb 100%);
         color: #fff;
@@ -271,6 +317,77 @@
         align-items: center;
         gap: 5px;
         text-decoration: none;
+        white-space: nowrap;
+    }
+
+    /* Ajustes Móviles Profesionales (<= 640px) */
+    @media (max-width: 640px) {
+        .farm-card-top {
+            padding: 11px 12px !important;
+            gap: 6px !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+        }
+        .farm-title-line {
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+            width: 100%;
+        }
+        .farm-name-label {
+            max-width: 110px !important;
+            font-size: 0.92em;
+        }
+        .farm-loc-btn {
+            padding: 3px 7px !important;
+            font-size: 0.66em !important;
+        }
+        .farm-loc-text {
+            max-width: 82px !important;
+        }
+        .farm-pill-status {
+            padding: 2px 7px !important;
+            font-size: 0.66em !important;
+        }
+        .farm-kpis {
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 5px !important;
+            padding: 10px 10px !important;
+        }
+        .fk-item {
+            padding: 6px 5px !important;
+            text-align: center;
+        }
+        .fk-label {
+            font-size: 0.56em !important;
+            letter-spacing: 0;
+        }
+        .fk-val {
+            font-size: 0.80em !important;
+            margin-top: 2px !important;
+        }
+        .router-card-box {
+            padding: 10px 12px !important;
+            flex-wrap: nowrap !important;
+            gap: 8px !important;
+        }
+        .router-art {
+            width: 32px;
+            height: 28px;
+        }
+        .router-title {
+            font-size: 0.78em;
+        }
+        .router-sub {
+            font-size: 0.68em;
+        }
+        .router-actions {
+            width: auto !important;
+            display: inline-flex !important;
+        }
+        .router-card-box .btn-router-enter {
+            padding: 6px 9px !important;
+            font-size: 0.72em !important;
+        }
     }
 
     /* Mapa Térmico de Rack */
@@ -470,12 +587,12 @@
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
             <button type="button" class="btn-scanner-pro" onclick="abrirSmartScanner()">
                 <span class="btn-radar-wrap">
-                    <span class="radar-dot"></span>
-                    <span class="radar-wave"></span>
+                    <span class="radar-ping"></span>
                     <svg class="radar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"></path>
-                        <path d="M12 6a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"></path>
-                        <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                        <circle cx="12" cy="12" r="8.5"></circle>
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <line x1="12" y1="3.5" x2="12" y2="6.5"></line>
+                        <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
                     </svg>
                 </span>
                 <span class="btn-scan-label" data-default-label="Buscar ASICs en mi Red">Buscar ASICs en mi Red</span>
