@@ -1,4 +1,4 @@
-<!-- Modal Profesional: Configuración Inteligente de Pools (Desde Cero) -->
+<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Optimizada) -->
 <style>
     .cp-overlay {
         display: none;
@@ -12,6 +12,9 @@
         justify-content: center;
         padding: 14px;
         box-sizing: border-box;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
     }
     .cp-modal {
         background: linear-gradient(180deg, #0f172a 0%, #090e17 100%);
@@ -20,7 +23,7 @@
         border-radius: 16px;
         width: 100%;
         max-width: 820px;
-        max-height: 90vh;
+        max-height: 92vh;
         display: flex;
         flex-direction: column;
         color: #f1f5f9;
@@ -35,7 +38,7 @@
 
     /* Cabecera */
     .cp-header {
-        padding: 16px 20px;
+        padding: 14px 18px;
         background: rgba(15, 23, 42, 0.95);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
@@ -51,9 +54,9 @@
         min-width: 0;
     }
     .cp-icon-badge {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
         background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(56, 189, 248, 0.18) 100%);
         border: 1px solid rgba(16, 185, 129, 0.45);
         color: #34d399;
@@ -63,7 +66,7 @@
         flex-shrink: 0;
     }
     .cp-title {
-        font-size: 1.08em;
+        font-size: 1.05em;
         font-weight: 700;
         color: #f8fafc;
         display: flex;
@@ -99,85 +102,100 @@
         color: #ef4444;
     }
 
-    /* Cuerpo con scroll */
+    /* Cuerpo con scroll corregido para celular */
     .cp-body {
-        padding: 16px 20px;
+        padding: 14px 18px;
+        flex: 1 1 auto;
+        min-height: 0; /* Clave flexbox para permitir scroll táctil continuo */
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        overscroll-behavior: contain;
         display: flex;
         flex-direction: column;
-        gap: 16px;
-        flex: 1;
+        gap: 14px;
     }
 
-    /* Fila 1: Plantillas de Pools (Presets) */
+    /* Fila 1: Plantillas de Pools y Direcciones */
     .cp-presets-card {
         background: rgba(15, 23, 42, 0.65);
         border: 1px solid rgba(56, 189, 248, 0.22);
         border-radius: 12px;
-        padding: 14px 16px;
+        padding: 12px 14px;
     }
     .cp-section-lbl {
-        font-size: 0.72em;
+        font-size: 0.70em;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
         color: #38bdf8;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
         display: flex;
         align-items: center;
         gap: 6px;
     }
+
+    /* Fila única deslizable para las plantillas */
     .cp-presets-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        gap: 7px;
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px;
         margin-bottom: 12px;
+        padding-bottom: 4px;
+        width: 100%;
+        box-sizing: border-box;
     }
     .cp-preset-btn {
+        flex: 0 0 auto;
         background: rgba(30, 41, 59, 0.7);
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 8px;
-        padding: 8px 10px;
-        font-size: 0.78em;
+        padding: 7px 12px;
+        font-size: 0.76em;
         font-weight: 700;
         color: #cbd5e1;
         cursor: pointer;
         transition: all 0.16s ease;
         text-align: center;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
+        white-space: nowrap;
     }
     .cp-preset-btn:hover {
         background: rgba(56, 189, 248, 0.16);
         border-color: rgba(56, 189, 248, 0.45);
         color: #38bdf8;
-        transform: translateY(-1px);
     }
     .cp-preset-btn.active {
         background: rgba(16, 185, 129, 0.18);
         border-color: rgba(16, 185, 129, 0.6);
         color: #34d399;
-        box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+        box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
     }
 
-    /* Inputs de las 3 Pools Stratum */
-    .cp-stratum-grid {
-        display: grid;
-        grid-template-columns: 1.4fr 1fr 1fr;
+    /* Lista vertical compacta de las 3 Pools */
+    .cp-stratum-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .cp-stratum-row {
+        display: flex;
+        align-items: center;
         gap: 8px;
     }
-    @media (max-width: 680px) {
-        .cp-stratum-grid { grid-template-columns: 1fr; }
-    }
-    .cp-stratum-item label {
-        display: block;
-        font-size: 0.68em;
+    .cp-tag-pool {
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #38bdf8;
+        font-size: 0.72em;
         font-weight: 700;
-        color: #94a3b8;
-        margin-bottom: 4px;
-        text-transform: uppercase;
+        padding: 5px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+        min-width: 52px;
+        text-align: center;
+        flex-shrink: 0;
     }
     .cp-input {
         width: 100%;
@@ -197,28 +215,28 @@
         box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
     }
 
-    /* Barra de Herramientas Rápidas */
+    /* Barra de Autonumeración */
     .cp-quick-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
         background: rgba(15, 23, 42, 0.5);
         border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 10px;
-        padding: 9px 12px;
-        font-size: 0.78em;
+        padding: 8px 12px;
+        font-size: 0.76em;
     }
     .cp-quick-left {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-wrap: wrap;
         color: #cbd5e1;
     }
     .cp-quick-inp {
-        width: 180px;
+        width: 170px;
         padding: 5px 8px;
         font-size: 0.88em;
     }
@@ -241,7 +259,7 @@
         border-color: #38bdf8;
     }
 
-    /* Tabla / Lista de ASICs */
+    /* Tabla de ASICs */
     .cp-table-container {
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 10px;
@@ -250,30 +268,21 @@
     }
     .cp-table-head {
         display: grid;
-        grid-template-columns: 36px 1.4fr 1.6fr 1fr;
-        padding: 8px 12px;
+        grid-template-columns: 32px 1.4fr 1.6fr 1fr;
+        padding: 7px 10px;
         background: rgba(15, 23, 42, 0.85);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        font-size: 0.70em;
+        font-size: 0.68em;
         font-weight: 700;
         text-transform: uppercase;
         color: #94a3b8;
         letter-spacing: 0.4px;
         align-items: center;
     }
-    @media (max-width: 600px) {
-        .cp-table-head {
-            grid-template-columns: 32px 1.2fr 1.4fr 0.9fr;
-            padding: 8px 8px;
-            font-size: 0.66em;
-        }
-    }
     .cp-rows-list {
         display: flex;
         flex-direction: column;
     }
-
-    /* Fila Individual del ASIC */
     .cp-asic-row {
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         transition: background 0.15s ease;
@@ -286,24 +295,17 @@
     }
     .cp-row-main {
         display: grid;
-        grid-template-columns: 36px 1.4fr 1.6fr 1fr;
-        padding: 8px 12px;
+        grid-template-columns: 32px 1.4fr 1.6fr 1fr;
+        padding: 7px 10px;
         align-items: center;
         gap: 8px;
     }
-    @media (max-width: 600px) {
-        .cp-row-main {
-            grid-template-columns: 32px 1.2fr 1.4fr 0.9fr;
-            padding: 8px 8px;
-            gap: 6px;
-        }
-    }
 
-    /* Flecha de Acordeón Desplegable */
+    /* Flecha de Acordeón */
     .cp-toggle-btn {
-        width: 26px;
-        height: 26px;
-        border-radius: 6px;
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
         background: rgba(255, 255, 255, 0.05);
         border: 1px solid rgba(255, 255, 255, 0.1);
         color: #94a3b8;
@@ -311,7 +313,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        transition: all 0.2s ease;
         padding: 0;
     }
     .cp-toggle-btn:hover {
@@ -331,7 +333,7 @@
         transform: rotate(90deg);
     }
 
-    /* Datos del ASIC (Nombre + IP) */
+    /* Metadatos del ASIC */
     .cp-asic-meta {
         min-width: 0;
         display: flex;
@@ -339,125 +341,157 @@
     }
     .cp-asic-name {
         font-weight: 700;
-        font-size: 0.84em;
+        font-size: 0.82em;
         color: #f8fafc;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
     .cp-asic-ip {
-        font-size: 0.70em;
+        font-size: 0.68em;
         color: #38bdf8;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        letter-spacing: -0.2px;
     }
 
-    /* Cajón Desplegable (Detalle Completo de las 3 Pools) */
+    /* Cajón Desplegable Ultra-Compacto de 3 Filas */
     .cp-drawer {
         display: none;
-        background: rgba(15, 23, 42, 0.75);
-        border-top: 1px solid rgba(56, 189, 248, 0.15);
-        padding: 12px 14px 14px 44px;
-        animation: cpSlideDown 0.18s ease-out;
-    }
-    @keyframes cpSlideDown {
-        from { opacity: 0; transform: translateY(-4px); }
-        to { opacity: 1; transform: translateY(0); }
+        background: rgba(15, 23, 42, 0.85);
+        border-top: 1px solid rgba(56, 189, 248, 0.18);
+        padding: 8px 10px;
     }
     .cp-asic-row.expanded .cp-drawer {
         display: block;
     }
-    .cp-drawer-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-    }
-    @media (max-width: 720px) {
-        .cp-drawer { padding-left: 14px; }
-        .cp-drawer-grid { grid-template-columns: 1fr; }
-    }
-    .cp-drawer-card {
-        background: rgba(2, 6, 23, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 8px;
-        padding: 9px 11px;
-    }
-    .cp-drawer-card.p1 { border-color: rgba(16, 185, 129, 0.35); }
-    .cp-drawer-lbl {
-        font-size: 0.66em;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: #94a3b8;
-        margin-bottom: 6px;
+    .cp-drawer-list {
         display: flex;
-        justify-content: space-between;
+        flex-direction: column;
+        gap: 5px;
     }
     .cp-drawer-row {
-        margin-bottom: 5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(2, 6, 23, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 6px;
+        padding: 5px 8px;
     }
-    .cp-drawer-row:last-child { margin-bottom: 0; }
-    .cp-drawer-field {
-        font-size: 0.62em;
-        color: #64748b;
-        text-transform: uppercase;
-        font-weight: bold;
+    .cp-drawer-data {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
     }
-    .cp-drawer-val {
-        font-size: 0.74em;
+    .cp-dr-url {
         font-family: monospace;
+        font-size: 0.74em;
         color: #e2e8f0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        flex: 1;
+        min-width: 140px;
+    }
+    .cp-dr-sub {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.68em;
+        color: #94a3b8;
+        flex-shrink: 0;
+    }
+    .cp-dr-sub b {
+        color: #38bdf8;
     }
 
-    /* Pie del Modal */
+    /* Pie */
     .cp-footer {
-        padding: 14px 20px;
+        padding: 12px 18px;
         background: rgba(15, 23, 42, 0.95);
         border-top: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
         flex-shrink: 0;
     }
     .cp-footer-info {
-        font-size: 0.78em;
+        font-size: 0.76em;
         color: #94a3b8;
     }
     .cp-footer-info b {
         color: #34d399;
     }
-    .cp-footer-btns {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
     .cp-btn-save {
         background: linear-gradient(135deg, #059669 0%, #10b981 100%);
         border: 1px solid #34d399;
         color: #ffffff;
-        padding: 8px 18px;
+        padding: 7px 16px;
         border-radius: 8px;
-        font-size: 0.84em;
+        font-size: 0.82em;
         font-weight: 700;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        box-shadow: 0 2px 12px rgba(16, 185, 129, 0.35);
+        box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
         transition: all 0.18s ease;
         white-space: nowrap;
     }
     .cp-btn-save:hover:not(:disabled) {
         background: #047857;
-        box-shadow: 0 4px 18px rgba(16, 185, 129, 0.55);
-        transform: translateY(-1px);
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.55);
     }
     .cp-btn-save:disabled {
         opacity: 0.55;
         cursor: not-allowed;
+    }
+
+    /* Adaptaciones para Pantalla de Celular */
+    @media (max-width: 640px) {
+        .cp-overlay {
+            padding: 0;
+            align-items: flex-end;
+        }
+        .cp-modal {
+            max-height: 96vh;
+            height: 96vh;
+            border-radius: 16px 16px 0 0;
+            max-width: 100%;
+        }
+        .cp-header {
+            padding: 12px 14px;
+        }
+        .cp-body {
+            padding: 10px 10px;
+            gap: 10px;
+        }
+        .cp-presets-card {
+            padding: 10px 8px;
+        }
+        .cp-table-head {
+            grid-template-columns: 28px 1.1fr 1.4fr 0.9fr;
+            padding: 6px 6px;
+            font-size: 0.64em;
+        }
+        .cp-row-main {
+            grid-template-columns: 28px 1.1fr 1.4fr 0.9fr;
+            padding: 6px 6px;
+            gap: 5px;
+        }
+        .cp-quick-inp {
+            width: 125px;
+        }
+        .cp-dr-url {
+            min-width: 100px;
+        }
+        .cp-footer {
+            padding: 10px 14px;
+        }
     }
 </style>
 
@@ -467,7 +501,7 @@
         <div class="cp-header">
             <div class="cp-title-wrap">
                 <span class="cp-icon-badge" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
                         <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path>
                         <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"></path>
@@ -486,43 +520,43 @@
             </button>
         </div>
 
-        <!-- Cuerpo -->
+        <!-- Cuerpo con scroll -->
         <div class="cp-body">
-            <!-- Fila 1: Presets y Plantillas -->
+            <!-- Fila 1: Presets y Direcciones Stratum -->
             <div class="cp-presets-card">
                 <div class="cp-section-lbl">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                     </svg>
                     <span>1. Plantillas de Pools Rápidas</span>
                 </div>
+                <!-- Barra horizontal de plantillas (sin Binance) -->
                 <div class="cp-presets-grid">
                     <button type="button" class="cp-preset-btn active" onclick="aplicarPlantillaPool('viabtc', this)">ViaBTC</button>
-                    <button type="button" class="cp-preset-btn" onclick="aplicarPlantillaPool('binance', this)">Binance</button>
                     <button type="button" class="cp-preset-btn" onclick="aplicarPlantillaPool('braiins', this)">Braiins</button>
                     <button type="button" class="cp-preset-btn" onclick="aplicarPlantillaPool('f2pool', this)">F2Pool</button>
                     <button type="button" class="cp-preset-btn" onclick="aplicarPlantillaPool('nicehash', this)">NiceHash</button>
                     <button type="button" class="cp-preset-btn" onclick="aplicarPlantillaPool('antpool', this)">AntPool</button>
                 </div>
 
-                <!-- 3 Stratums -->
-                <div class="cp-stratum-grid">
-                    <div class="cp-stratum-item">
-                        <label>Pool 1 (Principal)</label>
+                <!-- 3 Filas Compactas de Stratum -->
+                <div class="cp-stratum-list">
+                    <div class="cp-stratum-row">
+                        <span class="cp-tag-pool">Pool 1</span>
                         <input type="text" id="cp_stratum1" class="cp-input" placeholder="stratum+tcp://..." oninput="actualizarVistasPrevia()">
                     </div>
-                    <div class="cp-stratum-item">
-                        <label>Pool 2 (Respaldo 1)</label>
+                    <div class="cp-stratum-row">
+                        <span class="cp-tag-pool">Pool 2</span>
                         <input type="text" id="cp_stratum2" class="cp-input" placeholder="stratum+tcp://..." oninput="actualizarVistasPrevia()">
                     </div>
-                    <div class="cp-stratum-item">
-                        <label>Pool 3 (Respaldo 2)</label>
+                    <div class="cp-stratum-row">
+                        <span class="cp-tag-pool">Pool 3</span>
                         <input type="text" id="cp_stratum3" class="cp-input" placeholder="Opcional" oninput="actualizarVistasPrevia()">
                     </div>
                 </div>
             </div>
 
-            <!-- Fila 2: Generador Rápido de Workers y Contraseñas -->
+            <!-- Fila 2: Autonumeración Rápida -->
             <div class="cp-quick-bar">
                 <div class="cp-quick-left">
                     <span>⚡ Usuario Base:</span>
@@ -530,8 +564,8 @@
                     <button type="button" class="cp-btn-action" onclick="generarSecuenciaWorkersAuto()" title="Autonumerar en orden">Auto-Numerar</button>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
-                    <span style="color:#94a3b8; font-size:0.92em;">Contraseña Global:</span>
-                    <input type="text" id="cp_quick_pass" class="cp-input" style="width:90px; padding:5px 8px; font-size:0.88em;" value="123" oninput="sincronizarPasswordsGlobal(this.value)">
+                    <span style="color:#94a3b8; font-size:0.92em;">Contraseña:</span>
+                    <input type="text" id="cp_quick_pass" class="cp-input" style="width:85px; padding:5px 8px; font-size:0.88em;" value="123" oninput="sincronizarPasswordsGlobal(this.value)">
                 </div>
             </div>
 
@@ -540,11 +574,11 @@
                 <div class="cp-table-head">
                     <span style="text-align:center;">Ver</span>
                     <span>ASIC / IP</span>
-                    <span>Worker / Usuario</span>
+                    <span>Worker</span>
                     <span>Contraseña</span>
                 </div>
                 <div class="cp-rows-list" id="cpRowsList">
-                    <!-- Filas generadas dinámicamente -->
+                    <!-- Filas renderizadas dinámicamente -->
                 </div>
             </div>
         </div>
@@ -555,9 +589,9 @@
                 Se aplicará a <b id="cpFooterCount">0</b> equipos ASIC ordenados por IP.
             </div>
             <div class="cp-footer-btns">
-                <button type="button" class="btn-farm-cmd" style="padding:7px 14px; font-size:0.82em;" onclick="cerrarModalPoolsGranja()">Cancelar</button>
+                <button type="button" class="btn-farm-cmd" style="padding:6px 12px; font-size:0.82em;" onclick="cerrarModalPoolsGranja()">Cancelar</button>
                 <button type="button" id="btnGuardarPoolsGlobal" class="cp-btn-save" onclick="guardarConfiguracionPoolsFinal()">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
                         <polyline points="17 21 17 13 7 13 7 21"></polyline>
                         <polyline points="7 3 7 8 15 8"></polyline>
@@ -570,26 +604,20 @@
 </div>
 
 <script>
-    // Estado interno del configurador de pools
     let _cpContext = {
         farmId: '',
         farmName: '',
-        asics: [] // [{ ip: '...', nombre: '...' }]
+        asics: []
     };
-    let _cpOpenDrawerIp = null; // Control del acordeón exclusivo (solo 1 abierto a la vez)
-    let _isSavingPools = false; // Flag anti-doble clic / anti-rebote
+    let _cpOpenDrawerIp = null;
+    let _isSavingPools = false;
 
-    // Catálogo de plantillas oficiales
+    // Presets oficiales sin Binance
     const _CP_PRESETS = {
         viabtc: {
             s1: "stratum+tcp://btc.viabtc.io:3333",
             s2: "stratum+tcp://btc.viabtc.io:443",
             s3: "stratum+tcp://btc.viabtc.io:25"
-        },
-        binance: {
-            s1: "stratum+tcp://sha256.poolbinance.com:8888",
-            s2: "stratum+tcp://sha256.poolbinance.com:443",
-            s3: "stratum+tcp://sha256.poolbinance.com:3333"
         },
         braiins: {
             s1: "stratum+tcp://stratum.braiins.com:3333",
@@ -613,7 +641,7 @@
         }
     };
 
-    // Función de ordenamiento numérico natural por octetos de IP
+    // Ordenamiento natural numérico por octetos de IP
     function _compararIpsNatural(ipA, ipB) {
         const aParts = String(ipA || '').trim().split('.').map(Number);
         const bParts = String(ipB || '').trim().split('.').map(Number);
@@ -625,7 +653,7 @@
         return 0;
     }
 
-    // Abre el modal desde la tarjeta de la granja
+    // Apertura del modal
     function abrirModalPoolsGranja(farmId, nombreGranja, listaIps) {
         _cpContext.farmId = farmId || '';
         _cpContext.farmName = nombreGranja || farmId || 'Granja';
@@ -639,35 +667,76 @@
             document.getElementById('cpBtnSaveText').textContent = 'Aplicar a la Granja';
         }
 
-        // Obtener la lista de ASICs con su nombre buscando en la tarjeta HTML
         const asicsMap = new Map();
-        const farmCard = document.querySelector(`.farm-card[data-farm-id="${CSS.escape(farmId)}"]`);
+        let farmCard = document.querySelector(`.farm-card[data-farm-id="${farmId}"]`);
+        if (!farmCard && window.CSS && CSS.escape) {
+            farmCard = document.querySelector(`.farm-card[data-farm-id="${CSS.escape(farmId)}"]`);
+        }
+        if (!farmCard) {
+            document.querySelectorAll('.farm-card').forEach(fc => {
+                if (fc.getAttribute('data-farm-id') === farmId) farmCard = fc;
+            });
+        }
+
         if (farmCard) {
             farmCard.querySelectorAll('.rack-tile-wrap').forEach(wrap => {
                 const btnEdit = wrap.querySelector('.btn-asic-edit');
-                const tile = wrap.querySelector('.rack-tile');
                 const nameEl = wrap.querySelector('.rack-tile-name');
                 let ip = '';
                 let nombre = '';
 
+                // Extraer IP y nombre real desde el botón de edición
                 if (btnEdit) {
-                    const m = btnEdit.getAttribute('onclick')?.match(/'([^']+)'/g);
-                    if (m && m[0]) ip = m[0].replace(/'/g, '');
-                    if (m && m[1]) nombre = m[1].replace(/'/g, '');
+                    const oc = btnEdit.getAttribute('onclick') || '';
+                    const rawMatches = [...oc.matchAll(/'([^']*)'/g)].map(x => x[1].trim());
+                    if (rawMatches.length >= 1) ip = rawMatches[0];
+                    if (rawMatches.length >= 2 && rawMatches[1] && rawMatches[1] !== farmId) {
+                        nombre = rawMatches[1];
+                    }
                 }
-                if (!ip && tile) {
-                    const mTile = tile.getAttribute('href')?.match(/ip=([^&]+)/);
-                    if (mTile && mTile[1]) ip = decodeURIComponent(mTile[1]);
+
+                // Si no tiene botón de edición, buscar en dragstart
+                if (!nombre && wrap.hasAttribute('ondragstart')) {
+                    const ods = wrap.getAttribute('ondragstart') || '';
+                    const rawMatches = [...ods.matchAll(/'([^']*)'/g)].map(x => x[1].trim());
+                    if (rawMatches.length >= 2 && rawMatches[1] && rawMatches[1] !== farmId) {
+                        nombre = rawMatches[1];
+                    }
                 }
-                if (!nombre && nameEl) nombre = nameEl.textContent.trim();
-                if (ip) asicsMap.set(ip, nombre || ip);
+
+                // Si aún no hay IP, buscar en el enlace del tile
+                if (!ip) {
+                    const aHref = wrap.querySelector('a[href*="ip="]');
+                    if (aHref) {
+                        const matchIp = aHref.getAttribute('href').match(/ip=([0-9.]+)/);
+                        if (matchIp) ip = matchIp[1].trim();
+                    }
+                }
+
+                // Si el nombre aún está vacío o es la IP, revisar el texto visible
+                if ((!nombre || nombre === ip) && nameEl) {
+                    const txt = nameEl.textContent.trim();
+                    if (txt && txt !== ip) nombre = txt;
+                }
+
+                // Asignar nombre limpio si quedó vacío o duplicaba la IP
+                if (ip) {
+                    const oct = ip.includes('.') ? ip.split('.').pop() : '1';
+                    const finalNombre = (nombre && nombre !== ip && nombre !== 'None' && nombre !== 'null') 
+                        ? nombre 
+                        : `ASIC-${oct}`;
+                    asicsMap.set(ip, finalNombre);
+                }
             });
         }
 
-        // Si se pasaron IPs directas por parámetro, asegurar que estén todas
+        // Agregar cualquier IP restante pasada por parámetro
         const rawIps = Array.isArray(listaIps) ? listaIps : [];
         rawIps.forEach(ip => {
-            if (!asicsMap.has(ip)) asicsMap.set(ip, ip);
+            if (!asicsMap.has(ip)) {
+                const oct = ip.includes('.') ? ip.split('.').pop() : '1';
+                asicsMap.set(ip, `ASIC-${oct}`);
+            }
         });
 
         // Convertir y ordenar numéricamente por IP
@@ -682,13 +751,13 @@
 
         document.getElementById('cpFooterCount').textContent = String(_cpContext.asics.length);
 
-        // Cargar por defecto plantilla ViaBTC
+        // Seleccionar ViaBTC por defecto
         aplicarPlantillaPool('viabtc');
 
-        // Construir la tabla de filas
+        // Renderizar las filas ordenadas
         _renderizarFilasAsics();
 
-        // Cargar worker actual si existe en la base de datos
+        // Cargar pools actuales guardadas en base de datos si existen
         fetch(`/api/granjas/${encodeURIComponent(farmId)}/pools_actuales`)
             .then(r => r.json())
             .then(d => {
@@ -734,7 +803,7 @@
         actualizarVistasPrevia();
     }
 
-    // Renderizado dinámico de la lista de ASICs
+    // Renderizar la lista de ASICs con cajón de 3 filas
     function _renderizarFilasAsics() {
         const container = document.getElementById('cpRowsList');
         if (!container) return;
@@ -762,59 +831,44 @@
                     </div>
                     <div>
                         <input type="text" class="cp-input cp-row-worker" data-ip="${asic.ip}" value="${workerCalculado}"
-                               oninput="_alModificarWorkerFila(this, ${idx})" placeholder="worker.${idx+1}">
+                               oninput="_alModificarWorkerFila(this)" placeholder="worker.${idx+1}">
                     </div>
                     <div>
                         <input type="text" class="cp-input cp-row-pass" data-ip="${asic.ip}" value="${defPass}"
                                oninput="_alModificarPassFila(this.value)">
                     </div>
                 </div>
-                <!-- Cajón Acordeón Desplegable -->
+                <!-- Cajón Acordeón Desplegable: 3 filas idénticas y compactas -->
                 <div class="cp-drawer" id="cpDrawer_${CSS.escape(asic.ip)}">
-                    <div class="cp-drawer-grid">
-                        <div class="cp-drawer-card p1">
-                            <div class="cp-drawer-lbl"><span style="color:#34d399;">● Pool 1 (Principal)</span><span>Activa</span></div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">URL Stratum:</div>
-                                <div class="cp-drawer-val dw-s1">-</div>
-                            </div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">Worker:</div>
-                                <div class="cp-drawer-val dw-w1">-</div>
-                            </div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">Contraseña:</div>
-                                <div class="cp-drawer-val dw-p1">-</div>
+                    <div class="cp-drawer-list">
+                        <div class="cp-drawer-row">
+                            <span class="cp-tag-pool">Pool 1</span>
+                            <div class="cp-drawer-data">
+                                <span class="cp-dr-url dw-s1">-</span>
+                                <div class="cp-dr-sub">
+                                    <span>Usuario: <b class="dw-w1">-</b></span>
+                                    <span>Pass: <b class="dw-p1">-</b></span>
+                                </div>
                             </div>
                         </div>
-                        <div class="cp-drawer-card">
-                            <div class="cp-drawer-lbl"><span>● Pool 2 (Respaldo)</span><span>Failover</span></div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">URL Stratum:</div>
-                                <div class="cp-drawer-val dw-s2">-</div>
-                            </div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">Worker:</div>
-                                <div class="cp-drawer-val dw-w2">-</div>
-                            </div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">Contraseña:</div>
-                                <div class="cp-drawer-val dw-p2">-</div>
+                        <div class="cp-drawer-row">
+                            <span class="cp-tag-pool">Pool 2</span>
+                            <div class="cp-drawer-data">
+                                <span class="cp-dr-url dw-s2">-</span>
+                                <div class="cp-dr-sub">
+                                    <span>Usuario: <b class="dw-w2">-</b></span>
+                                    <span>Pass: <b class="dw-p2">-</b></span>
+                                </div>
                             </div>
                         </div>
-                        <div class="cp-drawer-card">
-                            <div class="cp-drawer-lbl"><span>● Pool 3 (Respaldo)</span><span>Failover</span></div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">URL Stratum:</div>
-                                <div class="cp-drawer-val dw-s3">-</div>
-                            </div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">Worker:</div>
-                                <div class="cp-drawer-val dw-w3">-</div>
-                            </div>
-                            <div class="cp-drawer-row">
-                                <div class="cp-drawer-field">Contraseña:</div>
-                                <div class="cp-drawer-val dw-p3">-</div>
+                        <div class="cp-drawer-row">
+                            <span class="cp-tag-pool">Pool 3</span>
+                            <div class="cp-drawer-data">
+                                <span class="cp-dr-url dw-s3">-</span>
+                                <div class="cp-dr-sub">
+                                    <span>Usuario: <b class="dw-w3">-</b></span>
+                                    <span>Pass: <b class="dw-p3">-</b></span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -826,21 +880,19 @@
         actualizarVistasPrevia();
     }
 
-    // Acordeón exclusivo: abrir uno cierra el anterior
+    // Acordeón exclusivo: solo 1 abierto a la vez
     function toggleDetalleAsic(ip) {
         const rowTarget = document.getElementById(`cpRow_${CSS.escape(ip)}`);
         if (!rowTarget) return;
 
         const estaAbierto = (_cpOpenDrawerIp === ip);
 
-        // Cerrar el que estuviera abierto
         if (_cpOpenDrawerIp) {
             const prevRow = document.getElementById(`cpRow_${CSS.escape(_cpOpenDrawerIp)}`);
             if (prevRow) prevRow.classList.remove('expanded');
             _cpOpenDrawerIp = null;
         }
 
-        // Si no estaba abierto, abrir este
         if (!estaAbierto) {
             rowTarget.classList.add('expanded');
             _cpOpenDrawerIp = ip;
@@ -848,14 +900,13 @@
         }
     }
 
-    // Calcula el worker en orden correlativo (.001, .002...)
+    // Calcular worker correlativo
     function _calcularWorkerParaFila(baseWorker, indexFila, ip) {
         if (!baseWorker) {
             const oct = ip.includes('.') ? ip.split('.').pop() : String(indexFila + 1);
             return `worker.${oct}`;
         }
 
-        // Buscar si termina en un número con prefijo (ej: ElMineroGris.005 -> pref: ElMineroGris., num: 005)
         const match = baseWorker.match(/^(.*?[._\-\s]?)([0-9]+)$/);
         if (match) {
             const prefijo = match[1];
@@ -866,11 +917,10 @@
             return `${prefijo}${String(nuevoNum).padStart(padLen, '0')}`;
         }
 
-        // Si no tiene número, añadir .001, .002...
         return `${baseWorker}.${String(indexFila + 1).padStart(3, '0')}`;
     }
 
-    // Autonumeración instantánea desde el campo superior
+    // Autonumeración global desde la barra superior
     function generarSecuenciaWorkersAuto() {
         const base = document.getElementById('cp_quick_worker')?.value.trim() || 'ElMineroGris.001';
         const inputs = document.querySelectorAll('.cp-row-worker');
@@ -881,21 +931,12 @@
         actualizarVistasPrevia();
     }
 
-    // Si el usuario edita un worker de una fila intermedia, renumerar hacia abajo en cascada
-    function _alModificarWorkerFila(inpEl, indexFila) {
-        const nuevoBase = inpEl.value.trim();
-        if (!nuevoBase) return;
-
-        const inputs = Array.from(document.querySelectorAll('.cp-row-worker'));
-        for (let i = indexFila + 1; i < inputs.length; i++) {
-            const paso = i - indexFila;
-            const ip = inputs[i].getAttribute('data-ip') || '';
-            inputs[i].value = _calcularWorkerParaFila(nuevoBase, paso, ip);
-        }
+    // Edición individual: NO cambia las filas de abajo
+    function _alModificarWorkerFila(inpEl) {
         actualizarVistasPrevia();
     }
 
-    // Sincronizar contraseña global
+    // Sincronización de contraseña global
     function sincronizarPasswordsGlobal(nuevoPass) {
         document.querySelectorAll('.cp-row-pass').forEach(inp => {
             inp.value = nuevoPass;
@@ -904,11 +945,10 @@
     }
 
     function _alModificarPassFila(nuevoPass) {
-        // Mantiene la vista previa sincronizada
         actualizarVistasPrevia();
     }
 
-    // Refresca la información del cajón desplegado
+    // Actualizar vista previa del cajón abierto
     function actualizarVistasPrevia() {
         const s1 = document.getElementById('cp_stratum1')?.value.trim() || '-';
         const s2 = document.getElementById('cp_stratum2')?.value.trim() || '-';
@@ -935,16 +975,16 @@
         drawer.querySelector('.dw-p3').textContent = s3 !== '-' ? p : '-';
     }
 
-    // Envío seguro a la flota con protección anti-rebote (Debounce)
+    // Envío a la flota con protección anti-doble clic
     function guardarConfiguracionPoolsFinal() {
-        if (_isSavingPools) return; // Protección anti doble-clic
+        if (_isSavingPools) return;
 
         const s1 = (document.getElementById('cp_stratum1')?.value || '').trim();
         const s2 = (document.getElementById('cp_stratum2')?.value || '').trim();
         const s3 = (document.getElementById('cp_stratum3')?.value || '').trim();
 
         if (!s1) {
-            mostrarFarmToast('Ingresa la URL stratum de la Pool 1.', false);
+            mostrarFarmToast('Ingresa la dirección de la Pool 1.', false);
             document.getElementById('cp_stratum1').focus();
             return;
         }
@@ -981,12 +1021,11 @@
             return;
         }
 
-        // Bloquear UI para evitar saturación de red y envíos múltiples
         _isSavingPools = true;
         const btnSave = document.getElementById('btnGuardarPoolsGlobal');
         const txtSave = document.getElementById('cpBtnSaveText');
         if (btnSave) btnSave.disabled = true;
-        if (txtSave) txtSave.textContent = 'Enviando órdenes...';
+        if (txtSave) txtSave.textContent = 'Enviando...';
 
         fetch('/cmd_bulk', {
             method: 'POST',
