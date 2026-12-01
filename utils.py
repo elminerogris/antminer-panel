@@ -69,9 +69,122 @@ def normalizar_sn(sn_str):
     s = str(sn_str or '').strip().upper()
     if not s or s in ('-', 'NONE', 'NULL', 'UNKNOWN', 'N/A'):
         return ""
-    if s.startswith('SN-') or s.startswith('WM-'):
+    if s.startswith(('SN-', 'WM-', 'AVA-')):
+        return ""
+    if '-' in s:
+        pref, rest = s.split('-', 1)
+        if pref in ('FLU', 'ICE', 'GOL', 'JAS', 'INN', 'ASI') and rest.isdigit():
+            return ""
+    if len(s) < 6:
         return ""
     return s
+
+def es_fila_fantasma_sin_telemetria(m):
+    if not isinstance(m, dict):
+        return False
+    hr = a_float_seguro(m.get('hashrate'), 0.0)
+    temp = a_int_seguro(m.get('temp_max', m.get('temp')), 0)
+    cons = a_float_seguro(m.get('consumo_w', m.get('consumo')), 0.0)
+    mac_n = normalizar_mac(m.get('mac'))
+    sn_n = normalizar_sn(m.get('serial'))
+    up = str(m.get('uptime') or '').strip()
+    p1 = str(m.get('pool1') or '').strip()
+    cads = m.get('cadenas')
+    tiene_cadenas = bool(cads and str(cads).strip() not in ('', '[]', 'None', 'null'))
+    return (
+        hr <= 0.0
+        and temp <= 0
+        and cons <= 0.0
+        and not mac_n
+        and not sn_n
+        and up in ('', 'En línea', 'Recién agregado')
+        and not p1
+        and not tiene_cadenas
+    )
+
+def migrar_ip_en_tablas(cur, owner, ip_vieja, ip_nueva):
+    if not ip_vieja or not ip_nueva or ip_vieja == ip_nueva:
+        return
+    try:
+        cur.execute("UPDATE historial_nube SET ip=%s WHERE owner=%s AND ip=%s", (ip_nueva, owner, ip_vieja))
+        cur.execute("UPDATE registro_alertas SET ip=%s WHERE owner=%s AND ip=%s", (ip_nueva, owner, ip_vieja))
+        cur.execute("SELECT nombre, farm_id, agent_id FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
+        row_n = cur.fetchone()
+        if row_n and row_n.get('nombre'):
+            cur.execute(
+                """INSERT INTO nombres_mineros (owner, farm_id, agent_id, ip, nombre) VALUES (%s, %s, %s, %s, %s)
+                   ON CONFLICT(owner, ip) DO UPDATE SET
+                       nombre=EXCLUDED.nombre,
+                       farm_id=COALESCE(NULLIF(EXCLUDED.farm_id, ''), nombres_mineros.farm_id)""",
+                (owner, str(row_n.get('farm_id') or ''), str(row_n.get('agent_id') or 'default'), ip_nueva, row_n['nombre'])
+            )
+            cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
+        cur.execute("DELETE FROM logs_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
+        cur.execute("DELETE FROM cola_comandos WHERE owner=%s AND ip=%s AND estado='pendiente'", (owner, ip_vieja))
+    except Exception as e:
+        print(f"Error migrando IP {ip_vieja}->{ip_nueva}: {e}")
+
+def deduplicar_mineros_activos(cur, owner, filas, limpiar_db=True):
+    if not filas:
+        return []
+    ordenadas = sorted(
+        list(filas),
+        key=lambda r: (
+            1 if (normalizar_mac(r.get('mac')) or normalizar_sn(r.get('serial'))) else 0,
+            1 if not es_fila_fantasma_sin_telemetria(r) else 0,
+            str(r.get('ultima_act') or '')
+        ),
+        reverse=True
+    )
+    vistos_mac = {}
+    vistos_sn = {}
+    vistos_scope_ip = {}
+    resultado = []
+
+    for r in ordenadas:
+        ip_r = str(r.get('ip') or '').strip()
+        if not ip_r:
+            continue
+        ag_r = str(r.get('agent_id') or 'default').strip() or 'default'
+        fid_raw = str(r.get('farm_id') or '').strip()
+        scope_r = fid_raw or ag_r
+        mac_n = normalizar_mac(r.get('mac'))
+        sn_n = normalizar_sn(r.get('serial'))
+
+        ganador = None
+        if mac_n and mac_n in vistos_mac:
+            ganador = vistos_mac[mac_n]
+        elif sn_n and sn_n in vistos_sn:
+            ganador = vistos_sn[sn_n]
+        elif (scope_r, ip_r) in vistos_scope_ip:
+            ganador = vistos_scope_ip[(scope_r, ip_r)]
+
+        if ganador is not None:
+            if limpiar_db and cur is not None:
+                try:
+                    ip_gan = str(ganador.get('ip') or '').strip()
+                    cur.execute(
+                        "DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s",
+                        (owner, ag_r, ip_r)
+                    )
+                    if ip_gan and ip_r != ip_gan:
+                        migrar_ip_en_tablas(cur, owner, ip_r, ip_gan)
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE owner=%s AND ip=%s AND (agent_id=%s OR (farm_id != '' AND farm_id=%s))",
+                            (owner, ip_r, ag_r, fid_raw)
+                        )
+                except Exception as err_dedup:
+                    print(f"Error depurando duplicado {ag_r}:{ip_r}: {err_dedup}")
+            continue
+
+        if mac_n:
+            vistos_mac[mac_n] = r
+        if sn_n:
+            vistos_sn[sn_n] = r
+        vistos_scope_ip[(scope_r, ip_r)] = r
+        resultado.append(r)
+
+    return sorted(resultado, key=ordenar_ip_key)
 
 def a_float_seguro(val, defecto=0.0):
     try:
@@ -217,12 +330,24 @@ def nombre_inteligente_minero(ip, nombres_dict, worker1=""):
     return f"Minero .{octeto}"
 
 def calcular_segundos_desconectado(ult_str):
-    if not ult_str: return 999999
+    if not ult_str:
+        return 999999
+    if isinstance(ult_str, datetime):
+        dt = ult_str.replace(tzinfo=None)
+        return max(0, (datetime.utcnow() - dt).total_seconds())
+    s = str(ult_str).strip()
+    if not s:
+        return 999999
+    s_limpio = s.replace('T', ' ').rstrip('Z')
+    if '.' in s_limpio:
+        s_limpio = s_limpio.split('.', 1)[0]
+    if '+' in s_limpio:
+        s_limpio = s_limpio.split('+', 1)[0].strip()
     try:
-        segs = (datetime.utcnow() - datetime.strptime(str(ult_str).strip(), "%Y-%m-%d %H:%M:%S")).total_seconds()
+        segs = (datetime.utcnow() - datetime.strptime(s_limpio, "%Y-%m-%d %H:%M:%S")).total_seconds()
         return max(0, segs)
-    except:
-        return 0
+    except Exception:
+        return 999999
 
 def alerta_en_enfriamiento(cur, owner, ip, tipo, segundos=1800):
     cur.execute(

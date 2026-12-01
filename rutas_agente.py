@@ -10,7 +10,8 @@ from utils import (
     clave_granja_minero, calcular_segundos_desconectado, alerta_en_enfriamiento,
     obtener_ubicacion_ip_agente, obtener_clima_coordenadas, ventilador_en_cero,
     enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto,
-    sanitizar_nombre_minero
+    sanitizar_nombre_minero, normalizar_mac, formatear_mac, normalizar_sn,
+    migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos
 )
 
 agente_bp = Blueprint('agente_bp', __name__)
@@ -105,31 +106,6 @@ def _verificar_rate_limit_agente(clave, max_intentos=10, ventana_seg=300):
         _ag_rate_buckets[clave] = hist
         return False
 
-def normalizar_mac(mac_str):
-    s = re.sub(r'[^0-9A-Fa-f]', '', str(mac_str or '')).upper()
-    if len(s) != 12 or s in ('000000000000', 'FFFFFFFFFFFF', '020000000000'):
-        return ""
-    return s
-
-def formatear_mac(mac_norm):
-    if not mac_norm or len(mac_norm) != 12:
-        return ""
-    return ":".join(mac_norm[i:i+2] for i in range(0, 12, 2))
-
-def normalizar_sn(sn_str):
-    s = str(sn_str or '').strip().upper()
-    if not s or s in ('-', 'NONE', 'NULL', 'UNKNOWN', 'N/A'):
-        return ""
-    if s.startswith(('SN-', 'WM-', 'AVA-')):
-        return ""
-    if '-' in s:
-        pref, rest = s.split('-', 1)
-        if pref in ('FLU', 'ICE', 'GOL', 'JAS', 'INN', 'ASI') and rest.isdigit():
-            return ""
-    if len(s) < 6:
-        return ""
-    return s
-
 def _extraer_nombre_desde_worker(worker_str, ip_str):
     octeto = str(ip_str).split('.')[-1] if '.' in str(ip_str or '') else str(ip_str or 'ASIC')
     w = str(worker_str or '').strip()
@@ -178,28 +154,6 @@ def _formatear_hace_tiempo(segs):
         return f"hace {hrs}h"
     dias = int(hrs // 24)
     return f"hace {dias}d"
-
-def migrar_ip_en_tablas(cur, owner, ip_vieja, ip_nueva):
-    if not ip_vieja or not ip_nueva or ip_vieja == ip_nueva:
-        return
-    try:
-        cur.execute("UPDATE historial_nube SET ip=%s WHERE owner=%s AND ip=%s", (ip_nueva, owner, ip_vieja))
-        cur.execute("UPDATE registro_alertas SET ip=%s WHERE owner=%s AND ip=%s", (ip_nueva, owner, ip_vieja))
-        cur.execute("SELECT nombre, farm_id, agent_id FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
-        row_n = cur.fetchone()
-        if row_n and row_n.get('nombre'):
-            cur.execute(
-                """INSERT INTO nombres_mineros (owner, farm_id, agent_id, ip, nombre) VALUES (%s, %s, %s, %s, %s)
-                   ON CONFLICT(owner, ip) DO UPDATE SET
-                       nombre=EXCLUDED.nombre,
-                       farm_id=COALESCE(NULLIF(EXCLUDED.farm_id, ''), nombres_mineros.farm_id)""",
-                (owner, str(row_n.get('farm_id') or ''), str(row_n.get('agent_id') or 'default'), ip_nueva, row_n['nombre'])
-            )
-            cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
-        cur.execute("DELETE FROM logs_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
-        cur.execute("DELETE FROM cola_comandos WHERE owner=%s AND ip=%s AND estado='pendiente'", (owner, ip_vieja))
-    except Exception as e:
-        print(f"Error migrando IP {ip_vieja} -> {ip_nueva}: {e}")
 
 @agente_bp.route('/api/agente/apk_version')
 def api_agente_apk_version():
@@ -1086,7 +1040,7 @@ def recibir_datos():
                COALESCE(alerta_temp_disparada, 0) AS alerta_temp_disparada
         FROM mineros_activos WHERE owner=%s
     """, (owner_user,))
-    rows_exist = cur.fetchall()
+    rows_exist = deduplicar_mineros_activos(cur, owner_user, cur.fetchall(), limpiar_db=True)
 
     cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE owner=%s", (owner_user,))
     nombres_map = {r['ip']: str(r['nombre']).strip() for r in (cur.fetchall() or []) if r and r.get('nombre')}
@@ -1249,6 +1203,10 @@ def recibir_datos():
         try:
             ip_m = str(m.get('ip') or '').strip()
             if not ip_m: continue
+
+            es_asic_raw = not (m.get('es_asic') is False or m.get('tipo') == 'no_asic')
+            if es_asic_raw and es_fila_fantasma_sin_telemetria(m):
+                continue
 
             mc = str(m.get('mac') or '-').strip()
             sr = str(m.get('serial') or '-').strip()

@@ -16,7 +16,8 @@ from utils import (
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro,
     enmascarar_email, enviar_email_codigo, calcular_dias_pro_restantes,
     obtener_ubicacion_ip, desglosar_dispositivo_info, resolver_modelo_comercial,
-    generar_qr_base64, normalizar_mac, normalizar_sn
+    generar_qr_base64, normalizar_mac, normalizar_sn,
+    deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria
 )
 
 panel_bp = Blueprint('panel_bp', __name__)
@@ -1172,8 +1173,8 @@ def index():
     session['plan'] = u_row.get('plan', session.get('plan', 'Gratis'))
     session['saldo'] = u_row.get('saldo', session.get('saldo', 0.0))
 
-    cur.execute("SELECT DISTINCT ON (ip) * FROM mineros_activos WHERE owner=%s ORDER BY ip, ultima_act DESC", (usr_actual,))
-    mineros = sorted(cur.fetchall(), key=ordenar_ip_key)
+    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
+    mineros = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
 
     cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
     nombres_dict = {row['ip']: row['nombre'] for row in cur.fetchall()}
@@ -1192,7 +1193,7 @@ def index():
         nombre_custom = nombre_inteligente_minero(ip, nombres_dict, m.get('worker1'))
 
         segs_desconectado = calcular_segundos_desconectado(m.get('ultima_act'))
-        es_online = segs_desconectado < 300
+        es_online = (segs_desconectado < 300) and (not es_fila_fantasma_sin_telemetria(m))
         hr = a_float_seguro(m.get('hashrate'), 0.0) if es_online else 0.0
         t = a_int_seguro(m.get('temp_max'), 0) if es_online else 0
         esta_minando = es_online and hr > 0
@@ -1451,7 +1452,7 @@ def detalle_minero(ip):
     t_amb_val = a_int_seguro(m.get('temp_amb'), 0)
     if t_amb_val >= 120 or t_amb_val < -40: t_amb_val = 0
     c_val = a_float_seguro(m.get('consumo_w'), 0.0)
-    offline = calcular_segundos_desconectado(m.get('ultima_act')) > 300
+    offline = (calcular_segundos_desconectado(m.get('ultima_act')) > 300) or es_fila_fantasma_sin_telemetria(m)
 
     pool1 = str(m.get('pool1') or "").strip()
     worker1 = str(m.get('worker1') or "").strip()
@@ -1676,13 +1677,8 @@ def mineros():
     tarifa_kwh = max(0.0, a_float_seguro(u_row.get('tarifa_kwh'), 0.0))
     comision_pool = min(100.0, max(0.0, a_float_seguro(u_row.get('comision_pool'), 0.0)))
 
-    cur.execute("""
-        SELECT DISTINCT ON (COALESCE(NULLIF(farm_id, ''), agent_id), ip) *
-        FROM mineros_activos
-        WHERE owner=%s
-        ORDER BY COALESCE(NULLIF(farm_id, ''), agent_id), ip, ultima_act DESC
-    """, (usr_actual,))
-    filas = sorted(cur.fetchall(), key=ordenar_ip_key)
+    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
+    filas = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
 
     cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
     nombres_rows = cur.fetchall() or []
@@ -1698,7 +1694,7 @@ def mineros():
 
     datos_red = obtener_datos_red()
     lista_mineros = []
-    contadores = {'total': len(filas), 'online': 0, 'offline': 0, 'alerta_temp': 0, 'alerta_hw': 0}
+    contadores = {'total': len(filas), 'online': 0, 'minando': 0, 'sleep': 0, 'offline': 0, 'alerta_temp': 0, 'alerta_hw': 0}
 
     for m in filas:
         ip = m['ip']
@@ -1722,11 +1718,16 @@ def mineros():
             else:
                 granja_nombre = "Granja Principal"
 
+        es_sleep = bool(
+            str(m.get('prot_sleep_desde') or '').strip()
+            or 'sleep' in str(m.get('prot_motivo') or '').lower()
+            or str(m.get('estado') or '').lower() == 'sleep'
+        )
         segs = calcular_segundos_desconectado(m.get('ultima_act'))
-        es_online = segs < 300
+        es_online = (segs < 300) and (not es_fila_fantasma_sin_telemetria(m))
 
         hr = a_float_seguro(m.get('hashrate'), 0.0) if es_online else 0.0
-        esta_minando = es_online and hr > 0
+        esta_minando = es_online and (not es_sleep) and hr > 0
         hr_30m = a_float_seguro(m.get('hashrate_30m'), hr) if esta_minando else 0.0
         t_max = a_int_seguro(m.get('temp_max'), 0) if es_online else 0
         t_amb = a_int_seguro(m.get('temp_amb'), 0) if es_online else 0
@@ -1755,6 +1756,10 @@ def mineros():
 
         if es_online:
             contadores['online'] += 1
+            if es_sleep:
+                contadores['sleep'] += 1
+            elif hr > 0:
+                contadores['minando'] += 1
             if t_max >= 75: contadores['alerta_temp'] += 1
             if err_hw > 50 or pct_rej > 1.5: contadores['alerta_hw'] += 1
         else:
@@ -1762,11 +1767,12 @@ def mineros():
 
         lista_mineros.append({
             'ip': ip, 'ultimo_octeto': ip.split('.')[-1], 'nombre': nombre, 'modelo': mod,
-            'farm_id': fid, 'granja_nombre': granja_nombre,
+            'farm_id': fid, 'agent_id': ag_id, 'granja_nombre': granja_nombre,
             'ganancia_dia_usd': gan_usd, 'ganancia_dia_cripto': gan_cripto,
             'algoritmo': algo, 'moneda': mon,
             'mac': m.get('mac') or '-', 'firmware': m.get('firmware') or '-', 'online': es_online,
-            'uptime': (m.get('uptime') or 'En línea') if es_online else f'Sin conexión ({int(segs // 60)}m)',
+            'es_sleep': es_sleep, 'minando': esta_minando,
+            'uptime': ('Modo Reposo' if es_sleep else (m.get('uptime') or 'En línea')) if es_online else (f'Sin conexión ({int(segs // 60)}m)' if segs < 99999 else 'Sin conexión'),
             'hashrate': hr, 'hashrate_30m': hr_30m, 'unidad': unidad, 'unidad_efi': unidad_efi,
             'eficiencia': efi, 'consumo_kw': round(cons_w / 1000.0, 2), 'temp_max': t_max, 'temp_amb': t_amb,
             'errores': err_hw, 'fans': m.get('fans') or '0 / 0 RPM', 'placas_activas': placas_activas,
@@ -1804,13 +1810,8 @@ def granjas():
     except Exception:
         pass
 
-    cur.execute("""
-        SELECT DISTINCT ON (COALESCE(NULLIF(farm_id, ''), agent_id), ip) *
-        FROM mineros_activos
-        WHERE owner=%s
-        ORDER BY COALESCE(NULLIF(farm_id, ''), agent_id), ip, ultima_act DESC
-    """, (usr_actual,))
-    filas = sorted(cur.fetchall(), key=ordenar_ip_key)
+    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
+    filas = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
 
     cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
     nombres_rows = cur.fetchall() or []
@@ -1942,7 +1943,7 @@ def granjas():
         gw_ip = gw_reportado if (gw_reportado and gw_reportado != ip) else gw_fallback
 
         segs = calcular_segundos_desconectado(m.get('ultima_act'))
-        es_online = segs < 300
+        es_online = (segs < 300) and (not es_fila_fantasma_sin_telemetria(m))
         hr = a_float_seguro(m.get('hashrate'), 0.0) if es_online else 0.0
         cw = a_float_seguro(m.get('consumo_w'), 0.0) if es_online else 0.0
         tm = a_int_seguro(m.get('temp_max'), 0) if es_online else 0

@@ -653,7 +653,13 @@
     <div class="pill-card" id="pill-online" data-ftt="kpi_online" onclick="filtrarEstado('online')">
         <div>
             <div class="pill-title" style="color:var(--accent-green);">● En Línea</div>
-            <div class="pill-sub">Minando normal</div>
+            <div class="pill-sub">
+                {% if stats.offline > 0 %}
+                    <span style="color:var(--accent-red); cursor:pointer; text-decoration:underline dotted;" onclick="event.stopPropagation(); filtrarEstado('offline');" title="Clic para filtrar solo los desconectados">{{ stats.offline }} Offline</span>
+                {% else %}
+                    Minando normal
+                {% endif %}
+            </div>
         </div>
         <div class="pill-count" style="color:var(--accent-green);" translate="no">{{ stats.online }} / {{ stats.total }}</div>
     </div>
@@ -752,7 +758,7 @@
                 data-worker1="{{ m.worker1 }}"
                 data-pool2="{{ m.pool2 }}"
                 data-pool3="{{ m.pool3 }}"
-                data-search="{{ (m.ip ~ ' ' ~ m.nombre ~ ' ' ~ granja_lbl ~ ' ' ~ m.modelo ~ ' ' ~ moneda_m ~ ' ' ~ m.mac ~ ' ' ~ m.worker1 ~ ' ' ~ m.pool1)|lower }}">
+                data-search="{{ (m.ip ~ ' ' ~ m.nombre ~ ' ' ~ granja_lbl ~ ' ' ~ m.modelo ~ ' ' ~ moneda_m ~ ' ' ~ m.mac ~ ' ' ~ m.worker1 ~ ' ' ~ m.pool1 ~ (' online reposo' if (m.online and m.es_sleep) else (' online' if m.online else ' offline')))|lower }}">
                 
                 <td><input type="checkbox" class="cb-minero" value="{{ m.ip }}" onchange="actualizarContadorSeleccion()"></td>
                 
@@ -767,9 +773,13 @@
                 </td>
 
                 <!-- 2. Estado (en medio de Nombre y Hashrate) -->
-                <td data-sort-num="{{ '1' if m.online else '0' }}">
-                    {% if m.online %}
+                <td data-sort-num="{{ 3 if (m.online and m.hashrate > 0 and not m.es_sleep) else (2 if m.online else 0) }}">
+                    {% if m.online and m.es_sleep %}
+                        <span style="color:#f59e0b;font-weight:bold;">😴 Reposo</span>
+                    {% elif m.online and m.hashrate > 0 %}
                         <span style="color:var(--accent-green);font-weight:bold;">● Online</span>
+                    {% elif m.online %}
+                        <span style="color:#fbbf24;font-weight:bold;">● Online (0 {{ m.unidad }})</span>
                     {% else %}
                         <span style="color:var(--accent-red);font-weight:bold;">● Offline</span>
                     {% endif %}
@@ -1673,9 +1683,12 @@
 
     // ==================== FILTROS Y SELECCIÓN ====================
     function filtrarEstado(estado) {
+        if (filtroEstadoActual === estado && estado !== 'all') {
+            estado = 'all';
+        }
         filtroEstadoActual = estado;
         document.querySelectorAll('.pill-card').forEach(p => p.classList.remove('active'));
-        const pillEl = document.getElementById('pill-' + estado);
+        const pillEl = document.getElementById('pill-' + (estado === 'offline' ? 'online' : estado));
         if (pillEl) pillEl.classList.add('active');
         aplicarFiltrosTabla();
     }
@@ -1688,6 +1701,7 @@
 
             let pasaEstado = true;
             if (filtroEstadoActual === 'online') pasaEstado = online;
+            else if (filtroEstadoActual === 'offline') pasaEstado = !online;
 
             let pasaBusqueda = !q || txt.includes(q);
             fila.style.display = (pasaEstado && pasaBusqueda) ? '' : 'none';
@@ -2106,7 +2120,7 @@
         if (pillsAct && pillsNue) {
             pillsAct.innerHTML = pillsNue.innerHTML;
             pillsAct.querySelectorAll('.pill-card').forEach(p => p.classList.remove('active'));
-            const pillEl = document.getElementById('pill-' + filtroEstadoActual);
+            const pillEl = document.getElementById('pill-' + (filtroEstadoActual === 'offline' ? 'online' : filtroEstadoActual));
             if (pillEl) pillEl.classList.add('active');
         }
 
