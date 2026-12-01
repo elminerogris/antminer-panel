@@ -214,7 +214,14 @@
         {% set ver_app  = ag.app_version or ag.version or ag.agent_version or '' %}
 
         {% if es_pc %}
-            {% set nombre_candidato = raw_host or raw_comm or raw_mod or 'PC' %}
+            {% set nombre_candidato = (raw_host or raw_mod or raw_comm or 'PC')
+                | replace('System manufacturer ', '')
+                | replace('system manufacturer ', '')
+                | replace('System Manufacturer ', '')
+                | replace('To Be Filled By O.E.M. ', '')
+                | replace('To be filled by O.E.M. ', '')
+                | replace('Default string ', '')
+                | trim %}
         {% else %}
             {% set nombre_candidato = raw_comm or raw_mod or raw_host or ag.device_type or 'Dispositivo Agente' %}
         {% endif %}
@@ -222,6 +229,7 @@
         {% set nc_low = nombre_candidato | lower %}
         {% set es_generico_pc = es_pc and (
             ('system product' in nc_low) or
+            ('system manufacturer' == nc_low) or
             ('to be filled' in nc_low) or
             ('default string' in nc_low) or
             ('o.e.m' in nc_low) or
