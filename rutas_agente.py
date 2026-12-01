@@ -120,8 +120,12 @@ def normalizar_sn(sn_str):
     s = str(sn_str or '').strip().upper()
     if not s or s in ('-', 'NONE', 'NULL', 'UNKNOWN', 'N/A'):
         return ""
-    if s.startswith('SN-') or s.startswith('WM-'):
+    if s.startswith(('SN-', 'WM-', 'AVA-')):
         return ""
+    if '-' in s:
+        pref, rest = s.split('-', 1)
+        if pref in ('FLU', 'ICE', 'GOL', 'JAS', 'INN', 'ASI') and rest.isdigit():
+            return ""
     if len(s) < 6:
         return ""
     return s
@@ -181,15 +185,19 @@ def migrar_ip_en_tablas(cur, owner, ip_vieja, ip_nueva):
     try:
         cur.execute("UPDATE historial_nube SET ip=%s WHERE owner=%s AND ip=%s", (ip_nueva, owner, ip_vieja))
         cur.execute("UPDATE registro_alertas SET ip=%s WHERE owner=%s AND ip=%s", (ip_nueva, owner, ip_vieja))
-        cur.execute("SELECT nombre FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
+        cur.execute("SELECT nombre, farm_id, agent_id FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
         row_n = cur.fetchone()
         if row_n and row_n.get('nombre'):
             cur.execute(
-                "INSERT INTO nombres_mineros (owner, ip, nombre) VALUES (%s, %s, %s) ON CONFLICT(owner, ip) DO UPDATE SET nombre=EXCLUDED.nombre",
-                (owner, ip_nueva, row_n['nombre'])
+                """INSERT INTO nombres_mineros (owner, farm_id, agent_id, ip, nombre) VALUES (%s, %s, %s, %s, %s)
+                   ON CONFLICT(owner, ip) DO UPDATE SET
+                       nombre=EXCLUDED.nombre,
+                       farm_id=COALESCE(NULLIF(EXCLUDED.farm_id, ''), nombres_mineros.farm_id)""",
+                (owner, str(row_n.get('farm_id') or ''), str(row_n.get('agent_id') or 'default'), ip_nueva, row_n['nombre'])
             )
             cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
         cur.execute("DELETE FROM logs_mineros WHERE owner=%s AND ip=%s", (owner, ip_vieja))
+        cur.execute("DELETE FROM cola_comandos WHERE owner=%s AND ip=%s AND estado='pendiente'", (owner, ip_vieja))
     except Exception as e:
         print(f"Error migrando IP {ip_vieja} -> {ip_nueva}: {e}")
 
@@ -1376,7 +1384,8 @@ def recibir_datos():
             if prev_m is not None:
                 old_ip = prev_m['ip']
                 old_ag = str(prev_m.get('agent_id') or 'default')
-                if (old_ip != ip_m or old_ag != agent_id) and mac_norm:
+                if (old_ip != ip_m or old_ag != agent_id) and (mac_norm or sn_norm):
+                    print(f"🔀 [MIGRACION_HW] ASIC migrado {old_ag}:{old_ip} -> {agent_id}:{ip_m} (MAC={mac_norm or '-'}, SN={sn_norm or '-'})")
                     cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner_user, agent_id, ip_m))
                     cur.execute(
                         "UPDATE mineros_activos SET ip=%s, agent_id=%s, miner_uid=%s WHERE owner=%s AND agent_id=%s AND ip=%s",
@@ -1384,7 +1393,31 @@ def recibir_datos():
                     )
                     if old_ip != ip_m:
                         migrar_ip_en_tablas(cur, owner_user, old_ip, ip_m)
-                        cur.execute("DELETE FROM mineros_descubiertos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner_user, old_ag, old_ip))
+                        if old_ip in nombres_map:
+                            nombres_map[ip_m] = nombres_map.pop(old_ip)
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE owner=%s AND ip=%s AND (agent_id=%s OR (farm_id != '' AND farm_id=%s))",
+                            (owner_user, old_ip, old_ag, farm_id_efectivo)
+                        )
+                        if farm_id_efectivo:
+                            cur.execute(
+                                "DELETE FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s AND (mac='-' OR mac='') AND NOT (agent_id=%s AND ip=%s)",
+                                (owner_user, old_ip, farm_id_efectivo, agent_id, ip_m)
+                            )
+                    por_ip_agent.pop((old_ag, old_ip), None)
+                    if por_ip_solo.get(old_ip) is prev_m:
+                        por_ip_solo.pop(old_ip, None)
+                    prev_act = dict(prev_m)
+                    prev_act['ip'] = ip_m
+                    prev_act['agent_id'] = agent_id
+                    prev_act['miner_uid'] = miner_uid
+                    prev_m = prev_act
+                    por_ip_agent[(agent_id, ip_m)] = prev_m
+                    por_ip_solo[ip_m] = prev_m
+                    if mac_norm:
+                        por_mac[mac_norm] = prev_m
+                    if sn_norm:
+                        por_sn[sn_norm] = prev_m
                 if mac_norm:
                     cur.execute(
                         "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
@@ -1405,12 +1438,25 @@ def recibir_datos():
                     )
             else:
                 total_existentes += 1
+                por_ip_agent[(agent_id, ip_m)] = {"ip": ip_m, "agent_id": agent_id, "farm_id": farm_id_asignada, "mac": mc, "serial": sr}
+                if ip_m not in por_ip_solo:
+                    por_ip_solo[ip_m] = por_ip_agent[(agent_id, ip_m)]
                 if mac_norm:
+                    por_mac[mac_norm] = por_ip_agent[(agent_id, ip_m)]
+                    cur.execute(
+                        "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, mac_norm, agent_id, ip_m)
+                    )
                     cur.execute(
                         "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
                         (owner_user, mac_norm, agent_id, ip_m)
                     )
                 if sn_norm:
+                    por_sn[sn_norm] = por_ip_agent[(agent_id, ip_m)]
+                    cur.execute(
+                        "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, sn_norm, agent_id, ip_m)
+                    )
                     cur.execute(
                         "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
                         (owner_user, sn_norm, agent_id, ip_m)
@@ -1926,22 +1972,28 @@ def recibir_datos():
             WHERE d.owner=%s AND d.es_asic=1 AND (d.agent_id=%s OR d.farm_id=%s)
               AND NOT EXISTS (
                   SELECT 1 FROM mineros_activos a 
-                  WHERE a.owner=d.owner AND (a.ip=d.ip OR (d.mac != '-' AND d.mac != '' AND a.mac=d.mac))
+                  WHERE a.owner=d.owner AND (
+                      a.ip=d.ip
+                      OR (d.mac != '-' AND d.mac != '' AND UPPER(REPLACE(a.mac, ':', ''))=UPPER(REPLACE(d.mac, ':', '')))
+                      OR (d.serial != '-' AND d.serial != '' AND UPPER(a.serial)=UPPER(d.serial) AND UPPER(d.serial) NOT LIKE 'SN-%%' AND UPPER(d.serial) NOT LIKE 'WM-%%' AND UPPER(d.serial) NOT LIKE 'AVA-%%')
+                  )
               )
         """, (owner_user, agent_id, farm_id_efectivo))
         asics_pendientes_desc = cur.fetchall() or []
         for ad in asics_pendientes_desc:
             ip_ad = ad['ip']
             mac_ad = normalizar_mac(ad.get('mac'))
+            sn_ad = normalizar_sn(ad.get('serial'))
             farm_ad = farm_id_efectivo or str(ad.get('farm_id') or '')
 
+            if (mac_ad and mac_ad in por_mac) or (sn_ad and sn_ad in por_sn):
+                continue
             if _esta_excluido(ip_ad, mac_ad, farm_ad):
                 continue
 
             if limite_efectivo > 0 and total_existentes >= limite_efectivo:
                 omitidos_por_plan += 1
                 break
-            sn_ad = normalizar_sn(ad.get('serial'))
             m_uid_ad = f"MAC:{mac_ad}" if mac_ad else (f"SN:{sn_ad}" if sn_ad else f"IP:{agent_id}:{ip_ad}")
             nom_ad = nombres_map.get(ip_ad) or f"Minero {ip_ad.split('.')[-1]}"
             cur.execute('''
@@ -2521,10 +2573,19 @@ def api_escaner_agregar():
         if cur.rowcount > 0:
             eliminados += 1
 
-    cur.execute("SELECT ip, farm_id, agent_id FROM mineros_activos WHERE owner=%s", (owner,))
+    cur.execute("SELECT ip, farm_id, agent_id, mac, serial FROM mineros_activos WHERE owner=%s", (owner,))
     activos_all = cur.fetchall() or []
     existentes_farm_set = {(r.get('farm_id') or '', r['ip']) for r in activos_all}
     existentes_ag_set = {(r.get('agent_id') or '', r['ip']) for r in activos_all}
+    existentes_mac_map = {}
+    existentes_sn_map = {}
+    for r_act in activos_all:
+        rm = normalizar_mac(r_act.get('mac'))
+        rs = normalizar_sn(r_act.get('serial'))
+        if rm:
+            existentes_mac_map[rm] = r_act
+        if rs:
+            existentes_sn_map[rs] = r_act
     total_actual = len(activos_all)
 
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
@@ -2580,30 +2641,51 @@ def api_escaner_agregar():
 
             _quitar_minero_excluido(cur, owner, ip_c, f_id, mac_n)
 
-            cur.execute("""
-                INSERT INTO mineros_activos (
-                    ip, owner, agent_id, farm_id, miner_uid, modelo, algoritmo, moneda, unidad,
-                    hashrate, hashrate_30m, temp_max, consumo_w, estado, ultima_act, errores,
-                    pool1, worker1, pass1, mac, serial, firmware, fans, uptime
-                ) VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                    %s, %s, %s, %s, 'online', %s, 0,
-                    %s, %s, '123', %s, %s, 'Stock', '0 / 0 RPM', 'Recién agregado'
+            prev_hw = existentes_mac_map.get(mac_n) if mac_n else (existentes_sn_map.get(sn_n) if sn_n else None)
+            if prev_hw and prev_hw['ip'] != ip_c:
+                old_hw_ip = prev_hw['ip']
+                old_hw_ag = str(prev_hw.get('agent_id') or 'default')
+                cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner, ag_id, ip_c))
+                cur.execute(
+                    "UPDATE mineros_activos SET ip=%s, agent_id=%s, farm_id=%s, miner_uid=%s, estado='online', ultima_act=%s WHERE owner=%s AND agent_id=%s AND ip=%s",
+                    (ip_c, ag_id, f_id, miner_uid, ahora, owner, old_hw_ag, old_hw_ip)
                 )
-                ON CONFLICT (owner, agent_id, ip) DO UPDATE SET
-                    farm_id=EXCLUDED.farm_id, estado='online', ultima_act=EXCLUDED.ultima_act
-            """, (
-                ip_c, owner, ag_id, f_id, miner_uid,
-                d.get('modelo') or 'Antminer', d.get('algoritmo') or 'SHA-256',
-                d.get('moneda') or 'BTC', d.get('unidad') or 'TH/s',
-                a_float_seguro(d.get('hashrate'), 0.0), a_float_seguro(d.get('hashrate'), 0.0),
-                a_int_seguro(d.get('temp_max'), 0), a_float_seguro(d.get('consumo_w'), 0.0),
-                ahora, d.get('pool1') or '', d.get('worker1') or '',
-                d.get('mac') or '-', d.get('serial') or '-'
-            ))
-            agregados += 1
-            existentes_farm_set.add((f_id, ip_c))
-            existentes_ag_set.add((ag_id, ip_c))
+                migrar_ip_en_tablas(cur, owner, old_hw_ip, ip_c)
+                cur.execute("DELETE FROM mineros_descubiertos WHERE owner=%s AND ip=%s AND (agent_id=%s OR farm_id=%s)", (owner, old_hw_ip, old_hw_ag, f_id))
+                existentes_farm_set.discard((prev_hw.get('farm_id') or '', old_hw_ip))
+                existentes_ag_set.discard((old_hw_ag, old_hw_ip))
+                existentes_farm_set.add((f_id, ip_c))
+                existentes_ag_set.add((ag_id, ip_c))
+                actualizados += 1
+            else:
+                cur.execute("""
+                    INSERT INTO mineros_activos (
+                        ip, owner, agent_id, farm_id, miner_uid, modelo, algoritmo, moneda, unidad,
+                        hashrate, hashrate_30m, temp_max, consumo_w, estado, ultima_act, errores,
+                        pool1, worker1, pass1, mac, serial, firmware, fans, uptime
+                    ) VALUES (
+                        %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                        %s, %s, %s, %s, 'online', %s, 0,
+                        %s, %s, '123', %s, %s, 'Stock', '0 / 0 RPM', 'Recién agregado'
+                    )
+                    ON CONFLICT (owner, agent_id, ip) DO UPDATE SET
+                        farm_id=EXCLUDED.farm_id, estado='online', ultima_act=EXCLUDED.ultima_act
+                """, (
+                    ip_c, owner, ag_id, f_id, miner_uid,
+                    d.get('modelo') or 'Antminer', d.get('algoritmo') or 'SHA-256',
+                    d.get('moneda') or 'BTC', d.get('unidad') or 'TH/s',
+                    a_float_seguro(d.get('hashrate'), 0.0), a_float_seguro(d.get('hashrate'), 0.0),
+                    a_int_seguro(d.get('temp_max'), 0), a_float_seguro(d.get('consumo_w'), 0.0),
+                    ahora, d.get('pool1') or '', d.get('worker1') or '',
+                    d.get('mac') or '-', d.get('serial') or '-'
+                ))
+                agregados += 1
+                existentes_farm_set.add((f_id, ip_c))
+                existentes_ag_set.add((ag_id, ip_c))
+                if mac_n:
+                    existentes_mac_map[mac_n] = {"ip": ip_c, "agent_id": ag_id, "farm_id": f_id}
+                if sn_n:
+                    existentes_sn_map[sn_n] = {"ip": ip_c, "agent_id": ag_id, "farm_id": f_id}
         else:
             _quitar_minero_excluido(cur, owner, ip_c, farm_dest, '')
             if farm_dest:

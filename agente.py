@@ -64,7 +64,12 @@ def actualizar_credenciales_http(usr, pwd):
 
 def _obtener_credenciales_copia():
     with _creds_lock:
-        return list(CREDENCIALES_HTTP)
+        res = list(CREDENCIALES_HTTP)
+    if ("root", "root") not in res:
+        res.append(("root", "root"))
+    if ("admin", "admin") not in res:
+        res.append(("admin", "admin"))
+    return res
 
 IPS_BASE = []
 _estado_lock = threading.Lock()
@@ -108,6 +113,32 @@ def _registrar_fallo_ip(ip_str):
                 except ValueError:
                     pass
             cache_info_estatica.pop(ip_c, None)
+
+def _limpiar_ip_obsoleta(ip_str):
+    ip_c = str(ip_str or "").strip()
+    if not ip_c:
+        return
+    with _estado_lock:
+        asics_confirmados.discard(ip_c)
+        ips_nube_registradas.discard(ip_c)
+        fallos_consecutivos_ip.pop(ip_c, None)
+        cache_info_estatica.pop(ip_c, None)
+        while ip_c in ips_conocidas:
+            try:
+                ips_conocidas.remove(ip_c)
+            except ValueError:
+                break
+
+def _sincronizar_ips_nube(lista_ips_nube):
+    if not isinstance(lista_ips_nube, list):
+        return
+    ips_validas = {str(x or "").strip() for x in lista_ips_nube if str(x or "").strip()}
+    for ip_v in ips_validas:
+        _registrar_ip_activa(ip_v, desde_nube=True)
+    with _estado_lock:
+        obsoletas = [ip_r for ip_r in ips_nube_registradas if ip_r not in ips_validas]
+    for ip_obs in obsoletas:
+        _limpiar_ip_obsoleta(ip_obs)
 
 def _obtener_objetivos_consulta():
     with _estado_lock:
@@ -173,18 +204,60 @@ def obtener_gateway_local():
 
 def obtener_mac_router_local(gw_ip=""):
     gw = gw_ip or obtener_gateway_local()
+    return _obtener_mac_arp_ip(gw)
+
+def _mac_es_valida(mac_str):
+    s = re.sub(r'[^0-9A-Fa-f]', '', str(mac_str or '')).upper()
+    return len(s) == 12 and s not in ('000000000000', 'FFFFFFFFFFFF', '020000000000')
+
+def _formatear_mac_limpia(mac_str):
+    s = re.sub(r'[^0-9A-Fa-f]', '', str(mac_str or '')).upper()
+    if len(s) != 12 or s in ('000000000000', 'FFFFFFFFFFFF', '020000000000'):
+        return ""
+    return ":".join(s[i:i+2] for i in range(0, 12, 2))
+
+def _obtener_mac_arp_ip(ip_obj):
+    ip_t = str(ip_obj or "").strip()
+    if not ip_t:
+        return ""
     try:
         if os.path.exists("/proc/net/arp"):
             with open("/proc/net/arp", "r", encoding="utf-8", errors="ignore") as f:
                 for line in f.readlines()[1:]:
                     parts = line.split()
-                    if len(parts) >= 4 and parts[0] == gw:
-                        mac = parts[3].strip().upper()
-                        if len(mac) == 17 and mac not in ("00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF"):
-                            return mac
+                    if len(parts) >= 4 and parts[0] == ip_t:
+                        mac_f = _formatear_mac_limpia(parts[3])
+                        if mac_f:
+                            return mac_f
+    except Exception:
+        pass
+    try:
+        cmd = ["arp", "-a", ip_t] if sys.platform == "win32" else ["arp", "-n", ip_t]
+        out = _leer_cmd_corto(cmd, timeout=1.5)
+        for line in (out or "").splitlines():
+            if ip_t not in line:
+                continue
+            m = re.search(r'\b([0-9A-Fa-f]{1,2}[:-]){5}[0-9A-Fa-f]{1,2}\b', line)
+            if m:
+                partes = re.split(r'[:-]', m.group(0))
+                if len(partes) == 6:
+                    mac_pad = ":".join(p.zfill(2).upper() for p in partes)
+                    mac_f = _formatear_mac_limpia(mac_pad)
+                    if mac_f:
+                        return mac_f
     except Exception:
         pass
     return ""
+
+def _necesita_refresco_estatica(estatica, ahora_ts):
+    if not estatica:
+        return True
+    edad = ahora_ts - estatica.get('ts', 0)
+    if edad > 600:
+        return True
+    if not _mac_es_valida(estatica.get('mac')) and edad > 15:
+        return True
+    return False
 
 def _detectar_hw_estatico():
     global cache_hw_agente
@@ -1215,7 +1288,7 @@ def extraer_whatsminer(ip, st_sum, ver_resp):
     ahora_ts = time.time()
     estatica = _leer_cache_estatica(ip)
 
-    if not estatica or (ahora_ts - estatica.get('ts', 0) > 600):
+    if _necesita_refresco_estatica(estatica, ahora_ts):
         info_wm = peticion_4028(ip, "get_miner_info")
         msg_info = info_wm.get("Msg", {}) if isinstance(info_wm, dict) and isinstance(info_wm.get("Msg"), dict) else {}
         ver_wm = peticion_4028(ip, "get_version")
@@ -1231,6 +1304,8 @@ def extraer_whatsminer(ip, st_sum, ver_resp):
 
         fw = str(buscar_llave(msg_ver, ["fw_ver", "api_ver"], buscar_llave(st_sum, ["Firmware Version"], "BTMiner"))).strip()
         mac = str(buscar_llave(msg_info, ["mac"], estatica.get("mac", "-"))).strip()
+        if not _mac_es_valida(mac):
+            mac = _obtener_mac_arp_ip(ip) or "-"
         serial = str(buscar_llave(msg_info, ["minersn", "sn"], f"WM-{ip.replace('.', '')}")).strip()
         hostname = str(buscar_llave(msg_info, ["hostname"], f"WhatsMiner{ip.split('.')[-1]}")).strip()
         proto_raw = str(buscar_llave(msg_info, ["proto"], "Static")).strip()
@@ -1375,7 +1450,7 @@ def extraer_avalon(ip, st_sum, ver_resp):
             ver_str = str(v_list[0].get("CGMiner", "") or v_list[0].get("API", "")).strip()
             miner_str = str(v_list[0].get("Miner", "")).strip()
 
-    if not estatica or (ahora_ts - estatica.get('ts', 0) > 600):
+    if _necesita_refresco_estatica(estatica, ahora_ts):
         modelo_cand = miner_str or str(buscar_llave(st_sum, ["Type", "Model", "Miner"], buscar_llave(st_ava, ["Ver", "Type", "Model"], "Avalon Q90"))).strip()
         if not modelo_cand or modelo_cand.lower() in ("canaan", "miner"):
             modelo_cand = "Avalon Q90"
@@ -1385,6 +1460,8 @@ def extraer_avalon(ip, st_sum, ver_resp):
         dna = str(buscar_llave(st_ava, ["DNA", "dna", "SN", "sn"], f"AVA-{ip.replace('.', '')}")).strip()
         fw = ver_str or str(buscar_llave(st_ava, ["Ver", "Firmware Version", "CGMiner"], "Canaan Avalon Firmware")).strip()
         mac = str(buscar_llave(st_ava, ["MAC", "mac"], estatica.get("mac", "-"))).strip()
+        if not _mac_es_valida(mac):
+            mac = _obtener_mac_arp_ip(ip) or "-"
         hostname = str(buscar_llave(st_ava, ["hostname"], f"Avalon{ip.split('.')[-1]}")).strip()
 
         estatica = {
@@ -1548,11 +1625,13 @@ def extraer_fluminer_o_generico(ip, st, st_sum, ver_resp):
         )
     )
 
-    if not estatica or (ahora_ts - estatica.get('ts', 0) > 600):
+    if _necesita_refresco_estatica(estatica, ahora_ts):
         mod_det = miner_str or str(buscar_llave(st, ['Type', 'Model', 'Miner'], buscar_llave(st_sum, ['Type', 'Model'], f"{marca} ASIC"))).strip()
         serial = str(buscar_llave(st, ['Serial', 'sn', 'DNA'], f"{marca[:3].upper()}-{ip.replace('.', '')}")).strip()
         fw = ver_str or str(buscar_llave(st, ['Firmware Version', 'CGMiner'], f"{marca} Firmware")).strip()
         mac = str(buscar_llave(st, ['mac', 'MAC'], estatica.get('mac', '-'))).strip()
+        if not _mac_es_valida(mac):
+            mac = _obtener_mac_arp_ip(ip) or "-"
         hostname = str(buscar_llave(st, ['hostname'], f"{marca}{ip.split('.')[-1]}")).strip()
 
         estatica = {
@@ -1670,7 +1749,7 @@ def extraer_todo(ip):
     modelo_str = str(buscar_llave(st, ["Type", "Miner", "Model", "minertype", "Description"], buscar_llave(st_sum, ["Type", "Miner", "Description"], ""))).strip()
 
     estatica = _leer_cache_estatica(ip)
-    if not estatica or (ahora_ts - estatica.get('ts', 0) > 600):
+    if _necesita_refresco_estatica(estatica, ahora_ts):
         mac = estatica.get('mac', '-')
         fw = estatica.get('fw', 'Desconocido')
         hostname = estatica.get('hostname', f"Antminer{ip.split('.')[-1]}")
@@ -1707,6 +1786,11 @@ def extraer_todo(ip):
                 dns = str(buscar_llave(j_net, ['dnsservers', 'conf_dnsservers', 'ipDns'], dns)).strip()
             except Exception:
                 pass
+
+        if not _mac_es_valida(mac):
+            mac_arp = _obtener_mac_arp_ip(ip)
+            if mac_arp:
+                mac = mac_arp
 
         if not p_cand:
             info_net = peticion_http(ip, "get_network_info.cgi", timeout_sec=3.5)
@@ -2235,6 +2319,12 @@ def procesar_comandos(ordenes):
         elif accion == "reset":
             if not es_wm:
                 formatear_de_fabrica(ip_dest)
+            _limpiar_ip_obsoleta(ip_dest)
+            def _rescan_post_reset():
+                for espera in (35, 25):
+                    time.sleep(espera)
+                    ejecutar_escaneo_fondo()
+            threading.Thread(target=_rescan_post_reset, daemon=True).start()
         elif accion == "sleep":
             cambiar_modo_inteligente(ip_dest, "sleep")
         elif accion == "normal":
@@ -2314,14 +2404,15 @@ def procesar_comandos(ordenes):
 
                 if nip and nip != ip_dest and not es_dhcp_mode:
                     _registrar_ip_activa(nip)
-                    with _estado_lock:
-                        if ip_dest in ips_conocidas:
-                            try:
-                                ips_conocidas.remove(ip_dest)
-                            except ValueError:
-                                pass
-                        asics_confirmados.discard(ip_dest)
+                    _limpiar_ip_obsoleta(ip_dest)
                     _borrar_cache_estatica(nip)
+                elif es_dhcp_mode:
+                    _limpiar_ip_obsoleta(ip_dest)
+                    def _rescan_dhcp():
+                        for espera in (18, 25):
+                            time.sleep(espera)
+                            ejecutar_escaneo_fondo()
+                    threading.Thread(target=_rescan_dhcp, daemon=True).start()
 
                 def _reporte_post_red():
                     time.sleep(8)
@@ -2433,9 +2524,7 @@ def recolectar_y_enviar():
             if r.status_code == 200:
                 resp_json = r.json()
                 actualizar_credenciales_http(resp_json.get("miner_user"), resp_json.get("miner_pass"))
-                for s_ip in resp_json.get("mineros_ips", []):
-                    if s_ip:
-                        _registrar_ip_activa(s_ip, desde_nube=True)
+                _sincronizar_ips_nube(resp_json.get("mineros_ips", []))
                 print(f"[NUBE OK 200] {len(datos['mineros'])} ASICs actualizados en línea (Sede: {AGENT_ID}).")
                 ordenes = resp_json.get("ordenes", [])
                 if ordenes:
