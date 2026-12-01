@@ -652,6 +652,7 @@
 </div>
 
 {% include "granjas_partes/_modales_js.html" %}
+{% include "granjas_partes/configuracion_pools.html" %}
 
 <script>
     let planLimitTimer = null;
@@ -689,12 +690,14 @@
         if (mDrag && mDrag.style.display === 'flex') { cancelarTrasladoDrag(); return; }
         const mDel = document.getElementById('farmDeleteModal');
         if (mDel && mDel.style.display === 'flex') { cerrarModalEliminarGranja(); return; }
+        const mPools = document.getElementById('customPoolsModal');
+        if (mPools && mPools.style.display === 'flex') { cerrarModalPoolsGranja(); return; }
     });
 
     window.addEventListener('emg:live-update', function(ev) {
         const doc = ev && ev.detail && ev.detail.doc;
         if (!doc) return;
-        const modalAbierto = Array.from(document.querySelectorAll('.farm-modal-overlay')).some(m => m.style.display === 'flex');
+        const modalAbierto = Array.from(document.querySelectorAll('.farm-modal-overlay, .cp-overlay')).some(m => m.style.display === 'flex');
         if (modalAbierto || document.querySelector('.asic-dragging')) {
             if (typeof scanState !== 'undefined' && scanState.lastKpis && scanState.lastKpis.totAsics > 0) {
                 aplicarKpisAlDom();
