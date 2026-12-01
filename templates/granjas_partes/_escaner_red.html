@@ -526,24 +526,24 @@
         flex-shrink: 0;
     }
 
-    /* Pista de deslizamiento lateral en móvil */
+    /* Botón interactivo de pista de deslizamiento lateral en móvil */
     .scan-swipe-hint {
         display: none;
         align-items: center;
         gap: 4px;
-        font-size: 0.70em;
+        font-size: 0.72em;
         font-weight: 700;
         color: #38bdf8;
-        background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(56, 189, 248, 0.28);
-        padding: 3px 8px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        padding: 4px 9px;
         border-radius: 999px;
         white-space: nowrap;
-        transition: opacity 0.25s ease;
+        cursor: pointer;
+        transition: opacity 0.25s ease, background-color 0.18s ease;
     }
-    .scan-swipe-hint.is-hidden {
-        opacity: 0;
-        pointer-events: none;
+    .scan-swipe-hint:active {
+        background: rgba(56, 189, 248, 0.28);
     }
     @media (max-width: 768px) {
         .scan-swipe-hint {
@@ -633,7 +633,7 @@
         padding: 5px 8px;
         border-radius: 6px;
         font-size: 0.86em;
-        width: 105px;
+        width: 112px;
         min-height: 30px;
         outline: none;
     }
@@ -812,12 +812,11 @@
         }
     }
 
-    /* Notificación con entrada rápida y desvanecimiento suave de salida */
-    #farmToast.farm-toast {
+    /* Notificación propia del Escáner: siempre visible encima de todo y con desvanecimiento suave */
+    #scanToastPro {
         position: fixed !important;
         bottom: 20px !important;
         right: 16px !important;
-        left: auto !important;
         z-index: 2147483647 !important;
         background: #0f172a !important;
         color: #f8fafc !important;
@@ -827,15 +826,23 @@
         font-size: 0.84em !important;
         font-weight: 700 !important;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
-        backdrop-filter: none !important;
+        display: none;
+        align-items: center;
+        gap: 8px;
+        max-width: calc(100vw - 32px);
         opacity: 0;
         transform: translateY(8px);
-        transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         pointer-events: none;
     }
-    #farmToast.farm-toast.is-visible {
+    #scanToastPro.is-visible {
         opacity: 1 !important;
         transform: translateY(0) !important;
+    }
+    #scanToastPro.is-fading {
+        opacity: 0 !important;
+        transform: translateY(6px) !important;
+        transition: opacity 0.34s ease, transform 0.34s ease;
     }
 
     .scan-farm-active-pill {
@@ -871,6 +878,9 @@
     :root[data-theme="light"] .btn-scanner-pro { color: #0f172a; }
     :root[data-theme="light"] .scan-modal-box .btn-scanner-pro { color: #f8fafc; }
 </style>
+
+<!-- Toast dedicado del Escáner -->
+<div id="scanToastPro" translate="no"></div>
 
 <!-- Barra de acceso directo al Escáner Inteligente -->
 <div class="scanner-banner">
@@ -1028,10 +1038,11 @@
     let _enviandoBulk = false;
     let _toastFadeTimer = null;
     let _toastHideTimer = null;
-    let _demoScrollTimer = null;
+    let _demoScrollTimers = [];
+    let _demoScrollRafs = [];
     let _demoScrollCancelado = false;
     const _mutacionesRecientes = new Map();
-    const MAX_NOMBRE_ASIC_CHARS = 32;
+    const MAX_NOMBRE_ASIC_CHARS = 15;
 
     const SVG_SCAN_LED_OFF = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>`;
     const SVG_SCAN_LED_ON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><line x1="12" y1="1" x2="12" y2="3" stroke-width="2.2"></line><line x1="4.2" y1="4.2" x2="5.6" y2="5.6" stroke-width="2.2"></line><line x1="19.8" y1="4.2" x2="18.4" y2="5.6" stroke-width="2.2"></line><path d="M9 18h6" fill="none" stroke-width="2"></path><path d="M10 22h4" fill="none" stroke-width="2"></path></svg>`;
@@ -1078,44 +1089,81 @@
     }
 
     function _elevarToastEncimaDeTodo() {
-        const t = document.getElementById('farmToast');
+        const t = document.getElementById('scanToastPro');
         if (t && t.parentElement !== document.body) {
             document.body.appendChild(t);
         }
     }
 
-    function mostrarToastScan(msg, ok = true) {
+    function mostrarToastEscaner(msg, ok = true) {
         _elevarToastEncimaDeTodo();
-        const t = document.getElementById('farmToast');
+        const t = document.getElementById('scanToastPro');
         if (!t) return;
         if (_toastFadeTimer) { clearTimeout(_toastFadeTimer); _toastFadeTimer = null; }
         if (_toastHideTimer) { clearTimeout(_toastHideTimer); _toastHideTimer = null; }
 
         t.style.borderColor = ok ? '#38bdf8' : '#ef4444';
-        t.innerText = msg;
+        t.textContent = msg;
         t.style.display = 'flex';
-        t.style.alignItems = 'center';
-        t.classList.remove('is-visible');
+        t.classList.remove('is-visible', 'is-fading');
 
         void t.offsetWidth;
         t.classList.add('is-visible');
 
         _toastFadeTimer = setTimeout(() => {
             t.classList.remove('is-visible');
+            t.classList.add('is-fading');
             _toastHideTimer = setTimeout(() => {
-                if (!t.classList.contains('is-visible')) {
-                    t.style.display = 'none';
-                }
+                t.classList.remove('is-fading');
+                t.style.display = 'none';
             }, 360);
-        }, 2800);
+        }, 2600);
     }
 
     function _cancelarDemoScrollMovil() {
         _demoScrollCancelado = true;
-        if (_demoScrollTimer) {
-            clearTimeout(_demoScrollTimer);
-            _demoScrollTimer = null;
+        _demoScrollTimers.forEach(id => clearTimeout(id));
+        _demoScrollTimers = [];
+        _demoScrollRafs.forEach(id => cancelAnimationFrame(id));
+        _demoScrollRafs = [];
+    }
+
+    function _animarScrollHorizontal(el, destino, duracionMs, onDone) {
+        const inicio = el.scrollLeft;
+        const cambio = destino - inicio;
+        if (Math.abs(cambio) < 2) {
+            if (onDone) onDone();
+            return;
         }
+        const t0 = performance.now();
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+        function paso(ahora) {
+            if (_demoScrollCancelado) return;
+            const p = Math.min(1, (ahora - t0) / duracionMs);
+            el.scrollLeft = inicio + cambio * easeInOutCubic(p);
+            _actualizarIndicadoresScrollTabla(el);
+            if (p < 1) {
+                const rafId = requestAnimationFrame(paso);
+                _demoScrollRafs.push(rafId);
+            } else if (onDone) {
+                onDone();
+            }
+        }
+        const rafId = requestAnimationFrame(paso);
+        _demoScrollRafs.push(rafId);
+    }
+
+    function deslizarTablaGrupo(btnHint) {
+        _cancelarDemoScrollMovil();
+        const card = btnHint ? btnHint.closest('.scan-group-card') : null;
+        const cont = card ? card.querySelector('.scan-table-responsive') : null;
+        if (!cont) return;
+        const maxScroll = Math.max(0, cont.scrollWidth - cont.clientWidth);
+        if (maxScroll <= 4) return;
+        const destino = (cont.scrollLeft < maxScroll - 10) ? maxScroll : 0;
+        cont.scrollTo({ left: destino, behavior: 'smooth' });
     }
 
     function _actualizarIndicadoresScrollTabla(el) {
@@ -1130,28 +1178,39 @@
             stage.classList.toggle('has-more-right', quedaDerecha);
         }
         if (hint) {
-            hint.classList.toggle('is-hidden', !quedaDerecha || el.scrollLeft > 12);
+            if (maxScroll <= 6) {
+                hint.style.display = 'none';
+            } else {
+                hint.style.display = '';
+                hint.textContent = quedaDerecha ? 'Desliza →' : '← Volver';
+            }
         }
     }
 
     function _iniciarPistaDesplazamientoMovil() {
         if (!_esMovilScanner() || _demoScrollCancelado) return;
-        const contenedores = Array.from(document.querySelectorAll('#scanGroupsWrap .scan-table-responsive'));
-        const objetivo = contenedores.find(c => (c.scrollWidth - c.clientWidth) > 16);
-        if (!objetivo) return;
+        const contenedores = Array.from(document.querySelectorAll('#scanGroupsWrap .scan-table-responsive'))
+            .filter(c => (c.scrollWidth - c.clientWidth) > 16);
+        if (contenedores.length === 0) return;
 
-        _actualizarIndicadoresScrollTabla(objetivo);
-        const desplazamientoPista = Math.min(86, Math.round((objetivo.scrollWidth - objetivo.clientWidth) * 0.45));
-        if (desplazamientoPista < 18) return;
+        contenedores.forEach(c => _actualizarIndicadoresScrollTabla(c));
 
-        _demoScrollTimer = setTimeout(() => {
-            if (_demoScrollCancelado || objetivo.scrollLeft > 4) return;
-            objetivo.scrollTo({ left: desplazamientoPista, behavior: 'smooth' });
-            _demoScrollTimer = setTimeout(() => {
-                if (_demoScrollCancelado) return;
-                objetivo.scrollTo({ left: 0, behavior: 'smooth' });
-            }, 950);
-        }, 650);
+        const tInicio = setTimeout(() => {
+            if (_demoScrollCancelado) return;
+            contenedores.forEach(cont => {
+                if (cont.scrollLeft > 4) return;
+                const maxS = Math.max(0, cont.scrollWidth - cont.clientWidth);
+                const peek = Math.min(92, Math.max(40, Math.round(maxS * 0.45)));
+                _animarScrollHorizontal(cont, peek, 650, () => {
+                    const tPausa = setTimeout(() => {
+                        if (_demoScrollCancelado) return;
+                        _animarScrollHorizontal(cont, 0, 550);
+                    }, 300);
+                    _demoScrollTimers.push(tPausa);
+                });
+            });
+        }, 500);
+        _demoScrollTimers.push(tInicio);
     }
 
     function _esAsicReal(m) {
@@ -1509,7 +1568,7 @@
             if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
             card.style.display = 'none';
             restaurarEstadoBotonesEscaneo();
-            mostrarToastScan('Error al contactar al agente para iniciar el escaneo.', false);
+            mostrarToastEscaner('Error al contactar al agente para iniciar el escaneo.', false);
         }
     }
 
@@ -1637,7 +1696,7 @@
                 </div>
             </td>
             <td>
-                <input type="text" class="scan-inp-name" maxlength="32" value="${nomVal}" placeholder="ID" oninput="_manejarInputNombreAsic(${escJsArg(itemKey)}, this)">
+                <input type="text" class="scan-inp-name" maxlength="15" value="${nomVal}" placeholder="ID" oninput="_manejarInputNombreAsic(${escJsArg(itemKey)}, this)">
             </td>
             <td>
                 ${colGranjaHtml}
@@ -1743,7 +1802,7 @@
                 ? `<button type="button" class="btn-scan-router-bulk" title="Agregar todos los ASICs nuevos descubiertos en esta red" onclick="event.stopPropagation(); agregarNuevosDeRouter(${escJsArg(g.farm_id)})">+ Nuevos (${nuevosEnRouter.length})</button>`
                 : '';
 
-            const swipeHintHtml = `<span class="scan-swipe-hint">Desliza →</span>`;
+            const swipeHintHtml = `<button type="button" class="scan-swipe-hint" onclick="event.stopPropagation(); deslizarTablaGrupo(this)">Desliza →</button>`;
 
             let cuerpoFilasHtml = asicsFiltrados.map(d => _renderFilaAsicEscaner(g, d)).join('');
             if (!cuerpoFilasHtml) {
@@ -1807,7 +1866,6 @@
         wrap.querySelectorAll('.scan-table-responsive').forEach(c => {
             _actualizarIndicadoresScrollTabla(c);
             c.addEventListener('scroll', () => {
-                _cancelarDemoScrollMovil();
                 _actualizarIndicadoresScrollTabla(c);
             }, { passive: true });
             c.addEventListener('touchstart', _cancelarDemoScrollMovil, { passive: true });
@@ -1842,13 +1900,13 @@
         try {
             const r = await _fetchConTimeout(`/cmd/${encodeURIComponent(ip)}/${accionUrl}${agQuery}`, {}, 10000);
             if (!r.ok) throw new Error('HTTP ' + r.status);
-            mostrarToastScan(encender ? `LED prendido en ${ip}` : `LED apagado en ${ip}`);
+            mostrarToastEscaner(encender ? `LED prendido en ${ip}` : `LED apagado en ${ip}`);
         } catch (e) {
             const revertir = estadoActual === true;
             scanState.ledPorIp[clave] = revertir;
             scanState.ledPorIp[ip] = revertir;
             _aplicarEstadoLedVisualBtn(btn, revertir);
-            mostrarToastScan('No se pudo cambiar el estado del LED en el ASIC', false);
+            mostrarToastEscaner('No se pudo cambiar el estado del LED en el ASIC', false);
         } finally {
             btn.disabled = false;
             btn.dataset.busy = '0';
@@ -1871,7 +1929,7 @@
         });
 
         if (items.length === 0) {
-            mostrarToastScan('No hay ASICs nuevos pendientes por agregar');
+            mostrarToastEscaner('No hay ASICs nuevos pendientes por agregar');
             return;
         }
 
@@ -1901,16 +1959,16 @@
                 scanState.huboCambios = true;
                 items.forEach(it => _registrarMutacionReciente(it.ip, true));
                 const txtDestino = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'a tu flota';
-                mostrarToastScan(`Se agregaron ${items.length} ASIC(s) ${txtDestino}.`);
+                mostrarToastEscaner(`Se agregaron ${items.length} ASIC(s) ${txtDestino}.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
                 }
             } else {
-                mostrarToastScan(`${j.msg || 'Error al agregar ASICs'}`, false);
+                mostrarToastEscaner(`${j.msg || 'Error al agregar ASICs'}`, false);
             }
         } catch (e) {
-            mostrarToastScan('Error de conexión al agregar masivamente', false);
+            mostrarToastEscaner('Error de conexión al agregar masivamente', false);
         } finally {
             _enviandoBulk = false;
             if (btnH) btnH.disabled = false;
@@ -1956,13 +2014,13 @@
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 items.forEach(it => _registrarMutacionReciente(it.ip, true));
-                mostrarToastScan(`${items.length} ASIC(s) de ${grupo.farm_nombre} agregados.`);
+                mostrarToastEscaner(`${items.length} ASIC(s) de ${grupo.farm_nombre} agregados.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
             } else {
-                mostrarToastScan(`${j.msg || 'No se pudieron agregar.'}`, false);
+                mostrarToastEscaner(`${j.msg || 'No se pudieron agregar.'}`, false);
             }
         } catch (e) {
-            mostrarToastScan('Error de conexión.', false);
+            mostrarToastEscaner('Error de conexión.', false);
         } finally {
             _enviandoBulk = false;
         }
@@ -2033,13 +2091,13 @@
                 _actualizarCapacidadHeader();
                 actualizarBadgesNuevos();
 
-                mostrarToastScan(`ASIC ${nombre || ip} agregado a tu granja.`);
+                mostrarToastEscaner(`ASIC ${nombre || ip} agregado a tu granja.`);
             } else {
-                mostrarToastScan(`${j.msg || 'No se pudo agregar.'}`, false);
+                mostrarToastEscaner(`${j.msg || 'No se pudo agregar.'}`, false);
                 _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, farm_id, agId, itemKey);
             }
         } catch (e) {
-            mostrarToastScan('Error de conexión al agregar.', false);
+            mostrarToastEscaner('Error de conexión al agregar.', false);
             _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, farm_id, agId, itemKey);
         }
     }
@@ -2076,13 +2134,13 @@
                 _actualizarCapacidadHeader();
                 actualizarBadgesNuevos();
 
-                mostrarToastScan(`ASIC ${ip} quitado de tu granja.`);
+                mostrarToastEscaner(`ASIC ${ip} quitado de tu granja.`);
             } else {
-                mostrarToastScan(`${j.msg || 'No se pudo quitar el minero.'}`, false);
+                mostrarToastEscaner(`${j.msg || 'No se pudo quitar el minero.'}`, false);
                 _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, fSel, agId, itemKey);
             }
         } catch (e) {
-            mostrarToastScan('Error de conexión al quitar.', false);
+            mostrarToastEscaner('Error de conexión al quitar.', false);
             _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, fSel, agId, itemKey);
         }
     }
