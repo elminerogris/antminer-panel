@@ -1,4 +1,4 @@
-<!-- Modal Profesional: Configuración Inteligente de Pools (Alineación Automática Universal) -->
+<!-- Modal Profesional: Configuración Inteligente de Pools (Alineación y Ancho 20ch + Móvil Fluido) -->
 <style>
     /* Bloqueo estricto del fondo para que nada se mueva detrás */
     html.cp-modal-open,
@@ -133,7 +133,7 @@
         color: #ef4444;
     }
 
-    /* Cuerpo con scroll vertical acelerado */
+    /* Cuerpo con scroll propio con aceleración por hardware */
     .cp-body {
         padding: 14px 18px;
         flex: 1 1 0;
@@ -253,17 +253,19 @@
         box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
     }
 
-    /* Barra de Herramientas: Usuario Base, Contraseña y Toggle */
+    /* ========================================================
+       BARRA DE HERRAMIENTAS: ALINEACIÓN Y ANCHO DE 20 CARACTERES (PC)
+       ======================================================== */
     .cp-quick-bar {
         background: rgba(15, 23, 42, 0.5);
         border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 10px;
-        padding: 8px 12px;
+        padding: 10px 14px;
         font-size: 0.76em;
         flex-shrink: 0;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 9px;
     }
     .cp-quick-row-user {
         display: flex;
@@ -283,10 +285,13 @@
         align-items: center;
         gap: 8px;
     }
+    /* Mismo ancho fijo de texto para que los inputs arranquen en la misma vertical */
     .cp-quick-lbl {
         color: #cbd5e1;
         font-weight: 600;
         white-space: nowrap;
+        width: 95px;
+        flex-shrink: 0;
     }
 
     /* Iconos para Usuario Base y Contraseña */
@@ -312,14 +317,11 @@
         box-shadow: 0 0 10px rgba(245, 158, 11, 0.18);
     }
 
-    .cp-quick-inp {
-        flex: 1 1 auto;
-        min-width: 120px;
-        padding: 5px 8px;
-        font-size: 0.88em;
-    }
+    /* Espacio exacto de 20 letras para PC */
+    .cp-quick-inp,
     .cp-quick-pass-inp {
-        width: 85px;
+        width: 20ch !important;
+        flex: 0 0 20ch !important;
         padding: 5px 8px;
         font-size: 0.88em;
     }
@@ -753,7 +755,7 @@
             height: 30px !important;
         }
 
-        /* Fila 1: Usuario Base Solo | Fila 2: Contraseña a la izquierda + Auto-Numerar a la derecha */
+        /* Alineación exacta de inicio y estiramiento de contraseña hasta el botón Auto-Numerar */
         .cp-quick-bar {
             padding: 8px 10px !important;
             gap: 8px !important;
@@ -761,11 +763,20 @@
         .cp-quick-row-user {
             width: 100% !important;
             gap: 6px !important;
+            display: flex !important;
+            align-items: center !important;
+        }
+        /* Mismo ancho fijo de etiqueta en móvil para inicio vertical idéntico */
+        .cp-quick-lbl {
+            width: 82px !important;
+            font-size: clamp(0.70rem, 2.6vw, 0.78rem) !important;
+            flex-shrink: 0 !important;
         }
         .cp-quick-row-user .cp-quick-inp {
             flex: 1 1 auto !important;
-            width: 100% !important;
-            font-size: clamp(0.76rem, 2.8vw, 0.84rem) !important;
+            width: auto !important;
+            min-width: 0 !important;
+            font-size: 16px !important;
             height: 32px !important;
         }
         .cp-quick-row-pass {
@@ -773,20 +784,26 @@
             display: flex !important;
             align-items: center !important;
             justify-content: space-between !important;
-            gap: 6px !important;
+            gap: 8px !important;
         }
         .cp-pass-group {
             display: flex !important;
             align-items: center !important;
             gap: 6px !important;
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
         }
+        /* Contraseña se estira hasta topar con el botón Auto-Numerar */
         .cp-pass-group .cp-quick-pass-inp {
-            width: 65px !important;
+            flex: 1 1 auto !important;
+            width: 100% !important;
+            min-width: 0 !important;
             height: 32px !important;
-            font-size: clamp(0.76rem, 2.8vw, 0.84rem) !important;
+            font-size: 16px !important;
         }
         .cp-toggle-autonum {
-            margin-left: auto !important;
+            flex: 0 0 auto !important;
+            margin-left: 0 !important;
             padding: 5px 9px !important;
             font-size: clamp(0.66rem, 2.3vw, 0.72rem) !important;
             height: 32px !important;
@@ -915,7 +932,7 @@
 
             <!-- Fila 2: Autonumeración, Usuario Base y Contraseña -->
             <div class="cp-quick-bar">
-                <!-- Fila Superior: Usuario Base (Sola en móvil) -->
+                <!-- Fila Superior: Usuario Base -->
                 <div class="cp-quick-row-user">
                     <span class="cp-user-badge-icon" aria-hidden="true" title="Usuario Base">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -928,7 +945,7 @@
                     <input type="text" id="cp_quick_worker" class="cp-input cp-quick-inp" placeholder="Ej: MiCuenta.001" oninput="alEscribirUsuarioBase(this.value)">
                 </div>
 
-                <!-- Fila Inferior: Contraseña a la izquierda + Auto-Numerar pegado a la derecha -->
+                <!-- Fila Inferior: Contraseña y Botón Auto-Numerar -->
                 <div class="cp-quick-row-pass">
                     <div class="cp-pass-group">
                         <span class="cp-pass-badge-icon" aria-hidden="true" title="Contraseña">
