@@ -103,10 +103,14 @@
         border: 1px solid var(--border-color);
         color: var(--text-muted);
         border-radius: 5px;
-        padding: 2px 7px;
+        padding: 4px 5px;
         font-size: 0.72em;
         cursor: pointer;
         transition: 0.15s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
     }
     .btn-inline-edit:hover {
         color: var(--text-main);
@@ -317,6 +321,50 @@
         align-items: center;
         gap: 5px;
         text-decoration: none;
+        white-space: nowrap;
+    }
+
+    /* Estilos críticos adelantados para evitar parpadeo blanco al recargar */
+    .farm-loc-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--bg-well);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.70em;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-hdr-pools, .btn-hdr-reboot, .btn-hdr-reset {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 7px;
+        font-size: 0.77em;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .btn-hdr-pools { background: rgba(16, 185, 129, 0.09); border: 1px solid rgba(16, 185, 129, 0.35); color: var(--accent-green); }
+    .btn-hdr-reboot { background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.32); color: #38bdf8; }
+    .btn-hdr-reset { background: rgba(249, 115, 22, 0.08); border: 1px solid rgba(249, 115, 22, 0.32); color: #fb923c; }
+    .hdr-switch-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        padding: 4px 9px;
+        border-radius: 16px;
+        font-size: 0.77em;
+        font-weight: 600;
+        color: var(--text-main);
         white-space: nowrap;
     }
 
@@ -660,6 +708,7 @@
             actualGrid.innerHTML = nuevoGrid.innerHTML;
             if (typeof window.initFarmDragDropTargets === 'function') window.initFarmDragDropTargets();
             if (typeof window._emgAplicarBotonesApk === 'function') window._emgAplicarBotonesApk();
+            if (typeof window._emgNumerarPcsGenericas === 'function') window._emgNumerarPcsGenericas();
         }
         ['mm_farm_id', 'fd_move_farm'].forEach(selId => {
             const nuevoSel = doc.getElementById(selId);
