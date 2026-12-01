@@ -482,7 +482,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <div>
                 <h2 style="margin:0; font-size:1.18em; color:var(--text-main);">🔍 Escanear Red</h2>
-                <div id="scanHeaderQuota" style="font-size:0.78em; color:var(--text-muted); margin-top:2px;">
+                <div id="scanHeaderQuota" style="font-size:0.80em; color:var(--text-main); margin-top:4px; font-weight:600;">
                     Detecta los Antminer en tus redes conectadas y agrégalos a tu granja.
                 </div>
             </div>
@@ -528,7 +528,7 @@
 
         <!-- Footer Profesional Sticky -->
         <div class="scan-modal-footer">
-            <div id="scanFooterQuota" style="font-size:0.80em; color:var(--text-muted);"></div>
+            <div id="scanFooterQuota" style="font-size:0.82em; color:var(--text-main); font-weight:600;"></div>
             <div style="display:flex; gap:10px; align-items:center;">
                 <button type="button" id="btnBulkAddFooter" class="btn-bulk-add-asics" style="display:none;" onclick="agregarTodosLosNuevos()">⚡ Agregar Todos (<span id="cntNuevosFooter">0</span>)</button>
                 <button type="button" class="btn-fleet" onclick="cerrarSmartScanner()">Cerrar</button>
@@ -1251,7 +1251,8 @@
             const hdrQ = document.getElementById('scanHeaderQuota');
             const ftrQ = document.getElementById('scanFooterQuota');
             const limShow = scanState.limite > 0 ? scanState.limite : {{ limite_efectivo if (limite_efectivo is defined and limite_efectivo > 0) else 3 }};
-            let qHtml = `Capacidad: <b style="color:${scanState.activosCount >= limShow ? '#ffb300' : '#00e676'};">${scanState.activosCount} / ${limShow} mineros</b>`;
+            const colQuota = scanState.activosCount >= limShow ? '#fde047' : '#6ee7b7';
+            let qHtml = `<span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:8px; background:rgba(30,41,59,0.92); border:1px solid rgba(56,189,248,0.45); color:#f8fafc;"><span style="color:#6ee7b7; font-size:1.05em;">📊</span><span>Capacidad: <b style="color:${colQuota}; font-weight:800;">${scanState.activosCount} / ${limShow} mineros</b></span></span>`;
             if (hdrQ) hdrQ.innerHTML = qHtml;
             if (ftrQ) ftrQ.innerHTML = qHtml;
 

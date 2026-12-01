@@ -253,26 +253,28 @@
     .scan-header-capacity {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 5px 9px;
+        gap: 7px;
+        padding: 5px 11px;
         min-height: 34px;
         box-sizing: border-box;
-        border-radius: 8px;
-        background: rgba(15, 23, 42, 0.88);
-        border: 1px solid rgba(56, 189, 248, 0.22);
-        color: #cbd5e1;
-        font-size: 0.75em;
+        border-radius: 9px;
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(16, 185, 129, 0.14) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #f8fafc;
+        font-size: 0.78em;
+        font-weight: 600;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         white-space: nowrap;
         flex-shrink: 0;
     }
     .scan-cap-ico-wrap {
-        width: 18px;
-        height: 18px;
-        border-radius: 5px;
-        background: rgba(16, 185, 129, 0.14);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        color: #34d399;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: rgba(52, 211, 153, 0.24);
+        border: 1px solid rgba(110, 231, 183, 0.6);
+        color: #6ee7b7;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1066,7 +1068,7 @@
     const SVG_SCAN_CHECK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
     const SVG_SCAN_ASIC_CHIP = `<svg class="scan-asic-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>`;
     const SVG_SCAN_FARM_RACK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>`;
-    const SVG_SCAN_CAPACITY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-6"/></svg>`;
+    const SVG_SCAN_CAPACITY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-6"/></svg>`;
 
     let scanState = {
         esPro: false,
@@ -1302,8 +1304,8 @@ function _actualizarCapacidadHeader() {
         const capEl = document.getElementById('scanHeaderCapacity');
         if (!capEl) return;
         const limShow = scanState.limite > 0 ? scanState.limite : {{ limite_efectivo if (limite_efectivo is defined and limite_efectivo > 0) else 3 }};
-        const colorCap = scanState.activosCount >= limShow ? '#fbbf24' : '#34d399';
-        capEl.innerHTML = `<span class="scan-cap-ico-wrap">${SVG_SCAN_CAPACITY}</span><span>Capacidad: <b style="color:${colorCap};">${scanState.activosCount}/${limShow}</b></span>`;
+        const colorCap = scanState.activosCount >= limShow ? '#fde047' : '#6ee7b7';
+        capEl.innerHTML = `<span class="scan-cap-ico-wrap">${SVG_SCAN_CAPACITY}</span><span style="color:#f8fafc;">Capacidad: <b style="color:${colorCap}; font-weight:800;">${scanState.activosCount}/${limShow}</b></span>`;
     }
 
     function aplicarKpisAlDom() {
