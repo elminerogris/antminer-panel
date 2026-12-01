@@ -9,7 +9,7 @@ URL_NUBE = "https://elminerogris.com/api/recibir_datos"
 URL_LOGS = "https://elminerogris.com/api/recibir_logs"
 URL_VERSION = "https://elminerogris.com/api/agente/version"
 URL_UPDATE = "https://elminerogris.com/api/agente/descargar_update"
-VERSION_AGENTE = "LOCAL"
+VERSION_AGENTE = "2.1"
 API_KEY = "TU_API_KEY_AQUI"
 
 def obtener_ip_local():
@@ -194,13 +194,18 @@ def _detectar_hw_estatico():
             return dict(cache_hw_agente)
 
     es_termux = bool("TERMUX_VERSION" in os.environ or "ANDROID_ROOT" in os.environ or os.path.exists("/data/data/com.termux"))
+    host_real = (platform.node() or socket.gethostname() or "").strip()
     info = {
         "device_type": "PC de Escritorio",
         "run_mode": "Python PC",
         "brand": "",
-        "model": platform.node() or "",
+        "hostname": host_real,
+        "model": host_real,
+        "app_version": VERSION_AGENTE,
         "os_info": f"{platform.system()} {platform.release()}".strip()
     }
+
+    _modelos_basura = ("system product", "to be filled", "default string", "o.e.m", "oem", "none", "unknown")
 
     if es_termux:
         info["run_mode"] = "Termux"
@@ -221,10 +226,11 @@ def _detectar_hw_estatico():
                 k, v = linea.split("=", 1)
                 k = k.strip().lower()
                 v = v.strip()
-                if k == "manufacturer" and v:
+                if k == "manufacturer" and v and not any(b in v.lower() for b in _modelos_basura):
                     info["brand"] = v
-                elif k == "model" and v:
-                    info["model"] = v
+                elif k == "model" and v and not any(b in v.lower() for b in _modelos_basura):
+                    if not host_real:
+                        info["model"] = v
     else:
         info["run_mode"] = "Python Linux"
         rpi_model = ""
@@ -251,7 +257,7 @@ def _detectar_hw_estatico():
                 if os.path.exists("/sys/class/dmi/id/product_name"):
                     with open("/sys/class/dmi/id/product_name", "r", encoding="utf-8", errors="ignore") as f:
                         prod = f.read().strip()
-                        if prod:
+                        if prod and not any(b in prod.lower() for b in _modelos_basura) and not host_real:
                             info["model"] = prod
             except Exception:
                 pass
