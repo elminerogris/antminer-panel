@@ -35,7 +35,8 @@ def request_entity_too_large(error):
 def agregar_cabeceras_seguridad(response):
     es_proxy = request.path.startswith('/proxy/')
     response.headers['X-Frame-Options'] = 'SAMEORIGIN' if es_proxy else 'DENY'
-    response.headers['X-Content-Type-Options'] = 'nosniff'
+    if not es_proxy:
+        response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-XSS-Protection'] = '1; mode=block'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     if es_proxy:
@@ -47,6 +48,8 @@ def agregar_cabeceras_seguridad(response):
             "img-src 'self' data: blob:; "
             "connect-src 'self' ws: wss:; "
             "frame-src 'self' data: blob:; "
+            "worker-src 'self' blob:; "
+            "form-action 'self'; "
             "frame-ancestors 'self'; "
             "object-src 'none';"
         )

@@ -549,9 +549,14 @@ _HEADERS_BLOQUEADOS_PROXY = {
     "origin", "referer"
 }
 
-_PROXY_SEMAPHORE = threading.Semaphore(6)
+_PROXY_SEMAPHORE = threading.Semaphore(10)
 _PROXY_SESSION = requests.Session()
-_PROXY_ADAPTER = requests.adapters.HTTPAdapter(pool_connections=8, pool_maxsize=8)
+try:
+    import http.cookiejar as _hcj
+    _PROXY_SESSION.cookies.set_policy(_hcj.DefaultCookiePolicy(allowed_domains=[]))
+except Exception:
+    pass
+_PROXY_ADAPTER = requests.adapters.HTTPAdapter(pool_connections=12, pool_maxsize=12)
 _PROXY_SESSION.mount("http://", _PROXY_ADAPTER)
 _PROXY_SESSION.mount("https://", _PROXY_ADAPTER)
 
@@ -759,10 +764,13 @@ def _manejar_peticion_proxy_ws(ws, req_json):
         try:
             url = f"{scheme}://{ip}{path}"
             body_bytes = base64.b64decode(body_b64) if body_b64 else b""
+            es_router = (ip == obtener_gateway_local()) or ip.endswith(".1") or ip.endswith(".254")
             fwd_headers = {
                 "Origin": f"{scheme}://{ip}",
-                "Referer": f"{scheme}://{ip}/"
+                "Referer": str(headers_in.get("Referer") or f"{scheme}://{ip}/")
             }
+            if es_router:
+                fwd_headers["Connection"] = "close"
             has_auth = False
             for k, v in headers_in.items():
                 kl = str(k).lower()
@@ -777,13 +785,19 @@ def _manejar_peticion_proxy_ws(ws, req_json):
                 "url": url,
                 "headers": fwd_headers,
                 "data": body_bytes if method in ("POST", "PUT", "PATCH", "DELETE") else None,
-                "timeout": (5, 12),
+                "timeout": (5, 16),
                 "allow_redirects": False,
                 "verify": False
             }
-            r = _PROXY_SESSION.request(**req_kwargs)
+            try:
+                r = _PROXY_SESSION.request(**req_kwargs)
+            except requests.exceptions.RequestException:
+                if method == "GET":
+                    fwd_headers["Connection"] = "close"
+                    r = _PROXY_SESSION.request(**req_kwargs)
+                else:
+                    raise
 
-            es_router = (ip == obtener_gateway_local())
             if r.status_code == 401 and not has_auth and not es_router:
                 www_auth = (r.headers.get("WWW-Authenticate") or "").lower()
                 for usr, pwd in _obtener_credenciales_copia():
