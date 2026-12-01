@@ -1,6 +1,7 @@
-<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Móvil + Desktop) -->
+<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Refinada Móvil) -->
 <style>
-    /* Bloqueo total del fondo para que el scroll táctil ocurra dentro del modal */
+    /* Bloqueo estricto del fondo para evitar que la página de atrás se deslice */
+    html.cp-modal-open,
     body.cp-modal-open {
         overflow: hidden !important;
         position: fixed !important;
@@ -8,6 +9,7 @@
         height: 100vh !important;
         left: 0 !important;
         touch-action: none !important;
+        overscroll-behavior: none !important;
     }
 
     .cp-overlay {
@@ -109,7 +111,7 @@
         flex-shrink: 0;
     }
     .cp-btn-save-header {
-        display: none; /* Oculto en PC, activo en celular al lado de la X */
+        display: none; /* Oculto en PC, visible en móvil */
     }
     .cp-btn-close {
         background: rgba(255, 255, 255, 0.06);
@@ -131,20 +133,20 @@
         color: #ef4444;
     }
 
-    /* Cuerpo con scroll optimizado con aceleración por hardware */
+    /* Cuerpo con scroll propio con aceleración por hardware */
     .cp-body {
         padding: 14px 18px;
         flex: 1 1 0;
         min-height: 0;
         height: 100%;
-        overflow-y: scroll !important; /* Fuerza la barra táctil nativa inmediata */
+        overflow-y: scroll !important;
         -webkit-overflow-scrolling: touch !important;
         touch-action: pan-y !important;
         overscroll-behavior-y: contain;
         display: flex;
         flex-direction: column;
         gap: 14px;
-        transform: translateZ(0); /* Aceleración GPU */
+        transform: translateZ(0);
     }
 
     /* Tarjeta de Plantillas de Pools */
@@ -167,7 +169,7 @@
         gap: 6px;
     }
 
-    /* Fila única horizontal deslizable de plantillas (sin Binance) */
+    /* Fila horizontal deslizable de plantillas */
     .cp-presets-grid {
         display: flex;
         flex-wrap: nowrap;
@@ -226,7 +228,7 @@
         padding: 5px 8px;
         border-radius: 6px;
         white-space: nowrap;
-        min-width: 54px;
+        min-width: 52px;
         text-align: center;
         flex-shrink: 0;
     }
@@ -270,10 +272,10 @@
         color: #cbd5e1;
     }
 
-    /* Icono Rediseñado desde Cero para Usuario Base */
+    /* Icono Rediseñado para Usuario Base */
     .cp-user-badge-icon {
-        width: 26px;
-        height: 26px;
+        width: 25px;
+        height: 25px;
         border-radius: 7px;
         background: linear-gradient(135deg, rgba(56, 189, 248, 0.22) 0%, rgba(14, 165, 233, 0.12) 100%);
         border: 1px solid rgba(56, 189, 248, 0.45);
@@ -304,7 +306,6 @@
         white-space: nowrap;
         user-select: none;
     }
-    /* Estado ON (Prendido con Alumbrado) */
     .cp-toggle-autonum.on {
         background: rgba(16, 185, 129, 0.18);
         border: 1px solid #10b981;
@@ -315,7 +316,6 @@
         background: #10b981;
         box-shadow: 0 0 8px #10b981;
     }
-    /* Estado OFF (Apagado sin Alumbrar) */
     .cp-toggle-autonum.off {
         background: rgba(30, 41, 59, 0.6);
         border: 1px solid rgba(255, 255, 255, 0.12);
@@ -409,7 +409,7 @@
         transform: rotate(90deg);
     }
 
-    /* Nombre del ASIC del Sistema Operativo */
+    /* Nombre del ASIC asignado en la Web */
     .cp-asic-meta {
         min-width: 0;
         display: flex;
@@ -532,7 +532,7 @@
         cursor: not-allowed;
     }
 
-    /* Adaptación Completa a Celulares */
+    /* Ajustes Exclusivos y Tipografía Compacta para Celulares */
     @media (max-width: 640px) {
         .cp-overlay {
             padding: 0;
@@ -564,7 +564,7 @@
             overflow: hidden;
         }
         .cp-icon-badge {
-            display: none; /* Se oculta para dar todo el espacio a los textos y botones */
+            display: none;
         }
         .cp-title {
             font-size: 0.88em;
@@ -586,7 +586,7 @@
             padding: 1px 6px;
         }
 
-        /* Botón Guardar / Aplicar en la Cabecera Móvil a la izquierda de la X */
+        /* Botón Guardar / Aplicar en la Cabecera Móvil al lado de la X */
         .cp-header-actions {
             display: flex;
             align-items: center;
@@ -617,7 +617,7 @@
             height: 30px;
         }
 
-        /* Eliminación completa de la fila inferior en celular */
+        /* Eliminación completa de la barra inferior en celular */
         .cp-footer {
             display: none !important;
         }
@@ -629,26 +629,74 @@
         .cp-presets-card {
             padding: 10px 8px;
         }
+
+        /* Reducción proporcionada de las 3 Pools */
+        .cp-tag-pool {
+            font-size: 0.65em !important;
+            padding: 4px 6px !important;
+            min-width: 44px !important;
+        }
+        .cp-stratum-row .cp-input {
+            font-size: 0.72em !important;
+            padding: 5px 8px !important;
+            height: 28px !important;
+        }
+
+        /* Reducción proporcionada de Usuario Base y Contraseña */
+        .cp-quick-bar {
+            padding: 6px 8px !important;
+            font-size: 0.70em !important;
+        }
+        .cp-quick-left {
+            gap: 5px !important;
+            font-size: 0.70em !important;
+        }
+        .cp-user-badge-icon {
+            width: 22px !important;
+            height: 22px !important;
+        }
         .cp-quick-inp {
-            width: 125px;
+            width: 105px !important;
+            font-size: 0.72em !important;
+            padding: 4px 6px !important;
+            height: 26px !important;
         }
-        /* Tipografía a 16px en inputs para evitar zoom molesto de iOS/Android que traba el scroll */
-        .cp-input {
-            font-size: 16px !important;
-            padding: 6px 8px;
+        #cp_quick_pass {
+            width: 58px !important;
+            font-size: 0.72em !important;
+            padding: 4px 6px !important;
+            height: 26px !important;
         }
+        .cp-toggle-autonum {
+            font-size: 0.68em !important;
+            padding: 4px 8px !important;
+        }
+
+        /* Reducción de los inputs de Worker y Pass en la tabla */
         .cp-table-head {
-            grid-template-columns: 28px 1.1fr 1.4fr 0.9fr;
-            padding: 6px 6px;
-            font-size: 0.64em;
+            grid-template-columns: 26px 1.1fr 1.4fr 0.9fr;
+            padding: 5px 6px;
+            font-size: 0.62em;
         }
         .cp-row-main {
-            grid-template-columns: 28px 1.1fr 1.4fr 0.9fr;
-            padding: 6px 6px;
+            grid-template-columns: 26px 1.1fr 1.4fr 0.9fr;
+            padding: 5px 6px;
             gap: 5px;
         }
+        .cp-row-worker, .cp-row-pass {
+            font-size: 0.72em !important;
+            padding: 4px 6px !important;
+            height: 26px !important;
+        }
+        .cp-asic-name {
+            font-size: 0.74em !important;
+        }
+        .cp-asic-ip {
+            font-size: 0.62em !important;
+        }
         .cp-dr-url {
-            min-width: 95px;
+            min-width: 90px;
+            font-size: 0.68em !important;
         }
     }
 </style>
@@ -671,7 +719,7 @@
                 </span>
             </div>
 
-            <!-- Botones a la derecha: Aplicar (en celular) y la X de cerrar -->
+            <!-- Botones a la derecha: Aplicar (en celular) y la X -->
             <div class="cp-header-actions">
                 <button type="button" id="btnGuardarHeader" class="cp-btn-save-header" onclick="guardarConfiguracionPoolsFinal()" title="Aplicar configuración a la granja">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -698,7 +746,7 @@
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                     </svg>
-                    <span>1. Plantillas de Pools Rápidas</span>
+                    <span>Plantillas de Pools Rápidas</span>
                 </div>
                 <!-- Barra única horizontal (sin Binance) -->
                 <div class="cp-presets-grid">
@@ -730,7 +778,7 @@
             <div class="cp-quick-bar">
                 <div class="cp-quick-left">
                     <span class="cp-user-badge-icon" aria-hidden="true" title="Usuario Base">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
                             <circle cx="12" cy="7" r="4"></circle>
                             <path d="M19 8v6m3-3h-6" stroke-width="2"></path>
@@ -791,7 +839,7 @@
     };
     let _cpOpenDrawerIp = null;
     let _isSavingPools = false;
-    let _autoNumerarActivo = true; // Por defecto viene prendido
+    let _autoNumerarActivo = true;
     let _scrollTopFondo = 0;
 
     // Presets oficiales sin Binance
@@ -823,7 +871,7 @@
         }
     };
 
-    // Ordenamiento natural numérico por octetos de IP
+    // Ordenamiento numérico natural por octetos de IP
     function _compararIpsNatural(ipA, ipB) {
         const aParts = String(ipA || '').trim().split('.').map(Number);
         const bParts = String(ipB || '').trim().split('.').map(Number);
@@ -835,7 +883,7 @@
         return 0;
     }
 
-    // Toggle del botón Auto-Numerar (Prendido / Apagado con LED)
+    // Toggle del botón Auto-Numerar
     function toggleAutoNumerar() {
         _autoNumerarActivo = !_autoNumerarActivo;
         const btn = document.getElementById('cpBtnToggleAutoNum');
@@ -853,21 +901,73 @@
         }
     }
 
-    // Apertura del modal con bloqueo total del fondo
+    // Búsqueda exhaustiva del nombre real del ASIC asignado en la página web
+    function _obtenerNombreAsicDePagina(targetIp, targetFarmId) {
+        // 1. Buscar en todas las tarjetas de mineros de la página
+        const wraps = document.querySelectorAll('.rack-tile-wrap');
+        for (const w of wraps) {
+            // Verificar botón editar: abrirEditarMineroModal('IP', 'NOMBRE', ...)
+            const editBtn = w.querySelector('.btn-asic-edit');
+            if (editBtn) {
+                const oc = editBtn.getAttribute('onclick') || '';
+                if (oc.includes(`'${targetIp}'`) || oc.includes(`"${targetIp}"`)) {
+                    const matches = [...oc.matchAll(/['"]([^'"]*)['"]/g)].map(x => x[1].trim());
+                    if (matches.length >= 2 && matches[1] && matches[1] !== targetIp && matches[1] !== targetFarmId && matches[1] !== 'None' && matches[1] !== 'null') {
+                        return matches[1];
+                    }
+                }
+            }
+
+            // Verificar atributo ondragstart: iniciarArrastreAsic(event, 'IP', 'NOMBRE', ...)
+            const ds = w.getAttribute('ondragstart') || '';
+            if (ds.includes(`'${targetIp}'`) || ds.includes(`"${targetIp}"`)) {
+                const matches = [...ds.matchAll(/['"]([^'"]*)['"]/g)].map(x => x[1].trim());
+                if (matches.length >= 2 && matches[1] && matches[1] !== targetIp && matches[1] !== targetFarmId && matches[1] !== 'None' && matches[1] !== 'null') {
+                    return matches[1];
+                }
+            }
+
+            // Verificar link y etiqueta visible del rack
+            const aLink = w.querySelector('a[href*="ip="]');
+            if (aLink && aLink.getAttribute('href').includes(targetIp)) {
+                const nameSpan = w.querySelector('.rack-tile-name');
+                if (nameSpan) {
+                    const txt = nameSpan.textContent.trim();
+                    if (txt && !txt.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/)) {
+                        return txt;
+                    }
+                }
+            }
+        }
+
+        // 2. Revisar si está guardado en el estado del escáner en memoria
+        if (typeof scanState !== 'undefined') {
+            const list = scanState.asics || scanState.mineros || [];
+            const enc = list.find(m => m.ip === targetIp);
+            if (enc && (enc.nombre || enc.hostname)) {
+                const n = (enc.nombre || enc.hostname).trim();
+                if (n && n !== targetIp && n !== 'None' && n !== 'null') return n;
+            }
+        }
+
+        return targetIp;
+    }
+
+    // Apertura del modal con bloqueo estricto del fondo
     function abrirModalPoolsGranja(farmId, nombreGranja, listaIps) {
         _cpContext.farmId = farmId || '';
         _cpContext.farmName = nombreGranja || farmId || 'Granja';
         _cpOpenDrawerIp = null;
         _isSavingPools = false;
 
-        // Congelar posición y scroll del fondo
+        // Congelar posición y scroll del fondo para que no se deslice
         _scrollTopFondo = window.pageYOffset || document.documentElement.scrollTop || 0;
-        document.body.style.top = `-${_scrollTopFondo}px`;
+        document.documentElement.classList.add('cp-modal-open');
         document.body.classList.add('cp-modal-open');
+        document.body.style.top = `-${_scrollTopFondo}px`;
 
         document.getElementById('cpFarmPill').textContent = _cpContext.farmName;
         
-        // Habilitar ambos botones de guardar
         ['btnGuardarPoolsGlobal', 'btnGuardarHeader'].forEach(id => {
             const b = document.getElementById(id);
             if (b) b.disabled = false;
@@ -878,106 +978,40 @@
         if (txtHeader) txtHeader.textContent = 'Aplicar';
 
         const asicsMap = new Map();
-        let farmCard = document.querySelector(`.farm-card[data-farm-id="${farmId}"]`);
-        if (!farmCard && window.CSS && CSS.escape) {
-            farmCard = document.querySelector(`.farm-card[data-farm-id="${CSS.escape(farmId)}"]`);
-        }
-        if (!farmCard) {
-            document.querySelectorAll('.farm-card').forEach(fc => {
-                if (fc.getAttribute('data-farm-id') === farmId) farmCard = fc;
-            });
-        }
-
-        if (farmCard) {
-            farmCard.querySelectorAll('.rack-tile-wrap').forEach(wrap => {
-                const btnEdit = wrap.querySelector('.btn-asic-edit');
-                const tile = wrap.querySelector('.rack-tile');
-                const nameEl = wrap.querySelector('.rack-tile-name');
-                let ip = '';
-                let nombreReal = '';
-
-                // 1. Extraer IP
-                if (btnEdit) {
-                    const oc = btnEdit.getAttribute('onclick') || '';
-                    const rawMatches = [...oc.matchAll(/'([^']*)'/g)].map(x => x[1].trim());
-                    if (rawMatches.length >= 1) ip = rawMatches[0];
-                    if (rawMatches.length >= 2 && rawMatches[1] && rawMatches[1] !== farmId && rawMatches[1] !== 'None') {
-                        nombreReal = rawMatches[1];
-                    }
-                }
-
-                if (!ip && tile) {
-                    const aHref = tile.getAttribute('href') || '';
-                    const matchIp = aHref.match(/ip=([0-9.]+)/);
-                    if (matchIp) ip = matchIp[1].trim();
-                }
-
-                // 2. Extraer nombre real desde atributos de datos
-                if (!nombreReal) {
-                    nombreReal = wrap.getAttribute('data-hostname') ||
-                                 wrap.getAttribute('data-nombre') ||
-                                 wrap.getAttribute('data-model') ||
-                                 tile?.getAttribute('data-hostname') ||
-                                 tile?.getAttribute('data-nombre') || '';
-                }
-
-                // 3. Revisar en scanState si existe en memoria global
-                if ((!nombreReal || nombreReal.match(/^\d+\.\d+\.\d+\.\d+$/)) && typeof scanState !== 'undefined') {
-                    const lista = scanState.asics || scanState.mineros || [];
-                    const enc = lista.find(m => m.ip === ip);
-                    if (enc) {
-                        nombreReal = enc.hostname || enc.nombre || enc.modelo || '';
-                    }
-                }
-
-                // 4. Revisar el texto en el rack si no es una IP pura
-                if (!nombreReal && nameEl) {
-                    const txt = nameEl.textContent.trim();
-                    if (txt && !txt.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/)) {
-                        nombreReal = txt;
-                    }
-                }
-
-                // 5. Revisar si está en el title del tile
-                if (!nombreReal && tile) {
-                    const tTitle = tile.getAttribute('title') || '';
-                    if (tTitle && !tTitle.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/) && tTitle.length < 30) {
-                        nombreReal = tTitle.split('-')[0].trim();
-                    }
-                }
-
-                // Asignar el nombre final real
-                if (ip) {
-                    const finalNombre = (nombreReal && nombreReal !== ip && nombreReal !== 'None' && nombreReal !== 'null')
-                        ? nombreReal
-                        : `Minero ${ip.split('.').pop()}`;
-                    asicsMap.set(ip, finalNombre);
-                }
-            });
-        }
-
-        // Agregar cualquier IP restante pasada por parámetro
         const rawIps = Array.isArray(listaIps) ? listaIps : [];
+
+        // Obtener la lista de IPs y vincularle su nombre real de la página web
         rawIps.forEach(ip => {
-            if (!asicsMap.has(ip)) {
-                let nomParam = '';
-                if (typeof scanState !== 'undefined') {
-                    const enc = (scanState.asics || scanState.mineros || []).find(m => m.ip === ip);
-                    if (enc) nomParam = enc.hostname || enc.nombre || enc.modelo || '';
-                }
-                asicsMap.set(ip, nomParam || `Minero ${ip.split('.').pop()}`);
-            }
+            const nombreAsignado = _obtenerNombreAsicDePagina(ip, farmId);
+            asicsMap.set(ip, nombreAsignado);
         });
 
-        // Convertir y ordenar numéricamente por IP
+        // Si la lista vino vacía, buscar todos los que pertenezcan a esa granja en el DOM
+        if (asicsMap.size === 0) {
+            let farmCard = document.querySelector(`.farm-card[data-farm-id="${farmId}"]`);
+            if (farmCard) {
+                farmCard.querySelectorAll('.rack-tile-wrap').forEach(w => {
+                    const editBtn = w.querySelector('.btn-asic-edit');
+                    if (editBtn) {
+                        const oc = editBtn.getAttribute('onclick') || '';
+                        const matches = [...oc.matchAll(/['"]([^'"]*)['"]/g)].map(x => x[1].trim());
+                        if (matches.length >= 1) {
+                            const ip = matches[0];
+                            const nom = _obtenerNombreAsicDePagina(ip, farmId);
+                            asicsMap.set(ip, nom);
+                        }
+                    }
+                });
+            }
+        }
+
+        // Ordenar numéricamente por IP
         _cpContext.asics = Array.from(asicsMap.entries())
             .map(([ip, nombre]) => ({ ip, nombre }))
             .sort((a, b) => _compararIpsNatural(a.ip, b.ip));
 
         if (_cpContext.asics.length === 0) {
-            document.body.classList.remove('cp-modal-open');
-            document.body.style.top = '';
-            window.scrollTo(0, _scrollTopFondo);
+            cerrarModalPoolsGranja();
             mostrarFarmToast(`No hay equipos ASIC detectados en "${_cpContext.farmName}".`, false);
             return;
         }
@@ -1012,14 +1046,15 @@
             .catch(() => {});
 
         document.getElementById('customPoolsModal').style.display = 'flex';
-        // Resetear scroll interno arriba
         const bodyCont = document.getElementById('cpBodyContainer');
         if (bodyCont) bodyCont.scrollTop = 0;
     }
 
     function cerrarModalPoolsGranja() {
         document.getElementById('customPoolsModal').style.display = 'none';
-        // Restaurar posición y scroll del fondo
+        
+        // Restaurar posición y scroll del fondo exactamente donde estaba
+        document.documentElement.classList.remove('cp-modal-open');
         document.body.classList.remove('cp-modal-open');
         document.body.style.top = '';
         window.scrollTo(0, _scrollTopFondo);
@@ -1310,12 +1345,13 @@
         });
     }
 
-    // Evitar fuga de eventos táctiles hacia el fondo en móviles
+    // Interceptar y aislar eventos táctiles para que jamás se propaguen al fondo en móviles
     document.addEventListener('DOMContentLoaded', () => {
-        const overlayEl = document.getElementById('customPoolsModal');
-        if (overlayEl) {
-            overlayEl.addEventListener('touchmove', function(e) {
-                if (e.target === this) {
+        const overlay = document.getElementById('customPoolsModal');
+        if (overlay) {
+            overlay.addEventListener('touchmove', function(e) {
+                // Permitir touchmove únicamente dentro del contenedor scrolleable o de la barra de presets
+                if (!e.target.closest('#cpBodyContainer, .cp-presets-grid')) {
                     e.preventDefault();
                 }
             }, { passive: false });
