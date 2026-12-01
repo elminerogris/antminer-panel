@@ -6,13 +6,80 @@
 {% endfor %}
 
 <style>
-    .tunnel-svg-ico {
-        width: 12px;
-        height: 12px;
+    .ag-svg {
+        width: 13px;
+        height: 13px;
         flex-shrink: 0;
         display: inline-block;
         vertical-align: middle;
     }
+    .ag-multi-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.72em;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border-subtle);
+        gap: 8px;
+    }
+    .ag-multi-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--accent-cyan);
+    }
+    .ag-backup-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #10b981;
+        background: rgba(16, 185, 129, 0.10);
+        border: 1px solid rgba(16, 185, 129, 0.30);
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.92em;
+    }
+
+    /* Indicador profesional "En línea" con pulso sutil */
+    .ag-live-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.32);
+        color: #34d399;
+        font-size: 0.78em;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .ag-live-dot {
+        position: relative;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #10b981;
+        flex-shrink: 0;
+    }
+    .ag-live-dot::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border-radius: 50%;
+        background: rgba(16, 185, 129, 0.55);
+        animation: agLivePulse 2s ease-out infinite;
+    }
+    @keyframes agLivePulse {
+        0% { transform: scale(0.7); opacity: 0.85; }
+        100% { transform: scale(1.9); opacity: 0; }
+    }
+
     .agent-mode-badge {
         display: inline-flex;
         align-items: center;
@@ -22,8 +89,48 @@
     .agent-dev-icon {
         display: inline-flex;
         align-items: center;
+        color: #60a5fa;
         flex-shrink: 0;
     }
+    .agent-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    /* Animación de batería cargando: 1 rayita -> 2 rayitas -> 3 rayitas */
+    .batt-bar-1, .batt-bar-2, .batt-bar-3 {
+        transition: opacity 0.2s ease;
+    }
+    .batt-charging .batt-bar-1 {
+        animation: battStep1 1.8s infinite;
+    }
+    .batt-charging .batt-bar-2 {
+        animation: battStep2 1.8s infinite;
+    }
+    .batt-charging .batt-bar-3 {
+        animation: battStep3 1.8s infinite;
+    }
+    @keyframes battStep1 {
+        0%, 15% { opacity: 0.2; }
+        20%, 100% { opacity: 1; }
+    }
+    @keyframes battStep2 {
+        0%, 42% { opacity: 0.2; }
+        47%, 100% { opacity: 1; }
+    }
+    @keyframes battStep3 {
+        0%, 68% { opacity: 0.2; }
+        73%, 100% { opacity: 1; }
+    }
+    .batt-low-pulse {
+        animation: battLowBlink 1.3s ease-in-out infinite;
+    }
+    @keyframes battLowBlink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+    }
+
     @media (max-width: 640px) {
         .agent-dev-icon {
             display: none !important;
@@ -39,17 +146,21 @@
         }
         .agent-dev-title {
             font-size: 0.76em !important;
-            gap: 4px !important;
+            gap: 5px !important;
             min-width: 0;
             flex: 1 1 auto;
             white-space: nowrap;
             overflow: hidden;
-            text-overflow: ellipsis;
         }
         .agent-dev-name {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            min-width: 0;
+        }
+        .ag-live-pill {
+            font-size: 0.74em !important;
+            padding: 1px 6px !important;
         }
         .agent-badges-inline {
             display: inline-flex !important;
@@ -75,29 +186,86 @@
 <div class="agent-info-box" translate="no">
     {% if ns.activos | length > 0 %}
         {% if ns.activos | length > 1 %}
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72em; color:var(--accent-cyan); font-weight:bold; text-transform:uppercase; letter-spacing:0.4px; padding-bottom:5px; border-bottom:1px solid var(--border-subtle);">
-            <span>📡 {{ ns.activos | length }} Agentes conectados</span>
-            <span style="color:var(--accent-green);">🛡️ Respaldo activo</span>
+        <div class="ag-multi-bar">
+            <span class="ag-multi-left">
+                <svg class="ag-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="3" width="8" height="7" rx="1.5"></rect>
+                    <rect x="14" y="3" width="8" height="7" rx="1.5"></rect>
+                    <rect x="8" y="14" width="8" height="7" rx="1.5"></rect>
+                    <path d="M6 10v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"></path>
+                    <line x1="12" y1="12" x2="12" y2="14"></line>
+                </svg>
+                <span>{{ ns.activos | length }} Agentes conectados</span>
+            </span>
+            <span class="ag-backup-pill">
+                <svg class="ag-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
+                </svg>
+                <span>Respaldo activo</span>
+            </span>
         </div>
         {% endif %}
 
         {% for ag in ns.activos %}
         {% set dt_low = (ag.device_type or '') | lower %}
         {% set rm_low = (ag.run_mode or '') | lower %}
-        {% set icono_dev = '🍓' if 'raspberry' in dt_low else ('📱' if 'celular' in dt_low else ('📺' if 'tv' in dt_low else ('💻' if 'laptop' in dt_low else '🖥️'))) %}
-        {% set es_apk = ('apk' in rm_low) or (ag.agent_id and ag.agent_id.startswith('AND-')) %}
-        {% set nombre_ag_txt = ag.device_commercial or ag.model or ag.device_type or 'Dispositivo Agente' %}
+        {% set es_pc = ('pc' in dt_low) or ('windows' in dt_low) or ('laptop' in dt_low) or ('linux' in dt_low) or ('python' in rm_low) %}
+        {% set raw_host = (ag.hostname or '') | trim %}
+        {% set raw_comm = (ag.device_commercial or '') | trim %}
+        {% set raw_mod  = (ag.model or '') | trim %}
+
+        {% if es_pc %}
+            {% set nombre_candidato = raw_host or raw_comm or raw_mod or 'PC' %}
+        {% else %}
+            {% set nombre_candidato = raw_comm or raw_mod or raw_host or ag.device_type or 'Dispositivo Agente' %}
+        {% endif %}
+
+        {% set nc_low = nombre_candidato | lower %}
+        {% set es_generico_pc = es_pc and (
+            ('system product' in nc_low) or
+            ('to be filled' in nc_low) or
+            ('default string' in nc_low) or
+            ('o.e.m' in nc_low) or
+            ('oem' == nc_low) or
+            nc_low.startswith('desktop-') or
+            nc_low.startswith('win-') or
+            nc_low.startswith('laptop-') or
+            (nc_low in ['pc', 'localhost', 'unknown', 'none', ''])
+        ) %}
+
         <div style="{% if not loop.first %}padding-top:8px; margin-top:4px; border-top:1px dashed var(--border-subtle);{% endif %} display:flex; flex-direction:column; gap:6px;">
             <div class="agent-info-top">
                 <div class="agent-dev-title" title="ID del agente: {{ ag.agent_id }}">
-                    <span class="agent-dev-icon">{{ icono_dev }}</span>
-                    <span class="agent-dev-name">{{ nombre_ag_txt }}</span>
-                    <span class="agent-status-on">● En línea</span>
+                    <span class="agent-dev-icon" aria-hidden="true">
+                        {% if 'celular' in dt_low or 'apk' in rm_low %}
+                        <svg class="ag-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
+                            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                        </svg>
+                        {% else %}
+                        <svg class="ag-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                            <line x1="8" y1="21" x2="16" y2="21"></line>
+                            <line x1="12" y1="17" x2="12" y2="21"></line>
+                        </svg>
+                        {% endif %}
+                    </span>
+                    <span class="agent-dev-name"
+                          data-agent-uid="{{ ag.agent_id or ag.local_ip or loop.index }}"
+                          data-generic-pc="{{ '1' if es_generico_pc else '0' }}">
+                        {{ 'PC Agente' if es_generico_pc else nombre_candidato }}
+                    </span>
+                    <span class="ag-live-pill">
+                        <span class="ag-live-dot"></span>
+                        <span>En línea</span>
+                    </span>
                 </div>
+
                 <div class="agent-badges-inline" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                     {% if ag.tunel_activo %}
                         <span class="agent-mode-badge tunel-on">
-                            <svg class="tunnel-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg class="ag-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                                 <path d="M9 12l2 2 4-4"></path>
                             </svg>
@@ -112,23 +280,66 @@
 
             <div class="agent-specs-row">
                 {% if ag.local_ip %}
-                <span class="agent-chip">📶 IP: {{ ag.local_ip }}</span>
+                <span class="agent-chip">
+                    <svg class="ag-svg" style="color:#38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <path d="M12 3a13 13 0 0 1 3.5 9 13 13 0 0 1-3.5 9 13 13 0 0 1-3.5-9A13 13 0 0 1 12 3z"></path>
+                    </svg>
+                    <span>IP: {{ ag.local_ip }}</span>
+                </span>
                 {% endif %}
+
                 {% if ag.has_battery and ag.battery_pct >= 0 %}
-                    {% set batt_cls = 'batt-crit' if (ag.battery_pct < 20 and not ag.charging) else ('batt-warn' if ag.battery_pct < 40 else 'batt-ok') %}
+                    {% set batt_cls = 'batt-crit' if (ag.battery_pct < 20 and not ag.charging) else ('batt-warn' if (ag.battery_pct < 40 and not ag.charging) else 'batt-ok') %}
                     <span class="agent-chip {{ batt_cls }}">
-                        {{ '⚡' if ag.charging else '🔋' }} {{ ag.battery_pct }}%{% if ag.battery_temp_c > 0 %} · {{ "%.1f"|format(ag.battery_temp_c) }}°C{% endif %}
+                        {% if ag.charging %}
+                        <!-- Batería cargando animada (1 -> 2 -> 3 rayitas) -->
+                        <svg class="ag-svg batt-charging" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                            <rect class="batt-bar-1" x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                            <rect class="batt-bar-2" x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                            <rect class="batt-bar-3" x="14.9" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                        </svg>
+                        {% elif ag.battery_pct < 20 %}
+                        <!-- Batería baja crítica (1 rayita parpadeando) -->
+                        <svg class="ag-svg batt-low-pulse" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                            <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                        </svg>
+                        {% elif ag.battery_pct < 40 %}
+                        <!-- Batería media (2 rayitas) -->
+                        <svg class="ag-svg" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                            <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                            <rect x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                        </svg>
+                        {% else %}
+                        <!-- Batería óptima (3 rayitas) -->
+                        <svg class="ag-svg" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                            <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                            <rect x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                            <rect x="14.9" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                        </svg>
+                        {% endif %}
+                        <span>{{ ag.battery_pct }}%{% if ag.battery_temp_c > 0 %} · {{ "%.1f"|format(ag.battery_temp_c) }}°C{% endif %}</span>
                     </span>
                 {% endif %}
+
                 {% if ag.app_version %}
-                    <span class="agent-chip">🧩 App v{{ ag.app_version }}</span>
-                    {% if es_apk and apk_version_actual and ag.app_version != apk_version_actual %}
-                    <button type="button" class="agent-mode-badge apk-upd" style="cursor:pointer;"
-                            onclick="actualizarAgenteRemoto({{ ag.agent_id | tojson | forceescape }}, this)"
-                            title="Enviar orden de actualización al dispositivo">
-                        ⬆️ Actualizar a v{{ apk_version_actual }}
-                    </button>
-                    {% endif %}
+                <span class="agent-chip">
+                    <svg class="ag-svg" style="color:#a78bfa;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                    </svg>
+                    <span>App v{{ ag.app_version }}</span>
+                </span>
                 {% endif %}
             </div>
         </div>
@@ -137,7 +348,7 @@
         <div style="display:flex; flex-direction:column; gap:7px; padding:2px 0;">
             <div class="agent-info-top">
                 <div class="agent-dev-title" style="color:var(--accent-red);">
-                    <span>🔴</span>
+                    <span class="ag-live-dot" style="background:#ef4444;"></span>
                     <span>Agente desconectado</span>
                 </div>
                 <span class="agent-mode-badge" style="background:rgba(255,82,82,0.12); border-color:rgba(255,82,82,0.4); color:var(--accent-red);">
@@ -147,7 +358,7 @@
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:0.78em; color:var(--text-muted); line-height:1.45;">
                 <span>No hay ningún dispositivo puente activo en esta granja. Revisa que tu celular, PC o Raspberry Pi tenga energía, Wi-Fi y la app abierta.</span>
                 <a href="/ajustes" class="btn-edit-cap" style="text-decoration:none; white-space:nowrap; font-weight:bold;">
-                    ⚙️ Vincular agente
+                    Vincular agente
                 </a>
             </div>
         </div>
@@ -155,30 +366,21 @@
 </div>
 
 <script>
-    if (typeof window.actualizarAgenteRemoto !== 'function') {
-        window.actualizarAgenteRemoto = function(agentId, btn) {
-            if (!agentId) return;
-            const orig = btn ? btn.innerText : '';
-            if (btn) { btn.disabled = true; btn.innerText = '⏳ Enviando...'; }
-            fetch('/api/granjas/actualizar_agente_remoto', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ agent_id: agentId })
-            })
-            .then(r => r.json().then(d => ({ ok: r.ok, d })))
-            .then(({ ok, d }) => {
-                if (ok && d.status === 'ok') {
-                    if (typeof mostrarFarmToast === 'function') mostrarFarmToast('Orden de actualización enviada al dispositivo.');
-                    if (btn) btn.innerText = '✅ Enviada';
-                } else {
-                    if (typeof mostrarFarmToast === 'function') mostrarFarmToast(d.msg || 'No se pudo enviar la actualización.', false);
-                    if (btn) { btn.disabled = false; btn.innerText = orig; }
+    if (typeof window._emgNumerarPcsGenericas !== 'function') {
+        window._emgNumerarPcsGenericas = function() {
+            const mapa = new Map();
+            let seq = 1;
+            document.querySelectorAll('.agent-dev-name[data-generic-pc="1"]').forEach(el => {
+                const uid = el.getAttribute('data-agent-uid') || '';
+                if (!mapa.has(uid)) {
+                    mapa.set(uid, String(seq).padStart(2, '0'));
+                    seq++;
                 }
-            })
-            .catch(() => {
-                if (typeof mostrarFarmToast === 'function') mostrarFarmToast('Error de conexión al enviar actualización.', false);
-                if (btn) { btn.disabled = false; btn.innerText = orig; }
+                el.textContent = 'PC Agente ' + mapa.get(uid);
             });
         };
+        document.addEventListener('DOMContentLoaded', window._emgNumerarPcsGenericas);
+        window.addEventListener('emg:live-update', () => setTimeout(window._emgNumerarPcsGenericas, 30));
     }
+    window._emgNumerarPcsGenericas();
 </script>
