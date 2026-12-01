@@ -1,19 +1,155 @@
-<div class="farms-header">
-    <div>
-        <h1>
-            <span class="farm-brand-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="18" height="7" rx="2"></rect>
-                    <rect x="3" y="14" width="18" height="7" rx="2"></rect>
-                    <line x1="7" y1="6.5" x2="7.01" y2="6.5" stroke-width="2.4"></line>
-                    <line x1="11" y1="6.5" x2="17" y2="6.5"></line>
-                    <line x1="7" y1="17.5" x2="7.01" y2="17.5" stroke-width="2.4"></line>
-                    <line x1="11" y1="17.5" x2="17" y2="17.5"></line>
+<style>
+    /* Oculta el banner duplicado del escáner para ganar espacio */
+    .scanner-banner {
+        display: none !important;
+    }
+
+    .farms-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding: 13px 18px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+    }
+    .farms-topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+    }
+    .farms-topbar-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.20) 0%, rgba(14, 165, 233, 0.14) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.40);
+        color: #38bdf8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .farms-topbar-title {
+        margin: 0;
+        font-size: 1.25em;
+        font-weight: 800;
+        color: var(--text-main);
+        letter-spacing: -0.2px;
+        line-height: 1.15;
+    }
+    .farms-topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    /* Botón Nueva Granja rediseñado desde 0 */
+    .btn-new-farm-pro {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 7px 14px;
+        min-height: 34px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+        border: 1px solid rgba(125, 211, 252, 0.55);
+        color: #ffffff;
+        font-size: 0.82em;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        box-shadow: 0 2px 12px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .btn-new-farm-pro:active {
+        transform: scale(0.98);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-new-farm-pro:hover {
+            transform: translateY(-1px);
+            border-color: #bae6fd;
+            box-shadow: 0 4px 18px rgba(14, 165, 233, 0.50);
+        }
+    }
+
+    @media (max-width: 640px) {
+        .farms-topbar {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 12px;
+            gap: 10px;
+        }
+        .farms-topbar-ico {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+        }
+        .farms-topbar-title {
+            font-size: 1.08em;
+        }
+        .farms-topbar-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+        }
+        .farms-topbar-actions .btn-scanner-pro,
+        .farms-topbar-actions .btn-new-farm-pro {
+            width: 100%;
+            justify-content: center;
+            padding: 8px 10px;
+            font-size: 0.78em;
+        }
+        .farms-topbar-actions .btn-scan-badge {
+            display: none;
+        }
+    }
+</style>
+
+<div class="farms-topbar">
+    <div class="farms-topbar-left">
+        <span class="farms-topbar-ico" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="7" rx="2"></rect>
+                <rect x="2" y="14" width="20" height="7" rx="2"></rect>
+                <circle cx="6.5" cy="6.5" r="1" fill="#10b981" stroke="none"></circle>
+                <line x1="10.5" y1="6.5" x2="17.5" y2="6.5"></line>
+                <circle cx="6.5" cy="17.5" r="1" fill="#38bdf8" stroke="none"></circle>
+                <line x1="10.5" y1="17.5" x2="17.5" y2="17.5"></line>
+            </svg>
+        </span>
+        <h1 class="farms-topbar-title">Mis Granjas</h1>
+    </div>
+
+    <div class="farms-topbar-actions">
+        <button type="button" class="btn-scanner-pro" onclick="abrirSmartScanner()" title="Escanear ASICs en tus redes">
+            <span class="btn-radar-wrap">
+                <span class="radar-ping"></span>
+                <svg class="radar-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="8.5"></circle>
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <line x1="12" y1="3.5" x2="12" y2="6.5"></line>
+                    <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
                 </svg>
             </span>
-            <span>Gestión de Granjas y Sedes</span>
-        </h1>
-        <p>Supervisa tus agentes, entra al router local y administra tus ASICs por sede.</p>
+            <span class="btn-scan-label" data-default-label="Escanear Red">Escanear Red</span>
+            <span class="btn-scan-badge">Radar</span>
+        </button>
+
+        <button type="button" class="btn-new-farm-pro" onclick="abrirNuevaGranjaModal()" title="Crear una nueva granja">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Nueva Granja</span>
+        </button>
     </div>
-    <button type="button" class="btn-new-farm" onclick="abrirNuevaGranjaModal()">＋ Nueva Granja</button>
 </div>
