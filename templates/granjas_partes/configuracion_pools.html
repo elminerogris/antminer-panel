@@ -1,6 +1,6 @@
-<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Móvil Refinada) -->
+<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Móvil Definitiva) -->
 <style>
-    /* Bloqueo estricto del fondo para evitar que la página de atrás se deslice */
+    /* Bloqueo estricto del fondo para que nada se mueva detrás */
     html.cp-modal-open,
     body.cp-modal-open {
         overflow: hidden !important;
@@ -133,7 +133,7 @@
         color: #ef4444;
     }
 
-    /* Cuerpo con scroll propio */
+    /* Cuerpo con scroll vertical acelerado */
     .cp-body {
         padding: 14px 18px;
         flex: 1 1 0;
@@ -337,7 +337,7 @@
         transition: all 0.2s ease;
     }
 
-    /* Tabla de ASICs */
+    /* Tabla de ASICs Equilibrada */
     .cp-table-container {
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 10px;
@@ -349,7 +349,7 @@
     }
     .cp-table-head {
         display: grid;
-        grid-template-columns: 28px minmax(80px, auto) 1fr 60px;
+        grid-template-columns: 28px 1.1fr 1.2fr 0.9fr;
         padding: 7px 10px;
         background: rgba(15, 23, 42, 0.85);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -377,7 +377,7 @@
     }
     .cp-row-main {
         display: grid;
-        grid-template-columns: 28px minmax(80px, auto) 1fr 60px;
+        grid-template-columns: 28px 1.1fr 1.2fr 0.9fr;
         padding: 7px 10px;
         align-items: center;
         gap: 8px;
@@ -415,7 +415,7 @@
         transform: rotate(90deg);
     }
 
-    /* Nombre del ASIC asignado en la Web */
+    /* Metadatos del ASIC */
     .cp-asic-meta {
         min-width: 0;
         display: flex;
@@ -436,7 +436,7 @@
     }
 
     /* ========================================================
-       CAJÓN ACORDEÓN: SIN NÚMEROS Y FLUJO CONTINUO POOL -> USER -> PASS
+       CAJÓN ACORDEÓN DESLIZABLE HACIA LA DERECHA (SIN TRUNCAMIENTO)
        ======================================================== */
     .cp-drawer {
         display: none;
@@ -448,71 +448,86 @@
         display: block;
     }
 
-    /* Encabezado del Acordeón en Desktop */
+    /* Contenedor con deslizamiento horizontal suave */
+    .cp-drawer-scroll-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+        padding-bottom: 4px;
+    }
+    .cp-drawer-content {
+        min-width: 520px; /* Ancho suficiente para leer direcciones stratum completas */
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    /* Encabezado del Acordeón */
     .cp-drawer-head {
         display: grid;
-        grid-template-columns: 1.6fr 1.1fr 0.6fr;
-        gap: 8px;
+        grid-template-columns: 2fr 1.2fr 0.8fr;
+        gap: 10px;
         padding: 4px 8px 6px 8px;
-        font-size: 0.65em;
+        font-size: 0.66em;
         font-weight: 700;
         text-transform: uppercase;
         color: #94a3b8;
         letter-spacing: 0.4px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 6px;
+        margin-bottom: 4px;
         align-items: center;
     }
     .cp-dh-pool { color: #38bdf8; }
     .cp-dh-user { color: #cbd5e1; }
     .cp-dh-pass { color: #cbd5e1; }
 
-    /* Lista de las 3 filas */
-    .cp-drawer-list {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-    }
+    /* Filas de Stratum sin números ni texto redundante */
     .cp-drawer-row {
         display: grid;
-        grid-template-columns: 1.6fr 1.1fr 0.6fr;
+        grid-template-columns: 2fr 1.2fr 0.8fr;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         background: rgba(2, 6, 23, 0.55);
         border: 1px solid rgba(255, 255, 255, 0.06);
         border-radius: 6px;
-        padding: 6px 8px;
+        padding: 7px 9px;
     }
     .cp-dr-url {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.74em;
+        font-size: 0.76em;
         color: #e2e8f0;
-        overflow: hidden;
-        text-overflow: ellipsis;
         white-space: nowrap;
-        min-width: 0;
+        user-select: all;
     }
     .cp-dr-worker {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.74em;
+        font-size: 0.76em;
         font-weight: 700;
         color: #38bdf8;
-        overflow: hidden;
-        text-overflow: ellipsis;
         white-space: nowrap;
-        min-width: 0;
     }
     .cp-dr-pass {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.74em;
+        font-size: 0.76em;
         color: #94a3b8;
-        overflow: hidden;
-        text-overflow: ellipsis;
         white-space: nowrap;
-        min-width: 0;
     }
 
-    /* Pie de Modal: visible solo en computadora */
+    /* Indicador móvil para avisar que se puede deslizar */
+    .cp-scroll-hint {
+        display: none;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.62em;
+        font-weight: 600;
+        color: #38bdf8;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    /* Pie de Modal: visible en computadora */
     .cp-footer {
         padding: 12px 18px;
         background: rgba(15, 23, 42, 0.95);
@@ -561,7 +576,7 @@
     }
 
     /* ========================================================
-       AJUSTES EXCLUSIVOS PARA CELULARES (SIN HUECOS, MÁXIMO ESPACIO A WORKER)
+       AJUSTES EXCLUSIVOS PARA CELULARES
        ======================================================== */
     @media (max-width: 640px) {
         .cp-overlay {
@@ -575,7 +590,6 @@
             max-width: 100%;
         }
 
-        /* Inputs a prueba de zoom con altura táctil cómoda */
         .cp-input {
             font-size: 16px !important;
             padding: 5px 8px !important;
@@ -583,7 +597,6 @@
             touch-action: manipulation !important;
         }
 
-        /* Cabecera Móvil en 1 sola fila sin desbordes */
         .cp-header {
             padding: 10px 12px;
             display: flex;
@@ -624,7 +637,6 @@
             padding: 1px 6px;
         }
 
-        /* Botón Guardar / Aplicar en la Cabecera Móvil */
         .cp-header-actions {
             display: flex;
             align-items: center;
@@ -655,7 +667,6 @@
             height: 30px;
         }
 
-        /* Ocultar barra inferior en celular */
         .cp-footer {
             display: none !important;
         }
@@ -668,7 +679,6 @@
             padding: 10px 8px;
         }
 
-        /* Plantillas: 1 sola fila sin deslizamiento horizontal */
         .cp-presets-grid {
             display: flex !important;
             flex-wrap: nowrap !important;
@@ -689,7 +699,6 @@
             text-overflow: ellipsis !important;
         }
 
-        /* Tres Pools: fluidas de borde a borde */
         .cp-stratum-list {
             gap: 6px !important;
             width: 100% !important;
@@ -704,7 +713,6 @@
             min-width: 48px !important;
         }
 
-        /* Usuario Base & Contraseña */
         .cp-quick-bar {
             padding: 7px 8px !important;
             gap: 6px !important;
@@ -726,31 +734,27 @@
             max-width: 140px !important;
         }
         #cp_quick_pass {
-            width: 52px !important;
+            width: 58px !important;
         }
         .cp-toggle-autonum {
             font-size: clamp(0.66rem, 2.3vw, 0.72rem) !important;
             padding: 5px 8px !important;
         }
 
-        /* ========================================================
-           DISTRIBUCIÓN SIN HUECO VACÍO EN LA TABLA:
-           [Flecha 24px] [ASIC/IP auto] [Worker 1fr (EXPANDIDO)] [Pass 48px]
-           ======================================================== */
+        /* Tabla Equilibrada en Móviles: Worker no se come todo el espacio */
         .cp-table-head {
-            grid-template-columns: 24px auto 1fr 48px !important;
+            grid-template-columns: 24px 1.05fr 1.25fr 0.9fr !important;
             padding: 6px 6px !important;
-            gap: 5px !important;
+            gap: 6px !important;
             font-size: clamp(0.62rem, 2.2vw, 0.68rem) !important;
         }
         .cp-row-main {
-            grid-template-columns: 24px auto 1fr 48px !important;
+            grid-template-columns: 24px 1.05fr 1.25fr 0.9fr !important;
             padding: 6px 6px !important;
-            gap: 5px !important;
+            gap: 6px !important;
         }
         .cp-asic-meta {
-            min-width: 60px !important;
-            max-width: 88px !important;
+            min-width: 0 !important;
             overflow: hidden !important;
         }
         .cp-asic-name {
@@ -759,67 +763,16 @@
         .cp-asic-ip {
             font-size: clamp(0.60rem, 2.1vw, 0.66rem) !important;
         }
-        .cp-row-worker {
+        .cp-row-worker, .cp-row-pass {
             width: 100% !important;
-            font-size: clamp(0.72rem, 2.6vw, 0.80rem) !important;
+            font-size: clamp(0.72rem, 2.6vw, 0.78rem) !important;
             padding: 4px 6px !important;
             height: 30px !important;
-            letter-spacing: -0.2px !important;
-        }
-        .cp-row-pass {
-            width: 48px !important;
-            font-size: clamp(0.72rem, 2.6vw, 0.80rem) !important;
-            padding: 4px 4px !important;
-            height: 30px !important;
-            text-align: center !important;
         }
 
-        /* ========================================================
-           FLUJO CONTINUO EN EL ACORDEÓN (SIN NÚMEROS):
-           POOL -> USUARIO (PEGADO A POOL) -> PASS (PEGADO A USUARIO)
-           ======================================================== */
-        .cp-drawer-head {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: flex-start !important;
-            gap: 6px !important;
-            padding: 3px 6px 5px 6px !important;
-            font-size: clamp(0.58rem, 2.1vw, 0.64rem) !important;
-        }
-        .cp-drawer-row {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: flex-start !important;
-            gap: 6px !important;
-            padding: 5px 6px !important;
-        }
-        .cp-dh-pool, .cp-dr-url {
-            flex: 1 1 auto !important;
-            min-width: 0 !important;
-            max-width: 50% !important;
-            font-size: clamp(0.68rem, 2.4vw, 0.74rem) !important;
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-        }
-        .cp-dh-user, .cp-dr-worker {
-            flex: 0 1 auto !important;
-            min-width: 0 !important;
-            max-width: 32% !important;
-            font-size: clamp(0.68rem, 2.4vw, 0.74rem) !important;
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            color: #38bdf8 !important;
-        }
-        .cp-dh-pass, .cp-dr-pass {
-            flex: 0 0 auto !important;
-            max-width: 18% !important;
-            font-size: clamp(0.68rem, 2.4vw, 0.74rem) !important;
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            color: #94a3b8 !important;
+        /* Mostrar indicador de deslizamiento */
+        .cp-scroll-hint {
+            display: inline-flex !important;
         }
     }
 </style>
@@ -926,7 +879,7 @@
                     <span style="text-align:center;">Ver</span>
                     <span>ASIC / IP</span>
                     <span>Worker</span>
-                    <span>Pass</span>
+                    <span>Contraseña</span>
                 </div>
                 <div class="cp-rows-list" id="cpRowsList">
                     <!-- Filas renderizadas dinámicamente -->
@@ -1079,14 +1032,12 @@
         _cpOpenDrawerIp = null;
         _isSavingPools = false;
 
-        // 1. Bloqueo de Zoom en Móviles
         let vp = document.querySelector('meta[name="viewport"]');
         if (vp) {
             _oldViewportContent = vp.getAttribute('content') || '';
             vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
         }
 
-        // 2. Congelar posición y scroll del fondo para que no se mueva nada atrás
         _scrollTopFondo = window.pageYOffset || document.documentElement.scrollTop || 0;
         document.documentElement.classList.add('cp-modal-open');
         document.body.classList.add('cp-modal-open');
@@ -1172,13 +1123,11 @@
     function cerrarModalPoolsGranja() {
         document.getElementById('customPoolsModal').style.display = 'none';
 
-        // Restaurar viewport
         let vp = document.querySelector('meta[name="viewport"]');
         if (vp && _oldViewportContent) {
             vp.setAttribute('content', _oldViewportContent);
         }
 
-        // Restaurar posición y scroll del fondo exactamente donde estaba
         document.documentElement.classList.remove('cp-modal-open');
         document.body.classList.remove('cp-modal-open');
         document.body.style.top = '';
@@ -1203,7 +1152,7 @@
         actualizarVistasPrevia();
     }
 
-    // Renderizar la lista de ASICs con cajón sin números y flujo continuo
+    // Renderizar la lista de ASICs con cajón deslizable horizontalmente
     function _renderizarFilasAsics() {
         const container = document.getElementById('cpRowsList');
         if (!container) return;
@@ -1239,28 +1188,41 @@
                     </div>
                 </div>
 
-                <!-- Cajón Acordeón: Encabezado superior y filas limpias sin números -->
+                <!-- Cajón Acordeón Deslizable Horizontalmente (Sin Recorte) -->
                 <div class="cp-drawer" id="cpDrawer_${CSS.escape(asic.ip)}">
-                    <div class="cp-drawer-head">
-                        <span class="cp-dh-pool">DIRECCIÓN POOL</span>
-                        <span class="cp-dh-user">USUARIO</span>
-                        <span class="cp-dh-pass">PASS</span>
+                    <div class="cp-scroll-hint">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="17 11 21 7 17 3"></polyline>
+                            <line x1="3" y1="7" x2="21" y2="7"></line>
+                            <polyline points="7 13 3 17 7 21"></polyline>
+                            <line x1="21" y1="17" x2="3" y2="17"></line>
+                        </svg>
+                        <span>↔ Desliza para ver completo</span>
                     </div>
-                    <div class="cp-drawer-list">
-                        <div class="cp-drawer-row">
-                            <span class="cp-dr-url dw-s1">-</span>
-                            <span class="cp-dr-worker dw-w1">-</span>
-                            <span class="cp-dr-pass dw-p1">-</span>
-                        </div>
-                        <div class="cp-drawer-row">
-                            <span class="cp-dr-url dw-s2">-</span>
-                            <span class="cp-dr-worker dw-w2">-</span>
-                            <span class="cp-dr-pass dw-p2">-</span>
-                        </div>
-                        <div class="cp-drawer-row">
-                            <span class="cp-dr-url dw-s3">-</span>
-                            <span class="cp-dr-worker dw-w3">-</span>
-                            <span class="cp-dr-pass dw-p3">-</span>
+                    <div class="cp-drawer-scroll-wrap">
+                        <div class="cp-drawer-content">
+                            <!-- Fila de Encabezados -->
+                            <div class="cp-drawer-head">
+                                <span class="cp-dh-pool">DIRECCIÓN STRATUM</span>
+                                <span class="cp-dh-user">USUARIO</span>
+                                <span class="cp-dh-pass">CONTRASEÑA</span>
+                            </div>
+                            <!-- 3 Filas limpias con flujo continuo -->
+                            <div class="cp-drawer-row">
+                                <span class="cp-dr-url dw-s1">-</span>
+                                <span class="cp-dr-worker dw-w1">-</span>
+                                <span class="cp-dr-pass dw-p1">-</span>
+                            </div>
+                            <div class="cp-drawer-row">
+                                <span class="cp-dr-url dw-s2">-</span>
+                                <span class="cp-dr-worker dw-w2">-</span>
+                                <span class="cp-dr-pass dw-p2">-</span>
+                            </div>
+                            <div class="cp-drawer-row">
+                                <span class="cp-dr-url dw-s3">-</span>
+                                <span class="cp-dr-worker dw-w3">-</span>
+                                <span class="cp-dr-pass dw-p3">-</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1455,7 +1417,8 @@
         const overlay = document.getElementById('customPoolsModal');
         if (overlay) {
             overlay.addEventListener('touchmove', function(e) {
-                if (!e.target.closest('#cpBodyContainer')) {
+                // Permitir scroll vertical en el body del modal y horizontal en las secciones deslizables
+                if (!e.target.closest('#cpBodyContainer, .cp-drawer-scroll-wrap, .cp-presets-grid')) {
                     e.preventDefault();
                 }
             }, { passive: false });
