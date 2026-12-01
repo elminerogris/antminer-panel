@@ -13,7 +13,7 @@ agentes_conectados = {}
 _ws_send_locks = {}
 # Peticiones HTTP en vuelo por el túnel: { req_id: {"event": Event, "resp": dict|None} }
 _proxy_pendientes = {}
-# Semáforo por agente (8 hilos en paralelo para cargar UIs pesadas de routers sin colapsar el túnel)
+# Semáforo por agente (6 hilos en paralelo: rápido para UIs modernas sin saturar routers embebidos)
 _agent_semaphores = {}
 
 _EXT_ESTATICAS = (
@@ -21,7 +21,7 @@ _EXT_ESTATICAS = (
     '.svg', '.woff', '.woff2', '.ttf', '.eot', '.webp', '.bmp'
 )
 _COOKIES_PANEL_INTERNAS = frozenset({
-    'session', 'emg_proxy_scheme', 'emg_proxy_agent_id',
+    'emg_proxy_scheme', 'emg_proxy_agent_id',
     'emg_proxy_farm_id', 'emg_proxy_is_router', 'emg_trusted_device'
 })
 _DOMINIOS_ROUTERS_LOCALES = (
@@ -38,14 +38,20 @@ _RUTAS_PANEL_RESERVADAS = (
 _HEADERS_PROXY_NO_REENVIAR = frozenset({
     'host', 'connection', 'content-length', 'accept-encoding',
     'origin', 'referer', 'upgrade', 'cookie',
+    'if-none-match', 'if-modified-since', 'priority',
+    'upgrade-insecure-requests', 'cache-control', 'pragma', 'dnt', 'te',
     'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip'
 })
+_PREFIJOS_RUTA_ROUTER = (
+    '/cgi-bin/', '/webpages/', '/data/', '/api/', '/goform/',
+    '/boaform/', '/boafrm/', '/luci-static/', '/userRpm/', '/themes/'
+)
 
 def _obtener_semaforo_agente(clave):
     with _lock:
         sem = _agent_semaphores.get(clave)
         if sem is None:
-            sem = threading.BoundedSemaphore(12)
+            sem = threading.BoundedSemaphore(6)
             _agent_semaphores[clave] = sem
         return sem
 
@@ -339,7 +345,7 @@ def verificar_ip_en_lan(owner, ip, agent_id="default", timeout=2.8):
 
     return entry["resp"]
 
-def _filtrar_cookies_panel(cookie_header):
+def _filtrar_cookies_panel(cookie_header, flask_session_val=""):
     if not cookie_header:
         return ""
     partes_ok = []
@@ -347,9 +353,15 @@ def _filtrar_cookies_panel(cookie_header):
         trozo = seg.strip()
         if not trozo or "=" not in trozo:
             continue
-        nombre = trozo.split("=", 1)[0].strip()
+        nombre, valor = trozo.split("=", 1)
+        nombre = nombre.strip()
         if nombre in _COOKIES_PANEL_INTERNAS:
             continue
+        if nombre == "session":
+            v_str = valor.strip()
+            # Solo omitir la cookie firmada de Flask del panel, preservando cualquier cookie 'session' del router
+            if (flask_session_val and v_str == flask_session_val) or re.match(r'^\.?eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$', v_str):
+                continue
         partes_ok.append(trozo)
     return "; ".join(partes_ok)
 
@@ -541,7 +553,8 @@ def _construir_interceptor_js(prefix, target_ip=""):
       var h = hostsReemplazar[i];
       var p1 = "http://" + h;
       var p2 = "https://" + h;
-      var mBase = sl.startsWith(p1) ? p1 : (sl.startsWith(p2) ? p2 : "");
+      var p3 = "//" + h;
+      var mBase = sl.startsWith(p1) ? p1 : (sl.startsWith(p2) ? p2 : (sl.startsWith(p3) ? p3 : ""));
       if (mBase && (s.length === mBase.length || s[mBase.length] === "/" || s[mBase.length] === ":" || s[mBase.length] === "?")) {{
         var rest = s.slice(mBase.length);
         if (rest.startsWith(":")) {{
@@ -647,6 +660,59 @@ def _construir_interceptor_js(prefix, target_ip=""):
         }});
       }}
     }};
+    var fixHtmlStr = function(h){{
+      if (typeof h !== "string" || h.indexOf("/") === -1) return h;
+      if (!/(?:href|src|action|background|poster|<base)/i.test(h)) return h;
+      var parts = h.split(/(<script\\b[^>]*>[\\s\\S]*?<\\/script>|<style\\b[^>]*>[\\s\\S]*?<\\/style>)/i);
+      for (var k = 0; k < parts.length; k++) {{
+        var p = parts[k];
+        if (!p) continue;
+        if (/^<script\\b/i.test(p)) {{
+          var idxGt = p.indexOf(">");
+          if (idxGt > 0) {{
+            var tagOpen = p.slice(0, idxGt + 1).replace(/\\b(src\\s*=\\s*['"]?)(?!\\/\\/|\\/proxy\\/)\\//i, "$1" + P + "/");
+            parts[k] = tagOpen + p.slice(idxGt + 1);
+          }}
+        }} else if (!/^<style\\b/i.test(p)) {{
+          p = p.replace(/(<base\\b[^>]*\\bhref\\s*=\\s*['"]?)(?!\\/\\/|\\/proxy\\/)\\//gi, "$1" + P + "/");
+          p = p.replace(/\\b(href|src|action|background|poster)\\s*=\\s*(['"])(?!\\/\\/|\\/proxy\\/)\\//gi, "$1=$2" + P + "/");
+          p = p.replace(/(<[a-zA-Z][^>]*?\\s(?:href|src|action|background|poster)\\s*=\\s*)(?!['"])(?!\\/\\/|\\/proxy\\/)\\//gi, "$1" + P + "/");
+          parts[k] = p;
+        }}
+      }}
+      return parts.join("");
+    }};
+    var origDocWrite = document.write;
+    var origDocWriteln = document.writeln;
+    if (origDocWrite) {{
+      document.write = function(){{
+        var args = [];
+        for (var j = 0; j < arguments.length; j++) args.push(fixHtmlStr(arguments[j]));
+        return origDocWrite.apply(document, args);
+      }};
+    }}
+    if (origDocWriteln) {{
+      document.writeln = function(){{
+        var args = [];
+        for (var j = 0; j < arguments.length; j++) args.push(fixHtmlStr(arguments[j]));
+        return origDocWriteln.apply(document, args);
+      }};
+    }}
+    if (Element.prototype.insertAdjacentHTML) {{
+      var origInsAdj = Element.prototype.insertAdjacentHTML;
+      Element.prototype.insertAdjacentHTML = function(pos, text){{
+        return origInsAdj.call(this, pos, fixHtmlStr(text));
+      }};
+    }}
+    var ihDesc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+    if (ihDesc && ihDesc.set && ihDesc.configurable) {{
+      Object.defineProperty(Element.prototype, "innerHTML", {{
+        configurable: true,
+        enumerable: ihDesc.enumerable,
+        get: ihDesc.get,
+        set: function(v){{ return ihDesc.set.call(this, fixHtmlStr(v)); }}
+      }});
+    }}
     patchProp(window.HTMLScriptElement, "src");
     patchProp(window.HTMLImageElement, "src");
     patchProp(window.HTMLIFrameElement, "src");
@@ -665,7 +731,7 @@ def _reescribir_urls_absolutas_ip(txt, prefix, target_ip):
         return txt
     hosts_pat = "|".join(hosts)
     return re.sub(
-        rf'https?://(?:{hosts_pat})(?::\d+)?(/(?=[^\s"\'<>\)]*)|(?=["\'\s<>)]|$))',
+        rf'(?<![:\w])(?:https?:)?//(?:{hosts_pat})(?::\d+)?(/(?=[^\s"\'<>\)]*)|(?=["\'\s<>)]|$))',
         lambda m: f"{prefix}{m.group(1) or '/'}",
         txt,
         flags=re.IGNORECASE
@@ -684,10 +750,51 @@ def _reescribir_js_redirects(txt, prefix):
     )
     return txt
 
+def _reescribir_prefijos_rutas_js(txt, prefix):
+    for ruta in _PREFIJOS_RUTA_ROUTER:
+        txt = txt.replace(f'"{ruta}', f'"{prefix}{ruta}').replace(f"'{ruta}", f"'{prefix}{ruta}")
+    return txt
+
+def _reescribir_atributos_html(chunk, prefix):
+    chunk = re.sub(r'(?i)(<base\b[^>]*\bhref\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
+    chunk = re.sub(r'(?i)\b(href|src|action|background|poster)\s*=\s*([\'"])(?!//|/proxy/)/', rf'\1=\2{prefix}/', chunk)
+    chunk = re.sub(r'(?i)(<[a-zA-Z][^>]*?\s(?:href|src|action|background|poster)\s*=\s*)(?![\'"])(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
+    chunk = re.sub(r'(?i)(?<![.\w$])url\(\s*([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', chunk)
+    chunk = re.sub(r'(?i)(content\s*=\s*[\'"][^\'"]*\burl\s*=\s*)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
+    return chunk
+
+def _reescribir_html_seguro(html_txt, prefix, target_ip):
+    partes = re.split(r'(?is)(<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>)', html_txt)
+    salida = []
+    for p in partes:
+        if not p:
+            continue
+        pl = p.lstrip()
+        if pl[:7].lower() == "<script":
+            idx_gt = p.find(">")
+            if idx_gt > 0:
+                apertura = _reescribir_atributos_html(_reescribir_urls_absolutas_ip(p[:idx_gt + 1], prefix, target_ip), prefix)
+                cuerpo = _reescribir_prefijos_rutas_js(_reescribir_js_redirects(_reescribir_urls_absolutas_ip(p[idx_gt + 1:], prefix, target_ip), prefix), prefix)
+                salida.append(apertura + cuerpo)
+            else:
+                salida.append(_reescribir_urls_absolutas_ip(p, prefix, target_ip))
+        elif pl[:6].lower() == "<style":
+            p = _reescribir_urls_absolutas_ip(p, prefix, target_ip)
+            p = re.sub(r'(?i)(?<![.\w$])url\(\s*([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', p)
+            p = re.sub(r'(?i)(@import\s+[\'"])(?!//|/proxy/)/', rf'\1{prefix}/', p)
+            salida.append(p)
+        else:
+            p = _reescribir_urls_absolutas_ip(p, prefix, target_ip)
+            p = _reescribir_atributos_html(p, prefix)
+            p = _reescribir_js_redirects(p, prefix)
+            p = _reescribir_prefijos_rutas_js(p, prefix)
+            salida.append(p)
+    return "".join(salida)
+
 def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
     ct = (content_type or "").lower()
     if not any(t in ct for t in ("text/html", "text/css", "javascript", "application/json")):
-        return body_bytes
+        return body_bytes, False
     try:
         try:
             txt = body_bytes.decode("utf-8")
@@ -695,34 +802,34 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
             txt = body_bytes.decode("latin-1", errors="ignore")
 
         if "text/html" in ct:
-            txt_strip = txt.lstrip()
+            txt_strip = txt.lstrip("\ufeff \t\r\n")
             es_json_o_xml = txt_strip.startswith(("{", "[", "<?xml"))
             if es_json_o_xml:
                 txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
             else:
-                txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
-                txt = re.sub(r'(?i)(<base[^>]*\bhref\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', txt)
-                txt = re.sub(r'(?i)\b(href|src|action)\s*=\s*([\'"])(?!//|/proxy/)/', rf'\1=\2{prefix}/', txt)
-                txt = re.sub(r'(?i)\b(href|src|action)\s*=\s*(?![\'"])(?!//|/proxy/)/', rf'\1={prefix}/', txt)
-                txt = re.sub(r'(?i)url\(([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', txt)
-                txt = re.sub(r'(?i)(content=[\'"][^\'"]*url=)(?!//|/proxy/)/', rf'\1{prefix}/', txt)
-                txt = _reescribir_js_redirects(txt, prefix)
-                es_doc_html = bool(re.search(r'(?is)<\s*(?:!doctype|html|head|body|frameset)\b', txt[:4096]))
+                txt = _reescribir_html_seguro(txt, prefix, target_ip)
+                es_doc_html = bool(re.search(r'(?is)<\s*(?:!doctype|html|head|body|frameset)\b', txt))
                 if es_doc_html:
                     interceptor = _construir_interceptor_js(prefix, target_ip=target_ip)
                     if re.search(r'(?i)<head[^>]*>', txt):
-                        txt = re.sub(r'(?i)(<head[^>]*>)', rf'\1{interceptor}', txt, count=1)
+                        txt = re.sub(r'(?i)(<head[^>]*>)', lambda m: m.group(1) + interceptor, txt, count=1)
+                    elif re.search(r'(?i)<html[^>]*>', txt):
+                        txt = re.sub(r'(?i)(<html[^>]*>)', lambda m: m.group(1) + interceptor, txt, count=1)
                     else:
                         txt = interceptor + txt
         elif "text/css" in ct:
             txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
-            txt = re.sub(r'(?i)url\(([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', txt)
+            txt = re.sub(r'(?i)(?<![.\w$])url\(\s*([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', txt)
+            txt = re.sub(r'(?i)(@import\s+[\'"])(?!//|/proxy/)/', rf'\1{prefix}/', txt)
         elif "javascript" in ct:
             txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
             txt = _reescribir_js_redirects(txt, prefix)
-        return txt.encode("utf-8")
+            txt = _reescribir_prefijos_rutas_js(txt, prefix)
+        elif "application/json" in ct:
+            txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
+        return txt.encode("utf-8"), True
     except Exception:
-        return body_bytes
+        return body_bytes, False
 
 def init_tunel(app):
     sock.init_app(app)
@@ -767,9 +874,9 @@ def init_tunel(app):
                 _ws_send_locks.pop(id(ws), None)
             print(f"[WS] Agente desconectado: {owner} ({agent_id})")
 
-    @app.route('/proxy/<ip>', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
-    @app.route('/proxy/<ip>/', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
-    @app.route('/proxy/<ip>/<path:subpath>', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
+    @app.route('/proxy/<ip>', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
+    @app.route('/proxy/<ip>/', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
+    @app.route('/proxy/<ip>/<path:subpath>', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
     @login_required
     def proxy_web_local(ip, subpath):
         if request.path == f'/proxy/{ip}' and request.method == 'GET':
@@ -806,11 +913,11 @@ def init_tunel(app):
         fwd_headers = {}
         for h_name, h_val in request.headers.items():
             hl = str(h_name).lower()
-            if hl in _HEADERS_PROXY_NO_REENVIAR or not h_val:
+            if hl in _HEADERS_PROXY_NO_REENVIAR or hl.startswith(('sec-fetch-', 'sec-ch-ua')) or not h_val:
                 continue
             fwd_headers[str(h_name)] = str(h_val)
 
-        ck_filtrada = _filtrar_cookies_panel(request.headers.get('Cookie'))
+        ck_filtrada = _filtrar_cookies_panel(request.headers.get('Cookie'), flask_session_val=request.cookies.get('session') or "")
         if ck_filtrada:
             fwd_headers['Cookie'] = ck_filtrada
 
@@ -900,8 +1007,12 @@ def init_tunel(app):
             guess_ct, _ = mimetypes.guess_type(subpath)
             if guess_ct:
                 content_type = guess_ct
+        elif "text/plain" in content_type.lower() and subpath.lower().endswith(('.js', '.css', '.html', '.htm')):
+            guess_ct, _ = mimetypes.guess_type(subpath)
+            if guess_ct:
+                content_type = guess_ct
 
-        body_bytes = _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=ip)
+        body_bytes, fue_reescrito = _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=ip)
         flask_resp = Response(body_bytes, status=status_code)
 
         if content_type:
@@ -943,13 +1054,15 @@ def init_tunel(app):
                     else:
                         ck_clean = f"{ck_clean}; Path={prefix}/"
                     flask_resp.headers.add("Set-Cookie", ck_clean)
-            elif kl in ("www-authenticate", "etag"):
+            elif kl == "www-authenticate" or (kl == "etag" and not fue_reescrito):
                 flask_resp.headers[k] = str(v)
-            elif kl == "cache-control" and not es_estatico:
+            elif kl == "cache-control" and not es_estatico and not fue_reescrito:
                 flask_resp.headers[k] = str(v)
 
         if es_estatico:
-            flask_resp.headers["Cache-Control"] = "private, max-age=60, must-revalidate"
+            flask_resp.headers["Cache-Control"] = "private, max-age=30, must-revalidate"
+        elif fue_reescrito:
+            flask_resp.headers["Cache-Control"] = "private, no-store, max-age=0"
 
         if request.args.get('scheme') or scheme == 'https':
             flask_resp.set_cookie('emg_proxy_scheme', scheme, path=f'{prefix}/', max_age=3600)
