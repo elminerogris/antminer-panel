@@ -1,4 +1,4 @@
-<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Refinada Móvil) -->
+<!-- Modal Profesional: Configuración Inteligente de Pools (Versión Móvil Fluida) -->
 <style>
     /* Bloqueo estricto del fondo para evitar que la página de atrás se deslice */
     html.cp-modal-open,
@@ -133,7 +133,7 @@
         color: #ef4444;
     }
 
-    /* Cuerpo con scroll propio con aceleración por hardware */
+    /* Cuerpo con scroll propio */
     .cp-body {
         padding: 14px 18px;
         flex: 1 1 0;
@@ -169,25 +169,23 @@
         gap: 6px;
     }
 
-    /* Fila horizontal deslizable de plantillas */
+    /* Fila de plantillas */
     .cp-presets-grid {
         display: flex;
         flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        touch-action: pan-x;
         gap: 6px;
         margin-bottom: 12px;
-        padding-bottom: 4px;
+        padding-bottom: 2px;
         width: 100%;
         box-sizing: border-box;
     }
     .cp-preset-btn {
-        flex: 0 0 auto;
+        flex: 1 1 0;
+        min-width: 0;
         background: rgba(30, 41, 59, 0.7);
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 8px;
-        padding: 7px 14px;
+        padding: 7px 10px;
         font-size: 0.76em;
         font-weight: 700;
         color: #cbd5e1;
@@ -195,6 +193,8 @@
         transition: all 0.16s ease;
         text-align: center;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .cp-preset-btn:hover {
         background: rgba(56, 189, 248, 0.16);
@@ -208,16 +208,18 @@
         box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
     }
 
-    /* 3 Filas Compactas de Stratum */
+    /* 3 Filas de Stratum */
     .cp-stratum-list {
         display: flex;
         flex-direction: column;
         gap: 6px;
+        width: 100%;
     }
     .cp-stratum-row {
         display: flex;
         align-items: center;
         gap: 8px;
+        width: 100%;
     }
     .cp-tag-pool {
         background: rgba(56, 189, 248, 0.12);
@@ -341,6 +343,8 @@
         overflow: hidden;
         background: rgba(11, 17, 30, 0.6);
         flex-shrink: 0;
+        width: 100%;
+        box-sizing: border-box;
     }
     .cp-table-head {
         display: grid;
@@ -484,7 +488,7 @@
         color: #38bdf8;
     }
 
-    /* Pie de Modal: visible en computadora */
+    /* Pie de Modal: visible solo en computadora */
     .cp-footer {
         padding: 12px 18px;
         background: rgba(15, 23, 42, 0.95);
@@ -532,7 +536,9 @@
         cursor: not-allowed;
     }
 
-    /* Ajustes Exclusivos y Tipografía Compacta para Celulares */
+    /* ========================================================
+       SISTEMA RESPONSIVO FLUIDO PROFESIONAL PARA CELULARES
+       ======================================================== */
     @media (max-width: 640px) {
         .cp-overlay {
             padding: 0;
@@ -545,7 +551,7 @@
             max-width: 100%;
         }
 
-        /* Cabecera Móvil en 1 sola fila sin quiebre */
+        /* Cabecera Móvil en 1 sola fila sin desbordes */
         .cp-header {
             padding: 10px 12px;
             display: flex;
@@ -560,17 +566,17 @@
             min-width: 0;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             overflow: hidden;
         }
         .cp-icon-badge {
             display: none;
         }
         .cp-title {
-            font-size: 0.88em;
+            font-size: clamp(0.82rem, 3.2vw, 0.92rem);
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             white-space: nowrap;
             overflow: hidden;
         }
@@ -578,7 +584,7 @@
             white-space: nowrap;
         }
         .cp-farm-pill {
-            max-width: 85px;
+            max-width: 80px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -586,7 +592,7 @@
             padding: 1px 6px;
         }
 
-        /* Botón Guardar / Aplicar en la Cabecera Móvil al lado de la X */
+        /* Botón Guardar / Aplicar en la Cabecera Móvil */
         .cp-header-actions {
             display: flex;
             align-items: center;
@@ -630,73 +636,110 @@
             padding: 10px 8px;
         }
 
-        /* Reducción proporcionada de las 3 Pools */
-        .cp-tag-pool {
-            font-size: 0.65em !important;
-            padding: 4px 6px !important;
-            min-width: 44px !important;
+        /* 1. Plantillas: exactamente 1 sola fila sin deslizamiento horizontal */
+        .cp-presets-grid {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            overflow-x: hidden !important; /* Desactivado el scroll horizontal */
+            gap: 4px !important;
+            margin-bottom: 10px !important;
+            padding-bottom: 0 !important;
+            width: 100% !important;
         }
-        .cp-stratum-row .cp-input {
-            font-size: 0.72em !important;
-            padding: 5px 8px !important;
-            height: 28px !important;
+        .cp-preset-btn {
+            flex: 1 1 0 !important; /* Cada botón ocupa exactamente su fracción uniforme */
+            min-width: 0 !important;
+            padding: 6px 2px !important; /* Relleno mínimo para eliminar espacio muerto */
+            font-size: clamp(0.68rem, 2.5vw, 0.76rem) !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
         }
 
-        /* Reducción proporcionada de Usuario Base y Contraseña */
-        .cp-quick-bar {
+        /* 2. Tres Pools: fluidas de borde a borde */
+        .cp-stratum-list {
+            gap: 6px !important;
+            width: 100% !important;
+        }
+        .cp-stratum-row {
+            width: 100% !important;
+            gap: 6px !important;
+        }
+        .cp-tag-pool {
+            font-size: clamp(0.68rem, 2.5vw, 0.75rem) !important;
+            padding: 6px 6px !important;
+            min-width: 48px !important;
+        }
+        .cp-stratum-row .cp-input {
+            flex: 1 1 auto !important;
+            width: 100% !important;
+            font-size: clamp(0.76rem, 2.8vw, 0.85rem) !important;
             padding: 6px 8px !important;
-            font-size: 0.70em !important;
+            height: 32px !important;
+        }
+
+        /* 3. Usuario Base & Contraseña con proporción fluida */
+        .cp-quick-bar {
+            padding: 7px 8px !important;
+            gap: 6px !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
         }
         .cp-quick-left {
             gap: 5px !important;
-            font-size: 0.70em !important;
+            font-size: clamp(0.70rem, 2.6vw, 0.78rem) !important;
+            flex: 1 1 auto !important;
         }
         .cp-user-badge-icon {
-            width: 22px !important;
-            height: 22px !important;
+            width: 23px !important;
+            height: 23px !important;
         }
         .cp-quick-inp {
-            width: 105px !important;
-            font-size: 0.72em !important;
-            padding: 4px 6px !important;
-            height: 26px !important;
+            flex: 1 1 90px !important;
+            min-width: 80px !important;
+            max-width: 140px !important;
+            font-size: clamp(0.76rem, 2.8vw, 0.84rem) !important;
+            padding: 5px 7px !important;
+            height: 30px !important;
         }
         #cp_quick_pass {
             width: 58px !important;
-            font-size: 0.72em !important;
-            padding: 4px 6px !important;
-            height: 26px !important;
+            font-size: clamp(0.76rem, 2.8vw, 0.84rem) !important;
+            padding: 5px 6px !important;
+            height: 30px !important;
         }
         .cp-toggle-autonum {
-            font-size: 0.68em !important;
-            padding: 4px 8px !important;
+            font-size: clamp(0.66rem, 2.3vw, 0.72rem) !important;
+            padding: 5px 8px !important;
         }
 
-        /* Reducción de los inputs de Worker y Pass en la tabla */
+        /* 4. Tabla de ASICs: fuentes y alturas proporcionales de extremo a extremo */
         .cp-table-head {
-            grid-template-columns: 26px 1.1fr 1.4fr 0.9fr;
-            padding: 5px 6px;
-            font-size: 0.62em;
+            grid-template-columns: 26px 1fr 1.35fr 0.85fr !important;
+            padding: 6px 6px !important;
+            font-size: clamp(0.62rem, 2.2vw, 0.68rem) !important;
         }
         .cp-row-main {
-            grid-template-columns: 26px 1.1fr 1.4fr 0.9fr;
-            padding: 5px 6px;
-            gap: 5px;
+            grid-template-columns: 26px 1fr 1.35fr 0.85fr !important;
+            padding: 6px 6px !important;
+            gap: 6px !important;
         }
         .cp-row-worker, .cp-row-pass {
-            font-size: 0.72em !important;
-            padding: 4px 6px !important;
-            height: 26px !important;
+            font-size: clamp(0.76rem, 2.8vw, 0.84rem) !important;
+            padding: 5px 7px !important;
+            height: 30px !important;
+            width: 100% !important;
         }
         .cp-asic-name {
-            font-size: 0.74em !important;
+            font-size: clamp(0.74rem, 2.7vw, 0.82rem) !important;
         }
         .cp-asic-ip {
-            font-size: 0.62em !important;
+            font-size: clamp(0.64rem, 2.3vw, 0.70rem) !important;
         }
         .cp-dr-url {
             min-width: 90px;
-            font-size: 0.68em !important;
+            font-size: clamp(0.68rem, 2.4vw, 0.74rem) !important;
         }
     }
 </style>
@@ -748,7 +791,7 @@
                     </svg>
                     <span>Plantillas de Pools Rápidas</span>
                 </div>
-                <!-- Barra única horizontal (sin Binance) -->
+                <!-- Barra única horizontal (sin Binance y sin scroll lateral en móvil) -->
                 <div class="cp-presets-grid">
                     <button type="button" class="cp-preset-btn active" onclick="aplicarPlantillaPool('viabtc', this)">ViaBTC</button>
                     <button type="button" class="cp-preset-btn" onclick="aplicarPlantillaPool('braiins', this)">Braiins</button>
@@ -903,10 +946,8 @@
 
     // Búsqueda exhaustiva del nombre real del ASIC asignado en la página web
     function _obtenerNombreAsicDePagina(targetIp, targetFarmId) {
-        // 1. Buscar en todas las tarjetas de mineros de la página
         const wraps = document.querySelectorAll('.rack-tile-wrap');
         for (const w of wraps) {
-            // Verificar botón editar: abrirEditarMineroModal('IP', 'NOMBRE', ...)
             const editBtn = w.querySelector('.btn-asic-edit');
             if (editBtn) {
                 const oc = editBtn.getAttribute('onclick') || '';
@@ -918,7 +959,6 @@
                 }
             }
 
-            // Verificar atributo ondragstart: iniciarArrastreAsic(event, 'IP', 'NOMBRE', ...)
             const ds = w.getAttribute('ondragstart') || '';
             if (ds.includes(`'${targetIp}'`) || ds.includes(`"${targetIp}"`)) {
                 const matches = [...ds.matchAll(/['"]([^'"]*)['"]/g)].map(x => x[1].trim());
@@ -927,7 +967,6 @@
                 }
             }
 
-            // Verificar link y etiqueta visible del rack
             const aLink = w.querySelector('a[href*="ip="]');
             if (aLink && aLink.getAttribute('href').includes(targetIp)) {
                 const nameSpan = w.querySelector('.rack-tile-name');
@@ -940,7 +979,6 @@
             }
         }
 
-        // 2. Revisar si está guardado en el estado del escáner en memoria
         if (typeof scanState !== 'undefined') {
             const list = scanState.asics || scanState.mineros || [];
             const enc = list.find(m => m.ip === targetIp);
@@ -960,7 +998,7 @@
         _cpOpenDrawerIp = null;
         _isSavingPools = false;
 
-        // Congelar posición y scroll del fondo para que no se deslice
+        // Congelar posición y scroll del fondo para que no se mueva nada atrás
         _scrollTopFondo = window.pageYOffset || document.documentElement.scrollTop || 0;
         document.documentElement.classList.add('cp-modal-open');
         document.body.classList.add('cp-modal-open');
@@ -980,13 +1018,11 @@
         const asicsMap = new Map();
         const rawIps = Array.isArray(listaIps) ? listaIps : [];
 
-        // Obtener la lista de IPs y vincularle su nombre real de la página web
         rawIps.forEach(ip => {
             const nombreAsignado = _obtenerNombreAsicDePagina(ip, farmId);
             asicsMap.set(ip, nombreAsignado);
         });
 
-        // Si la lista vino vacía, buscar todos los que pertenezcan a esa granja en el DOM
         if (asicsMap.size === 0) {
             let farmCard = document.querySelector(`.farm-card[data-farm-id="${farmId}"]`);
             if (farmCard) {
@@ -1005,7 +1041,6 @@
             }
         }
 
-        // Ordenar numéricamente por IP
         _cpContext.asics = Array.from(asicsMap.entries())
             .map(([ip, nombre]) => ({ ip, nombre }))
             .sort((a, b) => _compararIpsNatural(a.ip, b.ip));
@@ -1019,13 +1054,9 @@
         const countEl = document.getElementById('cpFooterCount');
         if (countEl) countEl.textContent = String(_cpContext.asics.length);
 
-        // Seleccionar ViaBTC por defecto
         aplicarPlantillaPool('viabtc');
-
-        // Renderizar las filas ordenadas
         _renderizarFilasAsics();
 
-        // Cargar pools actuales guardadas en base de datos si existen
         fetch(`/api/granjas/${encodeURIComponent(farmId)}/pools_actuales`)
             .then(r => r.json())
             .then(d => {
@@ -1052,8 +1083,6 @@
 
     function cerrarModalPoolsGranja() {
         document.getElementById('customPoolsModal').style.display = 'none';
-        
-        // Restaurar posición y scroll del fondo exactamente donde estaba
         document.documentElement.classList.remove('cp-modal-open');
         document.body.classList.remove('cp-modal-open');
         document.body.style.top = '';
@@ -1061,7 +1090,6 @@
         _cpOpenDrawerIp = null;
     }
 
-    // Plantillas de Stratum
     function aplicarPlantillaPool(key, btnEl = null) {
         const p = _CP_PRESETS[key];
         if (!p) return;
@@ -1079,7 +1107,6 @@
         actualizarVistasPrevia();
     }
 
-    // Renderizar la lista de ASICs con cajón ultra-compacto de 3 filas
     function _renderizarFilasAsics() {
         const container = document.getElementById('cpRowsList');
         if (!container) return;
@@ -1114,7 +1141,6 @@
                                oninput="_alModificarPassFila(this.value)">
                     </div>
                 </div>
-                <!-- Cajón Acordeón Desplegable Ultra-Compacto de 3 Filas -->
                 <div class="cp-drawer" id="cpDrawer_${CSS.escape(asic.ip)}">
                     <div class="cp-drawer-list">
                         <div class="cp-drawer-row">
@@ -1156,7 +1182,6 @@
         actualizarVistasPrevia();
     }
 
-    // Acordeón exclusivo: solo 1 abierto a la vez
     function toggleDetalleAsic(ip) {
         const rowTarget = document.getElementById(`cpRow_${CSS.escape(ip)}`);
         if (!rowTarget) return;
@@ -1176,7 +1201,6 @@
         }
     }
 
-    // Calcular worker correlativo
     function _calcularWorkerParaFila(baseWorker, indexFila, ip) {
         if (!baseWorker) {
             const oct = ip.includes('.') ? ip.split('.').pop() : String(indexFila + 1);
@@ -1196,14 +1220,12 @@
         return `${baseWorker}.${String(indexFila + 1).padStart(3, '0')}`;
     }
 
-    // Manejar escritura en el campo Usuario Base
     function alEscribirUsuarioBase(val) {
         if (_autoNumerarActivo) {
             generarSecuenciaWorkersAuto();
         }
     }
 
-    // Autonumeración global
     function generarSecuenciaWorkersAuto() {
         if (!_autoNumerarActivo) return;
         const base = document.getElementById('cp_quick_worker')?.value.trim() || 'ElMineroGris.001';
@@ -1215,12 +1237,10 @@
         actualizarVistasPrevia();
     }
 
-    // Edición individual en una fila: NO modifica las filas de abajo
     function _alModificarWorkerFila(inpEl) {
         actualizarVistasPrevia();
     }
 
-    // Sincronización de contraseña global
     function sincronizarPasswordsGlobal(nuevoPass) {
         if (!_autoNumerarActivo) return;
         document.querySelectorAll('.cp-row-pass').forEach(inp => {
@@ -1229,12 +1249,10 @@
         actualizarVistasPrevia();
     }
 
-    // Edición individual de contraseña en una fila
     function _alModificarPassFila(nuevoPass) {
         actualizarVistasPrevia();
     }
 
-    // Actualizar vista previa del cajón abierto
     function actualizarVistasPrevia() {
         const s1 = document.getElementById('cp_stratum1')?.value.trim() || '-';
         const s2 = document.getElementById('cp_stratum2')?.value.trim() || '-';
@@ -1261,7 +1279,6 @@
         drawer.querySelector('.dw-p3').textContent = s3 !== '-' ? p : '-';
     }
 
-    // Envío a la flota con protección anti-doble clic
     function guardarConfiguracionPoolsFinal() {
         if (_isSavingPools) return;
 
@@ -1345,20 +1362,17 @@
         });
     }
 
-    // Interceptar y aislar eventos táctiles para que jamás se propaguen al fondo en móviles
     document.addEventListener('DOMContentLoaded', () => {
         const overlay = document.getElementById('customPoolsModal');
         if (overlay) {
             overlay.addEventListener('touchmove', function(e) {
-                // Permitir touchmove únicamente dentro del contenedor scrolleable o de la barra de presets
-                if (!e.target.closest('#cpBodyContainer, .cp-presets-grid')) {
+                if (!e.target.closest('#cpBodyContainer')) {
                     e.preventDefault();
                 }
             }, { passive: false });
         }
     });
 
-    // Tecla Escape para cerrar
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             const m = document.getElementById('customPoolsModal');
