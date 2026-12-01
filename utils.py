@@ -130,6 +130,8 @@ def deduplicar_mineros_activos(cur, owner, filas, limpiar_db=True):
     ordenadas = sorted(
         list(filas),
         key=lambda r: (
+            1 if (calcular_segundos_desconectado(r.get('ultima_act')) < 300 and not es_fila_fantasma_sin_telemetria(r)) else 0,
+            1 if a_float_seguro(r.get('hashrate'), 0.0) > 0.0 else 0,
             1 if (normalizar_mac(r.get('mac')) or normalizar_sn(r.get('serial'))) else 0,
             1 if not es_fila_fantasma_sin_telemetria(r) else 0,
             str(r.get('ultima_act') or '')
@@ -163,6 +165,16 @@ def deduplicar_mineros_activos(cur, owner, filas, limpiar_db=True):
             if limpiar_db and cur is not None:
                 try:
                     ip_gan = str(ganador.get('ip') or '').strip()
+                    ag_gan = str(ganador.get('agent_id') or 'default').strip() or 'default'
+                    rack_n_old = str(r.get('rack_nombre') or '').strip()
+                    if rack_n_old and not str(ganador.get('rack_nombre') or '').strip() and ip_gan:
+                        cur.execute(
+                            "UPDATE mineros_activos SET rack_nombre=%s, rack_fila=%s, rack_col=%s WHERE owner=%s AND agent_id=%s AND ip=%s",
+                            (rack_n_old, a_int_seguro(r.get('rack_fila'), 0), a_int_seguro(r.get('rack_col'), 0), owner, ag_gan, ip_gan)
+                        )
+                        ganador['rack_nombre'] = rack_n_old
+                        ganador['rack_fila'] = a_int_seguro(r.get('rack_fila'), 0)
+                        ganador['rack_col'] = a_int_seguro(r.get('rack_col'), 0)
                     cur.execute(
                         "DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s",
                         (owner, ag_r, ip_r)

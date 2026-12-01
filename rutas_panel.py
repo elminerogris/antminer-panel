@@ -2573,15 +2573,13 @@ def plan():
     session['plan'] = u.get('plan', session.get('plan', 'Gratis'))
     session['saldo'] = round(a_float_seguro(u.get('saldo'), 0.0), 2)
 
-    cur.execute("SELECT COUNT(*) AS total_mineros FROM mineros_activos WHERE owner=%s", (usr_actual,))
-    row_m = cur.fetchone()
-    mineros_usados = a_int_seguro(row_m['total_mineros'] if row_m else 0, 0)
-
-    cur.execute("SELECT COUNT(DISTINCT NULLIF(farm_id,'')) AS total_granjas FROM mineros_activos WHERE owner=%s", (usr_actual,))
-    row_g = cur.fetchone()
+    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
+    activos_dedup = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
+    mineros_usados = len(activos_dedup)
+    granjas_usadas_set = {str(r.get('farm_id') or '').strip() for r in activos_dedup if str(r.get('farm_id') or '').strip()}
     cur.execute("SELECT COUNT(*) AS cnt FROM granjas_sedes WHERE owner=%s", (usr_actual,))
     row_gs = cur.fetchone()
-    cnt_g = a_int_seguro(row_g['total_granjas'] if row_g else 0, 0)
+    cnt_g = len(granjas_usadas_set)
     cnt_gs = a_int_seguro(row_gs['cnt'] if row_gs else 0, 0)
     granjas_usadas = max(cnt_g, cnt_gs, 1 if mineros_usados > 0 else 0)
 

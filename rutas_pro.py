@@ -7,7 +7,8 @@ from db import get_db
 from utils import (
     login_required, a_int_seguro, a_float_seguro, generar_api_key,
     nombre_inteligente_minero, calcular_segundos_desconectado,
-    ordenar_ip_key, render_seguro, es_super_admin
+    ordenar_ip_key, render_seguro, es_super_admin,
+    deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria
 )
 
 pro_bp = Blueprint('pro_bp', __name__)
@@ -106,8 +107,8 @@ def vista_racks():
     cur.execute("SELECT * FROM racks_sedes WHERE owner=%s ORDER BY id ASC", (usr_actual,))
     racks_db = cur.fetchall()
 
-    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s", (usr_actual,))
-    filas_m = sorted(cur.fetchall(), key=ordenar_ip_key)
+    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
+    filas_m = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
 
     cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
     nombres_dict = {r['ip']: r['nombre'] for r in cur.fetchall()}
@@ -118,7 +119,7 @@ def vista_racks():
     for m in filas_m:
         ip = m['ip']
         segs = calcular_segundos_desconectado(m.get('ultima_act'))
-        es_on = segs < 300
+        es_on = (segs < 300) and (not es_fila_fantasma_sin_telemetria(m))
         hr = a_float_seguro(m.get('hashrate'), 0.0) if es_on else 0.0
         tm = a_int_seguro(m.get('temp_max'), 0) if es_on else 0
         rack_n = str(m.get('rack_nombre') or '').strip()
@@ -427,7 +428,7 @@ def vista_publica_hosting(token):
     for m in filas:
         ip = m['ip']
         segs = calcular_segundos_desconectado(m.get('ultima_act'))
-        es_on = segs < 300
+        es_on = (segs < 300) and (not es_fila_fantasma_sin_telemetria(m))
         hr = a_float_seguro(m.get('hashrate'), 0.0) if es_on else 0.0
         tm = a_int_seguro(m.get('temp_max'), 0) if es_on else 0
         cw = a_float_seguro(m.get('consumo_w'), 0.0) if es_on else 0.0
