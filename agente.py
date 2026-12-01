@@ -9,7 +9,7 @@ URL_NUBE = "https://elminerogris.com/api/recibir_datos"
 URL_LOGS = "https://elminerogris.com/api/recibir_logs"
 URL_VERSION = "https://elminerogris.com/api/agente/version"
 URL_UPDATE = "https://elminerogris.com/api/agente/descargar_update"
-VERSION_AGENTE = "2.1"
+VERSION_AGENTE = "LOCAL"
 API_KEY = "TU_API_KEY_AQUI"
 
 def obtener_ip_local():
@@ -122,6 +122,7 @@ def _obtener_objetivos_consulta():
             if ip_b not in vistos:
                 vistos.add(ip_b)
                 orden.append(ip_b)
+        # Mantener cerca de 254 IPs activas priorizando confirmadas y base
         if len(orden) > 254:
             prioritarias = [x for x in orden if x in base_set or x in asics_confirmados]
             orden = prioritarias[:254]
@@ -193,18 +194,13 @@ def _detectar_hw_estatico():
             return dict(cache_hw_agente)
 
     es_termux = bool("TERMUX_VERSION" in os.environ or "ANDROID_ROOT" in os.environ or os.path.exists("/data/data/com.termux"))
-    host_real = (platform.node() or socket.gethostname() or "").strip()
     info = {
         "device_type": "PC de Escritorio",
         "run_mode": "Python PC",
         "brand": "",
-        "hostname": host_real,
-        "model": host_real,
-        "app_version": VERSION_AGENTE,
+        "model": platform.node() or "",
         "os_info": f"{platform.system()} {platform.release()}".strip()
     }
-
-    _modelos_basura = ("system product", "to be filled", "default string", "o.e.m", "oem", "none", "unknown")
 
     if es_termux:
         info["run_mode"] = "Termux"
@@ -225,11 +221,10 @@ def _detectar_hw_estatico():
                 k, v = linea.split("=", 1)
                 k = k.strip().lower()
                 v = v.strip()
-                if k == "manufacturer" and v and not any(b in v.lower() for b in _modelos_basura):
+                if k == "manufacturer" and v:
                     info["brand"] = v
-                elif k == "model" and v and not any(b in v.lower() for b in _modelos_basura):
-                    if not host_real:
-                        info["model"] = v
+                elif k == "model" and v:
+                    info["model"] = v
     else:
         info["run_mode"] = "Python Linux"
         rpi_model = ""
@@ -256,7 +251,7 @@ def _detectar_hw_estatico():
                 if os.path.exists("/sys/class/dmi/id/product_name"):
                     with open("/sys/class/dmi/id/product_name", "r", encoding="utf-8", errors="ignore") as f:
                         prod = f.read().strip()
-                        if prod and not any(b in prod.lower() for b in _modelos_basura) and not host_real:
+                        if prod:
                             info["model"] = prod
             except Exception:
                 pass
@@ -469,15 +464,8 @@ def verificar_actualizacion():
 
 _HEADERS_BLOQUEADOS_PROXY = {
     "host", "connection", "content-length",
-    "accept-encoding", "upgrade", "sec-websocket-key",
-    "origin", "referer"
+    "accept-encoding", "upgrade", "sec-websocket-key"
 }
-
-_PROXY_SEMAPHORE = threading.Semaphore(6)
-_PROXY_SESSION = requests.Session()
-_PROXY_ADAPTER = requests.adapters.HTTPAdapter(pool_connections=8, pool_maxsize=8)
-_PROXY_SESSION.mount("http://", _PROXY_ADAPTER)
-_PROXY_SESSION.mount("https://", _PROXY_ADAPTER)
 
 def _es_ip_local_privada(ip_str):
     try:
@@ -584,7 +572,7 @@ class _ClienteWebSocketNativo:
             f"Connection: Upgrade\r\n"
             f"Sec-WebSocket-Key: {ws_key}\r\n"
             f"Sec-WebSocket-Version: 13\r\n"
-            f"User-Agent: ElMineroGris-AgentePython/2.1\r\n\r\n"
+            f"User-Agent: ElMineroGris-AgentePython/2.0\r\n\r\n"
         )
         self.sock.sendall(req.encode("utf-8"))
 
@@ -672,82 +660,77 @@ def _manejar_peticion_proxy_ws(ws, req_json):
         ws.send_json({"tipo": "http_resp", "req_id": req_id, "error": f"IP local no permitida: {ip}"})
         return
 
-    with _PROXY_SEMAPHORE:
-        try:
-            url = f"{scheme}://{ip}{path}"
-            body_bytes = base64.b64decode(body_b64) if body_b64 else b""
-            fwd_headers = {
-                "Origin": f"{scheme}://{ip}",
-                "Referer": f"{scheme}://{ip}/"
-            }
-            has_auth = False
-            for k, v in headers_in.items():
-                kl = str(k).lower()
-                if kl in _HEADERS_BLOQUEADOS_PROXY:
-                    continue
-                if kl == "authorization" and str(v).strip():
-                    has_auth = True
-                fwd_headers[str(k)] = str(v)
+    try:
+        url = f"{scheme}://{ip}{path}"
+        body_bytes = base64.b64decode(body_b64) if body_b64 else b""
+        fwd_headers = {}
+        has_auth = False
+        for k, v in headers_in.items():
+            kl = str(k).lower()
+            if kl in _HEADERS_BLOQUEADOS_PROXY:
+                continue
+            if kl == "authorization" and str(v).strip():
+                has_auth = True
+            fwd_headers[str(k)] = str(v)
 
-            req_kwargs = {
-                "method": method,
-                "url": url,
-                "headers": fwd_headers,
-                "data": body_bytes if method in ("POST", "PUT", "PATCH", "DELETE") else None,
-                "timeout": (5, 12),
-                "allow_redirects": False,
-                "verify": False
-            }
-            r = _PROXY_SESSION.request(**req_kwargs)
+        req_kwargs = {
+            "method": method,
+            "url": url,
+            "headers": fwd_headers,
+            "data": body_bytes if method in ("POST", "PUT", "PATCH", "DELETE") else None,
+            "timeout": (6, 15),
+            "allow_redirects": False,
+            "verify": False
+        }
+        r = requests.request(**req_kwargs)
 
-            es_router = (ip == obtener_gateway_local())
-            if r.status_code == 401 and not has_auth and not es_router:
-                www_auth = (r.headers.get("WWW-Authenticate") or "").lower()
-                for usr, pwd in _obtener_credenciales_copia():
-                    auth_obj = HTTPDigestAuth(usr, pwd) if "digest" in www_auth else HTTPBasicAuth(usr, pwd)
-                    try:
-                        r_try = _PROXY_SESSION.request(auth=auth_obj, **req_kwargs)
-                        if r_try.status_code != 401:
-                            r = r_try
-                            break
-                    except Exception:
+        if r.status_code == 401 and not has_auth:
+            www_auth = (r.headers.get("WWW-Authenticate") or "").lower()
+            for usr, pwd in _obtener_credenciales_copia():
+                auth_obj = HTTPDigestAuth(usr, pwd) if "digest" in www_auth else HTTPBasicAuth(usr, pwd)
+                try:
+                    r_try = requests.request(auth=auth_obj, **req_kwargs)
+                    if r_try.status_code != 401:
+                        r = r_try
                         break
+                except Exception:
+                    break
 
-            raw_resp = r.content or b""
-            if len(raw_resp) > 4 * 1024 * 1024:
-                ws.send_json({"tipo": "http_resp", "req_id": req_id, "error": "Respuesta demasiado grande (> 4 MB) para el túnel."})
-                return
+        raw_resp = r.content or b""
+        if len(raw_resp) > 4 * 1024 * 1024:
+            ws.send_json({"tipo": "http_resp", "req_id": req_id, "error": "Respuesta demasiado grande (> 4 MB) para el túnel."})
+            return
 
-            resp_headers = {}
-            for k, v in r.headers.items():
-                if str(k).lower() == "set-cookie":
-                    continue
-                resp_headers[str(k)] = str(v)
+        resp_headers = {}
+        for k, v in r.headers.items():
+            if str(k).lower() == "set-cookie":
+                continue
+            resp_headers[str(k)] = str(v)
 
-            set_cookies = []
-            try:
-                if hasattr(r.raw, "headers") and hasattr(r.raw.headers, "getlist"):
-                    set_cookies = r.raw.headers.getlist("Set-Cookie") or []
-            except Exception:
-                pass
-            if not set_cookies and r.headers.get("Set-Cookie"):
-                set_cookies = [r.headers.get("Set-Cookie")]
-            if set_cookies:
-                resp_headers["Set-Cookie"] = set_cookies
+        set_cookies = []
+        try:
+            if hasattr(r.raw, "headers") and hasattr(r.raw.headers, "getlist"):
+                set_cookies = r.raw.headers.getlist("Set-Cookie") or []
+        except Exception:
+            pass
+        if not set_cookies and r.headers.get("Set-Cookie"):
+            set_cookies = [r.headers.get("Set-Cookie")]
+        if set_cookies:
+            resp_headers["Set-Cookie"] = set_cookies
 
-            ws.send_json({
-                "tipo": "http_resp",
-                "req_id": req_id,
-                "status": int(r.status_code),
-                "headers": resp_headers,
-                "body_b64": base64.b64encode(raw_resp).decode("ascii")
-            })
-        except Exception as e:
-            ws.send_json({
-                "tipo": "http_resp",
-                "req_id": req_id,
-                "error": f"No se pudo conectar a {scheme}://{ip} ({path}): {e}"
-            })
+        ws.send_json({
+            "tipo": "http_resp",
+            "req_id": req_id,
+            "status": int(r.status_code),
+            "headers": resp_headers,
+            "body_b64": base64.b64encode(raw_resp).decode("ascii")
+        })
+    except Exception as e:
+        ws.send_json({
+            "tipo": "http_resp",
+            "req_id": req_id,
+            "error": f"No se pudo conectar a {scheme}://{ip} ({path}): {e}"
+        })
 
 def _manejar_check_lan_ip_ws(ws, msg):
     req_id = str(msg.get("req_id") or "")
