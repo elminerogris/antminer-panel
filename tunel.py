@@ -695,18 +695,25 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
             txt = body_bytes.decode("latin-1", errors="ignore")
 
         if "text/html" in ct:
-            txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
-            txt = re.sub(r'(?i)(<base[^>]*\bhref\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', txt)
-            txt = re.sub(r'(?i)\b(href|src|action)\s*=\s*([\'"])(?!//|/proxy/)/', rf'\1=\2{prefix}/', txt)
-            txt = re.sub(r'(?i)\b(href|src|action)\s*=\s*(?![\'"])(?!//|/proxy/)/', rf'\1={prefix}/', txt)
-            txt = re.sub(r'(?i)url\(([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', txt)
-            txt = re.sub(r'(?i)(content=[\'"][^\'"]*url=)(?!//|/proxy/)/', rf'\1{prefix}/', txt)
-            txt = _reescribir_js_redirects(txt, prefix)
-            interceptor = _construir_interceptor_js(prefix, target_ip=target_ip)
-            if re.search(r'(?i)<head[^>]*>', txt):
-                txt = re.sub(r'(?i)(<head[^>]*>)', rf'\1{interceptor}', txt, count=1)
+            txt_strip = txt.lstrip()
+            es_json_o_xml = txt_strip.startswith(("{", "[", "<?xml"))
+            if es_json_o_xml:
+                txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
             else:
-                txt = interceptor + txt
+                txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
+                txt = re.sub(r'(?i)(<base[^>]*\bhref\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', txt)
+                txt = re.sub(r'(?i)\b(href|src|action)\s*=\s*([\'"])(?!//|/proxy/)/', rf'\1=\2{prefix}/', txt)
+                txt = re.sub(r'(?i)\b(href|src|action)\s*=\s*(?![\'"])(?!//|/proxy/)/', rf'\1={prefix}/', txt)
+                txt = re.sub(r'(?i)url\(([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', txt)
+                txt = re.sub(r'(?i)(content=[\'"][^\'"]*url=)(?!//|/proxy/)/', rf'\1{prefix}/', txt)
+                txt = _reescribir_js_redirects(txt, prefix)
+                es_doc_html = bool(re.search(r'(?is)<\s*(?:!doctype|html|head|body|frameset)\b', txt[:4096]))
+                if es_doc_html:
+                    interceptor = _construir_interceptor_js(prefix, target_ip=target_ip)
+                    if re.search(r'(?i)<head[^>]*>', txt):
+                        txt = re.sub(r'(?i)(<head[^>]*>)', rf'\1{interceptor}', txt, count=1)
+                    else:
+                        txt = interceptor + txt
         elif "text/css" in ct:
             txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
             txt = re.sub(r'(?i)url\(([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', txt)
@@ -942,7 +949,7 @@ def init_tunel(app):
                 flask_resp.headers[k] = str(v)
 
         if es_estatico:
-            flask_resp.headers["Cache-Control"] = "private, max-age=86400"
+            flask_resp.headers["Cache-Control"] = "private, max-age=60, must-revalidate"
 
         if request.args.get('scheme') or scheme == 'https':
             flask_resp.set_cookie('emg_proxy_scheme', scheme, path=f'{prefix}/', max_age=3600)
