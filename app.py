@@ -1,4 +1,4 @@
-from flask import Flask, request, session, redirect, url_for
+from flask import Flask, request, session, redirect, url_for, g
 import psycopg2.extras, os, time, traceback, secrets, hashlib
 from datetime import datetime, timedelta
 
@@ -33,7 +33,7 @@ def request_entity_too_large(error):
 # Cabeceras de Seguridad HTTP (Anti-Clickjacking, Anti-MIME sniffing, CSP y HTTPS forzado)
 @app.after_request
 def agregar_cabeceras_seguridad(response):
-    es_proxy = request.path.startswith('/proxy/')
+    es_proxy = request.path.startswith('/proxy/') or getattr(g, 'es_wildcard_proxy', False)
     response.headers['X-Frame-Options'] = 'SAMEORIGIN' if es_proxy else 'DENY'
     if not es_proxy:
         response.headers['X-Content-Type-Options'] = 'nosniff'
