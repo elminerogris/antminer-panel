@@ -70,6 +70,11 @@
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
     }
+    @keyframes scanRowShake {
+        0%, 100% { transform: translateX(0); }
+        20%, 60% { transform: translateX(-4px); }
+        40%, 80% { transform: translateX(4px); }
+    }
     .btn-scan-badge {
         font-size: 0.70em;
         font-weight: 700;
@@ -150,7 +155,7 @@
         border: 1px solid rgba(56, 189, 248, 0.38);
         border-radius: 16px;
         padding: 14px 16px 12px 16px;
-        max-width: 1060px;
+        max-width: 1080px;
         width: 100%;
         height: calc(100dvh - 20px);
         max-height: calc(100dvh - 20px);
@@ -322,7 +327,7 @@
         }
     }
 
-    /* Tarjetas KPI Compactas: [Número + Icono] arriba, [Etiqueta] abajo */
+    /* Tarjetas KPI Compactas */
     .scan-kpi-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -457,6 +462,7 @@
         flex-shrink: 0;
         align-items: center;
         gap: 8px;
+        flex-wrap: wrap;
     }
 
     /* Contenedor con SCROLL VERTICAL NATIVO */
@@ -517,6 +523,19 @@
         justify-content: center;
         flex-shrink: 0;
     }
+    .scan-group-auth-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.72em;
+        font-weight: 700;
+        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.18);
+        border: 1px solid rgba(239, 68, 68, 0.48);
+        padding: 2px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
 
     /* Botón interactivo de pista de deslizamiento lateral en móvil */
     .scan-swipe-hint {
@@ -571,7 +590,7 @@
     }
     .scan-table {
         width: 100%;
-        min-width: 540px;
+        min-width: 650px;
         border-collapse: collapse;
         font-size: 0.81em;
     }
@@ -591,9 +610,39 @@
         padding: 8px 10px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         vertical-align: middle;
+        transition: background-color 0.22s ease;
     }
     .scan-table tr:last-child td { border-bottom: none; }
 
+    /* ============================================================
+       FILA EN ROJO POR CONTRASEÑA / ACCESO RECHAZADO
+       ============================================================ */
+    .scan-table tr.scan-row-auth-error td {
+        background: rgba(239, 68, 68, 0.13) !important;
+        border-bottom-color: rgba(239, 68, 68, 0.28) !important;
+    }
+    .scan-table tr.scan-row-auth-error td:first-child {
+        box-shadow: inset 3px 0 0 #ef4444;
+    }
+    .scan-table tr.scan-row-auth-error .scan-asic-ico {
+        color: #f87171 !important;
+    }
+    .scan-table tr.scan-row-auth-error .scan-ip-box {
+        color: #fca5a5 !important;
+    }
+    .scan-table tr.scan-row-auth-shake {
+        animation: scanRowShake 0.34s ease;
+    }
+    .scan-table tr.scan-row-auth-ok-flash td {
+        background: rgba(16, 185, 129, 0.16) !important;
+    }
+
+    .scan-model-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
     .scan-asic-badge {
         display: inline-flex;
         align-items: center;
@@ -609,6 +658,22 @@
         color: #10b981;
         flex-shrink: 0;
     }
+    .scan-auth-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        width: fit-content;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: rgba(239, 68, 68, 0.22);
+        border: 1px solid rgba(248, 113, 113, 0.52);
+        color: #fecaca;
+        font-size: 0.69em;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+    }
+
     .scan-ip-box {
         display: inline-flex;
         align-items: center;
@@ -625,26 +690,126 @@
         padding: 5px 8px;
         border-radius: 6px;
         font-size: 0.86em;
-        width: 112px;
+        width: 104px;
         min-height: 30px;
+        box-sizing: border-box;
         outline: none;
     }
     .scan-inp-name:focus {
         border-color: #38bdf8;
         background: rgba(15, 23, 42, 0.95);
     }
-    .scan-sel-farm {
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: #e2e8f0;
-        padding: 5px 8px;
-        border-radius: 6px;
-        font-size: 0.84em;
-        max-width: 150px;
-        min-height: 30px;
-        outline: none;
+
+    /* Columna Usuario / Contraseña Profesional */
+    .scan-cred-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
     }
-    .scan-sel-farm:focus { border-color: #38bdf8; }
+    .scan-cred-field {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+    }
+    .scan-cred-ico {
+        position: absolute;
+        left: 7px;
+        width: 12px;
+        height: 12px;
+        color: #64748b;
+        pointer-events: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .scan-inp-cred {
+        background: rgba(11, 17, 30, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        color: #e2e8f0;
+        padding: 5px 7px 5px 22px;
+        border-radius: 6px;
+        font-size: 0.82em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        width: 84px;
+        height: 30px;
+        box-sizing: border-box;
+        outline: none;
+        transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .scan-inp-cred:focus {
+        border-color: #38bdf8;
+        background: rgba(15, 23, 42, 0.98);
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+    }
+    .scan-inp-cred.is-custom {
+        border-color: rgba(251, 191, 36, 0.55);
+        color: #fef3c7;
+    }
+    .scan-row-auth-error .scan-inp-cred {
+        border-color: rgba(248, 113, 113, 0.68);
+        background: rgba(69, 10, 10, 0.45);
+        color: #ffffff;
+    }
+    .scan-row-auth-error .scan-cred-ico {
+        color: #fca5a5;
+    }
+    .scan-row-auth-error .scan-inp-cred:focus {
+        border-color: #f87171;
+        box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+    }
+
+    /* Botón compacto Probar / Reintentar credenciales */
+    .btn-scan-retry-auth {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 30px;
+        padding: 0 8px;
+        border-radius: 6px;
+        background: rgba(239, 68, 68, 0.22);
+        border: 1px solid rgba(248, 113, 113, 0.65);
+        color: #fecaca;
+        font-size: 0.74em;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .btn-scan-retry-auth.is-soft {
+        background: rgba(56, 189, 248, 0.14);
+        border-color: rgba(56, 189, 248, 0.45);
+        color: #7dd3fc;
+    }
+    .btn-scan-retry-auth:disabled {
+        opacity: 0.65;
+        cursor: wait;
+    }
+    .btn-scan-retry-auth .spin-ico {
+        animation: radarSpin 0.85s linear infinite;
+    }
+
+    /* Anti-zoom en móvil al editar nombre o usuario/contraseña */
+    @media (max-width: 640px) {
+        .scan-inp-name {
+            font-size: 16px !important;
+            height: 32px !important;
+            width: 112px !important;
+            padding: 4px 7px !important;
+        }
+        .scan-inp-cred {
+            font-size: 16px !important;
+            height: 32px !important;
+            width: 96px !important;
+            padding: 4px 6px 4px 22px !important;
+        }
+        .btn-scan-retry-auth {
+            height: 32px !important;
+        }
+    }
 
     /* Contenedor de acciones con ancho estable para que nada salte */
     .scan-row-actions {
@@ -706,7 +871,7 @@
     }
     .btn-scan-pro-added:disabled { opacity: 0.75; cursor: wait; }
 
-    /* Botón LED con ancho fijo y sin texto extra */
+    /* Botón LED con ancho fijo */
     .btn-scan-pro-led {
         display: inline-flex;
         align-items: center;
@@ -781,7 +946,7 @@
         display: none;
     }
 
-    /* Hover SOLO en dispositivos con mouse (evita sticky-hover en celulares) */
+    /* Hover SOLO en dispositivos con mouse */
     @media (hover: hover) and (pointer: fine) {
         .btn-scanner-pro:hover {
             background: linear-gradient(135deg, rgba(14, 165, 233, 0.30) 0%, rgba(37, 99, 235, 0.42) 100%);
@@ -795,8 +960,21 @@
             color: #f87171;
             border-color: rgba(239, 68, 68, 0.5);
         }
-        .scan-table tr:hover td {
+        .scan-table tr:not(.scan-row-auth-error):hover td {
             background: rgba(56, 189, 248, 0.05);
+        }
+        .scan-table tr.scan-row-auth-error:hover td {
+            background: rgba(239, 68, 68, 0.19) !important;
+        }
+        .btn-scan-retry-auth:hover:not(:disabled) {
+            background: #dc2626;
+            border-color: #f87171;
+            color: #ffffff;
+        }
+        .btn-scan-retry-auth.is-soft:hover:not(:disabled) {
+            background: rgba(14, 165, 233, 0.28);
+            border-color: #38bdf8;
+            color: #ffffff;
         }
         .btn-scan-pro-add:hover {
             background: #059669;
@@ -833,7 +1011,7 @@
         }
     }
 
-    /* Notificación propia del Escáner: siempre visible encima de todo y con desvanecimiento suave */
+    /* Notificación propia del Escáner */
     #scanToastPro {
         position: fixed !important;
         bottom: 20px !important;
@@ -911,7 +1089,7 @@
         </div>
         <div>
             <strong>Escáner Inteligente de ASICs</strong>
-            <small>Detecta equipos ASIC en tus redes conectadas, edita sus nombres y agrégalos a tu granja en 1 clic.</small>
+            <small>Detecta equipos ASIC en tus redes conectadas, verifica sus credenciales y agrégalos a tu granja en 1 clic.</small>
         </div>
     </div>
     <button type="button" class="btn-scanner-pro" onclick="abrirSmartScanner()" title="Escanear redes conectadas para detectar ASICs">
@@ -972,7 +1150,7 @@
             <button type="button" class="btn-scan-close" onclick="cerrarSmartScanner()" title="Cerrar ventana">✕</button>
         </div>
 
-        <!-- Tarjetas KPI Compactas: Número + Icono en fila superior, Etiqueta debajo -->
+        <!-- Tarjetas KPI Compactas -->
         <div class="scan-kpi-grid" id="scanKpiGrid">
             <div class="scan-kpi-card" id="kpiCardTodos">
                 <div class="scan-kpi-top">
@@ -1069,6 +1247,9 @@
     const SVG_SCAN_ASIC_CHIP = `<svg class="scan-asic-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>`;
     const SVG_SCAN_FARM_RACK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>`;
     const SVG_SCAN_CAPACITY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-6"/></svg>`;
+    const SVG_SCAN_USER = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
+    const SVG_SCAN_LOCK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`;
+    const SVG_SCAN_RETRY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>`;
 
     let scanState = {
         esPro: false,
@@ -1083,11 +1264,13 @@
         nombres: {},
         granjaPorIp: {},
         agentPorIp: {},
+        credPorIp: {},
+        authOverridePorIp: {},
         ledPorIp: {},
         colapsados: new Set(),
         huboCambios: false,
         lastRenderSig: '',
-        lastKpis: { totAsics: 0, totNuevos: 0, totAnadidos: 0 }
+        lastKpis: { totAsics: 0, totNuevos: 0, totAnadidos: 0, totAuthError: 0 }
     };
 
     function _sanitizarNombreAsic(val) {
@@ -1100,6 +1283,69 @@
             inpEl.value = limpio;
         }
         scanState.nombres[itemKey] = limpio;
+    }
+
+    function _obtenerCredencialesFila(itemKey, d = null) {
+        const saved = scanState.credPorIp[itemKey];
+        if (saved) {
+            return {
+                usuario: saved.usuario !== undefined ? saved.usuario : 'root',
+                password: saved.password !== undefined ? saved.password : 'root',
+                dirty: !!saved.dirty
+            };
+        }
+        const defUser = (d && (d.usuario || d.user || d.asic_user)) ? String(d.usuario || d.user || d.asic_user) : 'root';
+        const defPass = (d && (d.password !== undefined ? d.password : (d.pass !== undefined ? d.pass : d.asic_pass))) !== undefined
+            ? String(d.password !== undefined ? d.password : (d.pass !== undefined ? d.pass : d.asic_pass))
+            : 'root';
+        return { usuario: defUser || 'root', password: defPass || 'root', dirty: false };
+    }
+
+    function _tieneErrorAuth(d, itemKey = '') {
+        if (itemKey && itemKey in scanState.authOverridePorIp) {
+            return !!scanState.authOverridePorIp[itemKey].error;
+        }
+        if (!d) return false;
+        if (d.auth_error === true || d.error_auth === true || d.login_error === true || d.credenciales_invalidas === true) return true;
+        if (d.auth_ok === false) return true;
+        if (Number(d.http_status || d.status_code || 0) === 401) return true;
+        const st = String(d.auth_status || d.estado_auth || '').toLowerCase();
+        return st === 'error' || st === 'failed' || st === 'unauthorized' || st === '401';
+    }
+
+    function _mensajeErrorAuth(d, itemKey = '') {
+        if (itemKey && scanState.authOverridePorIp[itemKey] && scanState.authOverridePorIp[itemKey].msg) {
+            return scanState.authOverridePorIp[itemKey].msg;
+        }
+        return (d && (d.auth_msg || d.auth_error_msg)) ? String(d.auth_msg || d.auth_error_msg) : 'Clave incorrecta';
+    }
+
+    function _manejarInputCredencial(itemKey, campo, inpEl) {
+        const cur = _obtenerCredencialesFila(itemKey);
+        const val = String(inpEl ? inpEl.value : '');
+        cur[campo] = val;
+        cur.dirty = true;
+        scanState.credPorIp[itemKey] = cur;
+
+        if (inpEl) {
+            const esCustom = (val.trim() !== 'root' && val.trim() !== '');
+            inpEl.classList.toggle('is-custom', esCustom);
+        }
+
+        const tr = inpEl ? inpEl.closest('tr') : null;
+        const retryBtn = tr ? tr.querySelector('.btn-scan-retry-auth') : null;
+        if (retryBtn) {
+            retryBtn.style.display = 'inline-flex';
+        }
+    }
+
+    function _manejarEnterCredencial(ev, ip, farmId, agentId, itemKey, inpEl) {
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            const tr = inpEl ? inpEl.closest('tr') : null;
+            const retryBtn = tr ? tr.querySelector('.btn-scan-retry-auth') : null;
+            probarCredencialesAsic(ip, farmId, agentId, itemKey, retryBtn);
+        }
     }
 
     function _esMovilScanner() {
@@ -1300,7 +1546,7 @@
         });
     }
 
-function _actualizarCapacidadHeader() {
+    function _actualizarCapacidadHeader() {
         const capEl = document.getElementById('scanHeaderCapacity');
         if (!capEl) return;
         const limShow = scanState.limite > 0 ? scanState.limite : {{ limite_efectivo if (limite_efectivo is defined and limite_efectivo > 0) else 3 }};
@@ -1418,7 +1664,7 @@ function _actualizarCapacidadHeader() {
         scanState.farmFiltroNombre = '';
         scanState.huboCambios = false;
         scanState.lastRenderSig = '';
-        scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0 };
+        scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0, totAuthError: 0 };
 
         const titleEl = document.getElementById('scanModalTitleText');
         if (titleEl) titleEl.innerText = 'Escáner de ASICs · Todas las Granjas';
@@ -1446,7 +1692,7 @@ function _actualizarCapacidadHeader() {
         scanState.farmFiltroNombre = farmNombre || farmId || '';
         scanState.huboCambios = false;
         scanState.lastRenderSig = '';
-        scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0 };
+        scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0, totAuthError: 0 };
         scanState.colapsados.clear();
 
         const titleEl = document.getElementById('scanModalTitleText');
@@ -1504,7 +1750,10 @@ function _actualizarCapacidadHeader() {
         const ubicacion = scanState.farmFiltroNombre
             ? ` en ${scanState.farmFiltroNombre}`
             : ((scanState.routersCount > 1) ? ` en ${scanState.routersCount} routers` : '');
-        banner.innerText = `Escaneo completo${ubicacion} — ${k.totAsics} ASIC(s) (${k.totNuevos} nuevos, ${k.totAnadidos} añadidos)`;
+        const alertaAuth = k.totAuthError > 0
+            ? ` · ${k.totAuthError} con clave incorrecta`
+            : '';
+        banner.innerText = `Escaneo completo${ubicacion} — ${k.totAsics} ASIC(s) (${k.totNuevos} nuevos, ${k.totAnadidos} añadidos${alertaAuth})`;
         banner.style.display = 'flex';
     }
 
@@ -1636,18 +1885,30 @@ function _actualizarCapacidadHeader() {
             _actualizarCapacidadHeader();
             actualizarBadgesNuevos();
 
-            scanState.descubiertos.forEach(d => {
-                const itemKey = `${d.router_farm_id || d.farm_id || 'def'}_${d.ip}`;
+            const sincronizarDatosAsic = (d, groupFarmId = '') => {
+                const itemKey = `${groupFarmId || d.router_farm_id || d.farm_id || 'def'}_${d.ip}`;
                 if (!(itemKey in scanState.nombres)) {
                     scanState.nombres[itemKey] = _sanitizarNombreAsic(d.nombre || '');
                 }
                 if (!(itemKey in scanState.granjaPorIp)) {
-                    scanState.granjaPorIp[itemKey] = scanState.farmFiltroId || d.farm_id || d.router_farm_id || '';
+                    scanState.granjaPorIp[itemKey] = scanState.farmFiltroId || d.farm_id || d.router_farm_id || groupFarmId || '';
                 }
                 if (d.agent_id) {
                     scanState.agentPorIp[itemKey] = d.agent_id;
                 }
-            });
+                if (!scanState.credPorIp[itemKey] || !scanState.credPorIp[itemKey].dirty) {
+                    const srvUser = d.usuario || d.user || d.asic_user || 'root';
+                    const srvPass = (d.password !== undefined ? d.password : (d.pass !== undefined ? d.pass : d.asic_pass)) ?? 'root';
+                    scanState.credPorIp[itemKey] = {
+                        usuario: String(srvUser || 'root'),
+                        password: String(srvPass === '' ? 'root' : srvPass),
+                        dirty: false
+                    };
+                }
+            };
+
+            scanState.descubiertos.forEach(d => sincronizarDatosAsic(d));
+            scanState.grupos.forEach(g => (g.mineros || []).forEach(m => sincronizarDatosAsic(m, g.farm_id)));
 
             renderizarEscaner(forceRender);
             document.getElementById('scanProgFound').innerText = textoEncontrados();
@@ -1683,10 +1944,18 @@ function _actualizarCapacidadHeader() {
         const nomVal = escHtml(_sanitizarNombreAsic(rawNom));
         const fSel = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || d.farm_id || d.router_farm_id || g.farm_id || '';
         const agId = d.agent_id || scanState.agentPorIp[itemKey] || '';
-        const optsGranja = scanState.granjas.map(gr => {
-            const selAttr = (gr.farm_id === fSel) ? 'selected' : '';
-            return `<option value="${escHtml(gr.farm_id)}" ${selAttr}>${escHtml(gr.nombre || gr.farm_id)}</option>`;
-        }).join('');
+
+        const cred = _obtenerCredencialesFila(itemKey, d);
+        const userVal = escHtml(cred.usuario);
+        const passVal = escHtml(cred.password);
+        const userCustomCls = (cred.usuario.trim() !== 'root' && cred.usuario.trim() !== '') ? ' is-custom' : '';
+        const passCustomCls = (cred.password.trim() !== 'root' && cred.password.trim() !== '') ? ' is-custom' : '';
+
+        const errAuth = _tieneErrorAuth(d, itemKey);
+        const msgAuth = _mensajeErrorAuth(d, itemKey);
+        const rowAuthCls = errAuth ? 'scan-row-auth-error' : '';
+        const mostrarRetry = errAuth || cred.dirty;
+        const retryCls = errAuth ? 'btn-scan-retry-auth' : 'btn-scan-retry-auth is-soft';
 
         const claveLed = `${d.ip}|${agId}`;
         const estadoLed = scanState.ledPorIp[claveLed] ?? scanState.ledPorIp[d.ip] ?? null;
@@ -1703,16 +1972,41 @@ function _actualizarCapacidadHeader() {
             ? `<button type="button" class="btn-scan-pro-added" title="Clic para quitar de tu granja" onclick="quitarMineroDesdeEscaner(${escJsArg(d.ip)}, ${escJsArg(d.farm_id || g.farm_id)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">${SVG_SCAN_CHECK}<span>Añadido</span></button>`
             : `<button type="button" class="btn-scan-pro-add" onclick="agregarMineroDesdeEscaner(${escJsArg(d.ip)}, ${escJsArg(fSel)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">${SVG_SCAN_PLUS}<span>Agregar</span></button>`;
 
-        const colGranjaHtml = scanState.farmFiltroId
-            ? `<span style="background:rgba(56, 189, 248, 0.12); color:#38bdf8; border:1px solid rgba(56, 189, 248, 0.30); padding:4px 8px; border-radius:6px; font-size:0.78em; font-weight:700; white-space:nowrap;">${escHtml(g.farm_nombre)}</span>`
-            : `<select class="scan-sel-farm" onchange="scanState.granjaPorIp[${escJsArg(itemKey)}]=this.value">
-                   ${optsGranja || '<option value="">Granja 001</option>'}
-               </select>`;
+        const badgeAuthHtml = errAuth
+            ? `<span class="scan-auth-badge" title="El escáner no pudo autenticarse en este ASIC. Corrige usuario/contraseña y presiona Probar.">${SVG_SCAN_LOCK}<span>${escHtml(msgAuth)}</span></span>`
+            : '';
 
-        return `<tr data-row-key="${escHtml(itemKey)}">
+        const colCredsHtml = `
+            <div class="scan-cred-wrap">
+                <span class="scan-cred-field" title="Usuario del panel web del ASIC (por defecto: root)">
+                    <span class="scan-cred-ico" aria-hidden="true">${SVG_SCAN_USER}</span>
+                    <input type="text" class="scan-inp-cred is-user${userCustomCls}" value="${userVal}" placeholder="root"
+                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           oninput="_manejarInputCredencial(${escJsArg(itemKey)}, 'usuario', this)"
+                           onkeydown="_manejarEnterCredencial(event, ${escJsArg(d.ip)}, ${escJsArg(fSel)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">
+                </span>
+                <span class="scan-cred-field" title="Contraseña del panel web del ASIC (por defecto: root)">
+                    <span class="scan-cred-ico" aria-hidden="true">${SVG_SCAN_LOCK}</span>
+                    <input type="text" class="scan-inp-cred is-pass${passCustomCls}" value="${passVal}" placeholder="root"
+                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           oninput="_manejarInputCredencial(${escJsArg(itemKey)}, 'password', this)"
+                           onkeydown="_manejarEnterCredencial(event, ${escJsArg(d.ip)}, ${escJsArg(fSel)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">
+                </span>
+                <button type="button" class="${retryCls}" style="display:${mostrarRetry ? 'inline-flex' : 'none'};"
+                        title="Probar acceso al ASIC con estas credenciales"
+                        onclick="probarCredencialesAsic(${escJsArg(d.ip)}, ${escJsArg(fSel)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">
+                    ${SVG_SCAN_RETRY}<span>Probar</span>
+                </button>
+            </div>
+        `;
+
+        return `<tr class="${rowAuthCls}" data-row-key="${escHtml(itemKey)}">
             <td translate="no">
-                <div class="scan-asic-badge">
-                    ${SVG_SCAN_ASIC_CHIP} <span>${escHtml(d.modelo || 'ASIC Miner')}</span>
+                <div class="scan-model-stack">
+                    <div class="scan-asic-badge">
+                        ${SVG_SCAN_ASIC_CHIP} <span>${escHtml(d.modelo || 'ASIC Miner')}</span>
+                    </div>
+                    ${badgeAuthHtml}
                 </div>
             </td>
             <td>
@@ -1724,7 +2018,7 @@ function _actualizarCapacidadHeader() {
                 <input type="text" class="scan-inp-name" maxlength="15" value="${nomVal}" placeholder="ID" oninput="_manejarInputNombreAsic(${escJsArg(itemKey)}, this)">
             </td>
             <td>
-                ${colGranjaHtml}
+                ${colCredsHtml}
             </td>
             <td style="text-align:right;">
                 <div class="scan-row-actions">
@@ -1738,17 +2032,19 @@ function _actualizarCapacidadHeader() {
     function renderizarEscaner(force = false) {
         const wrap = document.getElementById('scanGroupsWrap');
 
-        let totAsics = 0, totNuevos = 0, totAnadidos = 0;
+        let totAsics = 0, totNuevos = 0, totAnadidos = 0, totAuthError = 0;
         (scanState.grupos || []).forEach(g => {
             (g.mineros || []).forEach(m => {
                 if (!_esAsicReal(m)) return;
                 totAsics++;
                 if (m.ya_agregado) totAnadidos++;
                 else totNuevos++;
+                const itemKey = `${g.farm_id}_${m.ip}`;
+                if (_tieneErrorAuth(m, itemKey)) totAuthError++;
             });
         });
 
-        scanState.lastKpis = { totAsics, totNuevos, totAnadidos };
+        scanState.lastKpis = { totAsics, totNuevos, totAnadidos, totAuthError };
         aplicarKpisAlDom();
         _actualizarCapacidadHeader();
 
@@ -1774,10 +2070,14 @@ function _actualizarCapacidadHeader() {
             farmFiltroId: scanState.farmFiltroId,
             colapsados: Array.from(scanState.colapsados),
             ledPorIp: scanState.ledPorIp,
+            authOverride: scanState.authOverridePorIp,
             grupos: (scanState.grupos || []).map(g => ({
                 id: g.farm_id,
                 nom: g.farm_nombre,
-                m: (g.mineros || []).filter(_esAsicReal).map(m => [m.ip, m.modelo, m.ya_agregado, m.farm_id])
+                m: (g.mineros || []).filter(_esAsicReal).map(m => {
+                    const k = `${g.farm_id}_${m.ip}`;
+                    return [m.ip, m.modelo, m.ya_agregado, m.farm_id, _tieneErrorAuth(m, k), m.usuario || '', m.password || ''];
+                })
             }))
         });
 
@@ -1823,6 +2123,12 @@ function _actualizarCapacidadHeader() {
             const asicsFiltrados = ordenarPorEstadoIp((g.mineros || []).filter(_esAsicReal));
             const isCol = scanState.colapsados.has(g.farm_id);
             const nuevosEnRouter = (g.mineros || []).filter(m => _esAsicReal(m) && !m.ya_agregado);
+            const authErrorsEnRouter = asicsFiltrados.filter(m => _tieneErrorAuth(m, `${g.farm_id}_${m.ip}`)).length;
+
+            const pillAuthGrupo = authErrorsEnRouter > 0
+                ? `<span class="scan-group-auth-pill">${SVG_SCAN_LOCK}<span>${authErrorsEnRouter} sin acceso</span></span>`
+                : '';
+
             const btnRouterBulk = (!esMovil && nuevosEnRouter.length > 0)
                 ? `<button type="button" class="btn-scan-router-bulk" title="Agregar todos los ASICs nuevos descubiertos en esta red" onclick="event.stopPropagation(); agregarNuevosDeRouter(${escJsArg(g.farm_id)})">+ Nuevos (${nuevosEnRouter.length})</button>`
                 : '';
@@ -1842,6 +2148,7 @@ function _actualizarCapacidadHeader() {
                         <span class="scan-farm-ico-box">${SVG_SCAN_FARM_RACK}</span>
                         <span>${escHtml(g.farm_nombre)}</span>
                         <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados} ASIC)</span>
+                        ${pillAuthGrupo}
                     </div>
                     <div style="display:flex; align-items:center; gap:6px;">
                         ${swipeHintHtml}
@@ -1853,6 +2160,7 @@ function _actualizarCapacidadHeader() {
                         <span class="scan-farm-ico-box">${SVG_SCAN_FARM_RACK}</span>
                         <span style="font-weight:700; color:#f8fafc;">${escHtml(g.farm_nombre)}</span>
                         <span style="font-size:0.78em; color:#94a3b8; font-family:monospace;">(${totalMostrados} ASIC)</span>
+                        ${pillAuthGrupo}
                     </div>
                     <div style="display:flex; align-items:center; gap:6px;">
                         ${swipeHintHtml}
@@ -1871,7 +2179,7 @@ function _actualizarCapacidadHeader() {
                                         <th>Equipo / Modelo</th>
                                         <th>IP</th>
                                         <th>ID</th>
-                                        <th>Granja</th>
+                                        <th>Usuario / Contraseña</th>
                                         <th style="text-align:right;">Acciones</th>
                                     </tr>
                                 </thead>
@@ -1899,6 +2207,81 @@ function _actualizarCapacidadHeader() {
 
         if (force) {
             _iniciarPistaDesplazamientoMovil();
+        }
+    }
+
+    async function probarCredencialesAsic(ip, farmId, agentId, itemKey, btn) {
+        if (!ip) return;
+        if (btn && (btn.disabled || btn.dataset.busy === '1')) return;
+
+        const cred = _obtenerCredencialesFila(itemKey);
+        const usuario = (cred.usuario || '').trim() || 'root';
+        const password = cred.password !== undefined ? cred.password : 'root';
+        const fId = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
+        const agId = agentId || scanState.agentPorIp[itemKey] || '';
+
+        const prevHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.dataset.busy = '1';
+            btn.innerHTML = `<span class="spin-ico">${SVG_SCAN_RETRY}</span><span>...</span>`;
+        }
+
+        try {
+            const r = await _fetchConTimeout('/api/escaner/probar_credenciales', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip, farm_id: fId, agent_id: agId, usuario, password })
+            }, 15000);
+            const j = await r.json().catch(() => ({ ok: false }));
+
+            if (r.ok && j.ok && !j.auth_error && j.auth_ok !== false) {
+                scanState.credPorIp[itemKey] = { usuario, password, dirty: false };
+                scanState.authOverridePorIp[itemKey] = { error: false, msg: '' };
+
+                // Actualizar modelo/datos en memoria si el agente devolvió info nueva tras autenticarse
+                scanState.grupos.forEach(g => {
+                    (g.mineros || []).forEach(m => {
+                        if (m.ip === ip && `${g.farm_id}_${m.ip}` === itemKey) {
+                            m.auth_error = false;
+                            m.auth_ok = true;
+                            m.usuario = usuario;
+                            m.password = password;
+                            if (j.modelo) m.modelo = j.modelo;
+                        }
+                    });
+                });
+
+                renderizarEscaner(true);
+                const trOk = document.querySelector(`#scanGroupsWrap tr[data-row-key="${CSS.escape(itemKey)}"]`);
+                if (trOk) {
+                    trOk.classList.add('scan-row-auth-ok-flash');
+                    setTimeout(() => trOk.classList.remove('scan-row-auth-ok-flash'), 900);
+                }
+                mostrarToastEscaner(`Acceso correcto en ${ip} (${usuario})`);
+            } else {
+                const msgErr = j.auth_msg || j.msg || (r.status === 404 ? 'Falta habilitar /api/escaner/probar_credenciales en el servidor' : 'Clave incorrecta');
+                if (r.status !== 404) {
+                    scanState.authOverridePorIp[itemKey] = { error: true, msg: 'Clave incorrecta' };
+                    renderizarEscaner(true);
+                    const trErr = document.querySelector(`#scanGroupsWrap tr[data-row-key="${CSS.escape(itemKey)}"]`);
+                    if (trErr) {
+                        trErr.classList.remove('scan-row-auth-shake');
+                        void trErr.offsetWidth;
+                        trErr.classList.add('scan-row-auth-shake');
+                    }
+                }
+                mostrarToastEscaner(`${ip}: ${msgErr}`, false);
+            }
+        } catch (e) {
+            mostrarToastEscaner(`Sin respuesta al probar credenciales en ${ip}`, false);
+        } finally {
+            if (btn && btn.isConnected) {
+                btn.disabled = false;
+                btn.dataset.busy = '0';
+                btn.innerHTML = prevHtml || `${SVG_SCAN_RETRY}<span>Probar</span>`;
+                btn.blur();
+            }
         }
     }
 
@@ -1941,19 +2324,39 @@ function _actualizarCapacidadHeader() {
     async function agregarTodosLosNuevos() {
         if (_enviandoBulk) return;
         const items = [];
+        let omitidosAuth = 0;
+
         scanState.grupos.forEach(g => {
             (g.mineros || []).forEach(m => {
                 if (_esAsicReal(m) && !m.ya_agregado) {
                     const itemKey = `${g.farm_id}_${m.ip}`;
+                    const cred = _obtenerCredencialesFila(itemKey, m);
+                    if (_tieneErrorAuth(m, itemKey) && !cred.dirty) {
+                        omitidosAuth++;
+                        return;
+                    }
                     const nombre = _sanitizarNombreAsic((scanState.nombres[itemKey] || m.nombre || '')).trim();
                     const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || g.farm_id || '';
-                    items.push({ ip: m.ip, nombre, farm_id, agent_id: m.agent_id || '', _grupoId: g.farm_id });
+                    items.push({
+                        ip: m.ip,
+                        nombre,
+                        farm_id,
+                        agent_id: m.agent_id || '',
+                        usuario: (cred.usuario || 'root').trim() || 'root',
+                        password: cred.password !== undefined ? cred.password : 'root',
+                        _grupoId: g.farm_id
+                    });
                 }
             });
         });
 
         if (items.length === 0) {
-            mostrarToastEscaner('No hay ASICs nuevos pendientes por agregar');
+            mostrarToastEscaner(
+                omitidosAuth > 0
+                    ? `Corrige primero las credenciales de los ${omitidosAuth} ASIC(s) en rojo.`
+                    : 'No hay ASICs nuevos pendientes por agregar',
+                omitidosAuth === 0
+            );
             return;
         }
 
@@ -1984,7 +2387,8 @@ function _actualizarCapacidadHeader() {
                 scanState.huboCambios = true;
                 items.forEach(it => _registrarMutacionReciente(it._grupoId || it.farm_id, it.ip, true));
                 const txtDestino = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'a tu flota';
-                mostrarToastEscaner(`Se agregaron ${items.length} ASIC(s) ${txtDestino}.`);
+                const extra = omitidosAuth > 0 ? ` (${omitidosAuth} omitidos por clave incorrecta)` : '';
+                mostrarToastEscaner(`Se agregaron ${items.length} ASIC(s) ${txtDestino}${extra}.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
@@ -2008,16 +2412,34 @@ function _actualizarCapacidadHeader() {
         if (!grupo) return;
 
         const items = [];
+        let omitidosAuth = 0;
         (grupo.mineros || []).forEach(m => {
             if (_esAsicReal(m) && !m.ya_agregado) {
                 const itemKey = `${farmId}_${m.ip}`;
+                const cred = _obtenerCredencialesFila(itemKey, m);
+                if (_tieneErrorAuth(m, itemKey) && !cred.dirty) {
+                    omitidosAuth++;
+                    return;
+                }
                 const nombre = _sanitizarNombreAsic((scanState.nombres[itemKey] || m.nombre || '')).trim();
                 const fId = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || m.farm_id || m.router_farm_id || farmId || '';
-                items.push({ ip: m.ip, nombre, farm_id: fId, agent_id: m.agent_id || '' });
+                items.push({
+                    ip: m.ip,
+                    nombre,
+                    farm_id: fId,
+                    agent_id: m.agent_id || '',
+                    usuario: (cred.usuario || 'root').trim() || 'root',
+                    password: cred.password !== undefined ? cred.password : 'root'
+                });
             }
         });
 
-        if (items.length === 0) return;
+        if (items.length === 0) {
+            if (omitidosAuth > 0) {
+                mostrarToastEscaner(`Corrige las credenciales de los ${omitidosAuth} ASIC(s) en rojo primero.`, false);
+            }
+            return;
+        }
 
         if (!scanState.esPro && scanState.limite > 0 && (scanState.activosCount + items.length) > scanState.limite) {
             mostrarAvisoLimitePlan(`No puedes agregar ${items.length} mineros porque superarías el límite de tu plan.`);
@@ -2039,7 +2461,8 @@ function _actualizarCapacidadHeader() {
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 items.forEach(it => _registrarMutacionReciente(farmId, it.ip, true));
-                mostrarToastEscaner(`${items.length} ASIC(s) de ${grupo.farm_nombre} agregados.`);
+                const extra = omitidosAuth > 0 ? ` (${omitidosAuth} sin acceso)` : '';
+                mostrarToastEscaner(`${items.length} ASIC(s) de ${grupo.farm_nombre} agregados${extra}.`);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
             } else {
                 mostrarToastEscaner(`${j.msg || 'No se pudieron agregar.'}`, false);
@@ -2106,12 +2529,17 @@ function _actualizarCapacidadHeader() {
         const farm_id = scanState.farmFiltroId || scanState.granjaPorIp[itemKey] || farmId || '';
         const agId = agentId || scanState.agentPorIp[itemKey] || '';
         const grupoId = itemKey.endsWith('_' + ip) ? itemKey.slice(0, -(ip.length + 1)) : farm_id;
+        const cred = _obtenerCredencialesFila(itemKey);
+        const usuario = (cred.usuario || 'root').trim() || 'root';
+        const password = cred.password !== undefined ? cred.password : 'root';
 
         try {
             const r = await _fetchConTimeout('/api/escaner/agregar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ items: [{ ip, nombre, farm_id, agent_id: agId }] })
+                body: JSON.stringify({
+                    items: [{ ip, nombre, farm_id, agent_id: agId, usuario, password }]
+                })
             }, 15000);
             const j = await r.json().catch(() => ({ ok: false }));
             if (r.status === 403 || j.limite_alcanzado) {
@@ -2119,9 +2547,18 @@ function _actualizarCapacidadHeader() {
                 _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, farm_id, agId, itemKey);
                 return;
             }
+            if (r.status === 401 || j.auth_error) {
+                scanState.authOverridePorIp[itemKey] = { error: true, msg: j.auth_msg || 'Clave incorrecta' };
+                _actualizarBotonAgregarEnSitio(btn, false, ip, farm_id, agId, itemKey);
+                renderizarEscaner(true);
+                mostrarToastEscaner(j.msg || `Contraseña rechazada en ${ip}. Edítala en la fila roja.`, false);
+                return;
+            }
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
                 scanState.activosCount++;
+                scanState.credPorIp[itemKey] = { usuario, password, dirty: false };
+                scanState.authOverridePorIp[itemKey] = { error: false, msg: '' };
                 _registrarMutacionReciente(grupoId, ip, true);
                 _actualizarEstadoLocalAsic(itemKey, ip, true);
 
