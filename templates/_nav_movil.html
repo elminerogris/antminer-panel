@@ -1,0 +1,582 @@
+<!-- Sistema Global: Barra Fija PC + Barra Fluida Móvil (Cero Saltos) + Pull-to-Refresh + Volver Arriba -->
+<style>
+    /* Evita bloqueos de scroll en móviles y el doble spinner nativo */
+    html, body {
+        overflow-x: clip;
+        overscroll-behavior-y: contain;
+    }
+
+    /* Espaciador invisible: solo activo en móvil para reservar la altura exacta sin saltos */
+    .emg-topbar-spacer {
+        display: none;
+        width: 100%;
+        flex-shrink: 0;
+        pointer-events: none;
+    }
+
+    /* En computadora (PC): la barra permanece SIEMPRE fija y visible dentro de .right-container */
+    @media (min-width: 769px) {
+        .emg-topbar-spacer {
+            display: none !important;
+        }
+        body.mobile-topbar-hidden .emg-smart-topbar,
+        .emg-smart-topbar.mobile-topbar-hidden {
+            transform: translate3d(0, 0, 0) !important;
+            pointer-events: auto !important;
+            visibility: visible !important;
+        }
+    }
+
+    /* En celular: barra en capa GPU fija + ocultamiento fluido solo con transform (cero reflujos) */
+    @media (max-width: 768px) {
+        .emg-topbar-spacer {
+            display: block;
+        }
+        .emg-smart-topbar {
+            position: fixed !important;
+            top: 0;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            z-index: 1500 !important;
+            transform: translate3d(0, 0, 0);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            will-change: transform;
+            backface-visibility: hidden;
+        }
+        body.mobile-topbar-hidden .emg-smart-topbar,
+        .emg-smart-topbar.mobile-topbar-hidden {
+            margin-top: 0 !important;
+            transform: translate3d(0, calc(-100% - 8px), 0) !important;
+            pointer-events: none !important;
+        }
+    }
+
+    /* Indicador flotante Pull-to-Refresh */
+    .emg-ptr-pill {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        z-index: 1600;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.94);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #e2e8f0;
+        font-size: 0.78em;
+        font-weight: 700;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        pointer-events: none;
+        opacity: 0;
+        transform: translate3d(-50%, -64px, 0);
+        will-change: transform, opacity;
+        white-space: nowrap;
+    }
+    .emg-ptr-pill.is-animating {
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .emg-ptr-pill.is-ready {
+        border-color: rgba(16, 185, 129, 0.78);
+        color: #34d399;
+        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+    }
+    .emg-ptr-icon {
+        width: 15px;
+        height: 15px;
+        color: #38bdf8;
+        flex-shrink: 0;
+        transition: color 0.2s ease;
+    }
+    .emg-ptr-pill.is-ready .emg-ptr-icon,
+    .emg-ptr-pill.is-refreshing .emg-ptr-icon {
+        color: #34d399;
+    }
+    .emg-ptr-pill.is-refreshing .emg-ptr-icon {
+        animation: emgPtrSpin 0.75s linear infinite;
+    }
+    @keyframes emgPtrSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    /* Botón flotante minimalista "Volver arriba" (solo celular) */
+    .emg-scroll-top-btn {
+        display: none;
+        position: fixed;
+        right: 16px;
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        z-index: 1450;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.82);
+        border: 1px solid rgba(56, 189, 248, 0.42);
+        color: #38bdf8;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transform: translate3d(0, 14px, 0) scale(0.9);
+        transition: opacity 0.35s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .emg-scroll-top-btn.is-visible {
+        opacity: 0.95;
+        pointer-events: auto;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    /* Atenuación suave tras 2 segundos sin deslizar */
+    .emg-scroll-top-btn.is-visible.is-dimmed {
+        opacity: 0.35;
+    }
+    .emg-scroll-top-btn:active {
+        opacity: 1 !important;
+        transform: translate3d(0, 0, 0) scale(0.92);
+        border-color: #7dd3fc;
+    }
+    :root[data-theme="light"] .emg-ptr-pill,
+    :root[data-theme="light"] .emg-scroll-top-btn {
+        background: rgba(255, 255, 255, 0.92);
+        border-color: rgba(37, 99, 235, 0.35);
+        color: #2563eb;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+    :root[data-theme="light"] .emg-ptr-pill.is-ready {
+        border-color: rgba(5, 150, 105, 0.55);
+        color: #059669;
+    }
+
+    @media (max-width: 768px) {
+        .emg-scroll-top-btn {
+            display: inline-flex;
+        }
+    }
+</style>
+
+<!-- Indicador Pull-to-Refresh -->
+<div id="emgPtrPill" class="emg-ptr-pill" aria-hidden="true">
+    <svg class="emg-ptr-icon" id="emgPtrIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+        <polyline points="21 3 21 9 15 9"></polyline>
+    </svg>
+    <span id="emgPtrTxt">Desliza para actualizar</span>
+</div>
+
+<!-- Botón flotante minimalista Volver Arriba -->
+<button type="button" id="emgScrollTopBtn" class="emg-scroll-top-btn" aria-label="Volver arriba" title="Volver arriba">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+</button>
+
+<script>
+(function() {
+    if (window.__emgGlobalNavInit) return;
+    window.__emgGlobalNavInit = true;
+
+    const MOBILE_BP      = 768;
+    const HIDE_THRESHOLD = 32;   // px bajando continuos para ocultar barra
+    const SHOW_THRESHOLD = 22;   // px subiendo continuos para mostrar barra
+    const TOP_SAFE_ZONE  = 16;   // siempre visible cerca del tope superior
+    const MIN_SCROLLABLE = 140;  // no ocultar en páginas cortas
+    const BTN_SHOW_Y     = 350;  // px bajados para mostrar flecha flotante
+    const BTN_DIM_MS     = 2000; // ms sin mover pantalla para atenuar flecha
+
+    let topbarEl = null;
+    let spacerEl = null;
+    let scrollEl = null;
+    let lastY = 0;
+    let accumDelta = 0;
+    let lastDir = 0;
+    let isBarHidden = false;
+    let ticking = false;
+    let modalLockCount = 0;
+    let dimTimer = null;
+
+    const scrollBtn = document.getElementById('emgScrollTopBtn');
+
+    function obtenerContenedorScroll() {
+        if (scrollEl && document.body.contains(scrollEl)) return scrollEl;
+        scrollEl = document.getElementById('mainScrollArea');
+        return scrollEl;
+    }
+
+    function getScrollY() {
+        const sc = obtenerContenedorScroll();
+        if (sc) return Math.max(0, sc.scrollTop || 0);
+        return Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+    }
+
+    function getMaxScroll() {
+        const sc = obtenerContenedorScroll();
+        if (sc) return Math.max(0, sc.scrollHeight - sc.clientHeight);
+        return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
+    function hayModalAbierto() {
+        if (modalLockCount > 0) return true;
+        if (document.body.classList.contains('cp-modal-open')) return true;
+        const overlayMenu = document.getElementById('sidebarOverlay');
+        if (overlayMenu && overlayMenu.classList.contains('active')) return true;
+        const modals = document.querySelectorAll('.farm-modal-overlay, .cp-overlay, #smartScannerModal, .ping-modal-backdrop, .modal-overlay, [role="dialog"]');
+        for (const el of modals) {
+            if (el.classList.contains('open') || el.classList.contains('active')) return true;
+            if (getComputedStyle(el).display !== 'none') return true;
+        }
+        return false;
+    }
+
+    // ==================== 1. DETECCIÓN Y FIJACIÓN SIN SALTOS DE LA BARRA ====================
+    function localizarTopbar() {
+        const candidatos = document.querySelectorAll(
+            '#mainTopBar, .top-bar, header.topbar, header.navbar, .mobile-topbar, .top-navbar, .navbar, .topbar, header, body > nav'
+        );
+        for (const el of candidatos) {
+            if (el.closest('.farm-modal-overlay, .cp-overlay, [role="dialog"]')) continue;
+            const rect = el.getBoundingClientRect();
+            if (rect.height >= 36 && rect.height <= 120 && rect.top <= 160) {
+                return el;
+            }
+        }
+        return null;
+    }
+
+    function sincronizarAlturaBarra() {
+        if (!topbarEl) return;
+        if (window.innerWidth > MOBILE_BP) {
+            topbarEl.style.top = '';
+            if (spacerEl) spacerEl.style.height = '0px';
+            return;
+        }
+        const h = Math.round(topbarEl.getBoundingClientRect().height);
+        if (h > 0) {
+            document.documentElement.style.setProperty('--emg-topbar-h', h + 'px');
+            if (spacerEl) {
+                spacerEl.style.height = h + 'px';
+                const topOffset = Math.max(0, Math.round(spacerEl.getBoundingClientRect().top));
+                topbarEl.style.top = topOffset + 'px';
+            }
+        }
+    }
+
+    function inicializarTopbar() {
+        topbarEl = localizarTopbar();
+        if (!topbarEl) return;
+
+        const hInicial = Math.round(topbarEl.getBoundingClientRect().height);
+        if (!document.querySelector('.emg-topbar-spacer')) {
+            spacerEl = document.createElement('div');
+            spacerEl.className = 'emg-topbar-spacer';
+            spacerEl.setAttribute('aria-hidden', 'true');
+            spacerEl.style.height = (window.innerWidth <= MOBILE_BP ? hInicial : 0) + 'px';
+            topbarEl.parentNode.insertBefore(spacerEl, topbarEl);
+        } else {
+            spacerEl = document.querySelector('.emg-topbar-spacer');
+        }
+
+        topbarEl.classList.add('emg-smart-topbar');
+        sincronizarAlturaBarra();
+
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(sincronizarAlturaBarra).observe(topbarEl);
+        }
+    }
+
+    function aplicarVisibilidadBarra(ocultar) {
+        const estadoFinal = window.innerWidth > MOBILE_BP ? false : Boolean(ocultar);
+        if (isBarHidden === estadoFinal) return;
+        isBarHidden = estadoFinal;
+        document.body.classList.toggle('mobile-topbar-hidden', estadoFinal);
+        if (topbarEl) topbarEl.classList.toggle('mobile-topbar-hidden', estadoFinal);
+    }
+
+    // Compatible con llamadas desde _escaner_red.html u otros modales
+    window.setMobileTopBarHidden = function(ocultar) {
+        if (ocultar) {
+            modalLockCount++;
+            aplicarVisibilidadBarra(true);
+            actualizarBotonArriba(false);
+        } else {
+            modalLockCount = Math.max(0, modalLockCount - 1);
+            if (modalLockCount === 0) {
+                lastY = getScrollY();
+                accumDelta = 0;
+                aplicarVisibilidadBarra(false);
+                actualizarBotonArriba(true);
+            }
+        }
+    };
+
+    // ==================== 2. BOTÓN VOLVER ARRIBA CON ATENUACIÓN 2s ====================
+    function reiniciarAtenuacionBoton() {
+        if (!scrollBtn) return;
+        scrollBtn.classList.remove('is-dimmed');
+        clearTimeout(dimTimer);
+        if (scrollBtn.classList.contains('is-visible')) {
+            dimTimer = setTimeout(() => {
+                scrollBtn.classList.add('is-dimmed');
+            }, BTN_DIM_MS);
+        }
+    }
+
+    function actualizarBotonArriba(conActividad) {
+        if (!scrollBtn) return;
+        const mostrar = window.innerWidth <= MOBILE_BP && !hayModalAbierto() && getScrollY() > BTN_SHOW_Y;
+        if (mostrar) {
+            scrollBtn.classList.add('is-visible');
+            if (conActividad) reiniciarAtenuacionBoton();
+        } else {
+            scrollBtn.classList.remove('is-visible', 'is-dimmed');
+            clearTimeout(dimTimer);
+        }
+    }
+
+    if (scrollBtn) {
+        scrollBtn.addEventListener('click', function() {
+            reiniciarAtenuacionBoton();
+            aplicarVisibilidadBarra(false);
+            const sc = obtenerContenedorScroll();
+            if (sc) {
+                sc.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+        scrollBtn.addEventListener('touchstart', reiniciarAtenuacionBoton, { passive: true });
+    }
+
+    // ==================== 3. MOTOR DE SCROLL ESTABLE ====================
+    function procesarScroll() {
+        ticking = false;
+
+        if (hayModalAbierto()) {
+            actualizarBotonArriba(false);
+            return;
+        }
+
+        if (window.innerWidth > MOBILE_BP) {
+            aplicarVisibilidadBarra(false);
+            actualizarBotonArriba(false);
+            return;
+        }
+
+        const y = getScrollY();
+        const maxScroll = getMaxScroll();
+
+        actualizarBotonArriba(true);
+
+        // En páginas cortas o arriba del todo, barra siempre visible
+        if (maxScroll < MIN_SCROLLABLE || y <= TOP_SAFE_ZONE) {
+            aplicarVisibilidadBarra(false);
+            lastY = y;
+            accumDelta = 0;
+            lastDir = 0;
+            return;
+        }
+
+        const delta = y - lastY;
+        lastY = y;
+        if (delta === 0) return;
+
+        // Escudo contra el rebote elástico al llegar al final de la página
+        const cercaDelFondo = y >= (maxScroll - 24);
+        if (cercaDelFondo && delta < 0) {
+            accumDelta = 0;
+            return;
+        }
+
+        const dir = delta > 0 ? 1 : -1;
+        if (dir !== lastDir) {
+            accumDelta = 0;
+            lastDir = dir;
+        }
+        accumDelta += Math.abs(delta);
+
+        if (dir === 1 && !isBarHidden && y > 72 && accumDelta >= HIDE_THRESHOLD) {
+            aplicarVisibilidadBarra(true);
+            accumDelta = 0;
+        } else if (dir === -1 && isBarHidden && accumDelta >= SHOW_THRESHOLD) {
+            aplicarVisibilidadBarra(false);
+            accumDelta = 0;
+        }
+    }
+
+    function solicitarFrameScroll() {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(procesarScroll);
+        }
+    }
+
+    window.addEventListener('scroll', solicitarFrameScroll, { passive: true });
+
+    window.addEventListener('resize', function() {
+        sincronizarAlturaBarra();
+        if (window.innerWidth > MOBILE_BP) aplicarVisibilidadBarra(false);
+        actualizarBotonArriba(false);
+        lastY = getScrollY();
+        accumDelta = 0;
+    }, { passive: true });
+
+    // Oculta la flecha flotante automáticamente si se abre configuracion_pools.html
+    if (typeof MutationObserver === 'function') {
+        new MutationObserver(() => actualizarBotonArriba(false))
+            .observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    // ==================== 4. PULL-TO-REFRESH GLOBAL ====================
+    const ptrPill = document.getElementById('emgPtrPill');
+    const ptrIcon = document.getElementById('emgPtrIcon');
+    const ptrTxt  = document.getElementById('emgPtrTxt');
+
+    if (ptrPill && ptrIcon && ptrTxt) {
+        const PTR_THRESHOLD = 68;
+        const PTR_MAX_PULL  = 108;
+        const PTR_DEAD_ZONE = 12;
+
+        let startY = null;
+        let startX = null;
+        let isPulling = false;
+        let isRefreshing = false;
+        let currentPull = 0;
+
+        function bloqueoPtr(target) {
+            if (hayModalAbierto()) return true;
+            if (target && target.closest('.leaflet-container, .cp-overlay, .farm-modal-overlay, .ping-modal-backdrop, [role="dialog"], .asic-dragging, .sidebar')) {
+                return true;
+            }
+            return false;
+        }
+
+        function ancestroScrolleado(el) {
+            const sc = obtenerContenedorScroll();
+            let cur = el;
+            while (cur && cur !== document.body && cur !== document.documentElement) {
+                if (cur !== sc) {
+                    const st = getComputedStyle(cur);
+                    if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && cur.scrollTop > 0) {
+                        return true;
+                    }
+                }
+                cur = cur.parentElement;
+            }
+            return false;
+        }
+
+        function resetPtr() {
+            ptrPill.classList.add('is-animating');
+            ptrPill.classList.remove('is-ready');
+            ptrPill.style.opacity = '0';
+            ptrPill.style.transform = 'translate3d(-50%, -64px, 0)';
+            currentPull = 0;
+            isPulling = false;
+            startY = null;
+            startX = null;
+        }
+
+        window.addEventListener('touchstart', function(e) {
+            if (isRefreshing || e.touches.length !== 1) return;
+            if (getScrollY() > 2) return;
+            if (bloqueoPtr(e.target) || ancestroScrolleado(e.target)) return;
+
+            startY = e.touches[0].clientY;
+            startX = e.touches[0].clientX;
+            currentPull = 0;
+            isPulling = false;
+        }, { passive: true });
+
+        window.addEventListener('touchmove', function(e) {
+            if (isRefreshing || startY === null || e.touches.length !== 1) return;
+
+            const dy = e.touches[0].clientY - startY;
+            const dx = e.touches[0].clientX - startX;
+
+            if (!isPulling) {
+                if (dy < 0 || (Math.abs(dx) > 10 && Math.abs(dx) > dy)) {
+                    startY = null;
+                    return;
+                }
+                if (dy < PTR_DEAD_ZONE || getScrollY() > 2) return;
+                isPulling = true;
+                ptrPill.classList.remove('is-animating');
+            }
+
+            if (dy <= 0) {
+                resetPtr();
+                return;
+            }
+
+            if (e.cancelable) e.preventDefault();
+
+            currentPull = Math.min(PTR_MAX_PULL, (dy - PTR_DEAD_ZONE) * 0.52);
+            const progreso = Math.min(1, currentPull / PTR_THRESHOLD);
+            const yPos = -48 + (currentPull * 0.95);
+
+            ptrPill.style.opacity = String(Math.min(1, progreso * 1.25));
+            ptrPill.style.transform = `translate3d(-50%, ${yPos.toFixed(1)}px, 0)`;
+            ptrIcon.style.transform = `rotate(${Math.round(progreso * 180)}deg)`;
+
+            if (currentPull >= PTR_THRESHOLD) {
+                ptrPill.classList.add('is-ready');
+                ptrTxt.textContent = 'Suelta para actualizar';
+            } else {
+                ptrPill.classList.remove('is-ready');
+                ptrTxt.textContent = 'Desliza para actualizar';
+            }
+        }, { passive: false });
+
+        function finalizarPtr() {
+            if (isRefreshing || !isPulling) {
+                startY = null;
+                return;
+            }
+
+            if (currentPull >= PTR_THRESHOLD) {
+                isRefreshing = true;
+                ptrPill.classList.add('is-animating', 'is-refreshing');
+                ptrPill.classList.remove('is-ready');
+                ptrPill.style.opacity = '1';
+                ptrPill.style.transform = 'translate3d(-50%, 16px, 0)';
+                ptrIcon.style.transform = '';
+                ptrTxt.textContent = 'Actualizando...';
+
+                setTimeout(() => window.location.reload(), 160);
+            } else {
+                resetPtr();
+            }
+        }
+
+        window.addEventListener('touchend', finalizarPtr, { passive: true });
+        window.addEventListener('touchcancel', resetPtr, { passive: true });
+    }
+
+    // Arranque seguro
+    function iniciarTodo() {
+        inicializarTopbar();
+        const sc = obtenerContenedorScroll();
+        if (sc) {
+            sc.addEventListener('scroll', solicitarFrameScroll, { passive: true });
+        }
+        lastY = getScrollY();
+        aplicarVisibilidadBarra(false);
+        actualizarBotonArriba(false);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciarTodo);
+    } else {
+        iniciarTodo();
+    }
+})();
+</script>

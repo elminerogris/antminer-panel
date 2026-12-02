@@ -761,11 +761,6 @@
                 position: relative;
                 z-index: 500;
             }
-            body.mobile-topbar-hidden .top-bar {
-                margin-top: calc(-54px - env(safe-area-inset-top));
-                transform: translateY(-100%);
-                pointer-events: none;
-            }
             .top-lang-select { padding: 0 6px; font-size: 0.80em; max-width: 66px; height: 32px; text-align: center; display: flex; }
             .sidebar-mobile-lang { display: none; }
             #relojTop { display: none; }
@@ -1255,56 +1250,6 @@
         let dedoEnPantalla = false;
         let actualizandoAhora = false;
 
-        let lastScrollTopMobile = 0;
-        let scrollAnchorDown = 0;
-        let scrollAnchorUp = 0;
-        let topBarHiddenMobile = false;
-        const HIDE_THRESHOLD_PX = 52;
-        const SHOW_THRESHOLD_PX = 38;
-        const TOP_SAFE_ZONE_PX = 60;
-
-        function setMobileTopBarHidden(ocultar) {
-            if (window.innerWidth > 768) {
-                ocultar = false;
-            }
-            if (topBarHiddenMobile === ocultar) return;
-            topBarHiddenMobile = ocultar;
-            document.body.classList.toggle('mobile-topbar-hidden', ocultar);
-        }
-
-        function manejarScrollBarraMovil(scrollTop) {
-            if (window.innerWidth > 768) {
-                setMobileTopBarHidden(false);
-                lastScrollTopMobile = scrollTop;
-                return;
-            }
-            if (hayModalAbierto()) {
-                setMobileTopBarHidden(true);
-                lastScrollTopMobile = scrollTop;
-                return;
-            }
-
-            const diff = scrollTop - lastScrollTopMobile;
-
-            if (scrollTop <= TOP_SAFE_ZONE_PX) {
-                setMobileTopBarHidden(false);
-                scrollAnchorDown = scrollTop;
-                scrollAnchorUp = scrollTop;
-            } else if (diff > 0) {
-                scrollAnchorUp = scrollTop;
-                if (!topBarHiddenMobile && (scrollTop - scrollAnchorDown) >= HIDE_THRESHOLD_PX) {
-                    setMobileTopBarHidden(true);
-                }
-            } else if (diff < 0) {
-                scrollAnchorDown = scrollTop;
-                if (topBarHiddenMobile && (scrollAnchorUp - scrollTop) >= SHOW_THRESHOLD_PX) {
-                    setMobileTopBarHidden(false);
-                }
-            }
-
-            lastScrollTopMobile = Math.max(0, scrollTop);
-        }
-
         function rutaPermiteLive() {
             const path = window.location.pathname || '/';
             return !RUTAS_SIN_AUTORELOAD.some(r => path.startsWith(r));
@@ -1578,7 +1523,6 @@
                 area.addEventListener('scroll', () => {
                     ultimoScrollTs = Date.now();
                     ocultarSaveTooltip();
-                    manejarScrollBarraMovil(area.scrollTop);
                 }, { passive: true });
                 area.addEventListener('touchstart', () => { dedoEnPantalla = true; ultimoScrollTs = Date.now(); }, { passive: true });
                 area.addEventListener('touchmove', () => { dedoEnPantalla = true; ultimoScrollTs = Date.now(); }, { passive: true });
@@ -1586,5 +1530,6 @@
             }
         });
     </script>
+{% include "_nav_movil.html" %}
 </body>
 </html>
