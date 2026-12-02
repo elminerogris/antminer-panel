@@ -1295,9 +1295,10 @@
             };
         }
         const defUser = (d && (d.usuario || d.user || d.asic_user)) ? String(d.usuario || d.user || d.asic_user) : 'root';
-        const defPass = (d && (d.password !== undefined ? d.password : (d.pass !== undefined ? d.pass : d.asic_pass))) !== undefined
-            ? String(d.password !== undefined ? d.password : (d.pass !== undefined ? d.pass : d.asic_pass))
-            : 'root';
+        const rawPass = d
+            ? (d.password !== undefined ? d.password : (d.pass !== undefined ? d.pass : d.asic_pass))
+            : undefined;
+        const defPass = rawPass !== undefined ? String(rawPass) : 'root';
         return { usuario: defUser || 'root', password: defPass || 'root', dirty: false };
     }
 
@@ -2383,12 +2384,33 @@
                 mostrarAvisoLimitePlan(j.msg || 'Límite de plan alcanzado.');
                 return;
             }
+            const failedIps = Array.isArray(j.auth_failed_ips) ? j.auth_failed_ips : [];
+            const failedSet = new Set(failedIps.map(x => x.ip));
+            if (failedIps.length > 0) {
+                items.forEach(it => {
+                    if (failedSet.has(it.ip)) {
+                        const k = `${it._grupoId || it.farm_id}_${it.ip}`;
+                        scanState.authOverridePorIp[k] = { error: true, msg: 'Clave incorrecta' };
+                    }
+                });
+            }
+            if (r.status === 401 || (j.auth_error && Number(j.agregados || 0) === 0)) {
+                renderizarEscaner(true);
+                mostrarToastEscaner(j.msg || 'Contraseña rechazada en uno o más ASICs. Revisa las filas en rojo.', false);
+                return;
+            }
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
-                items.forEach(it => _registrarMutacionReciente(it._grupoId || it.farm_id, it.ip, true));
+                const agregadosOk = items.filter(it => !failedSet.has(it.ip));
+                agregadosOk.forEach(it => {
+                    const k = `${it._grupoId || it.farm_id}_${it.ip}`;
+                    scanState.authOverridePorIp[k] = { error: false, msg: '' };
+                    _registrarMutacionReciente(it._grupoId || it.farm_id, it.ip, true);
+                });
                 const txtDestino = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'a tu flota';
-                const extra = omitidosAuth > 0 ? ` (${omitidosAuth} omitidos por clave incorrecta)` : '';
-                mostrarToastEscaner(`Se agregaron ${items.length} ASIC(s) ${txtDestino}${extra}.`);
+                const totalOmitidos = omitidosAuth + failedIps.length;
+                const extra = totalOmitidos > 0 ? ` (${totalOmitidos} omitidos por clave incorrecta)` : '';
+                mostrarToastEscaner(`Se agregaron ${agregadosOk.length} ASIC(s) ${txtDestino}${extra}.`, totalOmitidos === 0);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
@@ -2458,12 +2480,32 @@
                 mostrarAvisoLimitePlan(j.msg || 'Límite de plan alcanzado.');
                 return;
             }
+            const failedIps = Array.isArray(j.auth_failed_ips) ? j.auth_failed_ips : [];
+            const failedSet = new Set(failedIps.map(x => x.ip));
+            if (failedIps.length > 0) {
+                failedIps.forEach(f => {
+                    const k = `${farmId}_${f.ip}`;
+                    scanState.authOverridePorIp[k] = { error: true, msg: 'Clave incorrecta' };
+                });
+            }
+            if (r.status === 401 || (j.auth_error && Number(j.agregados || 0) === 0)) {
+                renderizarEscaner(true);
+                mostrarToastEscaner(j.msg || 'Contraseña rechazada en uno o más ASICs. Revisa las filas en rojo.', false);
+                return;
+            }
             if (r.ok && j.ok) {
                 scanState.huboCambios = true;
-                items.forEach(it => _registrarMutacionReciente(farmId, it.ip, true));
-                const extra = omitidosAuth > 0 ? ` (${omitidosAuth} sin acceso)` : '';
-                mostrarToastEscaner(`${items.length} ASIC(s) de ${grupo.farm_nombre} agregados${extra}.`);
+                const agregadosOk = items.filter(it => !failedSet.has(it.ip));
+                agregadosOk.forEach(it => {
+                    const k = `${farmId}_${it.ip}`;
+                    scanState.authOverridePorIp[k] = { error: false, msg: '' };
+                    _registrarMutacionReciente(farmId, it.ip, true);
+                });
+                const totalOmitidos = omitidosAuth + failedIps.length;
+                const extra = totalOmitidos > 0 ? ` (${totalOmitidos} sin acceso)` : '';
+                mostrarToastEscaner(`${agregadosOk.length} ASIC(s) de ${grupo.farm_nombre} agregados${extra}.`, totalOmitidos === 0);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
+                if (failedIps.length > 0) renderizarEscaner(true);
             } else {
                 mostrarToastEscaner(`${j.msg || 'No se pudieron agregar.'}`, false);
             }

@@ -1,9 +1,9 @@
 from flask import Blueprint, redirect, request, session, jsonify, Response
-import psycopg2.extras, json, time, io, hashlib, zipfile, re, urllib.request, threading
+import psycopg2.extras, json, time, io, hashlib, zipfile, re, urllib.request, threading, base64, os, concurrent.futures
 from datetime import datetime, timedelta
 
 from db import get_db
-from tunel import enviar_orden_tunel
+from tunel import enviar_orden_tunel, enviar_peticion_proxy
 from utils import (
     APK_VERSION_CODE, APK_VERSION_NAME, login_required, generar_api_key,
     verificar_password, a_int_seguro, a_float_seguro, evaluar_plan_usuario,
@@ -2473,6 +2473,233 @@ def api_escaner_blink():
     )
     return jsonify({"ok": True, "ip": ip}), 200
 
+def _obtener_header_ci(headers, nombre):
+    if not isinstance(headers, dict):
+        return ""
+    target = nombre.lower()
+    for k, v in headers.items():
+        if str(k).lower() == target:
+            return str(v or "")
+    return ""
+
+
+def _construir_auth_header_asic(www_auth, method, uri_path, username, password):
+    www_str = str(www_auth or "").strip()
+    low = www_str.lower()
+    if low.startswith("basic"):
+        tok = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
+        return f"Basic {tok}"
+    if not low.startswith("digest"):
+        return None
+
+    params = {}
+    for k, v_q, v_u in re.findall(r'(\w+)=(?:"([^"]*)"|([^,\s]*))', www_str):
+        params[k.lower()] = v_q if v_q != "" else v_u
+
+    realm = params.get("realm", "")
+    nonce = params.get("nonce", "")
+    if not nonce:
+        return None
+    opaque = params.get("opaque", "")
+    qop_tokens = [q.strip() for q in params.get("qop", "").split(",") if q.strip()]
+    qop_val = "auth" if "auth" in qop_tokens else (qop_tokens[0] if qop_tokens else "")
+
+    ha1 = hashlib.md5(f"{username}:{realm}:{password}".encode("utf-8")).hexdigest()
+    ha2 = hashlib.md5(f"{method}:{uri_path}".encode("utf-8")).hexdigest()
+    nc = "00000001"
+    cnonce = os.urandom(8).hex()
+    if qop_val:
+        resp_hash = hashlib.md5(f"{ha1}:{nonce}:{nc}:{cnonce}:{qop_val}:{ha2}".encode("utf-8")).hexdigest()
+    else:
+        resp_hash = hashlib.md5(f"{ha1}:{nonce}:{ha2}".encode("utf-8")).hexdigest()
+
+    partes = [
+        f'Digest username="{username}"',
+        f'realm="{realm}"',
+        f'nonce="{nonce}"',
+        f'uri="{uri_path}"',
+        f'response="{resp_hash}"',
+    ]
+    if qop_val:
+        partes.append(f"qop={qop_val}")
+        partes.append(f"nc={nc}")
+        partes.append(f'cnonce="{cnonce}"')
+    if opaque:
+        partes.append(f'opaque="{opaque}"')
+    return ", ".join(partes)
+
+
+def _verificar_acceso_http_asic(owner, ip_c, agent_id="", farm_id="", saved_user="root", saved_pass="", custom_user="", custom_pass="", marca="", fw_tipo="", strict_manual=False):
+    """Verifica por túnel WS que el agente/usuario tenga contraseña HTTP válida en el ASIC."""
+    uso_clave_manual = bool(strict_manual and (str(custom_pass or "").strip() or str(custom_user or "").strip()))
+    if uso_clave_manual:
+        candidatos = [(str(custom_user or saved_user or "root").strip() or "root", str(custom_pass or "").strip())]
+    else:
+        candidatos = []
+        if str(custom_pass or "").strip():
+            par_ui = (str(custom_user or saved_user or "root").strip() or "root", str(custom_pass).strip())
+            candidatos.append(par_ui)
+        if str(saved_pass or "").strip():
+            par_srv = (str(saved_user or "root").strip() or "root", str(saved_pass).strip())
+            if par_srv not in candidatos:
+                candidatos.append(par_srv)
+        for par_def in (("root", "root"), ("admin", "admin"), ("root", "admin")):
+            if par_def not in candidatos:
+                candidatos.append(par_def)
+
+    rutas_cgi = ["/cgi-bin/get_system_info.cgi", "/cgi-bin/get_miner_conf.cgi", "/cgi-bin/stats.cgi"]
+    vio_404_total = True
+
+    for ruta_cgi in rutas_cgi:
+        hdrs_probe = {"Authorization": "Basic aW52YWxpZDppbnZhbGlk"} if uso_clave_manual else None
+        resp = enviar_peticion_proxy(
+            owner, ip_c, "GET", ruta_cgi, headers=hdrs_probe,
+            agent_id=agent_id, farm_id=farm_id, timeout=8.0
+        )
+        if not isinstance(resp, dict) or resp.get("error"):
+            err_msg = str((resp or {}).get("error") or "No hay respuesta del agente local.")
+            offline = ("ningún agente conectado" in err_msg.lower()) or ("perdió la conexión" in err_msg.lower())
+            return {"ok": False, "agent_offline": offline, "auth_required": False, "msg": err_msg}
+
+        st = a_int_seguro(resp.get("status"), 0)
+        if st == 200:
+            return {"ok": True}
+        if st == 404:
+            continue
+
+        vio_404_total = False
+        if st == 401:
+            www_auth = _obtener_header_ci(resp.get("headers"), "WWW-Authenticate")
+            if not www_auth:
+                return {"ok": False, "auth_required": True, "msg": f"El ASIC {ip_c} rechazó la autenticación (401)."}
+            for usr, pwd in candidatos:
+                auth_hdr = _construir_auth_header_asic(www_auth, "GET", ruta_cgi, usr, pwd)
+                if not auth_hdr:
+                    continue
+                resp_try = enviar_peticion_proxy(
+                    owner, ip_c, "GET", ruta_cgi, headers={"Authorization": auth_hdr},
+                    agent_id=agent_id, farm_id=farm_id, timeout=8.0
+                )
+                if isinstance(resp_try, dict) and a_int_seguro(resp_try.get("status"), 0) == 200:
+                    return {"ok": True, "matched_user": usr, "matched_pass": pwd}
+                # Refrescar nonce si la segunda respuesta devolvio nuevo 401
+                if isinstance(resp_try, dict) and a_int_seguro(resp_try.get("status"), 0) == 401:
+                    nuevo_www = _obtener_header_ci(resp_try.get("headers"), "WWW-Authenticate")
+                    if nuevo_www:
+                        www_auth = nuevo_www
+            return {
+                "ok": False,
+                "auth_required": True,
+                "msg": f"Contraseña incorrecta o requerida para el ASIC {ip_c} (HTTP 401)."
+            }
+
+    # Firmware tipo Vnish (/api/v1/unlock)
+    if vio_404_total:
+        for _, pwd in candidatos:
+            body_vn = base64.b64encode(json.dumps({"pw": pwd}).encode("utf-8")).decode("ascii")
+            resp_vn = enviar_peticion_proxy(
+                owner, ip_c, "POST", "/api/v1/unlock",
+                headers={"Content-Type": "application/json"},
+                body_b64=body_vn,
+                agent_id=agent_id, farm_id=farm_id, timeout=8.0
+            )
+            if not isinstance(resp_vn, dict) or resp_vn.get("error"):
+                break
+            st_vn = a_int_seguro(resp_vn.get("status"), 0)
+            if st_vn == 200:
+                return {"ok": True, "matched_pass": pwd}
+            if st_vn == 404:
+                break
+            if st_vn in (400, 401, 403):
+                vio_404_total = False
+        if not vio_404_total:
+            return {
+                "ok": False,
+                "auth_required": True,
+                "msg": f"Contraseña incorrecta o requerida para el ASIC {ip_c}."
+            }
+
+    marca_l = str(marca or "").lower()
+    if "whatsminer" in marca_l or "avalon" in marca_l:
+        return {"ok": True}
+
+    return {
+        "ok": False,
+        "auth_required": True,
+        "msg": f"No se pudo verificar el acceso HTTP al ASIC {ip_c}."
+    }
+
+
+@agente_bp.route('/api/escaner/probar_credenciales', methods=['POST'])
+@login_required
+def api_escaner_probar_credenciales():
+    owner = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+    ip_c = str(data.get('ip') or '').strip()
+    farm_id = str(data.get('farm_id') or '').strip()
+    agent_id = str(data.get('agent_id') or '').strip() or 'default'
+    usuario = str(data.get('usuario') or data.get('miner_user') or 'root').strip()[:40] or 'root'
+    password = str(data.get('password') if data.get('password') is not None else (data.get('miner_pass') or '')).strip()[:80]
+
+    if not ip_c:
+        return jsonify({"ok": False, "auth_error": True, "auth_msg": "IP requerida", "msg": "IP requerida."}), 400
+
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    cur.execute("SELECT miner_user, miner_pass FROM usuarios WHERE username=%s", (owner,))
+    u_cfg = cur.fetchone() or {}
+    saved_user = str(u_cfg.get('miner_user') or 'root').strip() or 'root'
+    saved_pass = str(u_cfg.get('miner_pass') or '').strip()
+
+    cur.execute("""
+        SELECT marca, modelo, agent_id, farm_id FROM mineros_descubiertos
+        WHERE owner=%s AND ip=%s
+        ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+    """, (owner, ip_c))
+    d = cur.fetchone() or {}
+    ag_chk = agent_id if agent_id != 'default' else (str(d.get('agent_id') or 'default').strip() or 'default')
+    fid_chk = farm_id or str(d.get('farm_id') or ag_chk)
+
+    verif = _verificar_acceso_http_asic(
+        owner, ip_c, ag_chk, fid_chk,
+        saved_user=saved_user, saved_pass=saved_pass,
+        custom_user=usuario, custom_pass=password,
+        marca=d.get('marca') or '', strict_manual=True
+    )
+
+    if not verif.get("ok"):
+        if verif.get("agent_offline"):
+            return jsonify({
+                "ok": False,
+                "auth_ok": False,
+                "agent_offline": True,
+                "msg": "El agente no está conectado en tiempo real para probar la clave."
+            }), 503
+        return jsonify({
+            "ok": False,
+            "auth_ok": False,
+            "auth_error": True,
+            "auth_msg": "Clave incorrecta",
+            "msg": verif.get("msg") or f"Contraseña incorrecta para {ip_c}."
+        }), 401
+
+    if password and ((usuario, password) != ('root', 'root') or not saved_pass):
+        try:
+            cur.execute("UPDATE usuarios SET miner_user=%s, miner_pass=%s WHERE username=%s", (usuario, password, owner))
+        except Exception:
+            pass
+
+    return jsonify({
+        "ok": True,
+        "auth_ok": True,
+        "auth_error": False,
+        "modelo": d.get('modelo') or '',
+        "msg": f"Acceso verificado correctamente en {ip_c}."
+    }), 200
+
+
 @agente_bp.route('/api/escaner/agregar', methods=['POST'])
 @login_required
 def api_escaner_agregar():
@@ -2481,6 +2708,9 @@ def api_escaner_agregar():
 
     items = data.get('items', [])
     eliminar_ips = data.get('eliminar_ips', [])
+    top_user = str(data.get('miner_user') or '').strip()[:40]
+    top_pass = str(data.get('miner_pass') or '').strip()[:80]
+    guardar_credenciales = bool(data.get('guardar_credenciales', False))
 
     if not items and isinstance(data.get('ips'), list):
         f_def = str(data.get('farm_id') or '').strip()
@@ -2550,6 +2780,13 @@ def api_escaner_agregar():
     agregados = 0
     actualizados = 0
     bloqueados = 0
+    saved_user = str(u_cfg.get('miner_user') or 'root').strip() or 'root'
+    saved_pass = str(u_cfg.get('miner_pass') or '').strip()
+    auth_failed_ips = []
+    offline_failed_ips = []
+
+    preparados = []
+    nuevos_a_verificar = []
 
     for it in (items or []):
         ip_c = str(it.get('ip') or '').strip()
@@ -2558,15 +2795,14 @@ def api_escaner_agregar():
         nombre_custom = sanitizar_nombre_minero(it.get('nombre'), ip_defecto=ip_c)
         farm_dest = str(it.get('farm_id') or '').strip()
         agent_src = str(it.get('agent_id') or '').strip()
+        it_user = str(it.get('usuario') or it.get('miner_user') or top_user or '').strip()[:40]
+        raw_pass = it.get('password') if it.get('password') is not None else (it.get('miner_pass') if it.get('miner_pass') is not None else top_pass)
+        it_pass = str(raw_pass or '').strip()[:80]
+        es_cred_manual = bool(it_pass and (it_user, it_pass) != ('root', 'root'))
 
         ya_existe = (farm_dest, ip_c) in existentes_farm_set or (agent_src and (agent_src, ip_c) in existentes_ag_set)
-
+        d = None
         if not ya_existe:
-            if limite_efectivo > 0 and (total_actual + agregados) >= limite_efectivo:
-                bloqueados += 1
-                continue
-
-            d = None
             if farm_dest:
                 cur.execute("""
                     SELECT * FROM mineros_descubiertos
@@ -2591,8 +2827,87 @@ def api_escaner_agregar():
             if not d:
                 continue
 
-            ag_id = str(d.get('agent_id') or agent_src or 'default').strip() or 'default'
-            f_id = farm_dest or str(d.get('farm_id') or ag_id)
+        entry = {
+            "ip_c": ip_c,
+            "nombre_custom": nombre_custom,
+            "farm_dest": farm_dest,
+            "agent_src": agent_src,
+            "it_user": it_user,
+            "it_pass": it_pass,
+            "es_cred_manual": es_cred_manual,
+            "ya_existe": ya_existe,
+            "d": d,
+        }
+        preparados.append(entry)
+        if not ya_existe:
+            ag_chk = str(d.get('agent_id') or agent_src or 'default').strip() or 'default'
+            fid_chk = farm_dest or str(d.get('farm_id') or ag_chk)
+            entry["ag_id"] = ag_chk
+            entry["f_id"] = fid_chk
+            nuevos_a_verificar.append(entry)
+
+    auth_resultados = {}
+    if nuevos_a_verificar:
+        workers = min(6, len(nuevos_a_verificar))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            fut_map = {
+                ex.submit(
+                    _verificar_acceso_http_asic,
+                    owner,
+                    ent["ip_c"],
+                    ent["ag_id"],
+                    ent["f_id"],
+                    saved_user,
+                    saved_pass,
+                    ent["it_user"],
+                    ent["it_pass"],
+                    ent["d"].get("marca") or "",
+                    "",
+                    ent["es_cred_manual"],
+                ): idx
+                for idx, ent in enumerate(nuevos_a_verificar)
+            }
+            for fut, idx in fut_map.items():
+                try:
+                    auth_resultados[idx] = fut.result()
+                except Exception as exc:
+                    auth_resultados[idx] = {"ok": False, "auth_required": False, "msg": str(exc)}
+
+    idx_nuevo = 0
+    cred_guardada_nueva = None
+    for ent in preparados:
+        ip_c = ent["ip_c"]
+        nombre_custom = ent["nombre_custom"]
+        farm_dest = ent["farm_dest"]
+        agent_src = ent["agent_src"]
+        ya_existe = ent["ya_existe"]
+
+        if not ya_existe:
+            verif = auth_resultados.get(idx_nuevo, {"ok": False, "auth_required": True, "msg": "Verificación fallida."})
+            idx_nuevo += 1
+            if not verif.get("ok"):
+                if verif.get("agent_offline"):
+                    offline_failed_ips.append({"ip": ip_c, "msg": verif.get("msg") or "Agente desconectado."})
+                else:
+                    auth_failed_ips.append({
+                        "ip": ip_c,
+                        "farm_id": ent["f_id"],
+                        "agent_id": ent["ag_id"],
+                        "modelo": ent["d"].get("modelo") or "ASIC",
+                        "usuario_sugerido": ent["it_user"] or saved_user or "root",
+                    })
+                continue
+
+            if ent["it_pass"] and (ent["es_cred_manual"] or guardar_credenciales) and cred_guardada_nueva is None:
+                cred_guardada_nueva = (ent["it_user"] or saved_user or "root", ent["it_pass"])
+
+            if limite_efectivo > 0 and (total_actual + agregados) >= limite_efectivo:
+                bloqueados += 1
+                continue
+
+            d = ent["d"]
+            ag_id = ent["ag_id"]
+            f_id = ent["f_id"]
             mac_n = normalizar_mac(d.get('mac'))
             sn_n = normalizar_sn(d.get('serial'))
             miner_uid = f"MAC:{mac_n}" if mac_n else (f"SN:{sn_n}" if sn_n else f"IP:{ag_id}:{ip_c}")
@@ -2657,24 +2972,60 @@ def api_escaner_agregar():
                 ON CONFLICT (owner, ip) DO UPDATE SET nombre=EXCLUDED.nombre, farm_id=EXCLUDED.farm_id
             """, (owner, farm_dest, agent_src or 'default', ip_c, nombre_custom))
 
-    if agregados == 0 and eliminados == 0 and actualizados == 0 and bloqueados > 0:
-        msg_lim = (
-            f"Límite máximo de Administrador alcanzado ({limite_efectivo} ASICs)."
-            if str(owner).strip().lower() == 'admin'
-            else f"Tu plan actual permite {limite_efectivo} mineros. Amplía tu capacidad en Planes para añadir más."
-        )
-        return jsonify({
-            "ok": False,
-            "limite_alcanzado": True,
-            "limite": limite_efectivo,
-            "msg": msg_lim,
-            "bloqueados": bloqueados
-        }), 403
+    if cred_guardada_nueva:
+        try:
+            cur.execute(
+                "UPDATE usuarios SET miner_user=%s, miner_pass=%s WHERE username=%s",
+                (cred_guardada_nueva[0], cred_guardada_nueva[1], owner)
+            )
+        except Exception:
+            pass
+
+    if agregados == 0 and eliminados == 0 and actualizados == 0:
+        if auth_failed_ips:
+            prim_ip = auth_failed_ips[0]["ip"]
+            msg_auth = (
+                f"Contraseña incorrecta o requerida para el ASIC {prim_ip}."
+                if len(auth_failed_ips) == 1
+                else f"{len(auth_failed_ips)} ASIC(s) requieren contraseña HTTP válida para poder agregarse."
+            )
+            return jsonify({
+                "ok": False,
+                "auth_error": True,
+                "auth_msg": "Clave incorrecta",
+                "auth_required": True,
+                "auth_failed_ips": auth_failed_ips,
+                "msg": msg_auth,
+                "agregados": 0,
+            }), 401
+        if offline_failed_ips:
+            return jsonify({
+                "ok": False,
+                "agent_offline": True,
+                "msg": "El agente de esta granja debe estar conectado en tiempo real para verificar la contraseña del ASIC.",
+                "agregados": 0,
+            }), 503
+        if bloqueados > 0:
+            msg_lim = (
+                f"Límite máximo de Administrador alcanzado ({limite_efectivo} ASICs)."
+                if str(owner).strip().lower() == 'admin'
+                else f"Tu plan actual permite {limite_efectivo} mineros. Amplía tu capacidad en Planes para añadir más."
+            )
+            return jsonify({
+                "ok": False,
+                "limite_alcanzado": True,
+                "limite": limite_efectivo,
+                "msg": msg_lim,
+                "bloqueados": bloqueados
+            }), 403
 
     return jsonify({
         "ok": True,
         "agregados": agregados,
         "eliminados": eliminados,
         "actualizados": actualizados,
-        "bloqueados": bloqueados
+        "bloqueados": bloqueados,
+        "auth_required": bool(auth_failed_ips),
+        "auth_failed_ips": auth_failed_ips,
+        "credenciales_guardadas": bool(cred_guardada_nueva),
     }), 200
