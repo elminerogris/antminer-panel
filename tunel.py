@@ -3,7 +3,7 @@ from flask import request, session, Response, redirect, current_app, g
 from urllib.parse import quote, urlencode, urljoin, urlparse
 import base64, hashlib, hmac, html, ipaddress, json, mimetypes, os, re, threading, time, uuid, psycopg2, psycopg2.extras
 from db import DB_URL
-from utils import login_required
+from utils import login_required, obtener_header_ci, construir_auth_header_asic
 
 sock = Sock()
 _lock = threading.Lock()
@@ -183,6 +183,37 @@ def enviar_orden_tunel(owner, ip, comando, agent_id='default'):
             with _lock:
                 agentes_conectados.pop(k, None)
     return enviado
+
+def _buscar_credenciales_asic_proxy(owner, ip):
+    """Obtiene credenciales guardadas (por ASIC o cuenta) para autenticar proxy Web."""
+    if not DB_URL:
+        return None, None
+    con = None
+    try:
+        con = psycopg2.connect(DB_URL, connect_timeout=4)
+        cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        try:
+            cur.execute(
+                "SELECT asic_user, asic_pass FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND COALESCE(asic_pass, '') != '' ORDER BY ultima_act DESC LIMIT 1",
+                (owner, ip)
+            )
+            r_act = cur.fetchone()
+            if r_act and r_act.get('asic_pass'):
+                return str(r_act.get('asic_user') or 'root').strip() or 'root', str(r_act['asic_pass']).strip()
+        except Exception:
+            pass
+        cur.execute("SELECT miner_user, miner_pass FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (owner,))
+        r_u = cur.fetchone()
+        if r_u and r_u.get('miner_pass'):
+            return str(r_u.get('miner_user') or 'root').strip() or 'root', str(r_u['miner_pass']).strip()
+    except Exception:
+        pass
+    finally:
+        if con is not None and con.closed == 0:
+            try: con.close()
+            except: pass
+    return None, None
+
 
 def _buscar_agente_respaldo_granja(owner, ag_k, farm_id=''):
     if not DB_URL:
@@ -1273,6 +1304,32 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
         return Response(html_err, status=502, mimetype="text/html")
 
     status_code = int(resp.get("status") or 200)
+    if status_code == 401 and not is_router and not any(str(k).lower() == 'authorization' for k in fwd_headers):
+        www_auth = obtener_header_ci(resp.get("headers") or {}, "WWW-Authenticate")
+        if www_auth:
+            p_usr, p_pwd = _buscar_credenciales_asic_proxy(owner, ip)
+            if p_pwd:
+                auth_hdr = construir_auth_header_asic(www_auth, request.method, target_path, p_usr, p_pwd)
+                if auth_hdr:
+                    hdrs_auth = dict(fwd_headers)
+                    hdrs_auth['Authorization'] = auth_hdr
+                    resp_auth = enviar_peticion_proxy(
+                        owner=owner,
+                        ip=ip,
+                        method=request.method,
+                        path=target_path,
+                        headers=hdrs_auth,
+                        body_b64=body_b64,
+                        scheme=scheme,
+                        agent_id=agent_id,
+                        timeout=18.0,
+                        farm_id=farm_id,
+                        is_router=is_router
+                    )
+                    if not resp_auth.get("error"):
+                        resp = resp_auth
+                        status_code = int(resp.get("status") or 200)
+
     if status_code >= 400:
         print(f"[PROXY_HTTP] {ip}{target_path} -> {status_code}")
     resp_headers = resp.get("headers") or {}

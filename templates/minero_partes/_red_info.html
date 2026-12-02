@@ -482,14 +482,26 @@
                     <td translate="no"><b style="color:var(--accent-gold);">{{ ultimo.moneda | default('BTC') }}</b> <span style="font-size:0.86em; color:var(--text-muted);">({{ ultimo.algoritmo | default('SHA-256') }})</span></td>
                 </tr>
                 <tr>
-                    <td data-net-tt="spec_cred">Acceso de Fábrica (Web/SSH)</td>
+                    <td data-net-tt="spec_cred">Acceso Web del ASIC (HTTP/SSH)</td>
                     <td>
-                        <div class="spec-copy-row">
-                            <span class="spec-copy-val" translate="no" style="color:var(--accent-green); font-weight:bold;">{{ extra.cred_user | default('root') }} / {{ extra.cred_pass | default('root') }}</span>
-                            <button type="button" class="btn-copy-pro" onclick="copiarTextoSpec('{{ extra.cred_pass | default('root') }}', this)" title="Copiar contraseña por defecto para login web">
+                        <div class="spec-copy-row" style="flex-wrap:wrap;">
+                            <span id="specCredValText" class="spec-copy-val" translate="no" style="color:var(--accent-green); font-weight:bold;">{{ extra.cred_user | default('root') }} / {{ extra.cred_pass | default('root') }}</span>
+                            <span id="specCredBadge" style="display:{{ 'inline-flex' if extra.cred_custom else 'none' }}; align-items:center; padding:2px 7px; border-radius:999px; font-size:0.72em; font-weight:700; background:rgba(56,189,248,0.14); color:#38bdf8; border:1px solid rgba(56,189,248,0.35);">Personalizada</span>
+                            <button type="button" id="btnCopyCredAsic" class="btn-copy-pro" onclick="copiarClaveAsicSpec(this)" data-cred-pass="{{ extra.cred_pass | default('root') }}" title="Copiar contraseña actual del ASIC">
                                 <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 <span>Copiar Clave</span>
                             </button>
+                            <button type="button" id="btnEditCredAsic" class="btn-copy-pro" onclick="toggleEditarCredAsic()" title="Actualizar o verificar contraseña HTTP de este ASIC">
+                                <span>✏️ Cambiar</span>
+                            </button>
+                        </div>
+                        <div id="boxEditCredAsic" style="display:none; margin-top:8px; padding:10px; border-radius:10px; background:rgba(15,23,42,0.55); border:1px solid var(--border-color);">
+                            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                <input type="text" id="inpCredUserSpec" value="{{ extra.cred_user | default('root') }}" placeholder="Usuario (root)" autocomplete="off" style="flex:1; min-width:95px; padding:6px 9px; border-radius:7px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main); font-size:0.84em;">
+                                <input type="text" id="inpCredPassSpec" value="{{ extra.cred_pass | default('root') }}" placeholder="Contraseña del ASIC" autocomplete="off" style="flex:1.4; min-width:125px; padding:6px 9px; border-radius:7px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main); font-size:0.84em;" onkeydown="if(event.key==='Enter'){ event.preventDefault(); guardarCredencialesInfoAsic(); }">
+                                <button type="button" id="btnGuardarCredSpec" onclick="guardarCredencialesInfoAsic()" style="padding:6px 12px; border-radius:7px; border:none; background:#2563eb; color:#fff; font-weight:700; font-size:0.82em; cursor:pointer; white-space:nowrap;">Verificar y Guardar</button>
+                            </div>
+                            <div id="msgCredSpec" style="display:none; margin-top:6px; font-size:0.78em;"></div>
                         </div>
                     </td>
                 </tr>
@@ -1241,6 +1253,89 @@
     window.marcarRedEditada = marcarRedEditada;
     window.validarFormatoIpv4 = validarFormatoIpv4;
     window.guardarConfiguracionRed = guardarConfiguracionRed;
+
+    function copiarClaveAsicSpec(btn) {
+        const clave = btn ? (btn.getAttribute('data-cred-pass') || '') : '';
+        if (typeof copiarTextoSpec === 'function') {
+            copiarTextoSpec(clave, btn);
+        }
+    }
+
+    function toggleEditarCredAsic() {
+        const box = document.getElementById('boxEditCredAsic');
+        if (!box) return;
+        const abrir = box.style.display === 'none' || !box.style.display;
+        box.style.display = abrir ? 'block' : 'none';
+        const msg = document.getElementById('msgCredSpec');
+        if (msg) msg.style.display = 'none';
+        if (abrir) {
+            const p = document.getElementById('inpCredPassSpec');
+            if (p) { p.focus(); p.select(); }
+        }
+    }
+
+    async function guardarCredencialesInfoAsic() {
+        const uEl = document.getElementById('inpCredUserSpec');
+        const pEl = document.getElementById('inpCredPassSpec');
+        const btn = document.getElementById('btnGuardarCredSpec');
+        const msg = document.getElementById('msgCredSpec');
+        const usuario = (uEl ? uEl.value : '').trim() || 'root';
+        const password = pEl ? pEl.value.trim() : '';
+
+        if (!password) {
+            if (msg) {
+                msg.style.display = 'block';
+                msg.style.color = '#f87171';
+                msg.textContent = 'Escribe la contraseña actual del ASIC.';
+            }
+            return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+        if (msg) { msg.style.display = 'block'; msg.style.color = '#38bdf8'; msg.textContent = 'Probando acceso en el ASIC...'; }
+
+        try {
+            const r = await fetch(`/api/minero/${encodeURIComponent(IP_ACTUAL_MINERO_RED)}/credenciales`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ usuario, password })
+            });
+            const j = await r.json().catch(() => ({ ok: false }));
+            if (r.ok && j.ok) {
+                const valEl = document.getElementById('specCredValText');
+                const copyBtn = document.getElementById('btnCopyCredAsic');
+                const bdg = document.getElementById('specCredBadge');
+                if (valEl) valEl.textContent = `${j.cred_user} / ${j.cred_pass}`;
+                if (copyBtn) copyBtn.setAttribute('data-cred-pass', j.cred_pass);
+                if (bdg) bdg.style.display = j.cred_custom ? 'inline-flex' : 'none';
+                if (msg) {
+                    msg.style.display = 'block';
+                    msg.style.color = '#34d399';
+                    msg.textContent = '✅ ' + (j.msg || 'Contraseña verificada y guardada.');
+                }
+                setTimeout(() => {
+                    const box = document.getElementById('boxEditCredAsic');
+                    if (box) box.style.display = 'none';
+                }, 1200);
+            } else {
+                if (msg) {
+                    msg.style.display = 'block';
+                    msg.style.color = '#f87171';
+                    msg.textContent = '❌ ' + (j.msg || 'Contraseña incorrecta.');
+                }
+            }
+        } catch (e) {
+            if (msg) {
+                msg.style.display = 'block';
+                msg.style.color = '#f87171';
+                msg.textContent = '❌ Error de conexión al verificar.';
+            }
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Verificar y Guardar'; }
+        }
+    }
+    window.copiarClaveAsicSpec = copiarClaveAsicSpec;
+    window.toggleEditarCredAsic = toggleEditarCredAsic;
+    window.guardarCredencialesInfoAsic = guardarCredencialesInfoAsic;
 
     function inicializarVistaRed() {
         try {

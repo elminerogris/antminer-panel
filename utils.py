@@ -1306,3 +1306,60 @@ def enviar_email_codigo(email_dest, codigo, username=""):
         print(f"❌ Error enviando email a {email_dest}: {e}")
         return False
 
+
+def obtener_header_ci(headers, nombre):
+    if not isinstance(headers, dict):
+        return ""
+    target = nombre.lower()
+    for k, v in headers.items():
+        if str(k).lower() == target:
+            return str(v or "")
+    return ""
+
+
+def construir_auth_header_asic(www_auth, method, uri_path, username, password):
+    www_str = str(www_auth or "").strip()
+    low = www_str.lower()
+    if low.startswith("basic"):
+        tok = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
+        return f"Basic {tok}"
+    if not low.startswith("digest"):
+        return None
+
+    params = {}
+    for k, v_q, v_u in re.findall(r'(\w+)=(?:"([^"]*)"|([^,\s]*))', www_str):
+        params[k.lower()] = v_q if v_q != "" else v_u
+
+    realm = params.get("realm", "")
+    nonce = params.get("nonce", "")
+    if not nonce:
+        return None
+    opaque = params.get("opaque", "")
+    qop_tokens = [q.strip() for q in params.get("qop", "").split(",") if q.strip()]
+    qop_val = "auth" if "auth" in qop_tokens else (qop_tokens[0] if qop_tokens else "")
+
+    ha1 = hashlib.md5(f"{username}:{realm}:{password}".encode("utf-8")).hexdigest()
+    ha2 = hashlib.md5(f"{method}:{uri_path}".encode("utf-8")).hexdigest()
+    nc = "00000001"
+    cnonce = os.urandom(8).hex()
+    if qop_val:
+        resp_hash = hashlib.md5(f"{ha1}:{nonce}:{nc}:{cnonce}:{qop_val}:{ha2}".encode("utf-8")).hexdigest()
+    else:
+        resp_hash = hashlib.md5(f"{ha1}:{nonce}:{ha2}".encode("utf-8")).hexdigest()
+
+    partes = [
+        f'Digest username="{username}"',
+        f'realm="{realm}"',
+        f'nonce="{nonce}"',
+        f'uri="{uri_path}"',
+        f'response="{resp_hash}"',
+    ]
+    if qop_val:
+        partes.append(f"qop={qop_val}")
+        partes.append(f"nc={nc}")
+        partes.append(f'cnonce="{cnonce}"')
+    if opaque:
+        partes.append(f'opaque="{opaque}"')
+    return ", ".join(partes)
+
+

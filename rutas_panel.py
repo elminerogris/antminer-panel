@@ -1574,11 +1574,22 @@ def detalle_minero(ip):
     }
     cred_calc = determinar_credenciales_defecto(m.get('marca', ''), mod_str)
     marca_val = m.get('marca') or cred_calc['marca']
-    cred_val = m.get('cred_defecto') or f"{cred_calc['user']} / {cred_calc['pass']}"
+    asic_u_guardado = str(m.get('asic_user') or '').strip()
+    asic_p_guardado = str(m.get('asic_pass') or '').strip()
+    if asic_p_guardado:
+        cred_u_eff = asic_u_guardado or cred_calc['user']
+        cred_p_eff = asic_p_guardado
+        cred_custom = (cred_u_eff, cred_p_eff) != (cred_calc['user'], cred_calc['pass'])
+        cred_val = f"{cred_u_eff} / {cred_p_eff}"
+    else:
+        cred_u_eff = cred_calc['user']
+        cred_p_eff = cred_calc['pass']
+        cred_custom = False
+        cred_val = m.get('cred_defecto') or f"{cred_u_eff} / {cred_p_eff}"
 
     extra = {
         'marca': marca_val, 'cred_defecto': cred_val,
-        'cred_user': cred_calc['user'], 'cred_pass': cred_calc['pass'],
+        'cred_user': cred_u_eff, 'cred_pass': cred_p_eff, 'cred_custom': cred_custom,
         'cred_alt': cred_calc['alt'], 'cred_nota': cred_calc['nota'],
         'worker1': worker1, 'pool1': pool1, 'pass1': pass1, 'status1': status1, 'acc1': acc1, 'rej1': rej1,
         'worker2': worker2, 'pool2': pool2, 'pass2': pass2, 'status2': status2, 'acc2': acc2, 'rej2': rej2,
@@ -2953,6 +2964,78 @@ def cmd_bulk():
         for ip in ips:
             despachar_comando(cur, usr_actual, ip, accion, ahora)
     return jsonify({"status": "ok"})
+
+@panel_bp.route('/api/minero/<ip>/credenciales', methods=['POST'])
+@login_required
+def api_minero_credenciales(ip):
+    if not _validar_origen_csrf():
+        return jsonify({"ok": False, "msg": "Origen no permitido (CSRF)"}), 403
+
+    usr_actual = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+    nuevo_user = str(data.get('usuario') or data.get('miner_user') or 'root').strip()[:40] or 'root'
+    nuevo_pass = str(data.get('password') if data.get('password') is not None else (data.get('miner_pass') or '')).strip()[:80]
+    if not nuevo_pass:
+        return jsonify({"ok": False, "msg": "Escribe la contraseña actual del ASIC."}), 400
+
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    from rutas_agente import _asegurar_columnas_cred_asic, _verificar_acceso_http_asic, _guardar_credenciales_asic
+    _asegurar_columnas_cred_asic(cur)
+
+    cur.execute(
+        "SELECT owner, agent_id, farm_id, marca, modelo FROM mineros_activos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1",
+        (usr_actual, ip)
+    )
+    m = cur.fetchone()
+    if not m and not es_super_admin():
+        return jsonify({"ok": False, "msg": "Minero no autorizado"}), 403
+    if not m:
+        cur.execute(
+            "SELECT owner, agent_id, farm_id, marca, modelo FROM mineros_activos WHERE ip=%s ORDER BY ultima_act DESC LIMIT 1",
+            (ip,)
+        )
+        m = cur.fetchone() or {}
+
+    owner_m = str(m.get('owner') or usr_actual)
+    ag_id = str(m.get('agent_id') or 'default').strip() or 'default'
+    f_id = str(m.get('farm_id') or ag_id).strip()
+
+    cur.execute("SELECT miner_user, miner_pass FROM usuarios WHERE username=%s", (owner_m,))
+    u_cfg = cur.fetchone() or {}
+    saved_u = str(u_cfg.get('miner_user') or 'root').strip() or 'root'
+    saved_p = str(u_cfg.get('miner_pass') or '').strip()
+
+    verif = _verificar_acceso_http_asic(
+        owner_m, ip, ag_id, f_id,
+        saved_user=saved_u, saved_pass=saved_p,
+        custom_user=nuevo_user, custom_pass=nuevo_pass,
+        marca=m.get('marca') or '', strict_manual=True
+    )
+    if not verif.get("ok"):
+        if verif.get("agent_offline"):
+            return jsonify({"ok": False, "agent_offline": True, "msg": "El agente de esta granja debe estar en línea para verificar la contraseña."}), 503
+        return jsonify({"ok": False, "auth_error": True, "msg": verif.get("msg") or f"Contraseña incorrecta para {ip}."}), 401
+
+    _guardar_credenciales_asic(cur, owner_m, ip, nuevo_user, nuevo_pass, farm_id=f_id, agent_id=ag_id)
+    if (nuevo_user, nuevo_pass) != ('root', 'root') or not saved_p:
+        try:
+            cur.execute("UPDATE usuarios SET miner_user=%s, miner_pass=%s WHERE username=%s", (nuevo_user, nuevo_pass, owner_m))
+        except Exception:
+            pass
+
+    cred_calc = determinar_credenciales_defecto(m.get('marca', ''), m.get('modelo', ''))
+    es_custom = (nuevo_user, nuevo_pass) != (cred_calc['user'], cred_calc['pass'])
+    return jsonify({
+        "ok": True,
+        "cred_user": nuevo_user,
+        "cred_pass": nuevo_pass,
+        "cred_custom": es_custom,
+        "msg": f"Contraseña verificada y actualizada para {ip}."
+    }), 200
+
 
 @panel_bp.route('/cmd/<ip>/<accion>', methods=['GET', 'POST'])
 @login_required

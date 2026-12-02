@@ -11,7 +11,8 @@ from utils import (
     obtener_ubicacion_ip_agente, obtener_clima_coordenadas, ventilador_en_cero,
     enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto,
     sanitizar_nombre_minero, normalizar_mac, formatear_mac, normalizar_sn,
-    migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos
+    migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos,
+    obtener_header_ci, construir_auth_header_asic
 )
 
 agente_bp = Blueprint('agente_bp', __name__)
@@ -22,6 +23,37 @@ _ag_rate_buckets = {}
 _col_app_ver_ok = False
 _col_pub_ip_ok = False
 _tbl_excluidos_ok = False
+_cols_cred_asic_ok = False
+
+def _asegurar_columnas_cred_asic(cur):
+    global _cols_cred_asic_ok
+    if _cols_cred_asic_ok:
+        return
+    try:
+        for tbl in ('mineros_activos', 'mineros_descubiertos'):
+            cur.execute(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS asic_user TEXT DEFAULT ''")
+            cur.execute(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS asic_pass TEXT DEFAULT ''")
+        _cols_cred_asic_ok = True
+    except Exception as e:
+        print(f"Error asegurando columnas asic_user/asic_pass: {e}")
+
+def _guardar_credenciales_asic(cur, owner, ip_c, usr, pwd, farm_id='', agent_id=''):
+    _asegurar_columnas_cred_asic(cur)
+    u_clean = str(usr or 'root').strip()[:40] or 'root'
+    p_clean = str(pwd or '').strip()[:80]
+    if not ip_c or not p_clean:
+        return
+    try:
+        cur.execute(
+            "UPDATE mineros_descubiertos SET asic_user=%s, asic_pass=%s WHERE owner=%s AND ip=%s",
+            (u_clean, p_clean, owner, ip_c)
+        )
+        cur.execute(
+            "UPDATE mineros_activos SET asic_user=%s, asic_pass=%s WHERE owner=%s AND ip=%s",
+            (u_clean, p_clean, owner, ip_c)
+        )
+    except Exception as e:
+        print(f"Error guardando credenciales ASIC {ip_c}: {e}")
 
 def _asegurar_tabla_excluidos(cur):
     global _tbl_excluidos_ok
@@ -198,6 +230,7 @@ def api_agente_mi_sesion():
         return jsonify({"ok": False, "msg": "No autenticado"}), 401
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
     cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
     usr = cur.fetchone()
     if not usr:
@@ -223,6 +256,7 @@ def api_agente_mis_mineros():
     owner = None
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
 
     if usr_actual:
         owner = usr_actual
@@ -469,6 +503,7 @@ def api_agente_update():
 
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
     cur.execute("SELECT username, subnet FROM usuarios WHERE api_key=%s", (api_k,))
     u = cur.fetchone()
     if not u:
@@ -614,6 +649,7 @@ def descargar_agente():
     usr_actual = session.get('usuario', 'Admin')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
     cur.execute("SELECT api_key, subnet FROM usuarios WHERE username=%s", (usr_actual,))
     u = cur.fetchone() or {}
     api_k = u.get('api_key') or generar_api_key()
@@ -2043,6 +2079,7 @@ def api_panel_sedes():
     owner = session.get('usuario', 'Admin')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
     cur.execute("""
         SELECT COALESCE(NULLIF(agent_id, ''), 'default') AS agent_id,
                MAX(farm_city) AS ciudad,
@@ -2083,6 +2120,7 @@ def api_panel_ping_pools_resultado():
 
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
     cur.execute(
         "SELECT contenido, fecha FROM logs_mineros WHERE owner=%s AND ip=%s LIMIT 1",
         (owner, clave_log)
@@ -2236,6 +2274,7 @@ def api_escaner_resultados():
     farm_filtro = str(request.args.get('farm_id') or '').strip()
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
 
     cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (owner,))
     u_cfg = cur.fetchone() or {}
@@ -2279,12 +2318,14 @@ def api_escaner_resultados():
     hace_reciente = (datetime.utcnow() - timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
         SELECT agent_id, farm_id, ip, mac, serial, marca, modelo, algoritmo, moneda,
-               unidad, hashrate, temp_max, consumo_w, worker1, pool1, cred_defecto, es_asic, ultima_act
+               unidad, hashrate, temp_max, consumo_w, worker1, pool1, cred_defecto,
+               asic_user, asic_pass, es_asic, ultima_act
         FROM mineros_descubiertos
         WHERE LOWER(owner)=LOWER(%s) AND ultima_act >= %s
         ORDER BY es_asic DESC, ultima_act DESC, ip ASC
     """, (owner, hace_reciente))
     descubiertos_raw = cur.fetchall() or []
+    activos_por_mac = {normalizar_mac(r.get('mac')): r for r in activos if normalizar_mac(r.get('mac'))}
 
     grupos_dict = {}
     for g in granjas:
@@ -2380,8 +2421,25 @@ def api_escaner_resultados():
 
         nombre_defecto = nombres_map_farm.get((router_fid, ip_d)) or nombres_map.get(ip_d) or _extraer_nombre_desde_worker(d.get('worker1'), ip_d)
 
-        activo_row = activos_por_farm_ip.get((router_fid, ip_d)) or activos_por_agent_ip.get((d_ag, ip_d)) or (activos_por_ip.get(ip_d) if len(granjas) <= 1 else None)
+        activo_row = activos_por_farm_ip.get((router_fid, ip_d)) or activos_por_agent_ip.get((d_ag, ip_d)) or (activos_por_ip.get(ip_d) if len(granjas) <= 1 else None) or (activos_por_mac.get(mac_d) if mac_d else None)
         ya_agregado = (activo_row is not None) or (bool(mac_d) and mac_d in macs_activas)
+
+        eff_user = ''
+        eff_pass = ''
+        if activo_row and str(activo_row.get('asic_pass') or '').strip():
+            eff_user = str(activo_row.get('asic_user') or '').strip() or 'root'
+            eff_pass = str(activo_row.get('asic_pass') or '').strip()
+        elif str(d.get('asic_pass') or '').strip():
+            eff_user = str(d.get('asic_user') or '').strip() or 'root'
+            eff_pass = str(d.get('asic_pass') or '').strip()
+        else:
+            eff_user = cred_info.get('user', 'root')
+            eff_pass = cred_info.get('pass', 'root')
+
+        cred_custom = bool(
+            (activo_row and str(activo_row.get('asic_pass') or '').strip())
+            or str(d.get('asic_pass') or '').strip()
+        ) and (eff_user, eff_pass) != (cred_info.get('user', 'root'), cred_info.get('pass', 'root'))
 
         farm_asignada = (activo_row.get('farm_id') if activo_row and activo_row.get('farm_id') else '') or router_fid
 
@@ -2407,9 +2465,12 @@ def api_escaner_resultados():
             "modelo": modelo_d,
             "algoritmo": d.get('algoritmo') or 'SHA-256',
             "moneda": d.get('moneda') or 'BTC',
-            "cred_defecto": cred_d,
-            "cred_user": cred_info.get('user', 'root'),
-            "cred_pass": cred_info.get('pass', 'root'),
+            "cred_defecto": f"{eff_user} / {eff_pass}" if cred_custom else cred_d,
+            "cred_user": eff_user,
+            "cred_pass": eff_pass,
+            "usuario": eff_user,
+            "password": eff_pass,
+            "cred_personalizada": cred_custom,
             "cred_alt": cred_info.get('alt', ''),
             "cred_nota": cred_info.get('nota', ''),
             "nombre": nombre_defecto,
@@ -2474,59 +2535,11 @@ def api_escaner_blink():
     return jsonify({"ok": True, "ip": ip}), 200
 
 def _obtener_header_ci(headers, nombre):
-    if not isinstance(headers, dict):
-        return ""
-    target = nombre.lower()
-    for k, v in headers.items():
-        if str(k).lower() == target:
-            return str(v or "")
-    return ""
+    return obtener_header_ci(headers, nombre)
 
 
 def _construir_auth_header_asic(www_auth, method, uri_path, username, password):
-    www_str = str(www_auth or "").strip()
-    low = www_str.lower()
-    if low.startswith("basic"):
-        tok = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
-        return f"Basic {tok}"
-    if not low.startswith("digest"):
-        return None
-
-    params = {}
-    for k, v_q, v_u in re.findall(r'(\w+)=(?:"([^"]*)"|([^,\s]*))', www_str):
-        params[k.lower()] = v_q if v_q != "" else v_u
-
-    realm = params.get("realm", "")
-    nonce = params.get("nonce", "")
-    if not nonce:
-        return None
-    opaque = params.get("opaque", "")
-    qop_tokens = [q.strip() for q in params.get("qop", "").split(",") if q.strip()]
-    qop_val = "auth" if "auth" in qop_tokens else (qop_tokens[0] if qop_tokens else "")
-
-    ha1 = hashlib.md5(f"{username}:{realm}:{password}".encode("utf-8")).hexdigest()
-    ha2 = hashlib.md5(f"{method}:{uri_path}".encode("utf-8")).hexdigest()
-    nc = "00000001"
-    cnonce = os.urandom(8).hex()
-    if qop_val:
-        resp_hash = hashlib.md5(f"{ha1}:{nonce}:{nc}:{cnonce}:{qop_val}:{ha2}".encode("utf-8")).hexdigest()
-    else:
-        resp_hash = hashlib.md5(f"{ha1}:{nonce}:{ha2}".encode("utf-8")).hexdigest()
-
-    partes = [
-        f'Digest username="{username}"',
-        f'realm="{realm}"',
-        f'nonce="{nonce}"',
-        f'uri="{uri_path}"',
-        f'response="{resp_hash}"',
-    ]
-    if qop_val:
-        partes.append(f"qop={qop_val}")
-        partes.append(f"nc={nc}")
-        partes.append(f'cnonce="{cnonce}"')
-    if opaque:
-        partes.append(f'opaque="{opaque}"')
-    return ", ".join(partes)
+    return construir_auth_header_asic(www_auth, method, uri_path, username, password)
 
 
 def _verificar_acceso_http_asic(owner, ip_c, agent_id="", farm_id="", saved_user="root", saved_pass="", custom_user="", custom_pass="", marca="", fw_tipo="", strict_manual=False):
@@ -2685,6 +2698,7 @@ def api_escaner_probar_credenciales():
             "msg": verif.get("msg") or f"Contraseña incorrecta para {ip_c}."
         }), 401
 
+    _guardar_credenciales_asic(cur, owner, ip_c, usuario, password, farm_id=fid_chk, agent_id=ag_chk)
     if password and ((usuario, password) != ('root', 'root') or not saved_pass):
         try:
             cur.execute("UPDATE usuarios SET miner_user=%s, miner_pass=%s WHERE username=%s", (usuario, password, owner))
@@ -2695,6 +2709,8 @@ def api_escaner_probar_credenciales():
         "ok": True,
         "auth_ok": True,
         "auth_error": False,
+        "usuario": usuario,
+        "password": password,
         "modelo": d.get('modelo') or '',
         "msg": f"Acceso verificado correctamente en {ip_c}."
     }), 200
@@ -2901,6 +2917,9 @@ def api_escaner_agregar():
             if ent["it_pass"] and (ent["es_cred_manual"] or guardar_credenciales) and cred_guardada_nueva is None:
                 cred_guardada_nueva = (ent["it_user"] or saved_user or "root", ent["it_pass"])
 
+            eff_u = str(verif.get("matched_user") or ent["it_user"] or saved_user or "root").strip()[:40] or "root"
+            eff_p = str(verif.get("matched_pass") or ent["it_pass"] or "").strip()[:80]
+
             if limite_efectivo > 0 and (total_actual + agregados) >= limite_efectivo:
                 bloqueados += 1
                 continue
@@ -2935,14 +2954,18 @@ def api_escaner_agregar():
                     INSERT INTO mineros_activos (
                         ip, owner, agent_id, farm_id, miner_uid, modelo, algoritmo, moneda, unidad,
                         hashrate, hashrate_30m, temp_max, consumo_w, estado, ultima_act, errores,
-                        pool1, worker1, pass1, mac, serial, firmware, fans, uptime
+                        pool1, worker1, pass1, mac, serial, firmware, fans, uptime,
+                        asic_user, asic_pass
                     ) VALUES (
                         %s, %s, %s, %s, %s, %s, %s, %s, %s,
                         %s, %s, %s, %s, 'online', %s, 0,
-                        %s, %s, '123', %s, %s, 'Stock', '0 / 0 RPM', 'Recién agregado'
+                        %s, %s, '123', %s, %s, 'Stock', '0 / 0 RPM', 'Recién agregado',
+                        %s, %s
                     )
                     ON CONFLICT (owner, agent_id, ip) DO UPDATE SET
-                        farm_id=EXCLUDED.farm_id, estado='online', ultima_act=EXCLUDED.ultima_act
+                        farm_id=EXCLUDED.farm_id, estado='online', ultima_act=EXCLUDED.ultima_act,
+                        asic_user=CASE WHEN EXCLUDED.asic_pass != '' THEN EXCLUDED.asic_user ELSE mineros_activos.asic_user END,
+                        asic_pass=CASE WHEN EXCLUDED.asic_pass != '' THEN EXCLUDED.asic_pass ELSE mineros_activos.asic_pass END
                 """, (
                     ip_c, owner, ag_id, f_id, miner_uid,
                     d.get('modelo') or 'Antminer', d.get('algoritmo') or 'SHA-256',
@@ -2950,7 +2973,8 @@ def api_escaner_agregar():
                     a_float_seguro(d.get('hashrate'), 0.0), a_float_seguro(d.get('hashrate'), 0.0),
                     a_int_seguro(d.get('temp_max'), 0), a_float_seguro(d.get('consumo_w'), 0.0),
                     ahora, d.get('pool1') or '', d.get('worker1') or '',
-                    d.get('mac') or '-', d.get('serial') or '-'
+                    d.get('mac') or '-', d.get('serial') or '-',
+                    eff_u if eff_p else '', eff_p
                 ))
                 agregados += 1
                 existentes_farm_set.add((f_id, ip_c))
@@ -2959,6 +2983,9 @@ def api_escaner_agregar():
                     existentes_mac_map[mac_n] = {"ip": ip_c, "agent_id": ag_id, "farm_id": f_id}
                 if sn_n:
                     existentes_sn_map[sn_n] = {"ip": ip_c, "agent_id": ag_id, "farm_id": f_id}
+
+            if eff_p:
+                _guardar_credenciales_asic(cur, owner, ip_c, eff_u, eff_p, farm_id=f_id, agent_id=ag_id)
         else:
             _quitar_minero_excluido(cur, owner, ip_c, farm_dest, '')
             if farm_dest:
