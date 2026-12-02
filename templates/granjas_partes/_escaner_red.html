@@ -1073,6 +1073,127 @@
 
     :root[data-theme="light"] .btn-scanner-pro { color: #0f172a; }
     :root[data-theme="light"] .scan-modal-box .btn-scanner-pro { color: #f8fafc; }
+
+    /* Barra profesional de búsqueda y filtros para flotas grandes */
+    .scan-toolbar-pro {
+        display: none;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        flex-shrink: 0;
+    }
+    .scan-search-wrap {
+        position: relative;
+        flex: 1 1 200px;
+        min-width: 170px;
+        display: flex;
+        align-items: center;
+    }
+    .scan-search-ico {
+        position: absolute;
+        left: 10px;
+        color: #64748b;
+        pointer-events: none;
+        display: inline-flex;
+    }
+    .scan-search-input {
+        width: 100%;
+        height: 34px;
+        padding: 6px 30px 6px 32px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(15, 23, 42, 0.78);
+        color: #f8fafc;
+        font-size: 0.82em;
+        outline: none;
+        box-sizing: border-box;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .scan-search-input:focus {
+        border-color: #38bdf8;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+    }
+    .scan-search-clear {
+        display: none;
+        position: absolute;
+        right: 7px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(148, 163, 184, 0.2);
+        color: #cbd5e1;
+        font-size: 0.72em;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+    }
+    .scan-filter-pills {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+    .scan-filter-pill {
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(15, 23, 42, 0.65);
+        color: #94a3b8;
+        font-size: 0.75em;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+        transition: all 0.15s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .scan-filter-pill.is-active {
+        background: rgba(56, 189, 248, 0.18);
+        border-color: rgba(56, 189, 248, 0.6);
+        color: #e0f2fe;
+    }
+    .scan-filter-pill.is-err.is-active,
+    .scan-filter-pill.is-err {
+        border-color: rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+    }
+    .scan-filter-pill.is-err.is-active {
+        background: rgba(239, 68, 68, 0.22);
+        border-color: rgba(248, 113, 113, 0.75);
+        color: #fecaca;
+    }
+    .scan-kpi-card {
+        cursor: pointer;
+        transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+    .scan-kpi-card.is-filter-selected {
+        border-color: rgba(56, 189, 248, 0.65) !important;
+        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+    @media (max-width: 640px) {
+        .scan-search-input { font-size: 16px !important; height: 36px !important; }
+    }
+    :root[data-theme="light"] .scan-search-input {
+        background: #ffffff;
+        color: #0f172a;
+        border-color: #cbd5e1;
+    }
+    :root[data-theme="light"] .scan-filter-pill {
+        background: #f1f5f9;
+        color: #475569;
+        border-color: #cbd5e1;
+    }
+    :root[data-theme="light"] .scan-filter-pill.is-active {
+        background: #dbeafe;
+        color: #1d4ed8;
+        border-color: #60a5fa;
+    }
 </style>
 
 <!-- Toast dedicado del Escáner -->
@@ -1151,9 +1272,9 @@
             <button type="button" class="btn-scan-close" onclick="cerrarSmartScanner()" title="Cerrar ventana">✕</button>
         </div>
 
-        <!-- Tarjetas KPI Compactas -->
+        <!-- Tarjetas KPI Compactas (también funcionan como filtro rápido) -->
         <div class="scan-kpi-grid" id="scanKpiGrid">
-            <div class="scan-kpi-card" id="kpiCardTodos">
+            <div class="scan-kpi-card is-filter-selected" id="kpiCardTodos" onclick="setFiltroEstadoEscaner('all')" title="Mostrar todos los ASICs">
                 <div class="scan-kpi-top">
                     <span class="scan-kpi-num" style="color:#38bdf8;" id="cntTodos">0</span>
                     <div class="scan-kpi-icon-box" style="background:rgba(56, 189, 248, 0.14); border:1px solid rgba(56, 189, 248, 0.35);">
@@ -1167,7 +1288,7 @@
                 </div>
                 <span class="scan-kpi-lbl">ASICs Detectados</span>
             </div>
-            <div class="scan-kpi-card" id="kpiCardNuevos">
+            <div class="scan-kpi-card" id="kpiCardNuevos" onclick="setFiltroEstadoEscaner('new')" title="Filtrar solo por agregar">
                 <div class="scan-kpi-top">
                     <span class="scan-kpi-num" style="color:#f59e0b;" id="cntNuevos">0</span>
                     <div class="scan-kpi-icon-box" style="background:rgba(245, 158, 11, 0.14); border:1px solid rgba(245, 158, 11, 0.35);">
@@ -1178,7 +1299,7 @@
                 </div>
                 <span class="scan-kpi-lbl">Por Configurar</span>
             </div>
-            <div class="scan-kpi-card" id="kpiCardAnadidos">
+            <div class="scan-kpi-card" id="kpiCardAnadidos" onclick="setFiltroEstadoEscaner('added')" title="Filtrar solo ya añadidos">
                 <div class="scan-kpi-top">
                     <span class="scan-kpi-num" style="color:#10b981;" id="cntAnadidos">0</span>
                     <div class="scan-kpi-icon-box" style="background:rgba(16, 185, 129, 0.14); border:1px solid rgba(16, 185, 129, 0.35);">
@@ -1213,6 +1334,25 @@
 
         <!-- Banner de Escaneo Completo -->
         <div id="scanDoneBanner" class="scan-done-banner"></div>
+
+        <!-- Buscador y Filtros Rápidos para flotas grandes -->
+        <div id="scanToolbarPro" class="scan-toolbar-pro">
+            <div class="scan-search-wrap">
+                <span class="scan-search-ico" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </span>
+                <input type="text" id="scanSearchInput" class="scan-search-input" placeholder="Buscar IP, modelo o ID..." autocomplete="off" autocapitalize="off" spellcheck="false" oninput="manejarBusquedaEscaner(this)">
+                <button type="button" id="scanSearchClearBtn" class="scan-search-clear" onclick="limpiarBusquedaEscaner()" aria-label="Limpiar búsqueda">✕</button>
+            </div>
+            <div class="scan-filter-pills">
+                <button type="button" class="scan-filter-pill is-active" data-scan-filter="all" onclick="setFiltroEstadoEscaner('all')">Todos</button>
+                <button type="button" class="scan-filter-pill" data-scan-filter="new" onclick="setFiltroEstadoEscaner('new')">Por agregar</button>
+                <button type="button" class="scan-filter-pill" data-scan-filter="added" onclick="setFiltroEstadoEscaner('added')">Añadidos</button>
+                <button type="button" id="pillFilterAuthErr" class="scan-filter-pill is-err" data-scan-filter="auth_err" style="display:none;" onclick="setFiltroEstadoEscaner('auth_err')">🔒 Sin acceso (<span id="cntPillAuthErr">0</span>)</button>
+            </div>
+        </div>
 
         <!-- Resultados agrupados por Granja/Router -->
         <div id="scanGroupsWrap" class="scan-groups-wrap">
@@ -1269,10 +1409,170 @@
         authOverridePorIp: {},
         ledPorIp: {},
         colapsados: new Set(),
+        busqueda: '',
+        filtroEstado: 'all',
         huboCambios: false,
         lastRenderSig: '',
         lastKpis: { totAsics: 0, totNuevos: 0, totAnadidos: 0, totAuthError: 0 }
     };
+
+    function _pasaFiltroEscaner(g, d) {
+        const itemKey = `${g.farm_id}_${d.ip}`;
+        const fEst = scanState.filtroEstado || 'all';
+        if (fEst === 'new' && d.ya_agregado) return false;
+        if (fEst === 'added' && !d.ya_agregado) return false;
+        if (fEst === 'auth_err' && !_tieneErrorAuth(d, itemKey)) return false;
+
+        const q = String(scanState.busqueda || '').trim().toLowerCase();
+        if (!q) return true;
+
+        const nom = String(scanState.nombres[itemKey] !== undefined ? scanState.nombres[itemKey] : (d.nombre || '')).toLowerCase();
+        const mod = String(d.modelo || '').toLowerCase();
+        const ipStr = String(d.ip || '').toLowerCase();
+        return ipStr.includes(q) || mod.includes(q) || nom.includes(q);
+    }
+
+    function _actualizarToolbarFiltros() {
+        const tb = document.getElementById('scanToolbarPro');
+        const totAsics = Number(scanState.lastKpis.totAsics || 0);
+        const totAuth = Number(scanState.lastKpis.totAuthError || 0);
+        if (tb) tb.style.display = (totAsics > 0) ? 'flex' : 'none';
+
+        const pillErr = document.getElementById('pillFilterAuthErr');
+        const cntErr = document.getElementById('cntPillAuthErr');
+        if (cntErr) cntErr.textContent = String(totAuth);
+        if (pillErr) {
+            pillErr.style.display = (totAuth > 0 || scanState.filtroEstado === 'auth_err') ? 'inline-flex' : 'none';
+        }
+
+        const fEst = scanState.filtroEstado || 'all';
+        document.querySelectorAll('.scan-filter-pill[data-scan-filter]').forEach(el => {
+            el.classList.toggle('is-active', el.getAttribute('data-scan-filter') === fEst);
+        });
+        const cardMap = { all: 'kpiCardTodos', new: 'kpiCardNuevos', added: 'kpiCardAnadidos' };
+        Object.entries(cardMap).forEach(([k, id]) => {
+            const c = document.getElementById(id);
+            if (c) c.classList.toggle('is-filter-selected', fEst === k);
+        });
+    }
+
+    function setFiltroEstadoEscaner(estado) {
+        scanState.filtroEstado = estado || 'all';
+        _actualizarToolbarFiltros();
+        renderizarEscaner(true);
+    }
+
+    function manejarBusquedaEscaner(inpEl) {
+        const val = String(inpEl ? inpEl.value : '');
+        scanState.busqueda = val;
+        const clr = document.getElementById('scanSearchClearBtn');
+        if (clr) clr.style.display = val.trim() ? 'inline-flex' : 'none';
+        renderizarEscaner(true);
+    }
+
+    function limpiarBusquedaEscaner() {
+        scanState.busqueda = '';
+        const inp = document.getElementById('scanSearchInput');
+        const clr = document.getElementById('scanSearchClearBtn');
+        if (inp) { inp.value = ''; try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); } }
+        if (clr) clr.style.display = 'none';
+        renderizarEscaner(true);
+    }
+
+    function _construirFirmaRender() {
+        return JSON.stringify({
+            farmFiltroId: scanState.farmFiltroId,
+            filtroEstado: scanState.filtroEstado,
+            busqueda: scanState.busqueda,
+            colapsados: Array.from(scanState.colapsados),
+            ledPorIp: scanState.ledPorIp,
+            authOverride: scanState.authOverridePorIp,
+            grupos: (scanState.grupos || []).map(g => ({
+                id: g.farm_id,
+                nom: g.farm_nombre,
+                m: (g.mineros || []).filter(_esAsicReal).map(m => {
+                    const k = `${g.farm_id}_${m.ip}`;
+                    return [m.ip, m.modelo, m.ya_agregado, m.farm_id, _tieneErrorAuth(m, k), m.usuario || '', m.password || ''];
+                })
+            }))
+        });
+    }
+
+    function _refrescarContadoresYSigEnSitio() {
+        let totAsics = 0, totNuevos = 0, totAnadidos = 0, totAuthError = 0;
+        (scanState.grupos || []).forEach(g => {
+            (g.mineros || []).forEach(m => {
+                if (!_esAsicReal(m)) return;
+                totAsics++;
+                if (m.ya_agregado) totAnadidos++;
+                else totNuevos++;
+                if (_tieneErrorAuth(m, `${g.farm_id}_${m.ip}`)) totAuthError++;
+            });
+        });
+        scanState.lastKpis = { totAsics, totNuevos, totAnadidos, totAuthError };
+        aplicarKpisAlDom();
+        _actualizarCapacidadHeader();
+        _actualizarToolbarFiltros();
+        actualizarBadgesNuevos();
+        scanState.lastRenderSig = _construirFirmaRender();
+
+        document.querySelectorAll('#scanGroupsWrap .scan-group-card').forEach(card => {
+            const fid = card.getAttribute('data-farm-id') || '';
+            const grupo = (scanState.grupos || []).find(g => g.farm_id === fid);
+            if (!grupo) return;
+            const nErr = (grupo.mineros || []).filter(m => _esAsicReal(m) && _tieneErrorAuth(m, `${fid}_${m.ip}`)).length;
+            const titleEl = card.querySelector('.scan-group-title');
+            if (!titleEl) return;
+            let pill = titleEl.querySelector('.scan-group-auth-pill');
+            if (nErr > 0) {
+                if (!pill) {
+                    pill = document.createElement('span');
+                    pill.className = 'scan-group-auth-pill';
+                    titleEl.appendChild(pill);
+                }
+                pill.innerHTML = `${SVG_SCAN_LOCK}<span>${nErr} sin acceso</span>`;
+            } else if (pill) {
+                pill.remove();
+            }
+        });
+    }
+
+    function _actualizarFilaEstadoAuthEnSitio(itemKey, isError, msgAuth = 'Clave incorrecta') {
+        const tr = document.querySelector(`#scanGroupsWrap tr[data-row-key="${CSS.escape(itemKey)}"]`);
+        if (tr) {
+            const stack = tr.querySelector('.scan-model-stack');
+            let badge = stack ? stack.querySelector('.scan-auth-badge') : null;
+            if (isError) {
+                tr.classList.remove('scan-row-auth-ok-flash', 'scan-row-auth-shake');
+                tr.classList.add('scan-row-auth-error');
+                if (stack) {
+                    if (!badge) {
+                        badge = document.createElement('span');
+                        badge.className = 'scan-auth-badge';
+                        stack.appendChild(badge);
+                    }
+                    badge.title = 'El escáner no pudo autenticarse en este ASIC. Corrige usuario/contraseña y presiona Agregar.';
+                    badge.innerHTML = `${SVG_SCAN_LOCK}<span>${escHtml(msgAuth || 'Clave incorrecta')}</span>`;
+                }
+                void tr.offsetWidth;
+                tr.classList.add('scan-row-auth-shake');
+                const passEl = tr.querySelector('.scan-inp-cred.is-pass');
+                if (passEl) {
+                    try { passEl.focus({ preventScroll: true }); } catch (_) { passEl.focus(); }
+                    try { passEl.select(); } catch (_) {}
+                }
+            } else {
+                const teniaErr = tr.classList.contains('scan-row-auth-error');
+                tr.classList.remove('scan-row-auth-error', 'scan-row-auth-shake');
+                if (badge) badge.remove();
+                if (teniaErr) {
+                    tr.classList.add('scan-row-auth-ok-flash');
+                    setTimeout(() => tr.classList.remove('scan-row-auth-ok-flash'), 900);
+                }
+            }
+        }
+        _refrescarContadoresYSigEnSitio();
+    }
 
     function _sanitizarNombreAsic(val) {
         return String(val ?? '').slice(0, MAX_NOMBRE_ASIC_CHARS);
@@ -1662,9 +1962,15 @@
 
         scanState.farmFiltroId = '';
         scanState.farmFiltroNombre = '';
+        scanState.busqueda = '';
+        scanState.filtroEstado = 'all';
         scanState.huboCambios = false;
         scanState.lastRenderSig = '';
         scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0, totAuthError: 0 };
+        const inpSearch = document.getElementById('scanSearchInput');
+        const clrSearch = document.getElementById('scanSearchClearBtn');
+        if (inpSearch) inpSearch.value = '';
+        if (clrSearch) clrSearch.style.display = 'none';
 
         const titleEl = document.getElementById('scanModalTitleText');
         if (titleEl) titleEl.innerText = 'Escáner de ASICs · Todas las Granjas';
@@ -1690,10 +1996,16 @@
 
         scanState.farmFiltroId = farmId || '';
         scanState.farmFiltroNombre = farmNombre || farmId || '';
+        scanState.busqueda = '';
+        scanState.filtroEstado = 'all';
         scanState.huboCambios = false;
         scanState.lastRenderSig = '';
         scanState.lastKpis = { totAsics: 0, totNuevos: 0, totAnadidos: 0, totAuthError: 0 };
         scanState.colapsados.clear();
+        const inpSearch2 = document.getElementById('scanSearchInput');
+        const clrSearch2 = document.getElementById('scanSearchClearBtn');
+        if (inpSearch2) inpSearch2.value = '';
+        if (clrSearch2) clrSearch2.style.display = 'none';
 
         const titleEl = document.getElementById('scanModalTitleText');
         if (titleEl) titleEl.innerText = `Escáner de ASICs · ${scanState.farmFiltroNombre}`;
@@ -1979,14 +2291,14 @@
                 <span class="scan-cred-field" title="Usuario del panel web del ASIC (por defecto: root)">
                     <span class="scan-cred-ico" aria-hidden="true">${SVG_SCAN_USER}</span>
                     <input type="text" class="scan-inp-cred is-user${userCustomCls}" value="${userVal}" placeholder="root"
-                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
                            oninput="_manejarInputCredencial(${escJsArg(itemKey)}, 'usuario', this)"
                            onkeydown="_manejarEnterCredencial(event, ${escJsArg(d.ip)}, ${escJsArg(fSel)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">
                 </span>
                 <span class="scan-cred-field" title="Contraseña del panel web del ASIC (por defecto: root)">
                     <span class="scan-cred-ico" aria-hidden="true">${SVG_SCAN_LOCK}</span>
                     <input type="text" class="scan-inp-cred is-pass${passCustomCls}" value="${passVal}" placeholder="root"
-                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
                            oninput="_manejarInputCredencial(${escJsArg(itemKey)}, 'password', this)"
                            onkeydown="_manejarEnterCredencial(event, ${escJsArg(d.ip)}, ${escJsArg(fSel)}, ${escJsArg(agId)}, ${escJsArg(itemKey)}, this)">
                 </span>
@@ -2040,6 +2352,7 @@
         scanState.lastKpis = { totAsics, totNuevos, totAnadidos, totAuthError };
         aplicarKpisAlDom();
         _actualizarCapacidadHeader();
+        _actualizarToolbarFiltros();
 
         const esMovil = _esMovilScanner();
         const btnBulkHdr = document.getElementById('btnBulkAddHeader');
@@ -2059,20 +2372,7 @@
             return;
         }
 
-        const renderSig = JSON.stringify({
-            farmFiltroId: scanState.farmFiltroId,
-            colapsados: Array.from(scanState.colapsados),
-            ledPorIp: scanState.ledPorIp,
-            authOverride: scanState.authOverridePorIp,
-            grupos: (scanState.grupos || []).map(g => ({
-                id: g.farm_id,
-                nom: g.farm_nombre,
-                m: (g.mineros || []).filter(_esAsicReal).map(m => {
-                    const k = `${g.farm_id}_${m.ip}`;
-                    return [m.ip, m.modelo, m.ya_agregado, m.farm_id, _tieneErrorAuth(m, k), m.usuario || '', m.password || ''];
-                })
-            }))
-        });
+        const renderSig = _construirFirmaRender();
 
         if (!force && renderSig === scanState.lastRenderSig) {
             return;
@@ -2080,6 +2380,13 @@
         scanState.lastRenderSig = renderSig;
 
         const prevScrollTop = wrap.scrollTop;
+        const prevScrollLeftMap = new Map();
+        wrap.querySelectorAll('.scan-group-card').forEach(card => {
+            const fid = card.getAttribute('data-farm-id') || '';
+            const sc = card.querySelector('.scan-table-responsive');
+            if (fid && sc) prevScrollLeftMap.set(fid, sc.scrollLeft || 0);
+        });
+
         const gruposConAsics = (scanState.grupos || []).filter(g => (g.mineros || []).some(_esAsicReal));
 
         if (gruposConAsics.length === 0) {
@@ -2111,12 +2418,19 @@
 
         const multiRouter = gruposConAsics.length > 1;
         let html = '';
+        let totalFilasVisibles = 0;
 
         gruposConAsics.forEach(g => {
-            const asicsFiltrados = ordenarPorEstadoIp((g.mineros || []).filter(_esAsicReal));
+            const asicsOrdenados = ordenarPorEstadoIp((g.mineros || []).filter(_esAsicReal));
+            const asicsFiltrados = asicsOrdenados.filter(d => _pasaFiltroEscaner(g, d));
+            if ((scanState.busqueda.trim() || scanState.filtroEstado !== 'all') && asicsFiltrados.length === 0) {
+                return;
+            }
+            totalFilasVisibles += asicsFiltrados.length;
+
             const isCol = scanState.colapsados.has(g.farm_id);
             const nuevosEnRouter = (g.mineros || []).filter(m => _esAsicReal(m) && !m.ya_agregado);
-            const authErrorsEnRouter = asicsFiltrados.filter(m => _tieneErrorAuth(m, `${g.farm_id}_${m.ip}`)).length;
+            const authErrorsEnRouter = asicsOrdenados.filter(m => _tieneErrorAuth(m, `${g.farm_id}_${m.ip}`)).length;
 
             const pillAuthGrupo = authErrorsEnRouter > 0
                 ? `<span class="scan-group-auth-pill">${SVG_SCAN_LOCK}<span>${authErrorsEnRouter} sin acceso</span></span>`
@@ -2162,7 +2476,7 @@
                 </div>`;
 
             html += `
-                <div class="scan-group-card">
+                <div class="scan-group-card" data-farm-id="${escHtml(g.farm_id)}">
                     ${headerGrupoHtml}
                     <div style="display:${(multiRouter && !scanState.farmFiltroId && isCol) ? 'none' : 'block'};" class="scan-table-stage has-more-right">
                         <div class="scan-table-responsive">
@@ -2184,12 +2498,26 @@
             `;
         });
 
+        if (totalFilasVisibles === 0 && (scanState.busqueda.trim() || scanState.filtroEstado !== 'all')) {
+            html = `
+                <div style="text-align:center; padding:26px 16px; background:rgba(15,23,42,0.45); border:1px dashed rgba(148,163,184,0.3); border-radius:12px; margin:8px 0;">
+                    <p style="margin:0 0 12px 0; color:#cbd5e1; font-size:0.88em;">No hay ASICs que coincidan con tu búsqueda o filtro actual.</p>
+                    <button type="button" onclick="scanState.busqueda=''; const i=document.getElementById('scanSearchInput'); if(i) i.value=''; const c=document.getElementById('scanSearchClearBtn'); if(c) c.style.display='none'; setFiltroEstadoEscaner('all');" style="padding:7px 14px; border-radius:8px; border:1px solid rgba(56,189,248,0.45); background:rgba(56,189,248,0.16); color:#7dd3fc; font-weight:700; font-size:0.82em; cursor:pointer;">Mostrar todos</button>
+                </div>
+            `;
+        }
+
         wrap.innerHTML = html;
         if (prevScrollTop > 0) {
             wrap.scrollTop = prevScrollTop;
         }
 
-        wrap.querySelectorAll('.scan-table-responsive').forEach(c => {
+        wrap.querySelectorAll('.scan-group-card').forEach(card => {
+            const fid = card.getAttribute('data-farm-id') || '';
+            const c = card.querySelector('.scan-table-responsive');
+            if (!c) return;
+            const prevL = prevScrollLeftMap.get(fid);
+            if (prevL > 0) c.scrollLeft = prevL;
             _actualizarIndicadoresScrollTabla(c);
             c.addEventListener('scroll', () => {
                 _actualizarIndicadoresScrollTabla(c);
@@ -2586,16 +2914,8 @@
             if (r.status === 401 || j.auth_error) {
                 scanState.authOverridePorIp[itemKey] = { error: true, msg: j.auth_msg || 'Clave incorrecta' };
                 _actualizarBotonAgregarEnSitio(btn, false, ip, farm_id, agId, itemKey);
-                renderizarEscaner(true);
-                const trErr = document.querySelector(`#scanGroupsWrap tr[data-row-key="${CSS.escape(itemKey)}"]`);
-                if (trErr) {
-                    trErr.classList.remove('scan-row-auth-shake');
-                    void trErr.offsetWidth;
-                    trErr.classList.add('scan-row-auth-shake');
-                    const passEl = trErr.querySelector('.scan-inp-cred.is-pass');
-                    if (passEl) { passEl.focus(); passEl.select(); }
-                }
-                mostrarToastEscaner(j.msg || `Contraseña rechazada en ${ip}. Edítala en la fila roja y vuelve a pulsar Agregar.`, false);
+                _actualizarFilaEstadoAuthEnSitio(itemKey, true, j.auth_msg || 'Clave incorrecta');
+                mostrarToastEscaner(j.msg || `Contraseña rechazada en ${ip}. Corrígela en la fila roja y vuelve a pulsar Agregar.`, false);
                 return;
             }
             if (r.ok && j.ok) {
@@ -2606,22 +2926,8 @@
                 _registrarMutacionReciente(grupoId, ip, true);
                 _actualizarEstadoLocalAsic(itemKey, ip, true);
 
-                if (teniaErrorPrevio) {
-                    renderizarEscaner(true);
-                    const trOk = document.querySelector(`#scanGroupsWrap tr[data-row-key="${CSS.escape(itemKey)}"]`);
-                    if (trOk) {
-                        trOk.classList.add('scan-row-auth-ok-flash');
-                        setTimeout(() => trOk.classList.remove('scan-row-auth-ok-flash'), 900);
-                    }
-                } else {
-                    _actualizarBotonAgregarEnSitio(btn, true, ip, farm_id, agId, itemKey);
-                }
-
-                scanState.lastKpis.totNuevos = Math.max(0, scanState.lastKpis.totNuevos - 1);
-                scanState.lastKpis.totAnadidos++;
-                aplicarKpisAlDom();
-                _actualizarCapacidadHeader();
-                actualizarBadgesNuevos();
+                _actualizarBotonAgregarEnSitio(btn, true, ip, farm_id, agId, itemKey);
+                _actualizarFilaEstadoAuthEnSitio(itemKey, false);
 
                 mostrarToastEscaner(`ASIC ${nombre || ip} agregado a tu granja.`);
             } else {
@@ -2660,12 +2966,7 @@
                 _actualizarEstadoLocalAsic(itemKey, ip, false);
 
                 _actualizarBotonAgregarEnSitio(btn, false, ip, fSel, agId, itemKey);
-
-                scanState.lastKpis.totAnadidos = Math.max(0, scanState.lastKpis.totAnadidos - 1);
-                scanState.lastKpis.totNuevos++;
-                aplicarKpisAlDom();
-                _actualizarCapacidadHeader();
-                actualizarBadgesNuevos();
+                _refrescarContadoresYSigEnSitio();
 
                 mostrarToastEscaner(`ASIC ${ip} quitado de tu granja.`);
             } else {
@@ -2681,6 +2982,11 @@
     window.addEventListener('resize', () => {
         if (document.getElementById('smartScannerModal')?.style.display === 'flex') {
             renderizarEscaner(true);
+        }
+    });
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && document.getElementById('smartScannerModal')?.style.display === 'flex') {
+            cerrarSmartScanner();
         }
     });
 </script>
