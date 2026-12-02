@@ -6,49 +6,41 @@
         overscroll-behavior-y: contain;
     }
 
-    /* Espaciador invisible: solo activo en móvil para reservar la altura exacta sin saltos */
-    .emg-topbar-spacer {
-        display: none;
-        width: 100%;
-        flex-shrink: 0;
-        pointer-events: none;
-    }
-
     /* En computadora (PC): la barra permanece SIEMPRE fija y visible dentro de .right-container */
     @media (min-width: 769px) {
-        .emg-topbar-spacer {
-            display: none !important;
-        }
         body.mobile-topbar-hidden .emg-smart-topbar,
         .emg-smart-topbar.mobile-topbar-hidden {
             transform: translate3d(0, 0, 0) !important;
+            opacity: 1 !important;
             pointer-events: auto !important;
             visibility: visible !important;
         }
     }
 
-    /* En celular: barra en capa GPU fija + ocultamiento fluido solo con transform (cero reflujos) */
+    /* En celular: barra flotante en capa GPU sobre #mainScrollArea (cero franja oscura y cero saltos) */
     @media (max-width: 768px) {
-        .emg-topbar-spacer {
-            display: block;
-        }
         .emg-smart-topbar {
             position: fixed !important;
-            top: 0;
+            top: var(--emg-topbar-top, 0px) !important;
             left: 0 !important;
             right: 0 !important;
             width: 100% !important;
             z-index: 1500 !important;
             transform: translate3d(0, 0, 0);
-            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
-            will-change: transform;
+            opacity: 1;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease !important;
+            will-change: transform, opacity;
             backface-visibility: hidden;
         }
         body.mobile-topbar-hidden .emg-smart-topbar,
         .emg-smart-topbar.mobile-topbar-hidden {
             margin-top: 0 !important;
-            transform: translate3d(0, calc(-100% - 8px), 0) !important;
+            transform: translate3d(0, calc(-100% - 14px - var(--emg-topbar-top, 0px)), 0) !important;
+            opacity: 0 !important;
             pointer-events: none !important;
+        }
+        #mainScrollArea.emg-has-fixed-topbar {
+            padding-top: calc(var(--emg-topbar-h, 54px) + 12px) !important;
         }
     }
 
@@ -194,7 +186,6 @@
     const BTN_DIM_MS     = 2000; // ms sin mover pantalla para atenuar flecha
 
     let topbarEl = null;
-    let spacerEl = null;
     let scrollEl = null;
     let lastY = 0;
     let accumDelta = 0;
@@ -224,6 +215,14 @@
         return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     }
 
+    function elementoRealmenteVisible(el) {
+        if (!el || !el.isConnected) return false;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+    }
+
     function hayModalAbierto() {
         if (modalLockCount > 0) return true;
         if (document.body.classList.contains('cp-modal-open')) return true;
@@ -231,13 +230,16 @@
         if (overlayMenu && overlayMenu.classList.contains('active')) return true;
         const modals = document.querySelectorAll('.farm-modal-overlay, .cp-overlay, #smartScannerModal, .ping-modal-backdrop, .modal-overlay, [role="dialog"]');
         for (const el of modals) {
-            if (el.classList.contains('open') || el.classList.contains('active')) return true;
-            if (getComputedStyle(el).display !== 'none') return true;
+            if (el.classList.contains('open') || el.classList.contains('active')) {
+                if (elementoRealmenteVisible(el)) return true;
+                continue;
+            }
+            if (elementoRealmenteVisible(el)) return true;
         }
         return false;
     }
 
-    // ==================== 1. DETECCIÓN Y FIJACIÓN SIN SALTOS DE LA BARRA ====================
+    // ==================== 1. DETECCIÓN Y FIJACIÓN GPU SIN FRANJA OSCURA NI SALTOS ====================
     function localizarTopbar() {
         const candidatos = document.querySelectorAll(
             '#mainTopBar, .top-bar, header.topbar, header.navbar, .mobile-topbar, .top-navbar, .navbar, .topbar, header, body > nav'
@@ -254,36 +256,26 @@
 
     function sincronizarAlturaBarra() {
         if (!topbarEl) return;
+        const sc = obtenerContenedorScroll();
         if (window.innerWidth > MOBILE_BP) {
-            topbarEl.style.top = '';
-            if (spacerEl) spacerEl.style.height = '0px';
+            document.documentElement.style.setProperty('--emg-topbar-top', '0px');
+            if (sc) sc.classList.remove('emg-has-fixed-topbar');
             return;
         }
         const h = Math.round(topbarEl.getBoundingClientRect().height);
         if (h > 0) {
             document.documentElement.style.setProperty('--emg-topbar-h', h + 'px');
-            if (spacerEl) {
-                spacerEl.style.height = h + 'px';
-                const topOffset = Math.max(0, Math.round(spacerEl.getBoundingClientRect().top));
-                topbarEl.style.top = topOffset + 'px';
-            }
+        }
+        if (sc) {
+            sc.classList.add('emg-has-fixed-topbar');
+            const topOffset = Math.max(0, Math.round(sc.getBoundingClientRect().top));
+            document.documentElement.style.setProperty('--emg-topbar-top', topOffset + 'px');
         }
     }
 
     function inicializarTopbar() {
         topbarEl = localizarTopbar();
         if (!topbarEl) return;
-
-        const hInicial = Math.round(topbarEl.getBoundingClientRect().height);
-        if (!document.querySelector('.emg-topbar-spacer')) {
-            spacerEl = document.createElement('div');
-            spacerEl.className = 'emg-topbar-spacer';
-            spacerEl.setAttribute('aria-hidden', 'true');
-            spacerEl.style.height = (window.innerWidth <= MOBILE_BP ? hInicial : 0) + 'px';
-            topbarEl.parentNode.insertBefore(spacerEl, topbarEl);
-        } else {
-            spacerEl = document.querySelector('.emg-topbar-spacer');
-        }
 
         topbarEl.classList.add('emg-smart-topbar');
         sincronizarAlturaBarra();
@@ -440,7 +432,10 @@
     const ptrIcon = document.getElementById('emgPtrIcon');
     const ptrTxt  = document.getElementById('emgPtrTxt');
 
-    if (ptrPill && ptrIcon && ptrTxt) {
+    // En minero.html ya existe #ptrIndicator propio; evita doble cartel superpuesto
+    const tienePtrLocal = Boolean(document.getElementById('ptrIndicator'));
+
+    if (ptrPill && ptrIcon && ptrTxt && !tienePtrLocal) {
         const PTR_THRESHOLD = 68;
         const PTR_MAX_PULL  = 108;
         const PTR_DEAD_ZONE = 12;
@@ -487,7 +482,7 @@
 
         window.addEventListener('touchstart', function(e) {
             if (isRefreshing || e.touches.length !== 1) return;
-            if (getScrollY() > 2) return;
+            if (getScrollY() > 4) return;
             if (bloqueoPtr(e.target) || ancestroScrolleado(e.target)) return;
 
             startY = e.touches[0].clientY;
@@ -507,7 +502,7 @@
                     startY = null;
                     return;
                 }
-                if (dy < PTR_DEAD_ZONE || getScrollY() > 2) return;
+                if (dy < PTR_DEAD_ZONE || getScrollY() > 4) return;
                 isPulling = true;
                 ptrPill.classList.remove('is-animating');
             }

@@ -82,10 +82,17 @@
 
     @media (max-width: 640px) {
         .farms-topbar {
-            flex-direction: column;
-            align-items: stretch;
-            padding: 12px;
-            gap: 10px;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            padding: 10px 12px;
+            gap: 8px;
+        }
+        .farms-topbar-left {
+            gap: 8px;
+            flex: 1 1 auto;
+            min-width: 0;
         }
         .farms-topbar-ico {
             width: 30px;
@@ -93,19 +100,24 @@
             border-radius: 8px;
         }
         .farms-topbar-title {
-            font-size: 1.08em;
+            font-size: 1.02em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .farms-topbar-actions {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 8px;
-            width: 100%;
+            display: flex;
+            align-items: center;
+            width: auto;
+            flex-shrink: 0;
         }
         .farms-topbar-actions .btn-scanner-pro {
-            width: 100%;
+            width: auto;
             justify-content: center;
-            padding: 8px 10px;
+            padding: 7px 11px;
             font-size: 0.78em;
+            min-height: 34px;
+            white-space: nowrap;
         }
         .farms-topbar-actions .btn-scan-badge {
             display: none;

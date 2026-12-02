@@ -1256,11 +1256,13 @@
         }
 
         function hayModalAbierto() {
-            const modales = document.querySelectorAll('.farm-modal-overlay, .ping-modal-backdrop, .modal-overlay, [role="dialog"]');
+            if (document.body.classList.contains('cp-modal-open')) return true;
+            const modales = document.querySelectorAll('.farm-modal-overlay, .cp-overlay, #smartScannerModal, .ping-modal-backdrop, .modal-overlay, [role="dialog"]');
             for (const m of modales) {
-                if (m.classList.contains('open') || m.classList.contains('active')) return true;
                 const disp = window.getComputedStyle(m).display;
-                if (disp && disp !== 'none') return true;
+                if (!disp || disp === 'none') continue;
+                const rect = m.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) return true;
             }
             return false;
         }
