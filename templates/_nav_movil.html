@@ -8,6 +8,7 @@
 
     /* En computadora (PC): la barra permanece SIEMPRE fija y visible dentro de .right-container */
     @media (min-width: 769px) {
+        .emg-smart-topbar,
         body.mobile-topbar-hidden .emg-smart-topbar,
         .emg-smart-topbar.mobile-topbar-hidden {
             transform: translate3d(0, 0, 0) !important;
@@ -17,7 +18,7 @@
         }
     }
 
-    /* En celular: barra flotante en capa GPU sobre #mainScrollArea (cero franja oscura y cero saltos) */
+    /* En celular: tracking 1:1 con el dedo en GPU + snap Material Design 3 (cero parpadeo de opacidad) */
     @media (max-width: 768px) {
         .emg-smart-topbar {
             position: fixed !important;
@@ -26,17 +27,27 @@
             right: 0 !important;
             width: 100% !important;
             z-index: 1500 !important;
-            transform: translate3d(0, 0, 0);
-            opacity: 1;
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease !important;
-            will-change: transform, opacity;
+            transform: translate3d(0, var(--emg-topbar-y, 0px), 0) !important;
+            opacity: 1 !important;
+            transition: none !important;
+            will-change: transform;
             backface-visibility: hidden;
+        }
+        /* Snap al ocultar: M3 Emphasized Accelerate (200ms) */
+        .emg-smart-topbar.is-snapping-out {
+            transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15) !important;
+        }
+        /* Snap al reaparecer: M3 Emphasized Decelerate (250ms) */
+        .emg-smart-topbar.is-snapping-in {
+            transition: transform 250ms cubic-bezier(0.05, 0.7, 0.1, 1) !important;
+        }
+        .emg-smart-topbar.is-fully-hidden {
+            pointer-events: none !important;
         }
         body.mobile-topbar-hidden .emg-smart-topbar,
         .emg-smart-topbar.mobile-topbar-hidden {
             margin-top: 0 !important;
-            transform: translate3d(0, calc(-100% - 14px - var(--emg-topbar-top, 0px)), 0) !important;
-            opacity: 0 !important;
+            transform: translate3d(0, calc(-100% - var(--emg-topbar-top, 0px) - 2px), 0) !important;
             pointer-events: none !important;
         }
         #mainScrollArea.emg-has-fixed-topbar {
@@ -178,19 +189,23 @@
     window.__emgGlobalNavInit = true;
 
     const MOBILE_BP      = 768;
-    const HIDE_THRESHOLD = 32;   // px bajando continuos para ocultar barra
-    const SHOW_THRESHOLD = 22;   // px subiendo continuos para mostrar barra
-    const TOP_SAFE_ZONE  = 16;   // siempre visible cerca del tope superior
+    const TOP_SAFE_ZONE  = 14;   // siempre visible cerca del tope superior
     const MIN_SCROLLABLE = 140;  // no ocultar en páginas cortas
+    const SNAP_IDLE_MS   = 95;   // espera breve tras terminar el scroll antes de hacer snap
     const BTN_SHOW_Y     = 350;  // px bajados para mostrar flecha flotante
     const BTN_DIM_MS     = 2000; // ms sin mover pantalla para atenuar flecha
 
     let topbarEl = null;
     let scrollEl = null;
+    let topbarH = 54;
+    let topbarTopOffset = 0;
+    let maxHidePx = 56;
+    let barOffsetPx = 0;
     let lastY = 0;
-    let accumDelta = 0;
     let lastDir = 0;
-    let isBarHidden = false;
+    let isTouching = false;
+    let snapTimer = null;
+    let isModalForcedHidden = false;
     let ticking = false;
     let modalLockCount = 0;
     let dimTimer = null;
@@ -259,18 +274,65 @@
         const sc = obtenerContenedorScroll();
         if (window.innerWidth > MOBILE_BP) {
             document.documentElement.style.setProperty('--emg-topbar-top', '0px');
+            document.documentElement.style.setProperty('--emg-topbar-y', '0px');
             if (sc) sc.classList.remove('emg-has-fixed-topbar');
             return;
         }
         const h = Math.round(topbarEl.getBoundingClientRect().height);
         if (h > 0) {
+            topbarH = h;
             document.documentElement.style.setProperty('--emg-topbar-h', h + 'px');
         }
         if (sc) {
             sc.classList.add('emg-has-fixed-topbar');
-            const topOffset = Math.max(0, Math.round(sc.getBoundingClientRect().top));
-            document.documentElement.style.setProperty('--emg-topbar-top', topOffset + 'px');
+            topbarTopOffset = Math.max(0, Math.round(sc.getBoundingClientRect().top));
+            document.documentElement.style.setProperty('--emg-topbar-top', topbarTopOffset + 'px');
+        } else {
+            topbarTopOffset = 0;
         }
+        maxHidePx = Math.max(40, topbarH + topbarTopOffset + 2);
+        if (barOffsetPx > maxHidePx) {
+            setBarOffset(maxHidePx, false);
+        }
+    }
+
+    function limpiarSnapBarra() {
+        clearTimeout(snapTimer);
+        if (topbarEl) {
+            topbarEl.classList.remove('is-snapping-in', 'is-snapping-out');
+        }
+    }
+
+    function setBarOffset(offset, conTransicion) {
+        const clamped = window.innerWidth > MOBILE_BP
+            ? 0
+            : Math.max(0, Math.min(maxHidePx, offset));
+        barOffsetPx = clamped;
+
+        if (!conTransicion) {
+            limpiarSnapBarra();
+        }
+        document.documentElement.style.setProperty(
+            '--emg-topbar-y',
+            clamped <= 0 ? '0px' : `-${clamped.toFixed(1)}px`
+        );
+        if (topbarEl) {
+            topbarEl.classList.toggle('is-fully-hidden', clamped >= maxHidePx - 1);
+        }
+    }
+
+    function snapBarra(ocultar) {
+        const estadoFinal = window.innerWidth > MOBILE_BP ? false : Boolean(ocultar);
+        const targetOffset = estadoFinal ? maxHidePx : 0;
+
+        if (topbarEl) {
+            topbarEl.classList.remove('is-snapping-in', 'is-snapping-out');
+            if (Math.abs(barOffsetPx - targetOffset) > 0.5) {
+                void topbarEl.offsetWidth;
+                topbarEl.classList.add(estadoFinal ? 'is-snapping-out' : 'is-snapping-in');
+            }
+        }
+        setBarOffset(targetOffset, true);
     }
 
     function inicializarTopbar() {
@@ -285,26 +347,50 @@
         }
     }
 
-    function aplicarVisibilidadBarra(ocultar) {
+    function aplicarVisibilidadBarra(ocultar, usarClaseModal) {
         const estadoFinal = window.innerWidth > MOBILE_BP ? false : Boolean(ocultar);
-        if (isBarHidden === estadoFinal) return;
-        isBarHidden = estadoFinal;
-        document.body.classList.toggle('mobile-topbar-hidden', estadoFinal);
-        if (topbarEl) topbarEl.classList.toggle('mobile-topbar-hidden', estadoFinal);
+        if (usarClaseModal) {
+            isModalForcedHidden = estadoFinal;
+            document.body.classList.toggle('mobile-topbar-hidden', estadoFinal);
+            if (topbarEl) topbarEl.classList.toggle('mobile-topbar-hidden', estadoFinal);
+        }
+        snapBarra(estadoFinal);
     }
 
-    // Compatible con llamadas desde _escaner_red.html u otros modales
+    function evaluarSnapPendiente() {
+        if (isTouching || isModalForcedHidden || hayModalAbierto() || window.innerWidth > MOBILE_BP) return;
+        if (barOffsetPx <= 0.5 || barOffsetPx >= maxHidePx - 0.5) return;
+
+        const y = getScrollY();
+        if (y <= TOP_SAFE_ZONE) {
+            snapBarra(false);
+            return;
+        }
+        const debeOcultar = lastDir === -1
+            ? barOffsetPx > (maxHidePx * 0.85)
+            : barOffsetPx >= (maxHidePx * 0.45);
+        snapBarra(debeOcultar);
+    }
+
+    function programarSnapSiQuedaAMedias() {
+        clearTimeout(snapTimer);
+        if (isTouching) return;
+        snapTimer = setTimeout(evaluarSnapPendiente, SNAP_IDLE_MS);
+    }
+
+    // Compatible con llamadas desde _escaner_red.html, configuracion_pools.html u otros modales
     window.setMobileTopBarHidden = function(ocultar) {
         if (ocultar) {
             modalLockCount++;
-            aplicarVisibilidadBarra(true);
+            limpiarSnapBarra();
+            aplicarVisibilidadBarra(true, true);
             actualizarBotonArriba(false);
         } else {
             modalLockCount = Math.max(0, modalLockCount - 1);
             if (modalLockCount === 0) {
                 lastY = getScrollY();
-                accumDelta = 0;
-                aplicarVisibilidadBarra(false);
+                lastDir = 0;
+                aplicarVisibilidadBarra(false, true);
                 actualizarBotonArriba(true);
             }
         }
@@ -337,7 +423,7 @@
     if (scrollBtn) {
         scrollBtn.addEventListener('click', function() {
             reiniciarAtenuacionBoton();
-            aplicarVisibilidadBarra(false);
+            snapBarra(false);
             const sc = obtenerContenedorScroll();
             if (sc) {
                 sc.scrollTo({ top: 0, behavior: 'smooth' });
@@ -348,17 +434,17 @@
         scrollBtn.addEventListener('touchstart', reiniciarAtenuacionBoton, { passive: true });
     }
 
-    // ==================== 3. MOTOR DE SCROLL ESTABLE ====================
+    // ==================== 3. MOTOR DE SCROLL 1:1 CON EL DEDO ====================
     function procesarScroll() {
         ticking = false;
 
-        if (hayModalAbierto()) {
+        if (hayModalAbierto() || isModalForcedHidden) {
             actualizarBotonArriba(false);
             return;
         }
 
         if (window.innerWidth > MOBILE_BP) {
-            aplicarVisibilidadBarra(false);
+            if (barOffsetPx !== 0) setBarOffset(0, false);
             actualizarBotonArriba(false);
             return;
         }
@@ -369,10 +455,9 @@
         actualizarBotonArriba(true);
 
         // En páginas cortas o arriba del todo, barra siempre visible
-        if (maxScroll < MIN_SCROLLABLE || y <= TOP_SAFE_ZONE) {
-            aplicarVisibilidadBarra(false);
+        if (maxScroll < MIN_SCROLLABLE || y <= 2) {
+            if (barOffsetPx !== 0) snapBarra(false);
             lastY = y;
-            accumDelta = 0;
             lastDir = 0;
             return;
         }
@@ -382,26 +467,16 @@
         if (delta === 0) return;
 
         // Escudo contra el rebote elástico al llegar al final de la página
-        const cercaDelFondo = y >= (maxScroll - 24);
+        const cercaDelFondo = y >= (maxScroll - 16);
         if (cercaDelFondo && delta < 0) {
-            accumDelta = 0;
             return;
         }
 
-        const dir = delta > 0 ? 1 : -1;
-        if (dir !== lastDir) {
-            accumDelta = 0;
-            lastDir = dir;
-        }
-        accumDelta += Math.abs(delta);
+        lastDir = delta > 0 ? 1 : -1;
 
-        if (dir === 1 && !isBarHidden && y > 72 && accumDelta >= HIDE_THRESHOLD) {
-            aplicarVisibilidadBarra(true);
-            accumDelta = 0;
-        } else if (dir === -1 && isBarHidden && accumDelta >= SHOW_THRESHOLD) {
-            aplicarVisibilidadBarra(false);
-            accumDelta = 0;
-        }
+        // Desplazamiento 1:1 directo en GPU (sin transición CSS competidora)
+        setBarOffset(barOffsetPx + delta, false);
+        programarSnapSiQuedaAMedias();
     }
 
     function solicitarFrameScroll() {
@@ -415,10 +490,9 @@
 
     window.addEventListener('resize', function() {
         sincronizarAlturaBarra();
-        if (window.innerWidth > MOBILE_BP) aplicarVisibilidadBarra(false);
+        if (window.innerWidth > MOBILE_BP) aplicarVisibilidadBarra(false, true);
         actualizarBotonArriba(false);
         lastY = getScrollY();
-        accumDelta = 0;
     }, { passive: true });
 
     // Oculta la flecha flotante automáticamente si se abre configuracion_pools.html
@@ -562,9 +636,28 @@
         const sc = obtenerContenedorScroll();
         if (sc) {
             sc.addEventListener('scroll', solicitarFrameScroll, { passive: true });
+            sc.addEventListener('scrollend', () => {
+                if (!isTouching) evaluarSnapPendiente();
+            }, { passive: true });
         }
+        window.addEventListener('scrollend', () => {
+            if (!isTouching) evaluarSnapPendiente();
+        }, { passive: true });
+        document.addEventListener('touchstart', () => {
+            isTouching = true;
+            if (!isModalForcedHidden && !hayModalAbierto()) {
+                limpiarSnapBarra();
+            }
+        }, { passive: true });
+        const alSoltarDedo = () => {
+            isTouching = false;
+            programarSnapSiQuedaAMedias();
+        };
+        document.addEventListener('touchend', alSoltarDedo, { passive: true });
+        document.addEventListener('touchcancel', alSoltarDedo, { passive: true });
+
         lastY = getScrollY();
-        aplicarVisibilidadBarra(false);
+        aplicarVisibilidadBarra(false, true);
         actualizarBotonArriba(false);
     }
 
