@@ -616,6 +616,9 @@ def _construir_interceptor_js(prefix, target_ip=""):
           rest = idxSl >= 0 ? rest.slice(idxSl) : "/";
         }}
         if (rest.startsWith("?")) rest = "/" + rest;
+        if (mBase === p2 && rest && rest !== "/" && !rest.endsWith("/") && rest.indexOf("scheme=") === -1) {{
+          rest += (rest.indexOf("?") >= 0 ? "&" : "?") + "scheme=https";
+        }}
         return P + (rest || "/");
       }}
     }}
@@ -628,18 +631,79 @@ def _construir_interceptor_js(prefix, target_ip=""):
     }}
     return u;
   }}
+  var __emgErrors = window.__emgProxyErrors = window.__emgProxyErrors || [];
+  var __emgDiagRender = null;
+  var logErr = function(kind, url, detail){{
+    try {{
+      var item = {{ t: new Date().toLocaleTimeString(), kind: kind, url: String(url || ""), detail: String(detail || "") }};
+      __emgErrors.push(item);
+      if (__emgErrors.length > 30) __emgErrors.shift();
+      if (window.console && console.warn) console.warn("[EMG-PROXY]", kind, url, detail);
+      if (__emgDiagRender) __emgDiagRender();
+    }} catch(e) {{}}
+  }};
+  try {{
+    window.addEventListener("error", function(ev){{
+      if (ev && ev.message) logErr("JS", ev.filename || location.href, ev.message);
+    }}, true);
+    window.addEventListener("unhandledrejection", function(ev){{
+      var msg = (ev && ev.reason) ? (ev.reason.message || ev.reason) : "Promise rejected";
+      logErr("PROMISE", location.href, msg);
+    }});
+    if (window.top === window.self) {{
+      var showDiagForce = location.search.indexOf("diag=1") !== -1;
+      var pill = null;
+      var ensureDiagUi = function(){{
+        if (pill || !document.body) return;
+        if (!showDiagForce && __emgErrors.length === 0) return;
+        pill = document.createElement("div");
+        pill.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483646;font-family:system-ui,sans-serif;font-size:12px;";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "⚙️ Diag (" + __emgErrors.length + ")";
+        btn.style.cssText = "background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:999px;padding:6px 12px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4);";
+        var box = document.createElement("div");
+        box.style.cssText = "display:none;width:360px;max-width:90vw;max-height:260px;overflow:auto;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:8px;box-shadow:0 10px 30px rgba(0,0,0,.6);text-align:left;";
+        btn.onclick = function(){{ box.style.display = box.style.display === "none" ? "block" : "none"; }};
+        pill.appendChild(box);
+        pill.appendChild(btn);
+        document.body.appendChild(pill);
+        __emgDiagRender = function(){{
+          try {{
+            btn.textContent = "⚙️ Diag (" + __emgErrors.length + ")";
+            var rows = __emgErrors.map(function(it){{
+              return '<div style="border-bottom:1px solid #1e293b;padding:4px 0;word-break:break-all;"><b>[' + it.kind + ']</b> ' + it.detail.replace(/</g,"&lt;") + '<br><span style="color:#94a3b8;">' + it.url.replace(/</g,"&lt;") + '</span></div>';
+            }}).join("") || '<div style="color:#94a3b8;">Sin errores capturados aún.</div>';
+            box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b>Diagnóstico Proxy ' + TIP + '</b><a href="' + P + '/?scheme=https" style="color:#60a5fa;text-decoration:none;">Probar HTTPS</a></div>' + rows;
+          }} catch(e) {{}}
+        }};
+        __emgDiagRender();
+      }};
+      if (showDiagForce) {{
+        setTimeout(ensureDiagUi, 300);
+      }} else {{
+        setTimeout(ensureDiagUi, 7000);
+      }}
+    }}
+  }} catch(e) {{}}
   var origOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function(method, url){{
     if (bloqueado) throw new Error("Proxy pausado");
     var args = Array.prototype.slice.call(arguments);
     args[1] = fixUrl(url);
+    try {{
+      var uDbg = args[1];
+      this.addEventListener("loadend", function(){{
+        if (this.status >= 400 || this.status === 0) logErr("XHR " + this.status, uDbg, this.statusText || "Error red");
+      }});
+    }} catch(e) {{}}
     return origOpen.apply(this, args);
   }};
   if (window.fetch) {{
     var origFetch = window.fetch;
     window.fetch = function(input, init){{
       if (bloqueado) return Promise.reject(new Error("Proxy pausado"));
-      if (typeof input === "string") {{
+      if (typeof input === "string" || (input && typeof input === "object" && typeof input.href === "string" && !input.url)) {{
         input = fixUrl(input);
       }} else if (input && typeof input.url === "string") {{
         var fixed = fixUrl(input.url);
@@ -647,7 +711,14 @@ def _construir_interceptor_js(prefix, target_ip=""):
           input = new Request(fixed, input);
         }}
       }}
-      return origFetch.call(this, input, init);
+      var uDbgF = typeof input === "string" ? input : (input && input.url) || "";
+      return origFetch.call(this, input, init).then(function(r){{
+        if (r && r.status >= 400) logErr("FETCH " + r.status, uDbgF, r.statusText || "");
+        return r;
+      }}, function(err){{
+        logErr("FETCH ERR", uDbgF, err && err.message || err);
+        throw err;
+      }});
     }};
   }}
   var origWinOpen = window.open;
@@ -830,10 +901,11 @@ def _reescribir_prefijos_rutas_js(txt, prefix):
     return txt
 
 def _reescribir_atributos_html(chunk, prefix):
+    chunk = re.sub(r'(?i)(<meta\b[^>]*\bname\s*=\s*[\'"]?referrer[\'"]?[^>]*\bcontent\s*=\s*[\'"]?)(?:no-referrer|origin(?:-when-cross-origin)?|same-origin)([\'"]?)', r'\1no-referrer-when-downgrade\2', chunk)
     chunk = re.sub(r'(?i)(<base\b[^>]*\bhref\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
-    chunk = re.sub(r'(?i)\b(href|src|action|background|poster)\s*=\s*([\'"])(?!//|/proxy/)/', rf'\1=\2{prefix}/', chunk)
+    chunk = re.sub(r'(?i)\b(href|src|action|background|poster|formaction)\s*=\s*([\'"])(?!//|/proxy/)/', rf'\1=\2{prefix}/', chunk)
     chunk = re.sub(r'(?i)(<object\b[^>]*?\sdata\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
-    chunk = re.sub(r'(?i)(<[a-zA-Z][^>]*?\s(?:href|src|action|background|poster)\s*=\s*)(?![\'"])(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
+    chunk = re.sub(r'(?i)(<[a-zA-Z][^>]*?\s(?:href|src|action|background|poster|formaction)\s*=\s*)(?![\'"])(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
     chunk = re.sub(r'(?i)(?<![.\w$])url\(\s*([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', chunk)
     chunk = re.sub(r'(?i)(content\s*=\s*[\'"][^\'"]*\burl\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
     return chunk
@@ -866,7 +938,7 @@ def _reescribir_html_seguro(html_txt, prefix, target_ip):
             salida.append(p)
     return "".join(salida)
 
-def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
+def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip="", is_document=False):
     ct = (content_type or "").lower()
     if not any(t in ct for t in ("text/html", "application/xhtml+xml", "text/css", "javascript", "application/json")):
         return body_bytes, False
@@ -888,7 +960,7 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
                 txt = _reescribir_prefijos_rutas_js(txt, prefix)
             else:
                 txt = _reescribir_html_seguro(txt, prefix, target_ip)
-                if es_doc_html:
+                if es_doc_html or is_document:
                     interceptor = _construir_interceptor_js(prefix, target_ip=target_ip)
                     if re.search(r'(?i)<head[^>]*>', txt):
                         txt = re.sub(r'(?i)(<head[^>]*>)', lambda m: m.group(1) + interceptor, txt, count=1)
@@ -968,18 +1040,22 @@ self.addEventListener('fetch', function(ev){
 
     ev.respondWith((async function(){
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+      const hdrs = new Headers();
+      req.headers.forEach(function(v, k){
+        try { hdrs.append(k, v); } catch(e) {}
+      });
       const init = {
         method: req.method,
-        headers: req.headers,
-        mode: req.mode === 'no-cors' ? 'no-cors' : 'same-origin',
-        credentials: req.credentials || 'same-origin',
+        headers: hdrs,
+        mode: 'same-origin',
+        credentials: 'same-origin',
         cache: 'no-store',
-        redirect: 'follow'
+        redirect: req.redirect === 'manual' ? 'manual' : 'follow'
       };
       if (hasBody) {
         init.body = await req.arrayBuffer();
       }
-      return fetch(new Request(targetUrl, init));
+      return fetch(targetUrl, init);
     })());
   } catch(e) {}
 });
@@ -1113,15 +1189,23 @@ def init_tunel(app):
             is_router=is_router
         )
 
-        if resp.get("error") and subpath == "" and request.method == "GET" and scheme == "http" and "No hay ningún Agente" not in str(resp.get("error")):
-            fwd_headers['Referer'] = f'https://{ip}{ref_path}'
-            fwd_headers['Origin'] = f'https://{ip}'
+        need_https_fallback = (
+            subpath == "" and request.method == "GET" and scheme == "http"
+            and (
+                (resp.get("error") and "No hay ningún Agente" not in str(resp.get("error")))
+                or (int(resp.get("status") or 0) == 400 and b"https" in base64.b64decode(resp.get("body_b64") or "").lower())
+            )
+        )
+        if need_https_fallback:
+            https_headers = dict(fwd_headers)
+            https_headers['Referer'] = f'https://{ip}{ref_path}'
+            https_headers.pop('Origin', None)
             resp_https = enviar_peticion_proxy(
                 owner=owner,
                 ip=ip,
                 method="GET",
                 path=target_path,
-                headers=fwd_headers,
+                headers=https_headers,
                 body_b64="",
                 scheme="https",
                 agent_id=agent_id,
@@ -1153,6 +1237,8 @@ def init_tunel(app):
             return Response(html_err, status=502, mimetype="text/html")
 
         status_code = int(resp.get("status") or 200)
+        if status_code >= 400:
+            print(f"[PROXY_HTTP] {ip}{target_path} -> {status_code}")
         resp_headers = resp.get("headers") or {}
         try:
             body_bytes = base64.b64decode(resp.get("body_b64") or "")
@@ -1176,10 +1262,11 @@ def init_tunel(app):
 
         if (not content_type or "text/plain" in content_type.lower()) and body_bytes:
             sniff = body_bytes[:512].lstrip(b"\xef\xbb\xbf \t\r\n").lower()
-            if sniff.startswith((b"<!doctype", b"<html", b"<head", b"<frameset")):
+            if sniff.startswith((b"<!doctype", b"<html", b"<head", b"<body", b"<frameset", b"<script", b"<meta", b"<title", b"<div", b"<form")):
                 content_type = "text/html; charset=utf-8"
 
-        body_bytes, fue_reescrito = _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=ip)
+        is_document = (request.headers.get('Sec-Fetch-Dest') in ('document', 'frame', 'iframe')) or (subpath == '' and request.method == 'GET')
+        body_bytes, fue_reescrito = _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=ip, is_document=is_document)
         flask_resp = Response(body_bytes, status=status_code)
 
         if content_type:

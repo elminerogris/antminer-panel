@@ -41,12 +41,12 @@ def agregar_cabeceras_seguridad(response):
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     if es_proxy:
         response.headers['Content-Security-Policy'] = (
-            "default-src 'self' data: blob:; "
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; "
-            "style-src 'self' 'unsafe-inline' data: blob:; "
-            "font-src 'self' data: blob:; "
-            "img-src 'self' data: blob:; "
-            "connect-src 'self' ws: wss:; "
+            "default-src 'self' https: data: blob:; "
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:; "
+            "style-src 'self' 'unsafe-inline' https: data: blob:; "
+            "font-src 'self' https: data: blob:; "
+            "img-src 'self' https: data: blob:; "
+            "connect-src 'self' https: ws: wss:; "
             "frame-src 'self' data: blob:; "
             "worker-src 'self' blob:; "
             "form-action 'self'; "
