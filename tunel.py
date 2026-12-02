@@ -31,9 +31,7 @@ _DOMINIOS_ROUTERS_LOCALES = (
     'miwifi.com', 'dlinkrouter.local'
 )
 _RUTAS_PANEL_RESERVADAS = (
-    '/api/', '/ws/', '/static/', '/proxy/', '/admin', '/minero', '/granja',
-    '/resumen', '/racks', '/hosting', '/tecnicos', '/plan', '/alertas',
-    '/ajustes', '/login', '/register', '/logout', '/favicon.ico', '/robots.txt'
+    '/ws/', '/proxy/', '/robots.txt'
 )
 _HEADERS_PROXY_NO_REENVIAR = frozenset({
     'host', 'connection', 'content-length', 'accept-encoding',
@@ -43,8 +41,9 @@ _HEADERS_PROXY_NO_REENVIAR = frozenset({
     'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip'
 })
 _PREFIJOS_RUTA_ROUTER = (
-    '/cgi-bin/', '/webpages/', '/data/', '/api/', '/goform/',
-    '/boaform/', '/boafrm/', '/luci-static/', '/userRpm/', '/themes/'
+    '/cgi-bin/', '/cgi/', '/webpages/', '/data/', '/api/', '/goform/',
+    '/boaform/', '/boafrm/', '/luci-static/', '/userRpm/', '/themes/',
+    '/static/', '/assets/', '/html/', '/asp/', '/rest/', '/ubus'
 )
 
 def _obtener_semaforo_agente(clave):
@@ -542,6 +541,7 @@ def _construir_interceptor_js(prefix, target_ip=""):
 
   var DOMINIOS_ROUTER = {json.dumps(list(_DOMINIOS_ROUTERS_LOCALES))};
   function fixUrl(u){{
+    if (u && typeof u === "object" && typeof u.href === "string") u = u.href;
     if (typeof u !== "string") return u;
     var s = u.trim();
     if (!s || s.startsWith("#") || s.startsWith("javascript:") || s.startsWith("data:") || s.startsWith("blob:") || s.startsWith("mailto:")) {{
@@ -662,7 +662,7 @@ def _construir_interceptor_js(prefix, target_ip=""):
     }};
     var fixHtmlStr = function(h){{
       if (typeof h !== "string" || h.indexOf("/") === -1) return h;
-      if (!/(?:href|src|action|background|poster|<base)/i.test(h)) return h;
+      if (!/(?:href|src|action|background|poster|data\\s*=|url\\s*=|<base)/i.test(h)) return h;
       var parts = h.split(/(<script\\b[^>]*>[\\s\\S]*?<\\/script>|<style\\b[^>]*>[\\s\\S]*?<\\/style>)/i);
       for (var k = 0; k < parts.length; k++) {{
         var p = parts[k];
@@ -676,7 +676,9 @@ def _construir_interceptor_js(prefix, target_ip=""):
         }} else if (!/^<style\\b/i.test(p)) {{
           p = p.replace(/(<base\\b[^>]*\\bhref\\s*=\\s*['"]?)(?!\\/\\/|\\/proxy\\/)\\//gi, "$1" + P + "/");
           p = p.replace(/\\b(href|src|action|background|poster)\\s*=\\s*(['"])(?!\\/\\/|\\/proxy\\/)\\//gi, "$1=$2" + P + "/");
+          p = p.replace(/(<object\\b[^>]*?\\sdata\\s*=\\s*['"]?)(?!\\/\\/|\\/proxy\\/)\\//gi, "$1" + P + "/");
           p = p.replace(/(<[a-zA-Z][^>]*?\\s(?:href|src|action|background|poster)\\s*=\\s*)(?!['"])(?!\\/\\/|\\/proxy\\/)\\//gi, "$1" + P + "/");
+          p = p.replace(/(content\\s*=\\s*['"][^'"]*\\burl\\s*=\\s*['"]?)(?!\\/\\/|\\/proxy\\/)\\//gi, "$1" + P + "/");
           parts[k] = p;
         }}
       }}
@@ -720,6 +722,13 @@ def _construir_interceptor_js(prefix, target_ip=""):
     patchProp(window.HTMLLinkElement, "href");
     patchProp(window.HTMLAnchorElement, "href");
     patchProp(window.HTMLFormElement, "action");
+    patchProp(window.HTMLObjectElement, "data");
+    if (window.navigator && navigator.sendBeacon) {{
+      var origBeacon = navigator.sendBeacon;
+      navigator.sendBeacon = function(url, data){{
+        return origBeacon.call(navigator, fixUrl(url), data);
+      }};
+    }}
   }} catch(e) {{}}
 }})();
 </script>"""
@@ -739,12 +748,12 @@ def _reescribir_urls_absolutas_ip(txt, prefix, target_ip):
 
 def _reescribir_js_redirects(txt, prefix):
     txt = re.sub(
-        r'((?:(?:window|top|self|parent|document)\.)*location(?:\.href|\.pathname)?\s*=\s*)([\'"])(?!//|/proxy/)/',
+        r'(\b(?:(?:[A-Za-z_$][\w$]*|\[\s*(?:\d+|[\'"][^\'"\n]+[\'"])\s*\])\.)*location(?:\.href|\.pathname)?\s*=\s*)([\'`"])(?!//|/proxy/)/',
         rf'\1\2{prefix}/',
         txt
     )
     txt = re.sub(
-        r'(location\.(?:replace|assign)\s*\(\s*)([\'"])(?!//|/proxy/)/',
+        r'(\blocation\.(?:replace|assign)\s*\(\s*)([\'`"])(?!//|/proxy/)/',
         rf'\1\2{prefix}/',
         txt
     )
@@ -752,15 +761,20 @@ def _reescribir_js_redirects(txt, prefix):
 
 def _reescribir_prefijos_rutas_js(txt, prefix):
     for ruta in _PREFIJOS_RUTA_ROUTER:
-        txt = txt.replace(f'"{ruta}', f'"{prefix}{ruta}').replace(f"'{ruta}", f"'{prefix}{ruta}")
+        txt = (
+            txt.replace(f'"{ruta}', f'"{prefix}{ruta}')
+               .replace(f"'{ruta}", f"'{prefix}{ruta}")
+               .replace(f'`{ruta}', f'`{prefix}{ruta}')
+        )
     return txt
 
 def _reescribir_atributos_html(chunk, prefix):
     chunk = re.sub(r'(?i)(<base\b[^>]*\bhref\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
     chunk = re.sub(r'(?i)\b(href|src|action|background|poster)\s*=\s*([\'"])(?!//|/proxy/)/', rf'\1=\2{prefix}/', chunk)
+    chunk = re.sub(r'(?i)(<object\b[^>]*?\sdata\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
     chunk = re.sub(r'(?i)(<[a-zA-Z][^>]*?\s(?:href|src|action|background|poster)\s*=\s*)(?![\'"])(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
     chunk = re.sub(r'(?i)(?<![.\w$])url\(\s*([\'"]?)(?!//|/proxy/)/', rf'url(\1{prefix}/', chunk)
-    chunk = re.sub(r'(?i)(content\s*=\s*[\'"][^\'"]*\burl\s*=\s*)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
+    chunk = re.sub(r'(?i)(content\s*=\s*[\'"][^\'"]*\burl\s*=\s*[\'"]?)(?!//|/proxy/)/', rf'\1{prefix}/', chunk)
     return chunk
 
 def _reescribir_html_seguro(html_txt, prefix, target_ip):
@@ -793,7 +807,7 @@ def _reescribir_html_seguro(html_txt, prefix, target_ip):
 
 def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
     ct = (content_type or "").lower()
-    if not any(t in ct for t in ("text/html", "text/css", "javascript", "application/json")):
+    if not any(t in ct for t in ("text/html", "application/xhtml+xml", "text/css", "javascript", "application/json")):
         return body_bytes, False
     try:
         try:
@@ -801,14 +815,18 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
         except UnicodeDecodeError:
             txt = body_bytes.decode("latin-1", errors="ignore")
 
-        if "text/html" in ct:
+        if "text/html" in ct or "application/xhtml+xml" in ct:
             txt_strip = txt.lstrip("\ufeff \t\r\n")
-            es_json_o_xml = txt_strip.startswith(("{", "[", "<?xml"))
+            es_doc_html = bool(re.search(r'(?is)<\s*(?:!doctype|html|head|body|frameset)\b', txt_strip))
+            es_json_o_xml = txt_strip.startswith(("{", "[")) or (txt_strip.startswith("<?xml") and not es_doc_html)
             if es_json_o_xml:
                 txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
+            elif "<" not in txt_strip:
+                txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
+                txt = _reescribir_js_redirects(txt, prefix)
+                txt = _reescribir_prefijos_rutas_js(txt, prefix)
             else:
                 txt = _reescribir_html_seguro(txt, prefix, target_ip)
-                es_doc_html = bool(re.search(r'(?is)<\s*(?:!doctype|html|head|body|frameset)\b', txt))
                 if es_doc_html:
                     interceptor = _construir_interceptor_js(prefix, target_ip=target_ip)
                     if re.search(r'(?i)<head[^>]*>', txt):
@@ -1007,16 +1025,22 @@ def init_tunel(app):
             guess_ct, _ = mimetypes.guess_type(subpath)
             if guess_ct:
                 content_type = guess_ct
-        elif "text/plain" in content_type.lower() and subpath.lower().endswith(('.js', '.css', '.html', '.htm')):
+        elif "text/plain" in content_type.lower() and subpath.lower().endswith(('.js', '.css', '.html', '.htm', '.xhtml')):
             guess_ct, _ = mimetypes.guess_type(subpath)
             if guess_ct:
                 content_type = guess_ct
+
+        if (not content_type or "text/plain" in content_type.lower()) and body_bytes:
+            sniff = body_bytes[:512].lstrip(b"\xef\xbb\xbf \t\r\n").lower()
+            if sniff.startswith((b"<!doctype", b"<html", b"<head", b"<frameset")):
+                content_type = "text/html; charset=utf-8"
 
         body_bytes, fue_reescrito = _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=ip)
         flask_resp = Response(body_bytes, status=status_code)
 
         if content_type:
-            flask_resp.headers["Content-Type"] = content_type
+            ct_out = re.sub(r'(?i)charset\s*=\s*[^;\s]+', 'charset=utf-8', content_type) if fue_reescrito else content_type
+            flask_resp.headers["Content-Type"] = ct_out
 
         es_estatico = request.method == 'GET' and status_code == 200 and subpath.lower().endswith(_EXT_ESTATICAS)
 
@@ -1050,9 +1074,9 @@ def init_tunel(app):
                     ck_clean = re.sub(r'(?i);\s*Secure\b', '', ck_clean)
                     ck_clean = re.sub(r'(?i);\s*SameSite\s*=\s*[^;]+', '', ck_clean)
                     if re.search(r'(?i);\s*Path=', ck_clean):
-                        ck_clean = re.sub(r'(?i);\s*Path=[^;]+', f'; Path={prefix}/', ck_clean)
+                        ck_clean = re.sub(r'(?i);\s*Path=[^;]+', f'; Path={prefix}', ck_clean)
                     else:
-                        ck_clean = f"{ck_clean}; Path={prefix}/"
+                        ck_clean = f"{ck_clean}; Path={prefix}"
                     flask_resp.headers.add("Set-Cookie", ck_clean)
             elif kl == "www-authenticate" or (kl == "etag" and not fue_reescrito):
                 flask_resp.headers[k] = str(v)
@@ -1065,13 +1089,13 @@ def init_tunel(app):
             flask_resp.headers["Cache-Control"] = "private, no-store, max-age=0"
 
         if request.args.get('scheme') or scheme == 'https':
-            flask_resp.set_cookie('emg_proxy_scheme', scheme, path=f'{prefix}/', max_age=3600)
+            flask_resp.set_cookie('emg_proxy_scheme', scheme, path=prefix, max_age=3600)
         if request.args.get('agent_id'):
-            flask_resp.set_cookie('emg_proxy_agent_id', agent_id, path=f'{prefix}/', max_age=3600)
+            flask_resp.set_cookie('emg_proxy_agent_id', agent_id, path=prefix, max_age=3600)
         if request.args.get('farm_id'):
-            flask_resp.set_cookie('emg_proxy_farm_id', farm_id, path=f'{prefix}/', max_age=3600)
+            flask_resp.set_cookie('emg_proxy_farm_id', farm_id, path=prefix, max_age=3600)
         if request.args.get('is_router'):
-            flask_resp.set_cookie('emg_proxy_is_router', '1' if is_router else '0', path=f'{prefix}/', max_age=3600)
+            flask_resp.set_cookie('emg_proxy_is_router', '1' if is_router else '0', path=prefix, max_age=3600)
 
         return flask_resp
 
@@ -1081,7 +1105,7 @@ def init_tunel(app):
             if not session.get('usuario'):
                 return "Not Found", 404
             raw_ref = request.headers.get('Referer') or ""
-            m_ref = re.match(r'^https?://[^/]+/proxy/(\d+\.\d+\.\d+\.\d+)/', raw_ref)
+            m_ref = re.match(r'^https?://[^/]+/proxy/(\d+\.\d+\.\d+\.\d+)(?:/|$)', raw_ref)
             if not m_ref:
                 return "Not Found", 404
             ip_ref = m_ref.group(1)

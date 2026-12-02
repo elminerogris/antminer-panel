@@ -51,7 +51,7 @@ def agregar_cabeceras_seguridad(response):
             "worker-src 'self' blob:; "
             "form-action 'self'; "
             "frame-ancestors 'self'; "
-            "object-src 'none';"
+            "object-src 'self' data: blob:;"
         )
     else:
         response.headers['Content-Security-Policy'] = (
