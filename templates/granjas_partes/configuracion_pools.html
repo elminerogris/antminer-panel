@@ -1,6 +1,6 @@
 <!-- Modal Profesional: Configuración Inteligente de Pools (Alineación y Ancho 20ch + Móvil Fluido) -->
 <style>
-    /* Bloqueo estricto del fondo para que nada se mueva detrás */
+    /* Bloqueo estricto del fondo (incluyendo #mainScrollArea) para que nada se mueva detrás */
     html.cp-modal-open,
     body.cp-modal-open {
         overflow: hidden !important;
@@ -12,6 +12,13 @@
         overscroll-behavior: none !important;
     }
 
+    html.cp-modal-open #mainScrollArea,
+    body.cp-modal-open #mainScrollArea {
+        overflow: hidden !important;
+        touch-action: none !important;
+        overscroll-behavior: none !important;
+    }
+
     .cp-overlay {
         display: none;
         position: fixed;
@@ -19,13 +26,14 @@
         background: rgba(4, 8, 16, 0.85);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
-        z-index: 2500;
+        z-index: 2147483640 !important;
         align-items: center;
         justify-content: center;
         padding: 14px;
         box-sizing: border-box;
         overflow: hidden;
         touch-action: none;
+        overscroll-behavior: contain;
     }
     .cp-modal {
         background: linear-gradient(180deg, #0f172a 0%, #090e17 100%);
@@ -709,6 +717,9 @@
         .cp-body {
             padding: 10px 10px;
             gap: 10px;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
         }
         .cp-presets-card {
             padding: 10px 8px;
@@ -1120,19 +1131,9 @@
     function abrirModalPoolsGranja(farmId, nombreGranja, listaIps) {
         _cpContext.farmId = farmId || '';
         _cpContext.farmName = nombreGranja || farmId || 'Granja';
+        _cpContext.mainScrollTop = null;
         _cpOpenDrawerIp = null;
         _isSavingPools = false;
-
-        let vp = document.querySelector('meta[name="viewport"]');
-        if (vp) {
-            _oldViewportContent = vp.getAttribute('content') || '';
-            vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
-        }
-
-        _scrollTopFondo = window.pageYOffset || document.documentElement.scrollTop || 0;
-        document.documentElement.classList.add('cp-modal-open');
-        document.body.classList.add('cp-modal-open');
-        document.body.style.top = `-${_scrollTopFondo}px`;
 
         document.getElementById('cpFarmPill').textContent = _cpContext.farmName;
         
@@ -1206,13 +1207,42 @@
             })
             .catch(() => {});
 
-        document.getElementById('customPoolsModal').style.display = 'flex';
+        const overlayEl = document.getElementById('customPoolsModal');
+        if (overlayEl) {
+            if (overlayEl.parentElement !== document.body) {
+                document.body.appendChild(overlayEl);
+            }
+
+            let vp = document.querySelector('meta[name="viewport"]');
+            if (vp) {
+                _oldViewportContent = vp.getAttribute('content') || '';
+                vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+            }
+
+            const mainArea = document.getElementById('mainScrollArea');
+            _cpContext.mainScrollTop = mainArea ? (mainArea.scrollTop || 0) : 0;
+            _scrollTopFondo = window.pageYOffset || document.documentElement.scrollTop || 0;
+
+            document.documentElement.classList.add('cp-modal-open');
+            document.body.classList.add('cp-modal-open');
+            document.body.style.top = _scrollTopFondo ? `-${_scrollTopFondo}px` : '';
+
+            if (typeof window.setMobileTopBarHidden === 'function') {
+                window.setMobileTopBarHidden(true);
+            }
+
+            overlayEl.style.display = 'flex';
+        }
         const bodyCont = document.getElementById('cpBodyContainer');
         if (bodyCont) bodyCont.scrollTop = 0;
     }
 
     function cerrarModalPoolsGranja() {
-        document.getElementById('customPoolsModal').style.display = 'none';
+        const overlayEl = document.getElementById('customPoolsModal');
+        const wasOpen = Boolean(overlayEl && overlayEl.style.display && overlayEl.style.display !== 'none');
+        if (overlayEl) {
+            overlayEl.style.display = 'none';
+        }
 
         let vp = document.querySelector('meta[name="viewport"]');
         if (vp && _oldViewportContent) {
@@ -1222,7 +1252,19 @@
         document.documentElement.classList.remove('cp-modal-open');
         document.body.classList.remove('cp-modal-open');
         document.body.style.top = '';
-        window.scrollTo(0, _scrollTopFondo);
+        if (wasOpen) {
+            window.scrollTo(0, _scrollTopFondo);
+        }
+
+        const mainArea = document.getElementById('mainScrollArea');
+        if (mainArea && typeof _cpContext.mainScrollTop === 'number') {
+            mainArea.scrollTop = _cpContext.mainScrollTop;
+        }
+        _cpContext.mainScrollTop = null;
+
+        if (wasOpen && typeof window.setMobileTopBarHidden === 'function') {
+            window.setMobileTopBarHidden(false);
+        }
         _cpOpenDrawerIp = null;
     }
 
