@@ -132,6 +132,29 @@
         gap: 5px;
     }
 
+    /* Desplazamiento inteligente solo para nombres largos que no caben */
+    .agent-dev-name {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+        flex: 0 1 auto;
+    }
+    .agent-dev-name-track {
+        display: inline;
+        white-space: nowrap;
+    }
+    .agent-dev-name.is-marquee {
+        text-overflow: clip;
+        -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%);
+    }
+    .agent-dev-name.is-marquee .agent-dev-name-track {
+        display: inline-block;
+        will-change: transform;
+    }
+
     .batt-charging .batt-bar-1 { animation: battStep1 1.8s infinite; }
     .batt-charging .batt-bar-2 { animation: battStep2 1.8s infinite; }
     .batt-charging .batt-bar-3 { animation: battStep3 1.8s infinite; }
@@ -164,6 +187,10 @@
             text-overflow: ellipsis;
             white-space: nowrap;
             min-width: 0;
+            flex: 0 1 auto;
+        }
+        .agent-dev-name.is-marquee {
+            text-overflow: clip;
         }
         .ag-live-pill { font-size: 0.74em !important; padding: 1px 6px !important; }
         .agent-badges-inline {
@@ -260,7 +287,7 @@
                     <span class="agent-dev-name"
                           data-agent-uid="{{ ag.agent_id or ag.local_ip or loop.index }}"
                           data-generic-pc="{{ '1' if es_generico_pc else '0' }}">
-                        {{ 'PC Agente' if es_generico_pc else nombre_candidato }}
+                        <span class="agent-dev-name-track">{{ 'PC Agente' if es_generico_pc else nombre_candidato }}</span>
                     </span>
                     <span class="ag-live-pill">
                         <span class="ag-live-dot"></span>
@@ -385,6 +412,96 @@
 </div>
 
 <script>
+    if (typeof window._emgInitMarqueeNombres !== 'function') {
+        window._emgMarqueeRaf = null;
+        window._emgMarqueeResizeTimer = null;
+
+        window._emgInitMarqueeNombres = function() {
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            document.querySelectorAll('.agent-dev-name').forEach(el => {
+                const track = el.querySelector('.agent-dev-name-track');
+                if (!track) return;
+
+                if (track._emgAnim) {
+                    try { track._emgAnim.cancel(); } catch (_) {}
+                    track._emgAnim = null;
+                }
+                el.classList.remove('is-marquee');
+                track.style.transform = '';
+
+                if (reducedMotion || typeof track.animate !== 'function') return;
+
+                // Medir ancho real del texto frente al espacio disponible sin mover nada del diseño
+                el.classList.add('is-marquee');
+                const availW = el.clientWidth;
+                const textW = Math.ceil(track.getBoundingClientRect().width);
+                const overflow = textW - availW;
+
+                if (availW <= 0 || overflow <= 2) {
+                    el.classList.remove('is-marquee');
+                    return;
+                }
+
+                // +14px despeja el degradado derecho para que la última letra quede 100% nítida
+                const dist = overflow + 14;
+                const pauseStartMs = 2000;
+                const scrollMs = Math.max(1400, Math.round((dist / 28) * 1000));
+                const pauseEndMs = 2000;
+                const returnMs = Math.min(850, Math.max(450, Math.round((dist / 130) * 1000)));
+                const totalMs = pauseStartMs + scrollMs + pauseEndMs + returnMs;
+
+                const anim = track.animate([
+                    { transform: 'translateX(0px)', offset: 0 },
+                    { transform: 'translateX(0px)', offset: pauseStartMs / totalMs, easing: 'linear' },
+                    { transform: `translateX(-${dist}px)`, offset: (pauseStartMs + scrollMs) / totalMs },
+                    { transform: `translateX(-${dist}px)`, offset: (pauseStartMs + scrollMs + pauseEndMs) / totalMs, easing: 'ease-in-out' },
+                    { transform: 'translateX(0px)', offset: 1 }
+                ], {
+                    duration: totalMs,
+                    iterations: Infinity
+                });
+
+                track._emgAnim = anim;
+
+                // Pausar mientras el usuario mantiene el dedo o cursor encima para leer cómodo
+                if (el.dataset.marqueeBound !== '1') {
+                    el.dataset.marqueeBound = '1';
+                    const pausar = () => {
+                        const t = el.querySelector('.agent-dev-name-track');
+                        if (t && t._emgAnim) t._emgAnim.pause();
+                    };
+                    const reanudar = () => {
+                        const t = el.querySelector('.agent-dev-name-track');
+                        if (t && t._emgAnim) t._emgAnim.play();
+                    };
+                    el.addEventListener('mouseenter', pausar, { passive: true });
+                    el.addEventListener('mouseleave', reanudar, { passive: true });
+                    el.addEventListener('touchstart', pausar, { passive: true });
+                    el.addEventListener('touchend', reanudar, { passive: true });
+                    el.addEventListener('touchcancel', reanudar, { passive: true });
+                }
+            });
+        };
+
+        window._emgProgramarMarquee = function() {
+            if (window._emgMarqueeRaf) cancelAnimationFrame(window._emgMarqueeRaf);
+            window._emgMarqueeRaf = requestAnimationFrame(() => {
+                window._emgMarqueeRaf = null;
+                window._emgInitMarqueeNombres();
+            });
+        };
+
+        window.addEventListener('resize', () => {
+            clearTimeout(window._emgMarqueeResizeTimer);
+            window._emgMarqueeResizeTimer = setTimeout(window._emgProgramarMarquee, 160);
+        });
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(window._emgProgramarMarquee);
+        }
+    }
+
     if (typeof window._emgNumerarPcsGenericas !== 'function') {
         window._emgNumerarPcsGenericas = function() {
             const mapa = new Map();
@@ -395,8 +512,12 @@
                     mapa.set(uid, String(seq).padStart(2, '0'));
                     seq++;
                 }
-                el.textContent = 'PC Agente ' + mapa.get(uid);
+                const track = el.querySelector('.agent-dev-name-track') || el;
+                track.textContent = 'PC Agente ' + mapa.get(uid);
             });
+            if (typeof window._emgProgramarMarquee === 'function') {
+                window._emgProgramarMarquee();
+            }
         };
         document.addEventListener('DOMContentLoaded', window._emgNumerarPcsGenericas);
         window.addEventListener('emg:live-update', () => setTimeout(window._emgNumerarPcsGenericas, 30));
