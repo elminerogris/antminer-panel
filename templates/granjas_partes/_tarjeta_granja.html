@@ -2,6 +2,13 @@
 {% set status_cls = 'empty' if g.total == 0 else ('crit' if g.online == 0 else ('warn' if g.offline > 0 else 'ok')) %}
 {% set status_txt = 'SIN EQUIPOS' if g.total == 0 else (g.online ~ '/' ~ g.total ~ ' ONLINE') %}
 {% set temp_cls = 'fk-crit' if g.temp_max >= 85 else ('fk-warn' if g.temp_max >= 75 else 'fk-ok') %}
+{% set ns_ag = namespace(activos=0) %}
+{% for ag in (g.agentes or []) %}
+    {% if ag.online or ag.tunel_activo %}
+        {% set ns_ag.activos = ns_ag.activos + 1 %}
+    {% endif %}
+{% endfor %}
+{% set tiene_agente_conectado = ns_ag.activos > 0 %}
 
 <style>
     .emg-edit-svg { width: 12px; height: 12px; display: block; }
@@ -13,7 +20,7 @@
         line-height: 1;
     }
 
-    /* Agrupación derecha en cabecera: basurero (solo PC) + píldora ONLINE */
+    /* Agrupación derecha en cabecera: estado ONLINE o botón Eliminar (cuando no hay agentes) */
     .farm-top-right {
         display: inline-flex;
         align-items: center;
@@ -21,55 +28,64 @@
         flex-shrink: 0;
     }
 
-    /* Botón Eliminar Granja hecho desde 0 (Solo Computadoras) */
-    .btn-farm-trash {
-        width: 26px;
-        height: 26px;
-        padding: 0;
-        border-radius: 7px;
-        background: var(--bg-well);
-        border: 1px solid var(--border-color);
-        color: var(--text-muted);
+    /* Botón Eliminar Granja (visible en PC y celular solo sin agentes conectados) */
+    .btn-farm-delete-top {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 5px;
+        padding: 4px 11px;
+        border-radius: 20px;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.48);
+        color: #f87171;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.74em;
+        font-weight: 700;
+        letter-spacing: 0.2px;
         cursor: pointer;
+        white-space: nowrap;
         flex-shrink: 0;
+        box-shadow: 0 2px 10px rgba(239, 68, 68, 0.14);
         transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+        -webkit-tap-highlight-color: transparent;
     }
-    .btn-farm-trash .trash-svg {
-        width: 14px;
-        height: 14px;
+    .btn-farm-delete-top .trash-svg {
+        width: 13px;
+        height: 13px;
         overflow: visible;
         display: block;
+        flex-shrink: 0;
     }
-    .btn-farm-trash .trash-lid {
+    .btn-farm-delete-top .trash-lid {
         transform-origin: 4px 6px;
         transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .btn-farm-trash:hover {
-        background: rgba(239, 68, 68, 0.14);
-        border-color: rgba(239, 68, 68, 0.50);
-        color: #f87171;
-        box-shadow: 0 0 12px rgba(239, 68, 68, 0.24);
-        transform: translateY(-1px);
+    .btn-farm-delete-top:active {
+        transform: scale(0.96);
     }
-    .btn-farm-trash:hover .trash-lid {
-        transform: translateY(-1.6px) rotate(-14deg);
+    @media (hover: hover) and (pointer: fine) {
+        .btn-farm-delete-top:hover {
+            background: rgba(239, 68, 68, 0.24);
+            border-color: rgba(248, 113, 113, 0.85);
+            color: #ffffff;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+            transform: translateY(-1px);
+        }
+        .btn-farm-delete-top:hover .trash-lid {
+            transform: translateY(-1.6px) rotate(-14deg);
+        }
     }
-    .btn-farm-trash:active {
-        transform: translateY(0) scale(0.95);
-    }
-    :root[data-theme="light"] .btn-farm-trash:hover {
+    :root[data-theme="light"] .btn-farm-delete-top {
         background: rgba(220, 38, 38, 0.10);
-        border-color: rgba(220, 38, 38, 0.45);
+        border-color: rgba(220, 38, 38, 0.42);
         color: #dc2626;
     }
-
-    /* Ocultar siempre el botón de borrar granja en celulares y pantallas táctiles */
-    @media (max-width: 768px), (hover: none) and (pointer: coarse) {
-        .btn-farm-trash {
-            display: none !important;
+    @media (hover: hover) and (pointer: fine) {
+        :root[data-theme="light"] .btn-farm-delete-top:hover {
+            background: #dc2626;
+            border-color: #b91c1c;
+            color: #ffffff;
         }
     }
 
@@ -209,6 +225,15 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+        .btn-farm-delete-top {
+            padding: 3px 8px !important;
+            font-size: 0.66em !important;
+            gap: 4px !important;
+        }
+        .btn-farm-delete-top .trash-svg {
+            width: 12px !important;
+            height: 12px !important;
+        }
         .btn-router-pro {
             padding: 6px 9px !important;
             font-size: 0.72em !important;
@@ -268,19 +293,23 @@
         </div>
 
         <div class="farm-top-right">
-            <button type="button" class="btn-farm-trash" title="Eliminar granja" aria-label="Eliminar granja {{ g.nombre }}"
-                onclick='abrirModalEliminarGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.total | tojson }})'>
-                <svg class="trash-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <g class="trash-lid">
-                        <path d="M3 6h18"></path>
-                        <path d="M8.5 6V4.2A1.2 1.2 0 0 1 9.7 3h4.6a1.2 1.2 0 0 1 1.2 1.2V6"></path>
-                    </g>
-                    <path d="M18.5 6l-.85 13.1A2 2 0 0 1 15.66 21H8.34a2 2 0 0 1-1.99-1.9L5.5 6"></path>
-                    <line x1="10" y1="10.5" x2="10" y2="16.5"></line>
-                    <line x1="14" y1="10.5" x2="14" y2="16.5"></line>
-                </svg>
-            </button>
-            <span class="farm-pill-status {{ status_cls }}" translate="no">{{ status_txt }}</span>
+            {% if tiene_agente_conectado %}
+                <span class="farm-pill-status {{ status_cls }}" translate="no">{{ status_txt }}</span>
+            {% else %}
+                <button type="button" class="btn-farm-delete-top" title="Eliminar granja sin agentes conectados" aria-label="Eliminar granja {{ g.nombre }}"
+                    onclick='abrirModalEliminarGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.total | tojson }})'>
+                    <svg class="trash-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <g class="trash-lid">
+                            <path d="M3 6h18"></path>
+                            <path d="M8.5 6V4.2A1.2 1.2 0 0 1 9.7 3h4.6a1.2 1.2 0 0 1 1.2 1.2V6"></path>
+                        </g>
+                        <path d="M18.5 6l-.85 13.1A2 2 0 0 1 15.66 21H8.34a2 2 0 0 1-1.99-1.9L5.5 6"></path>
+                        <line x1="10" y1="10.5" x2="10" y2="16.5"></line>
+                        <line x1="14" y1="10.5" x2="14" y2="16.5"></line>
+                    </svg>
+                    <span>Eliminar</span>
+                </button>
+            {% endif %}
         </div>
     </div>
 
