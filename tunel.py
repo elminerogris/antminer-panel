@@ -382,6 +382,60 @@ def _construir_interceptor_js(prefix, target_ip=""):
 (function(){{
   var P = "{prefix}";
   var TIP = "{target_ip}";
+  window.__emgLocPath = function(l){{
+    try {{
+      var p = (l && l.pathname) || "/";
+      if (p === P) return "/";
+      if (p.indexOf(P + "/") === 0) return p.slice(P.length) || "/";
+      return p;
+    }} catch(e) {{ return "/"; }}
+  }};
+  try {{
+    var ckTarget = (window.Document && Object.getOwnPropertyDescriptor(Document.prototype, "cookie"))
+      ? Document.prototype
+      : ((window.HTMLDocument && Object.getOwnPropertyDescriptor(HTMLDocument.prototype, "cookie")) ? HTMLDocument.prototype : null);
+    var ckDesc = ckTarget && Object.getOwnPropertyDescriptor(ckTarget, "cookie");
+    if (ckDesc && ckDesc.set && ckDesc.configurable) {{
+      var _hiddenCk = /^(?:emg_proxy_|emg_trusted_device)/i;
+      Object.defineProperty(ckTarget, "cookie", {{
+        configurable: true,
+        enumerable: ckDesc.enumerable,
+        get: function(){{
+          var raw = ckDesc.get.call(this) || "";
+          return raw.split(";").map(function(s){{ return s.trim(); }}).filter(function(s){{
+            if (!s) return false;
+            var eq = s.indexOf("=");
+            var nm = eq >= 0 ? s.slice(0, eq).trim() : s;
+            return !_hiddenCk.test(nm);
+          }}).join("; ");
+        }},
+        set: function(val){{
+          var s = String(val || "");
+          s = s.replace(/;\\s*domain\\s*=[^;]*/gi, "");
+          s = s.replace(/;\\s*secure\\b/gi, "");
+          if (/;\\s*path\\s*=/i.test(s)) {{
+            s = s.replace(/;\\s*path\\s*=[^;]*/gi, "; path=" + P);
+          }} else {{
+            s += "; path=" + P;
+          }}
+          return ckDesc.set.call(this, s);
+        }}
+      }});
+    }}
+  }} catch(e) {{}}
+  try {{
+    if (window.navigator && navigator.serviceWorker) {{
+      var notifySw = function(sw){{
+        try {{ if (sw) sw.postMessage({{ tipo: "register_proxy_client", prefix: P }}); }} catch(e) {{}}
+      }};
+      navigator.serviceWorker.register("/proxy-sw.js", {{ scope: "/" }}).then(function(reg){{
+        notifySw(navigator.serviceWorker.controller || reg.active || reg.waiting || reg.installing);
+      }}).catch(function(){{}});
+      navigator.serviceWorker.addEventListener("controllerchange", function(){{
+        notifySw(navigator.serviceWorker.controller);
+      }});
+    }}
+  }} catch(e) {{}}
   var MAX_TABS = 6;
   var IDLE_MS = 20 * 60 * 1000; // 20 minutos de inactividad
   var STORAGE_KEY = "emg_proxy_active_tabs_v2";
@@ -759,6 +813,13 @@ def _reescribir_js_redirects(txt, prefix):
     )
     return txt
 
+def _reescribir_location_reads(txt):
+    return re.sub(
+        r'(?<![.\w$"\'`])((?:(?:window|top|self|parent|document)\.)?location)\.pathname\b(?!\s*(?:=(?!=)|:|\+=))',
+        r'(typeof __emgLocPath==="function"?__emgLocPath(\1):\1.pathname)',
+        txt
+    )
+
 def _reescribir_prefijos_rutas_js(txt, prefix):
     for ruta in _PREFIJOS_RUTA_ROUTER:
         txt = (
@@ -788,7 +849,7 @@ def _reescribir_html_seguro(html_txt, prefix, target_ip):
             idx_gt = p.find(">")
             if idx_gt > 0:
                 apertura = _reescribir_atributos_html(_reescribir_urls_absolutas_ip(p[:idx_gt + 1], prefix, target_ip), prefix)
-                cuerpo = _reescribir_prefijos_rutas_js(_reescribir_js_redirects(_reescribir_urls_absolutas_ip(p[idx_gt + 1:], prefix, target_ip), prefix), prefix)
+                cuerpo = _reescribir_location_reads(_reescribir_prefijos_rutas_js(_reescribir_js_redirects(_reescribir_urls_absolutas_ip(p[idx_gt + 1:], prefix, target_ip), prefix), prefix))
                 salida.append(apertura + cuerpo)
             else:
                 salida.append(_reescribir_urls_absolutas_ip(p, prefix, target_ip))
@@ -843,14 +904,96 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip=""):
             txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
             txt = _reescribir_js_redirects(txt, prefix)
             txt = _reescribir_prefijos_rutas_js(txt, prefix)
+            txt = _reescribir_location_reads(txt)
         elif "application/json" in ct:
             txt = _reescribir_urls_absolutas_ip(txt, prefix, target_ip)
         return txt.encode("utf-8"), True
     except Exception:
         return body_bytes, False
 
+_PROXY_SW_JS = r"""
+const EMG_PROXY_RE = /^https?:\/\/[^/]+(\/proxy\/\d+\.\d+\.\d+\.\d+)/i;
+const knownProxyClients = new Map();
+
+self.addEventListener('install', function(){
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', function(ev){
+  ev.waitUntil((async function(){
+    await self.clients.claim();
+    try {
+      const list = await self.clients.matchAll({ includeUncontrolled: true });
+      for (const c of list) {
+        const m = c.url && c.url.match(EMG_PROXY_RE);
+        if (m) knownProxyClients.set(c.id, m[1]);
+      }
+    } catch(e) {}
+  })());
+});
+
+self.addEventListener('message', function(ev){
+  try {
+    const d = ev.data || {};
+    if (d.tipo === 'register_proxy_client' && d.prefix && ev.source && ev.source.id) {
+      knownProxyClients.set(ev.source.id, d.prefix);
+    }
+  } catch(e) {}
+});
+
+self.addEventListener('fetch', function(ev){
+  try {
+    const req = ev.request;
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) return;
+    const p = url.pathname || '/';
+    if (p.indexOf('/proxy/') === 0 || p.indexOf('/ws/') === 0 || p === '/proxy-sw.js' || p === '/robots.txt') return;
+
+    let syncPrefix = '';
+    if (req.referrer) {
+      const mRef = req.referrer.match(EMG_PROXY_RE);
+      if (mRef) syncPrefix = mRef[1];
+    }
+    if (!syncPrefix && ev.clientId && knownProxyClients.has(ev.clientId)) {
+      syncPrefix = knownProxyClients.get(ev.clientId) || '';
+    }
+    if (!syncPrefix) return;
+
+    const targetUrl = url.origin + syncPrefix + p + (url.search || '');
+    if (req.mode === 'navigate') {
+      ev.respondWith(Promise.resolve(Response.redirect(targetUrl, req.method === 'POST' ? 307 : 302)));
+      return;
+    }
+    if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
+
+    ev.respondWith((async function(){
+      const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+      const init = {
+        method: req.method,
+        headers: req.headers,
+        mode: req.mode === 'no-cors' ? 'no-cors' : 'same-origin',
+        credentials: req.credentials || 'same-origin',
+        cache: 'no-store',
+        redirect: 'follow'
+      };
+      if (hasBody) {
+        init.body = await req.arrayBuffer();
+      }
+      return fetch(new Request(targetUrl, init));
+    })());
+  } catch(e) {}
+});
+""".strip()
+
 def init_tunel(app):
     sock.init_app(app)
+
+    @app.route('/proxy-sw.js')
+    def proxy_service_worker():
+        resp_sw = Response(_PROXY_SW_JS, mimetype='application/javascript; charset=utf-8')
+        resp_sw.headers['Service-Worker-Allowed'] = '/'
+        resp_sw.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        return resp_sw
 
     @sock.route('/ws/agente')
     def ws_agente(ws):
@@ -950,7 +1093,8 @@ def init_tunel(app):
                 pass
         fwd_headers.setdefault('User-Agent', 'Mozilla/5.0')
         fwd_headers['Referer'] = f'{scheme}://{ip}{ref_path}'
-        fwd_headers['Origin'] = f'{scheme}://{ip}'
+        if request.method in ('POST', 'PUT', 'PATCH', 'DELETE'):
+            fwd_headers['Origin'] = f'{scheme}://{ip}'
 
         raw_body = request.get_data() or b""
         body_b64 = base64.b64encode(raw_body).decode('ascii') if raw_body else ""
@@ -1083,19 +1227,19 @@ def init_tunel(app):
             elif kl == "cache-control" and not es_estatico and not fue_reescrito:
                 flask_resp.headers[k] = str(v)
 
-        if es_estatico:
-            flask_resp.headers["Cache-Control"] = "private, max-age=30, must-revalidate"
-        elif fue_reescrito:
+        if fue_reescrito:
             flask_resp.headers["Cache-Control"] = "private, no-store, max-age=0"
+        elif es_estatico:
+            flask_resp.headers["Cache-Control"] = "private, max-age=300, must-revalidate"
 
         if request.args.get('scheme') or scheme == 'https':
-            flask_resp.set_cookie('emg_proxy_scheme', scheme, path=prefix, max_age=3600)
+            flask_resp.set_cookie('emg_proxy_scheme', scheme, path=prefix, max_age=3600, httponly=True)
         if request.args.get('agent_id'):
-            flask_resp.set_cookie('emg_proxy_agent_id', agent_id, path=prefix, max_age=3600)
+            flask_resp.set_cookie('emg_proxy_agent_id', agent_id, path=prefix, max_age=3600, httponly=True)
         if request.args.get('farm_id'):
-            flask_resp.set_cookie('emg_proxy_farm_id', farm_id, path=prefix, max_age=3600)
+            flask_resp.set_cookie('emg_proxy_farm_id', farm_id, path=prefix, max_age=3600, httponly=True)
         if request.args.get('is_router'):
-            flask_resp.set_cookie('emg_proxy_is_router', '1' if is_router else '0', path=prefix, max_age=3600)
+            flask_resp.set_cookie('emg_proxy_is_router', '1' if is_router else '0', path=prefix, max_age=3600, httponly=True)
 
         return flask_resp
 
