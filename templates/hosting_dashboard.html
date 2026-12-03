@@ -42,53 +42,74 @@
             background: var(--bg-card); border: 1px solid var(--border);
             border-radius: 12px; padding: 16px 20px;
         }
-        .top-bar h1 { font-size: 1.3em; }
+        .top-bar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .top-bar-ico {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.28);
+            color: #38bdf8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .top-bar h1 { font-size: 1.3em; font-weight: 800; letter-spacing: -0.25px; }
         .top-user {
-            display: flex; align-items: center; gap: 10px; flex-wrap:wrap;
+            display: flex; align-items: center; gap: 8px; flex-wrap:wrap;
         }
         .user-pill {
-            display: inline-flex; align-items: center; gap: 7px;
+            display: inline-flex; align-items: center; gap: 6px;
             background: rgba(51,102,255,0.12); border: 1px solid rgba(59,130,246,0.35);
-            padding: 5px 14px; border-radius: 999px; font-weight: bold; font-size: 0.84em; color: var(--blue);
+            padding: 5px 13px; border-radius: 999px; font-weight: bold; font-size: 0.84em; color: var(--blue);
         }
         .live-pill {
-            display: inline-flex; align-items: center; gap: 7px;
+            display: inline-flex; align-items: center; gap: 6px;
             background: rgba(0, 230, 118, 0.12); border: 1px solid rgba(0, 230, 118, 0.4);
             color: var(--green); padding: 5px 12px; border-radius: 999px;
             font-size: 0.78em; font-weight: bold; font-family: monospace;
         }
         .btn-logout {
-            padding: 5px 12px; border-radius: 6px; font-size: 0.8em; font-weight: bold;
+            padding: 5px 12px; border-radius: 999px; font-size: 0.8em; font-weight: bold;
             cursor: pointer; border: 1px solid rgba(255,82,82,0.4); background: rgba(255,82,82,0.1);
-            color: #ff8a80; text-decoration:none;
+            color: #ff8a80; text-decoration:none; display: inline-flex; align-items: center; gap: 5px;
         }
         .btn-logout:hover { background: rgba(255,82,82,0.2); color:#fff; }
 
         .kpis {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
             gap: 12px; margin-bottom: 18px;
         }
         .kpi {
             background: var(--bg-card); border: 1px solid var(--border);
-            border-radius: 10px; padding: 14px 16px;
+            border-radius: 12px; padding: 14px 16px;
         }
         .kpi small { display: block; font-size: 0.72em; color: var(--text-muted); text-transform: uppercase; font-weight: bold; }
-        .kpi strong { display: block; font-size: 1.45em; font-family: monospace; margin-top: 6px; }
+        .kpi strong { display: block; font-size: 1.42em; font-family: monospace; margin-top: 6px; }
 
         .perms-bar {
-            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+            display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;
             padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border);
-            border-radius: 8px; font-size: 0.78em;
+            border-radius: 10px; font-size: 0.78em;
         }
         .perm-chip {
             padding: 3px 10px; border-radius: 999px; font-weight: bold; border: 1px solid;
+            display: inline-flex; align-items: center; gap: 5px;
         }
         .perm-on { background: rgba(0,230,118,0.1); border-color: rgba(0,230,118,0.4); color: #69f0ae; }
         .perm-off { background: rgba(255,82,82,0.08); border-color: rgba(255,82,82,0.3); color: #ff8a80; }
 
+        .hd-swipe-hint {
+            display: none; font-size: 0.72em; color: var(--text-muted); margin-bottom: 8px;
+            align-items: center; gap: 5px;
+        }
         .table-wrap {
             background: var(--bg-card); border: 1px solid var(--border);
-            border-radius: 10px; overflow-x: auto;
+            border-radius: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        }
+        @media (max-width: 768px) {
+            body { padding: 14px 10px 36px 10px; }
+            .top-bar { padding: 14px; }
+            .top-bar-ico { width: 30px; height: 30px; border-radius: 8px; }
+            .top-bar h1 { font-size: 1.12em; }
+            .hd-swipe-hint { display: inline-flex; }
+        }
+        @media (max-width: 480px) {
+            .kpis { grid-template-columns: repeat(2, 1fr); }
         }
         table { width: 100%; border-collapse: collapse; min-width: 780px; }
         th {
@@ -129,9 +150,14 @@
     <div id="cmdToast" class="toast"></div>
     <div class="wrap">
         <div class="top-bar">
-            <div>
-                <h1>⛏️ {{ titulo }}</h1>
-                <div style="font-size:0.8em; color:var(--text-muted); margin-top:3px;">Panel de Hosting · Monitoreo en tiempo real</div>
+            <div class="top-bar-left">
+                <span class="top-bar-ico" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </span>
+                <div>
+                    <h1>{{ titulo }}</h1>
+                    <div style="font-size:0.8em; color:var(--text-muted); margin-top:3px;">Panel de Hosting · Monitoreo en tiempo real</div>
+                </div>
             </div>
             <div class="top-user">
                 <button type="button" id="btnTemaStandalone" class="emg-theme-btn" title="Cambiar tema claro/oscuro" onclick="toggleTemaStandalone(this)">☀️</button>
@@ -147,9 +173,15 @@
                     <option value="fr" translate="no" data-short="🌐 FR" data-full="🌐 Français">🌐 Français</option>
                     <option value="de" translate="no" data-short="🌐 DE" data-full="🌐 Deutsch">🌐 Deutsch</option>
                 </select>
-                <span class="user-pill">👤 {{ username }}</span>
+                <span class="user-pill">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>{{ username }}</span>
+                </span>
                 <span class="live-pill">● EN VIVO</span>
-                <a href="/hosting/logout" class="btn-logout">🚪 Salir</a>
+                <a href="/hosting/logout" class="btn-logout">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    <span>Salir</span>
+                </a>
             </div>
         </div>
 
@@ -161,13 +193,18 @@
 
         <div class="perms-bar">
             <span style="color:var(--text-muted); font-weight:bold;">Tus permisos:</span>
-            <span class="perm-chip perm-on">👁️ Ver Estado</span>
-            <span class="perm-chip {{ 'perm-on' if permisos.ver_logs else 'perm-off' }}">📄 Logs</span>
-            <span class="perm-chip {{ 'perm-on' if permisos.reiniciar else 'perm-off' }}">🔄 Reiniciar</span>
-            <span class="perm-chip {{ 'perm-on' if permisos.blink_led else 'perm-off' }}">💡 Blink</span>
-            <span class="perm-chip {{ 'perm-on' if permisos.cambiar_pools else 'perm-off' }}">⛏️ Pools</span>
+            <span class="perm-chip perm-on">Ver Estado</span>
+            <span class="perm-chip {{ 'perm-on' if permisos.ver_logs else 'perm-off' }}">Logs</span>
+            <span class="perm-chip {{ 'perm-on' if permisos.reiniciar else 'perm-off' }}">Reiniciar</span>
+            <span class="perm-chip {{ 'perm-on' if permisos.blink_led else 'perm-off' }}">Blink</span>
+            <span class="perm-chip {{ 'perm-on' if permisos.cambiar_pools else 'perm-off' }}">Pools</span>
         </div>
 
+        <div class="hd-swipe-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Desliza horizontalmente para ver la tabla completa</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>

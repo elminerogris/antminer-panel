@@ -57,14 +57,15 @@
     .proxy-quick-bar {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 11px 16px;
+        border-radius: 12px;
+        padding: 12px 16px;
         margin-bottom: 16px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
     }
     .proxy-quick-info {
         display: flex;
@@ -79,14 +80,14 @@
         font-family: monospace;
     }
     .tunnel-pill {
-        padding: 3px 9px;
-        border-radius: 12px;
+        padding: 3px 10px;
+        border-radius: 999px;
         font-size: 0.76em;
         font-family: monospace;
         font-weight: bold;
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 5px;
     }
     .tunnel-pill.on {
         background: rgba(0, 230, 118, 0.12);
@@ -108,14 +109,15 @@
         background: linear-gradient(135deg, rgba(51, 102, 255, 0.22) 0%, rgba(37, 99, 235, 0.12) 100%);
         border: 1px solid rgba(96, 165, 250, 0.65);
         color: var(--accent-blue-light);
-        padding: 6px 13px;
-        border-radius: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
         font-size: 0.82em;
         font-weight: bold;
         display: inline-flex;
         align-items: center;
         gap: 6px;
         transition: all 0.18s ease;
+        text-decoration: none;
     }
     .btn-proxy-open:hover {
         background: #2563eb;
@@ -126,15 +128,16 @@
         background: var(--bg-well-soft);
         border: 1px solid var(--border-color);
         color: var(--text-muted);
-        padding: 6px 10px;
-        border-radius: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
         font-size: 0.78em;
         font-weight: bold;
         font-family: monospace;
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 5px;
         transition: all 0.18s ease;
+        text-decoration: none;
     }
     .btn-proxy-ssl:hover {
         border-color: var(--accent-cyan);
@@ -145,7 +148,7 @@
     .wd-card-pro {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 8px;
+        border-radius: 12px;
         margin-bottom: 20px;
         padding: 16px;
     }
@@ -217,6 +220,9 @@
         background: #2563eb; color: #fff; transform: translateY(-2px);
         box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
     }
+    @media (max-width: 768px) {
+        .btn-scroll-top-pro { bottom: 76px; right: 16px; }
+    }
 </style>
 
 <div id="ptrIndicator" class="ptr-indicator">
@@ -230,20 +236,31 @@
     <div class="miner-section-wrap" data-no-live-patch="1">
         <div class="proxy-quick-bar">
             <div class="proxy-quick-info">
-                <span>🖥️ Interfaz Web Local:</span>
+                <span style="display:inline-flex; align-items:center; gap:6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    <span>Interfaz Web Local:</span>
+                </span>
                 <b translate="no">http://{{ ip }}/</b>
                 {% if tunel_activo %}
-                    <span class="tunnel-pill on" title="Túnel WebSocket conectado en tiempo real">⚡ Túnel Activo</span>
+                    <span class="tunnel-pill on" title="Túnel WebSocket conectado en tiempo real">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span>Túnel Activo</span>
+                    </span>
                 {% else %}
-                    <span class="tunnel-pill off" title="El agente de esta sede no tiene túnel WebSocket conectado">⏳ Sin Túnel</span>
+                    <span class="tunnel-pill off" title="El agente de esta sede no tiene túnel WebSocket conectado">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>Sin Túnel</span>
+                    </span>
                 {% endif %}
             </div>
             <div class="proxy-btn-group">
                 <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open">
-                    🌐 Abrir Web Local ↗
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <span>Abrir Web Local ↗</span>
                 </a>
                 <a href="/proxy/{{ ip }}/?scheme=https&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-ssl" title="Abrir usando HTTPS si el firmware lo requiere">
-                    🔒 HTTPS
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>HTTPS</span>
                 </a>
             </div>
         </div>
@@ -261,14 +278,17 @@
             <div class="wd-inner-box">
                 <div class="wd-minero-info">
                     <div class="wd-minero-title">
-                        <span>🔄 Watchdog Individual</span>
+                        <span style="display:inline-flex; align-items:center; gap:6px;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            <span>Watchdog Individual</span>
+                        </span>
                         <span class="wd-ip-badge" translate="no">IP: {{ ip }}</span>
                         {% if ultimo.wd_cuarentena %}
-                        <span class="wd-quarantine-tag">🔒 EN CUARENTENA</span>
+                        <span class="wd-quarantine-tag">EN CUARENTENA</span>
                         {% endif %}
                     </div>
                     <div class="wd-minero-sub">
-                        Permite o excluye a este equipo del auto-reinicio configurado en <a href="/alertas" style="color:var(--accent-blue-light); text-decoration:none; font-weight:bold;">🔔 Alertas</a>.
+                        Permite o excluye a este equipo del auto-reinicio configurado en <a href="/alertas" style="color:var(--accent-blue-light); text-decoration:none; font-weight:bold;">Alertas</a>.
                     </div>
                 </div>
 

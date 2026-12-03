@@ -3,34 +3,44 @@
 <style>
     .pro-header {
         display: flex; align-items: center; justify-content: space-between;
-        flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+        flex-wrap: wrap; gap: 14px; margin-bottom: 18px;
         background: var(--bg-card); border: 1px solid var(--border-color);
-        border-radius: 10px; padding: 16px 20px;
+        border-radius: 12px; padding: 16px 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
     }
-    .pro-header h1 { margin: 0; font-size: 1.35em; }
+    .pro-header-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .pro-header-ico {
+        width: 36px; height: 36px; border-radius: 10px;
+        background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #38bdf8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .pro-header h1 { margin: 0; font-size: 1.36em; font-weight: 800; letter-spacing: -0.25px; }
     .pro-header p { margin: 4px 0 0 0; font-size: 0.84em; color: var(--text-muted); }
 
     /* KPIs */
     .fw-kpis {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
         gap: 10px; margin-bottom: 18px;
     }
     .fw-kpi {
         background: var(--bg-card); border: 1px solid var(--border-color);
-        border-radius: 10px; padding: 12px 14px; text-align: center;
+        border-radius: 12px; padding: 12px 14px; text-align: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
     }
     .fw-kpi small { display: block; font-size: 0.70em; color: var(--text-muted); text-transform: uppercase; font-weight: bold; }
-    .fw-kpi strong { display: block; font-size: 1.5em; font-family: monospace; margin-top: 4px; }
+    .fw-kpi strong { display: block; font-size: 1.45em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; margin-top: 4px; }
 
     .grid-2 {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
         gap: 18px; align-items: start;
     }
+    .fw-meta-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .card-box {
         background: var(--bg-card); border: 1px solid var(--border-color);
-        border-radius: 10px; padding: 18px;
+        border-radius: 12px; padding: 18px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
     }
-    .card-box h2 { margin: 0 0 14px 0; font-size: 1.08em; display:flex; align-items:center; gap:8px; }
+    .card-box h2 { margin: 0 0 14px 0; font-size: 1.05em; display:flex; align-items:center; gap:8px; }
 
     .lbl {
         display: block; font-size: 0.74em; color: var(--text-muted);
@@ -38,8 +48,8 @@
     }
     .inp {
         width: 100%; background: var(--bg-input); border: 1px solid var(--border-color);
-        color: var(--text-main); padding: 9px 12px; border-radius: 7px;
-        font-size: 0.88em; margin-bottom: 14px; outline: none;
+        color: var(--text-main); padding: 9px 12px; border-radius: 8px;
+        font-size: 0.88em; margin-bottom: 14px; outline: none; box-sizing: border-box;
     }
     .inp:focus { border-color: #3b82f6; }
     select.inp { cursor: pointer; }
@@ -47,7 +57,7 @@
     /* Drag & drop upload */
     .upload-zone {
         border: 2px dashed var(--border-color);
-        border-radius: 10px; padding: 28px 16px;
+        border-radius: 12px; padding: 26px 16px;
         text-align: center; cursor: pointer;
         margin-bottom: 14px; transition: all 0.25s;
         background: var(--bg-well);
@@ -57,7 +67,12 @@
         background: rgba(51, 102, 255, 0.08);
         box-shadow: 0 0 20px rgba(51, 102, 255, 0.15);
     }
-    .upload-zone .upload-icon { font-size: 2.2em; margin-bottom: 8px; }
+    .upload-zone .upload-icon {
+        width: 44px; height: 44px; border-radius: 12px;
+        background: rgba(59, 130, 246, 0.12); color: #60a5fa;
+        display: inline-flex; align-items: center; justify-content: center;
+        margin-bottom: 10px;
+    }
     .upload-zone .upload-text { font-size: 0.86em; color: var(--text-muted); }
     .upload-zone .upload-text strong { color: var(--text-main); }
     .upload-zone .file-name {
@@ -67,9 +82,11 @@
 
     .btn-primary {
         width: 100%; background: linear-gradient(135deg, #3366ff, #2563eb);
-        color: #fff; border: 1px solid #60a5fa; padding: 10px;
-        border-radius: 7px; font-weight: bold; font-size: 0.88em; cursor: pointer;
+        color: #fff; border: 1px solid #60a5fa; padding: 10px 14px;
+        border-radius: 9px; font-weight: bold; font-size: 0.88em; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     }
+    .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Firmware items list */
@@ -81,17 +98,19 @@
         display: flex; align-items: center; justify-content: space-between;
         gap: 10px; margin-bottom: 8px; flex-wrap: wrap;
     }
-    .fw-name { font-weight: bold; font-size: 0.95em; }
-    .fw-meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.78em; }
+    .fw-name { font-weight: bold; font-size: 0.95em; display: inline-flex; align-items: center; gap: 7px; }
+    .fw-meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.78em; }
     .fw-chip {
         background: var(--bg-well-soft); border: 1px solid var(--border-color);
-        padding: 3px 9px; border-radius: 6px; font-family: monospace;
+        padding: 3px 9px; border-radius: 999px; font-family: monospace;
+        display: inline-flex; align-items: center; gap: 4px;
     }
-    .fw-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .fw-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
     .btn-sm {
-        padding: 5px 10px; border-radius: 6px; font-size: 0.78em;
+        padding: 5px 11px; border-radius: 999px; font-size: 0.78em;
         font-weight: bold; cursor: pointer; border: 1px solid var(--border-color);
         background: var(--bg-well-soft); color: var(--text-main);
+        display: inline-flex; align-items: center; gap: 5px;
     }
     .btn-sm:hover { border-color: #2563eb; background: #2563eb; color: #fff; }
     .btn-sm.del { color: var(--accent-red); border-color: rgba(255, 82, 82, 0.4); background: rgba(255, 82, 82, 0.1); }
@@ -103,23 +122,23 @@
     .modal-backdrop {
         display: none; position: fixed; inset: 0;
         background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px);
-        z-index: 99990; align-items: center; justify-content: center; padding: 16px;
+        z-index: 99990; align-items: center; justify-content: center; padding: 14px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
         width: 100%; max-width: 620px;
         background: var(--bg-card); border: 1px solid var(--border-color);
         border-radius: 12px; padding: 20px;
-        box-shadow: var(--shadow-card);
+        box-shadow: var(--shadow-card); max-height: 92vh; overflow-y: auto; box-sizing: border-box;
     }
     .modal-head {
         display: flex; align-items: center; justify-content: space-between;
         border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 14px;
     }
-    .modal-head h3 { margin: 0; font-size: 1.08em; }
+    .modal-head h3 { margin: 0; font-size: 1.06em; display: inline-flex; align-items: center; gap: 7px; }
     .close-btn {
         background: transparent; border: 1px solid var(--border-color);
-        color: var(--text-muted); border-radius: 6px; width: 32px; height: 32px;
+        color: var(--text-muted); border-radius: 8px; width: 32px; height: 32px;
         cursor: pointer; font-weight: bold; font-size: 1.1em;
     }
     .close-btn:hover { color: var(--text-main); border-color: var(--accent-red); }
@@ -127,25 +146,39 @@
     .miners-pick {
         max-height: 240px; overflow-y: auto;
         background: var(--bg-well); border: 1px solid var(--border-color);
-        border-radius: 8px; padding: 10px; margin-bottom: 14px;
+        border-radius: 9px; padding: 10px; margin-bottom: 14px;
     }
     .pick-item {
         display: flex; align-items: center; gap: 9px;
-        padding: 6px 8px; border-radius: 6px; font-size: 0.84em;
-        cursor: pointer; background: var(--bg-well-soft);
+        padding: 7px 9px; border-radius: 7px; font-size: 0.84em;
+        cursor: pointer; background: var(--bg-well-soft); margin-bottom: 4px;
     }
     .pick-item:hover { background: rgba(51, 102, 255, 0.12); }
-    .pick-controls { display: flex; gap: 8px; margin-bottom: 10px; }
+    .pick-controls { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
 
     /* Job status table */
-    .job-table { width: 100%; border-collapse: collapse; }
+    .fw-swipe-hint {
+        display: none;
+        font-size: 0.72em;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        align-items: center;
+        gap: 5px;
+    }
+    .job-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+    }
+    .job-table { width: 100%; min-width: 680px; border-collapse: collapse; }
     .job-table th {
         text-align: left; padding: 10px 12px; font-size: 0.72em;
         color: var(--text-muted); text-transform: uppercase;
-        border-bottom: 1px solid var(--border-color);
+        background: var(--bg-well-soft); border-bottom: 1px solid var(--border-color);
     }
     .job-table td {
-        padding: 8px 12px; font-size: 0.82em;
+        padding: 9px 12px; font-size: 0.82em;
         border-bottom: 1px solid var(--border-subtle);
     }
     .job-table tr:last-child td { border-bottom: none; }
@@ -159,11 +192,11 @@
     .st-error { background: rgba(255,82,82,0.15); color: var(--accent-red); }
 
     .progress-bar-wrap {
-        background: var(--bg-well); border-radius: 4px;
+        background: var(--bg-well); border-radius: 999px;
         height: 6px; width: 80px; overflow: hidden;
     }
     .progress-bar-fill {
-        height: 100%; border-radius: 4px;
+        height: 100%; border-radius: 999px;
         background: linear-gradient(90deg, #3366ff, #60a5fa);
         transition: width 0.5s ease;
     }
@@ -173,17 +206,33 @@
         text-align: center; padding: 20px 10px;
     }
 
+    :root[data-theme="light"] .pro-header-ico { background: rgba(2, 132, 199, 0.12); border-color: rgba(2, 132, 199, 0.3); color: #0284c7; }
+
     @media (max-width: 768px) {
+        .pro-header { padding: 14px; }
+        .pro-header-ico { width: 30px; height: 30px; border-radius: 8px; }
+        .pro-header h1 { font-size: 1.18em; }
         .grid-2 { grid-template-columns: 1fr; }
+        .inp { font-size: 16px; }
+        .fw-swipe-hint { display: inline-flex; }
+    }
+    @media (max-width: 520px) {
+        .fw-meta-grid-2 { grid-template-columns: 1fr; gap: 14px; }
+        .fw-kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
     }
 </style>
 
 {% include "_avanzada_subnav.html" %}
 
 <div class="pro-header">
-    <div>
-        <h1>📦 Actualización de Firmware (OTA)</h1>
-        <p>Sube archivos de firmware y flashea múltiples ASICs remotamente en 1 clic a través del agente local.</p>
+    <div class="pro-header-left">
+        <span class="pro-header-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </span>
+        <div>
+            <h1>Actualización de Firmware (OTA)</h1>
+            <p>Sube archivos de firmware y flashea múltiples ASICs remotamente en 1 clic a través del agente local.</p>
+        </div>
     </div>
 </div>
 
@@ -199,12 +248,15 @@
 <div class="grid-2">
     <!-- SUBIR FIRMWARE -->
     <div class="card-box">
-        <h2>📤 Subir Nuevo Firmware</h2>
+        <h2>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Subir Nuevo Firmware</span>
+        </h2>
         <form id="fwUploadForm" enctype="multipart/form-data">
             <label class="lbl">Nombre descriptivo</label>
             <input type="text" name="nombre" class="inp" placeholder="Ej: Braiins OS+ para S19j Pro" required>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="fw-meta-grid-2">
                 <div>
                     <label class="lbl">Modelo compatible</label>
                     <input type="text" name="modelo_compatible" class="inp" placeholder="Ej: S19j Pro" style="margin-bottom:0;">
@@ -218,7 +270,9 @@
 
             <label class="lbl">Archivo de firmware</label>
             <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fwFile').click()">
-                <div class="upload-icon">📦</div>
+                <div class="upload-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </div>
                 <div class="upload-text">
                     <strong>Arrastra o haz clic</strong> para seleccionar<br>
                     <span style="font-size:0.82em;">.tar.gz · .img · .bin · .swu · .zip — Máx 300 MB</span>
@@ -230,7 +284,10 @@
             <label class="lbl">Notas (opcional)</label>
             <input type="text" name="notas" class="inp" placeholder="Incluye overclock preconfigurado, requiere Xilinx...">
 
-            <button type="submit" class="btn-primary" id="btnSubir">📤 Subir Firmware</button>
+            <button type="submit" class="btn-primary" id="btnSubir">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Subir Firmware</span>
+            </button>
             <div id="uploadProgress" style="display:none; margin-top:10px; text-align:center;">
                 <div class="progress-bar-wrap" style="width:100%; height:8px;">
                     <div class="progress-bar-fill" id="uploadBar" style="width:0%;"></div>
@@ -242,28 +299,40 @@
 
     <!-- FIRMWARES DISPONIBLES -->
     <div class="card-box">
-        <h2>📋 Firmwares Disponibles ({{ firmwares|length }})</h2>
+        <h2>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Firmwares Disponibles ({{ firmwares|length }})</span>
+        </h2>
         {% if firmwares|length == 0 %}
             <div class="empty-state">No hay firmwares subidos. Sube uno para comenzar a flashear equipos remotamente.</div>
         {% else %}
             {% for fw in firmwares %}
             <div class="fw-item">
                 <div class="fw-head">
-                    <span class="fw-name">📦 {{ fw.nombre }}</span>
+                    <span class="fw-name">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                        <span>{{ fw.nombre }}</span>
+                    </span>
                     {% if fw.version %}<span class="fw-chip" style="color:#c084fc;">v{{ fw.version }}</span>{% endif %}
                 </div>
                 <div class="fw-meta">
-                    {% if fw.modelo_compatible %}<span class="fw-chip">🔧 {{ fw.modelo_compatible }}</span>{% endif %}
-                    <span class="fw-chip">💾 {{ fw.tamano_mb }} MB</span>
-                    <span class="fw-chip" title="{{ fw.checksum_sha256 }}">🔑 SHA256: {{ fw.checksum_sha256[:12] }}…</span>
-                    <span class="fw-chip">📅 {{ fw.fecha_subida }}</span>
+                    {% if fw.modelo_compatible %}<span class="fw-chip">{{ fw.modelo_compatible }}</span>{% endif %}
+                    <span class="fw-chip">{{ fw.tamano_mb }} MB</span>
+                    <span class="fw-chip" title="{{ fw.checksum_sha256 }}">SHA256: {{ fw.checksum_sha256[:12] }}…</span>
+                    <span class="fw-chip">{{ fw.fecha_subida }}</span>
                 </div>
                 {% if fw.notas %}
-                <div style="font-size:0.76em; color:var(--text-muted); margin-top:6px; padding:5px 8px; background:var(--bg-well-soft); border-radius:5px;">📝 {{ fw.notas }}</div>
+                <div style="font-size:0.76em; color:var(--text-muted); margin-top:6px; padding:6px 9px; background:var(--bg-well-soft); border-radius:6px;">{{ fw.notas }}</div>
                 {% endif %}
                 <div class="fw-actions">
-                    <button class="btn-sm flash" onclick="abrirModalFlash({{ fw.id }}, '{{ fw.nombre }}', '{{ fw.modelo_compatible }}')">⚡ Flashear Equipos</button>
-                    <button class="btn-sm del" onclick="eliminarFirmware({{ fw.id }}, '{{ fw.nombre }}')">🗑️ Eliminar</button>
+                    <button class="btn-sm flash" onclick="abrirModalFlash({{ fw.id }}, '{{ fw.nombre }}', '{{ fw.modelo_compatible }}')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span>Flashear Equipos</span>
+                    </button>
+                    <button class="btn-sm del" onclick="eliminarFirmware({{ fw.id }}, '{{ fw.nombre }}')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        <span>Eliminar</span>
+                    </button>
                 </div>
             </div>
             {% endfor %}
@@ -273,8 +342,16 @@
 
 <!-- HISTORIAL DE JOBS -->
 <div class="card-box" style="margin-top:18px;">
-    <h2>📊 Progreso de Actualizaciones</h2>
-    <div style="overflow-x:auto;">
+    <h2>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Progreso de Actualizaciones</span>
+    </h2>
+    <div class="fw-swipe-hint">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Desliza horizontalmente para ver la tabla completa</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="job-scroll">
         <table class="job-table" id="jobsTable">
             <thead>
                 <tr>
@@ -317,15 +394,18 @@
 <div class="modal-backdrop" id="flashModal" onclick="if(event.target===this) cerrarModal()">
     <div class="modal-box">
         <div class="modal-head">
-            <h3>⚡ Flashear Firmware: <span id="flashFwName"></span></h3>
-            <button type="button" class="close-btn" onclick="cerrarModal()">✕</button>
+            <h3>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Flashear Firmware: <span id="flashFwName"></span></span>
+            </h3>
+            <button type="button" class="close-btn" onclick="cerrarModal()" aria-label="Cerrar">✕</button>
         </div>
         <input type="hidden" id="flashFwId">
 
         <label class="lbl">Selecciona los equipos a actualizar</label>
         <div class="pick-controls">
-            <button type="button" class="btn-sm" onclick="toggleAllMiners(true)">☑️ Todos</button>
-            <button type="button" class="btn-sm" onclick="toggleAllMiners(false)">☐ Ninguno</button>
+            <button type="button" class="btn-sm" onclick="toggleAllMiners(true)">Todos</button>
+            <button type="button" class="btn-sm" onclick="toggleAllMiners(false)">Ninguno</button>
             <span id="flashModelFilter" style="font-size:0.78em; color:var(--text-muted); margin-left:auto;"></span>
         </div>
         <div class="miners-pick" id="flashMinersPick">
@@ -339,11 +419,12 @@
             {% endfor %}
         </div>
 
-        <div style="background:rgba(255,179,0,0.1); border:1px solid rgba(255,179,0,0.3); border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:0.82em; color:var(--accent-gold);">
-            ⚠️ <strong>Advertencia:</strong> El flasheo de firmware reiniciará cada equipo. Los ASICs estarán offline durante 3-10 minutos. Asegúrate de que el firmware sea compatible con el modelo del equipo.
+        <div style="background:rgba(255,179,0,0.1); border:1px solid rgba(255,179,0,0.3); border-radius:9px; padding:10px 14px; margin-bottom:14px; font-size:0.82em; color:var(--accent-gold); display:flex; align-items:flex-start; gap:8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span><strong>Advertencia:</strong> El flasheo de firmware reiniciará cada equipo. Los ASICs estarán offline durante 3-10 minutos. Asegúrate de que el firmware sea compatible con el modelo del equipo.</span>
         </div>
 
-        <button type="button" class="btn-primary" onclick="iniciarFlash()" id="btnFlash">⚡ Iniciar Flasheo Masivo</button>
+        <button type="button" class="btn-primary" onclick="iniciarFlash()" id="btnFlash">Iniciar Flasheo Masivo</button>
     </div>
 </div>
 
@@ -363,7 +444,7 @@ function mostrarArchivo(input) {
     if (input.files.length > 0) {
         const f = input.files[0];
         fn.style.display = 'block';
-        fn.textContent = `✅ ${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)`;
+        fn.textContent = `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)`;
     }
 }
 
@@ -377,7 +458,7 @@ document.getElementById('fwUploadForm').addEventListener('submit', async functio
     const pct = document.getElementById('uploadPct');
 
     if (!fwFile.files.length) { alert('Selecciona un archivo de firmware.'); return; }
-    btn.disabled = true; btn.textContent = '⏳ Subiendo...';
+    btn.disabled = true; btn.textContent = 'Subiendo...';
     prog.style.display = 'block';
 
     const xhr = new XMLHttpRequest();
@@ -389,14 +470,14 @@ document.getElementById('fwUploadForm').addEventListener('submit', async functio
         }
     };
     xhr.onload = () => {
-        btn.disabled = false; btn.textContent = '📤 Subir Firmware';
+        btn.disabled = false; btn.textContent = 'Subir Firmware';
         try {
             const j = JSON.parse(xhr.responseText);
             if (j.status === 'ok') { location.reload(); }
             else { alert(j.msg || 'Error al subir'); prog.style.display = 'none'; }
         } catch { alert('Error inesperado'); prog.style.display = 'none'; }
     };
-    xhr.onerror = () => { btn.disabled = false; btn.textContent = '📤 Subir Firmware'; alert('Error de red'); prog.style.display = 'none'; };
+    xhr.onerror = () => { btn.disabled = false; btn.textContent = 'Subir Firmware'; alert('Error de red'); prog.style.display = 'none'; };
     xhr.send(form);
 });
 
@@ -440,7 +521,7 @@ async function iniciarFlash() {
     if (!confirm(`¿Flashear ${ips.length} equipo(s)? Los ASICs se reiniciarán durante el proceso.`)) return;
 
     const btn = document.getElementById('btnFlash');
-    btn.disabled = true; btn.textContent = '⏳ Enviando...';
+    btn.disabled = true; btn.textContent = 'Enviando...';
 
     try {
         const r = await fetch('/api/firmware/flashear', {
@@ -448,13 +529,13 @@ async function iniciarFlash() {
             body: JSON.stringify({firmware_id: fwId, ips: ips})
         });
         const j = await r.json();
-        btn.disabled = false; btn.textContent = '⚡ Iniciar Flasheo Masivo';
+        btn.disabled = false; btn.textContent = 'Iniciar Flasheo Masivo';
         if (j.status === 'ok') {
             cerrarModal();
             location.reload();
         } else { alert(j.msg || 'Error'); }
     } catch(e) {
-        btn.disabled = false; btn.textContent = '⚡ Iniciar Flasheo Masivo';
+        btn.disabled = false; btn.textContent = 'Iniciar Flasheo Masivo';
         alert('Error de conexión');
     }
 }

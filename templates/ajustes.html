@@ -11,42 +11,62 @@
         padding: 16px 20px;
         background: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 8px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    }
+    .settings-header-left {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+    }
+    .settings-header-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #38bdf8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
     }
     .settings-header h1 {
         margin: 0;
-        font-size: 1.42em;
+        font-size: 1.38em;
+        font-weight: 800;
+        letter-spacing: -0.25px;
         color: var(--text-main);
-        display: flex;
-        align-items: center;
-        gap: 10px;
+        line-height: 1.2;
     }
     .settings-header p {
         margin: 4px 0 0 0;
-        font-size: 0.84em;
+        font-size: 0.83em;
         color: var(--text-muted);
+        line-height: 1.4;
     }
     .user-plan-pill {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 5px 12px;
-        border-radius: 20px;
+        gap: 7px;
+        padding: 6px 13px;
+        border-radius: 999px;
         font-size: 0.78em;
-        font-weight: bold;
-        font-family: monospace;
-        background: rgba(51, 102, 255, 0.14);
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: rgba(59, 130, 246, 0.13);
         color: var(--accent-blue-light);
-        border: 1px solid rgba(59, 130, 246, 0.45);
-        box-shadow: 0 0 12px rgba(59, 130, 246, 0.2);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        white-space: nowrap;
     }
 
     .alert-msg-pro {
         background: linear-gradient(90deg, rgba(0, 230, 118, 0.14) 0%, rgba(0, 230, 118, 0.04) 100%);
-        border: 1px solid rgba(0, 230, 118, 0.45);
+        border: 1px solid rgba(0, 230, 118, 0.42);
         color: var(--accent-green);
         padding: 12px 16px;
-        border-radius: 8px;
+        border-radius: 10px;
         margin-bottom: 18px;
         font-size: 0.86em;
         font-weight: 600;
@@ -57,19 +77,27 @@
 
     .grid-ajustes {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-        gap: 20px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 18px;
         align-items: start;
     }
-    @media (max-width: 500px) {
-        .grid-ajustes { grid-template-columns: 1fr; }
+    .asic-cred-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .devices-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+        gap: 12px;
     }
 
     .card-pro {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 10px;
+        border-radius: 12px;
         overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
     }
     .card-pro-header {
         padding: 14px 18px;
@@ -79,25 +107,71 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        font-weight: bold;
-        font-size: 1.02em;
+        flex-wrap: wrap;
+        font-weight: 700;
+        font-size: 0.98em;
         color: var(--text-main);
+    }
+    .card-pro-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+    .card-ico {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: rgba(59, 130, 246, 0.12);
+        color: var(--accent-blue-light, #60a5fa);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .card-pro-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.74em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: var(--bg-well);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+    }
+    .card-pro-badge.ok {
+        color: var(--accent-green);
+        border-color: rgba(0, 230, 118, 0.35);
+        background: rgba(0, 230, 118, 0.1);
+    }
+    .card-pro-badge.warn {
+        color: #f59e0b;
+        border-color: rgba(245, 158, 11, 0.35);
+        background: rgba(245, 158, 11, 0.1);
+    }
+    .card-pro-badge.info {
+        color: #60a5fa;
+        border-color: rgba(59, 130, 246, 0.35);
+        background: rgba(59, 130, 246, 0.1);
     }
     .card-pro-body { padding: 18px; }
     .panel-sub {
         color: var(--text-muted);
         font-size: 0.83em;
         margin-bottom: 16px;
-        line-height: 1.45;
+        line-height: 1.5;
     }
 
     .api-box-pro {
         background: var(--bg-well-deep);
-        border: 1px solid rgba(59, 130, 246, 0.45);
+        border: 1px solid rgba(59, 130, 246, 0.4);
         padding: 11px 14px;
-        border-radius: 8px;
-        font-family: monospace;
-        font-size: 0.98em;
+        border-radius: 9px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.94em;
         color: var(--accent-green);
         font-weight: bold;
         display: flex;
@@ -260,16 +334,15 @@
         justify-content: center;
         gap: 7px;
         text-decoration: none;
-        box-shadow: 0 0 14px rgba(59, 130, 246, 0.35);
+        box-shadow: 0 0 14px rgba(59, 130, 246, 0.25);
         flex: 1 1 auto;
     }
-    .btn-main-pro:hover { box-shadow: 0 0 22px rgba(59, 130, 246, 0.65); transform: translateY(-1px); }
     .btn-android-pro {
-        background: linear-gradient(135deg, rgba(0, 230, 118, 0.18) 0%, rgba(16, 185, 129, 0.12) 100%);
+        background: linear-gradient(135deg, rgba(0, 230, 118, 0.16) 0%, rgba(16, 185, 129, 0.10) 100%);
         color: var(--accent-green);
-        border: 1px solid rgba(0, 230, 118, 0.55);
+        border: 1px solid rgba(0, 230, 118, 0.5);
         padding: 10px 16px;
-        border-radius: 7px;
+        border-radius: 8px;
         font-weight: bold;
         cursor: pointer;
         font-size: 0.85em;
@@ -279,21 +352,15 @@
         justify-content: center;
         gap: 7px;
         text-decoration: none;
-        box-shadow: 0 0 14px rgba(0, 230, 118, 0.18);
+        box-shadow: 0 0 14px rgba(0, 230, 118, 0.14);
         flex: 1 1 auto;
-    }
-    .btn-android-pro:hover {
-        background: #059669;
-        color: #fff;
-        box-shadow: 0 0 20px rgba(0, 230, 118, 0.45);
-        transform: translateY(-1px);
     }
     .btn-outline-pro {
         background: var(--bg-well-soft);
         color: var(--text-main);
         border: 1px solid var(--border-color);
         padding: 9px 14px;
-        border-radius: 7px;
+        border-radius: 8px;
         font-weight: bold;
         cursor: pointer;
         font-size: 0.84em;
@@ -305,13 +372,12 @@
         text-decoration: none;
         flex: 1 1 auto;
     }
-    .btn-outline-pro:hover { border-color: #3b82f6; background: rgba(51, 102, 255, 0.14); color: var(--text-main); }
     .btn-danger-pro {
         background: rgba(255, 82, 82, 0.08);
         color: var(--accent-red);
         border: 1px solid rgba(255, 82, 82, 0.35);
         padding: 9px 14px;
-        border-radius: 7px;
+        border-radius: 8px;
         font-weight: bold;
         cursor: pointer;
         font-size: 0.82em;
@@ -322,10 +388,20 @@
         justify-content: center;
         gap: 7px;
     }
-    .btn-danger-pro:hover {
-        background: #dc2626;
-        color: #fff;
-        box-shadow: 0 0 14px rgba(255, 82, 82, 0.45);
+    .btn-mini-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-main-pro:hover { box-shadow: 0 0 22px rgba(59, 130, 246, 0.55); transform: translateY(-1px); }
+        .btn-android-pro:hover { background: #059669; color: #fff; box-shadow: 0 0 20px rgba(0, 230, 118, 0.4); transform: translateY(-1px); }
+        .btn-outline-pro:hover { border-color: #3b82f6; background: rgba(51, 102, 255, 0.14); color: var(--text-main); }
+        .btn-danger-pro:hover { background: #dc2626; color: #fff; box-shadow: 0 0 14px rgba(255, 82, 82, 0.45); }
+    }
+    .btn-main-pro:active, .btn-android-pro:active, .btn-outline-pro:active, .btn-danger-pro:active, .btn-mini-icon:active {
+        transform: scale(0.97);
     }
 
     .guide-box {
@@ -338,7 +414,7 @@
         gap: 4px;
         background: var(--bg-well-deep);
         padding: 3px;
-        border-radius: 7px;
+        border-radius: 999px;
         border: 1px solid var(--border-subtle);
         margin-bottom: 10px;
         flex-wrap: wrap;
@@ -347,24 +423,27 @@
         background: transparent;
         border: 1px solid transparent;
         color: var(--text-muted);
-        padding: 4px 10px;
-        border-radius: 5px;
+        padding: 5px 11px;
+        border-radius: 999px;
         font-size: 0.75em;
-        font-weight: bold;
+        font-weight: 700;
         cursor: pointer;
         transition: 0.18s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
     }
     .g-tab.active {
         background: rgba(51, 102, 255, 0.22);
         color: var(--accent-blue-light);
-        border-color: #3b82f6;
+        border-color: rgba(59, 130, 246, 0.55);
     }
     .cmd-line {
         background: var(--bg-well-deep);
         border: 1px solid var(--border-subtle);
-        border-radius: 6px;
+        border-radius: 8px;
         padding: 9px 12px;
-        font-family: monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 0.80em;
         color: var(--accent-cyan);
         display: flex;
@@ -376,7 +455,7 @@
     .guide-step-txt {
         background: var(--bg-well-deep);
         border: 1px solid var(--border-subtle);
-        border-radius: 6px;
+        border-radius: 8px;
         padding: 10px 12px;
         font-size: 0.81em;
         color: var(--text-secondary);
@@ -396,7 +475,7 @@
         font-family: monospace;
         display: none;
         padding: 9px 12px;
-        border-radius: 6px;
+        border-radius: 8px;
         background: var(--bg-well);
         border: 1px solid var(--border-color);
     }
@@ -408,13 +487,15 @@
         background: var(--bg-tooltip);
         border: 1px solid var(--accent-green);
         color: var(--text-main);
-        padding: 12px 18px;
-        border-radius: 8px;
+        padding: 11px 16px;
+        border-radius: 10px;
         font-size: 0.85em;
-        font-weight: bold;
+        font-weight: 700;
         box-shadow: var(--shadow-card);
         z-index: 9999;
         display: none;
+        align-items: center;
+        gap: 8px;
     }
 
     .ajustes-modal-bg {
@@ -424,34 +505,87 @@
     }
     .ajustes-modal-bg.open { display: flex; }
     .ajustes-modal {
-        background: var(--bg-card); border: 1px solid rgba(59, 130, 246, 0.45); border-radius: 10px;
+        background: var(--bg-card); border: 1px solid rgba(59, 130, 246, 0.45); border-radius: 12px;
         padding: 22px; width: 100%; max-width: 450px; box-shadow: 0 16px 36px rgba(0,0,0,0.5);
         max-height: 92vh; overflow-y: auto; position: relative; box-sizing: border-box;
+    }
+
+    :root[data-theme="light"] .user-plan-pill {
+        background: rgba(37, 99, 235, 0.1);
+        color: #1d4ed8;
+        border-color: rgba(37, 99, 235, 0.35);
+    }
+    :root[data-theme="light"] .settings-header-ico {
+        background: rgba(2, 132, 199, 0.12);
+        border-color: rgba(2, 132, 199, 0.3);
+        color: #0284c7;
+    }
+    :root[data-theme="light"] .alert-msg-pro {
+        color: #047857;
+        border-color: rgba(5, 150, 105, 0.4);
+    }
+    :root[data-theme="light"] .btn-android-pro {
+        color: #047857;
+        border-color: rgba(5, 150, 105, 0.45);
+    }
+    :root[data-theme="light"] .g-tab.active {
+        color: #1d4ed8;
+    }
+    :root[data-theme="light"] .card-pro-badge.ok {
+        color: #047857;
+    }
+
+    @media (max-width: 768px) {
+        .grid-ajustes { grid-template-columns: 1fr; gap: 14px; }
+        .form-input { font-size: 16px; }
+        .settings-header { padding: 14px; gap: 10px; }
+        .settings-header-ico { width: 30px; height: 30px; border-radius: 8px; }
+        .settings-header h1 { font-size: 1.18em; }
+        .card-pro-header { padding: 12px 14px; font-size: 0.94em; }
+        .card-pro-body { padding: 14px; }
+        .settings-toast { left: 14px; right: 14px; bottom: 76px; justify-content: center; }
+    }
+    @media (max-width: 520px) {
+        .asic-cred-grid { grid-template-columns: 1fr; }
     }
 </style>
 
 <div id="settingsToast" class="settings-toast" translate="no"></div>
 
 <div class="settings-header">
-    <div>
-        <h1>⚙️ Ajustes del Sistema y Agente</h1>
-        <p>Administra tu API Key privada, descarga tu agente preconfigurado y gestiona la seguridad de tu cuenta.</p>
+    <div class="settings-header-left">
+        <span class="settings-header-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <div>
+            <h1>Ajustes del Sistema y Agente</h1>
+            <p>Administra tu API Key privada, descarga tu agente preconfigurado y gestiona la seguridad de tu cuenta.</p>
+        </div>
     </div>
     <span class="user-plan-pill" translate="no">
-        👤 {{ user.username }} · Plan {{ user.plan }}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>{{ user.username }} · Plan {{ user.plan }}</span>
     </span>
 </div>
 
 {% if msg %}
-<div class="alert-msg-pro"><span>✅</span><span>{{ msg }}</span></div>
+<div class="alert-msg-pro">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span>{{ msg }}</span>
+</div>
 {% endif %}
 
 <div class="grid-ajustes">
     <!-- TARJETA 1: CONEXIÓN AUTOMÁTICA Y DESCARGAS DE AGENTE -->
     <div class="card-pro">
         <div class="card-pro-header">
-            <span>⚡ Conexión y Descargas de la Flota</span>
-            <span style="font-size:0.74em; color:#00e676; font-family:monospace;">● Vinculación Automática</span>
+            <span class="card-pro-title">
+                <span class="card-ico" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </span>
+                <span>Conexión y Descargas de la Flota</span>
+            </span>
+            <span class="card-pro-badge ok">● Vinculación Automática</span>
         </div>
         <div class="card-pro-body">
             <div class="panel-sub" style="margin-bottom:16px; line-height:1.5;">
@@ -459,60 +593,71 @@
             </div>
 
             <!-- BOTONES DE DESCARGA PRINCIPALES -->
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:14px;">
-                <a href="/descargar_agente" class="btn-main-pro" style="text-align:center; padding:12px 14px; font-weight:600; font-size:0.88em; display:flex; align-items:center; justify-content:center; gap:8px;">
-                    <span>💻</span> <span>Descargar Agente Windows (.zip)</span>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:10px; margin-bottom:14px;">
+                <a href="/descargar_agente" class="btn-main-pro" style="text-align:center; padding:12px 14px; font-weight:600; font-size:0.88em;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    <span>Descargar Agente Windows (.zip)</span>
                 </a>
-                <a href="/descargar_apk" class="btn-android-pro" style="text-align:center; padding:12px 14px; font-weight:600; font-size:0.88em; display:flex; align-items:center; justify-content:center; gap:8px;">
-                    <span>🤖</span> <span>Descargar App Android (Oficial)</span>
+                <a href="/descargar_apk" class="btn-android-pro" style="text-align:center; padding:12px 14px; font-weight:600; font-size:0.88em;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                    <span>Descargar App Android (Oficial)</span>
                 </a>
             </div>
 
             <!-- CAJA RASPBERRY PI / LINUX 1-CLIC -->
-            <div style="background:var(--bg-well); border:1px solid rgba(51, 102, 255, 0.35); border-radius:8px; padding:12px 14px; margin-bottom:14px;">
+            <div style="background:var(--bg-well); border:1px solid rgba(51, 102, 255, 0.35); border-radius:10px; padding:12px 14px; margin-bottom:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
-                    <div style="font-weight:700; font-size:0.86em; color:var(--text-main); display:flex; align-items:center; gap:6px;">
-                        <span>🍓</span> <span>Raspberry Pi o Servidor Linux (Instalación en 1 comando)</span>
+                    <div style="font-weight:700; font-size:0.86em; color:var(--text-main); display:flex; align-items:center; gap:7px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                        <span>Raspberry Pi o Servidor Linux (1 comando)</span>
                     </div>
                     <span style="font-size:0.75em; color:var(--accent-green); font-family:monospace; font-weight:600;">● Servicio 24/7 Automático</span>
                 </div>
                 <div style="font-size:0.78em; color:var(--text-muted); margin-bottom:8px;">
                     Pega este comando en la terminal de tu Raspberry Pi conectada a la red de tus mineros:
                 </div>
-                <div style="display:flex; gap:8px; align-items:center; background:#080a12; border:1px solid var(--border-color); border-radius:6px; padding:6px 10px;">
+                <div style="display:flex; gap:8px; align-items:center; background:#080a12; border:1px solid var(--border-color); border-radius:8px; padding:7px 10px;">
                     <code style="font-family:monospace; font-size:0.78em; color:#00e676; flex:1; word-break:break-all;">curl -sSL https://elminerogris.com/instalar_pi?key={{ user.api_key }} | bash</code>
-                    <button type="button" class="btn-mini-icon" style="padding:4px 10px; font-size:0.78em; cursor:pointer;" onclick="navigator.clipboard.writeText('curl -sSL https://elminerogris.com/instalar_pi?key={{ user.api_key }} | bash'); this.innerText='✅ Copiado';">📋 Copiar</button>
+                    <button type="button" class="btn-mini-icon" style="padding:5px 10px; font-size:0.78em; cursor:pointer; flex-shrink:0;" onclick="copiarTextoAjustes('curl -sSL https://elminerogris.com/instalar_pi?key={{ user.api_key }} | bash', 'Comando Raspberry Pi copiado')">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Copiar</span>
+                    </button>
                 </div>
             </div>
 
             {% if es_super_admin %}
             <!-- TARJETA EXCLUSIVA SUPER ADMIN: SEGUNDA APP BETA TEST -->
-            <div style="background:rgba(0, 196, 180, 0.08); border:1px solid rgba(0, 196, 180, 0.35); border-radius:8px; padding:12px 14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div style="background:rgba(0, 196, 180, 0.08); border:1px solid rgba(0, 196, 180, 0.35); border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                 <div>
                     <div style="font-weight:700; font-size:0.86em; color:#00c4b4; display:flex; align-items:center; gap:6px;">
-                        <span>🧪</span> <span>App Beta: El Minero Gris Beta (Solo Administrador)</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+                        <span>App Beta: El Minero Gris Beta (Solo Administrador)</span>
                     </div>
                     <div style="font-size:0.78em; color:var(--text-muted); margin-top:3px;">
                         App de pruebas con rediseño estilo ViaBTC (paquete <code>.beta</code>). Se instala junto a la app principal sin tocarla.
                     </div>
                 </div>
-                <a href="/descargar_apk_beta" style="background:#00c4b4; border:1px solid #00e5d2; color:#000; padding:8px 14px; font-size:0.82em; font-weight:700; text-decoration:none; border-radius:6px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;">
-                    <span>📱</span> <span>Descargar APK Beta</span>
+                <a href="/descargar_apk_beta" style="background:#00c4b4; border:1px solid #00e5d2; color:#000; padding:8px 14px; font-size:0.82em; font-weight:700; text-decoration:none; border-radius:8px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Descargar APK Beta</span>
                 </a>
             </div>
             {% endif %}
 
-            <div style="background:rgba(56, 189, 248, 0.08); border-left:3px solid #38bdf8; border-radius:6px; padding:10px 14px; font-size:0.80em; color:var(--text-muted); line-height:1.45; margin-bottom:12px;">
-                💡 <b>¿Cómo funciona?</b> El agente de Windows ya viene pre-enlazado con tu cuenta (solo descomprime y haz doble clic en <code>START_AGENT.bat</code>). En tu celular Android, solo ingresa con tu usuario y contraseña.
+            <div style="background:rgba(56, 189, 248, 0.08); border-left:3px solid #38bdf8; border-radius:8px; padding:10px 14px; font-size:0.80em; color:var(--text-muted); line-height:1.45; margin-bottom:12px; display:flex; align-items:flex-start; gap:8px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span><b>¿Cómo funciona?</b> El agente de Windows ya viene pre-enlazado con tu cuenta (solo descomprime y haz doble clic en <code>START_AGENT.bat</code>). En tu celular Android, solo ingresa con tu usuario y contraseña.</span>
             </div>
 
             <!-- AVISO DE TARIFA ELÉCTRICA EN RESUMEN -->
-            <div style="background:var(--bg-well); border:1px solid var(--border-subtle); border-radius:6px; padding:10px 14px; font-size:0.80em; color:var(--text-muted); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-                <div>
-                    ⚡ <b>Tarifa eléctrica y comisión:</b> Se gestionan en vivo en la calculadora de rentabilidad.
+            <div style="background:var(--bg-well); border:1px solid var(--border-subtle); border-radius:8px; padding:10px 14px; font-size:0.80em; color:var(--text-muted); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+                <div style="display:flex; align-items:center; gap:7px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span><b>Tarifa eléctrica y comisión:</b> Se gestionan en vivo en la calculadora de rentabilidad.</span>
                 </div>
-                <a href="/resumen#calcRentabilidad" style="color:var(--accent-cyan); text-decoration:none; font-weight:600; font-size:0.92em; display:inline-flex; align-items:center; gap:4px;">
-                    Ir a Calculadora en Resumen ↗
+                <a href="/resumen#calcRentabilidad" style="color:var(--accent-cyan); text-decoration:none; font-weight:700; font-size:0.92em; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
+                    <span>Ir a Calculadora en Resumen</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
                 </a>
             </div>
 
@@ -520,7 +665,8 @@
             <details class="ajustes-accordion">
                 <summary>
                     <span style="display:flex; align-items:center; gap:8px;">
-                        <span>⚙️</span> <span>Configuración Avanzada de Red y Mineros (Opcional)</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan, #38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span>Configuración Avanzada de Red y Mineros (Opcional)</span>
                     </span>
                     <span style="font-size:0.8em; color:var(--text-muted);">Desplegar ▾</span>
                 </summary>
@@ -543,9 +689,12 @@
 
                         <!-- Credenciales HTTP personalizadas de los ASICs -->
                         <div class="asic-cred-box" style="margin-top:12px;">
-                            <div class="asic-cred-title">🔐 Clave personalizada de tus Antminer (Opcional)</div>
+                            <div class="asic-cred-title" style="display:flex; align-items:center; gap:6px;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                <span>Clave personalizada de tus Antminer (Opcional)</span>
+                            </div>
                             <div class="asic-cred-sub">Si cambiaste la contraseña de fábrica (<code>root/root</code>), ingrésala aquí para que el agente pueda reiniciar y leer la telemetría:</div>
-                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                            <div class="asic-cred-grid">
                                 <div>
                                     <label class="form-label">Usuario ASIC</label>
                                     <input type="text" name="miner_user" class="form-input" value="{{ user.miner_user or 'root' }}" placeholder="root" translate="no">
@@ -563,10 +712,13 @@
                         </div>
 
                         <div style="margin-top:14px;">
-                            <button type="submit" class="btn-emg-save" style="width:100%; padding:9px 14px;"
-                                    data-save-title="💾 Guardar Preferencias Avanzadas"
+                            <button type="submit" class="btn-emg-save" style="width:100%; padding:9px 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px;"
+                                    data-save-title="Guardar Preferencias Avanzadas"
                                     data-save-desc="Guarda la subred local y las credenciales HTTP para tus equipos."
-                                    data-save-note="El agente usará estos datos en sus próximos escaneos">💾 Guardar Preferencias Avanzadas</button>
+                                    data-save-note="El agente usará estos datos en sus próximos escaneos">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                <span>Guardar Preferencias Avanzadas</span>
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -576,7 +728,8 @@
             <details class="ajustes-accordion">
                 <summary>
                     <span style="display:flex; align-items:center; gap:8px;">
-                        <span>🔑</span> <span>API Key para Integraciones / Scripts (Avanzado)</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                        <span>API Key para Integraciones / Scripts (Avanzado)</span>
                     </span>
                     <span style="font-size:0.8em; color:var(--text-muted);">Desplegar ▾</span>
                 </summary>
@@ -590,12 +743,18 @@
                             <button type="button" class="btn-mini-icon" onclick="toggleApiKeyMask(this)" title="Ocultar / Mostrar API Key" aria-label="Mostrar u ocultar API Key">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                             </button>
-                            <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes('{{ user.api_key }}', 'API Key copiada')" title="Copiar API Key">📋 Copiar</button>
+                            <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes('{{ user.api_key }}', 'API Key copiada')" title="Copiar API Key">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                <span>Copiar</span>
+                            </button>
                         </div>
                     </div>
                     <form action="/ajustes" method="POST" onsubmit="return confirm('¿Regenerar tu API Key? Deberás descargar de nuevo tu agente en Windows para que siga transmitiendo.');">
                         <input type="hidden" name="accion" value="regenerar_key">
-                        <button type="submit" class="btn-danger-pro" style="width:auto; font-size:0.80em; padding:7px 12px;">🔄 Regenerar API Key</button>
+                        <button type="submit" class="btn-danger-pro" style="width:auto; font-size:0.80em; padding:7px 12px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            <span>Regenerar API Key</span>
+                        </button>
                     </form>
                 </div>
             </details>
@@ -605,8 +764,13 @@
     <!-- TARJETA 2: ALERTAS Y NOTIFICACIONES DE TELEGRAM -->
     <div class="card-pro">
         <div class="card-pro-header">
-            <span>📲 Alertas y Notificaciones de Telegram</span>
-            <span style="font-size:0.74em; color:{{ '#00e676' if user.tg_token and user.tg_chat_id else 'var(--text-muted)' }}; font-family:monospace;">
+            <span class="card-pro-title">
+                <span class="card-ico" style="background:rgba(56,189,248,0.12); color:#38bdf8;" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </span>
+                <span>Alertas y Notificaciones de Telegram</span>
+            </span>
+            <span class="card-pro-badge {{ 'ok' if user.tg_token and user.tg_chat_id else '' }}">
                 {{ '● Vinculado' if user.tg_token and user.tg_chat_id else '○ No configurado' }}
             </span>
         </div>
@@ -632,20 +796,29 @@
                 </div>
 
                 <div class="btn-row" style="margin-top: 14px;">
-                    <button type="submit" class="btn-emg-save" style="width:100%; padding:10px 14px;"
-                            data-save-title="💾 Guardar Configuración de Telegram"
+                    <button type="submit" class="btn-emg-save" style="width:100%; padding:10px 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px;"
+                            data-save-title="Guardar Configuración de Telegram"
                             data-save-desc="Guarda las credenciales de tu bot para recibir alertas en tiempo real en tu teléfono."
-                            data-save-note="Aplica de inmediato al guardar">💾 Guardar Telegram</button>
+                            data-save-note="Aplica de inmediato al guardar">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        <span>Guardar Telegram</span>
+                    </button>
                 </div>
             </form>
 
             <form action="/ajustes" method="POST" style="border-top:1px solid var(--border-subtle); padding-top:14px;">
                 <input type="hidden" name="accion" value="probar_telegram">
-                <button type="submit" class="btn-outline-pro" style="width:100%;">📨 Enviar Mensaje de Prueba a Telegram</button>
+                <button type="submit" class="btn-outline-pro" style="width:100%;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                    <span>Enviar Mensaje de Prueba a Telegram</span>
+                </button>
             </form>
 
-            <div style="background:var(--bg-well); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-top:14px; font-size:0.78em; color:var(--text-muted); line-height:1.45;">
-                <b>💡 Guía rápida de 2 pasos:</b><br>
+            <div style="background:var(--bg-well); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-top:14px; font-size:0.78em; color:var(--text-muted); line-height:1.5;">
+                <b style="display:inline-flex; align-items:center; gap:5px; color:var(--text-main); margin-bottom:4px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    Guía rápida de 2 pasos:
+                </b><br>
                 1. Busca <b>@BotFather</b> en Telegram, escribe <code>/newbot</code> y copia el <b>Token</b>.<br>
                 2. Busca <b>@userinfobot</b> en Telegram, dale a Iniciar y copia tu número de <b>Id</b>.
             </div>
@@ -655,8 +828,13 @@
     <!-- TARJETA 3: SEGURIDAD Y GUÍA DE INSTALACIÓN -->
     <div class="card-pro">
         <div class="card-pro-header">
-            <span>🔒 Seguridad de la Cuenta</span>
-            <span style="font-size:0.74em; color:var(--text-muted); font-family:monospace;" translate="no">{{ user.username }}</span>
+            <span class="card-pro-title">
+                <span class="card-ico" style="background:rgba(16,185,129,0.12); color:var(--accent-green);" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <span>Seguridad de la Cuenta</span>
+            </span>
+            <span class="card-pro-badge" translate="no">{{ user.username }}</span>
         </div>
         <div class="card-pro-body">
             <form action="/ajustes" method="POST" style="margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle);">
@@ -666,12 +844,18 @@
                     <input type="text" name="nuevo_username" class="form-input" value="{{ user.username }}" placeholder="Ej: GioGio" minlength="3" maxlength="30" translate="no" {{ 'readonly' if user.username.lower() == 'admin' else 'required' }}>
                 </div>
                 {% if user.username.lower() == 'admin' %}
-                    <div style="font-size:0.76em; color:var(--text-muted);">🛡️ La cuenta principal <b>Admin</b> está protegida contra cambios de nombre.</div>
+                    <div style="font-size:0.76em; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>La cuenta principal <b>Admin</b> está protegida contra cambios de nombre.</span>
+                    </div>
                 {% else %}
-                    <button type="submit" class="btn-emg-save" style="width:100%; padding:9px 14px;"
-                            data-save-title="✏️ Guardar Nuevo Nombre de Usuario"
+                    <button type="submit" class="btn-emg-save" style="width:100%; padding:9px 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px;"
+                            data-save-title="Guardar Nuevo Nombre de Usuario"
                             data-save-desc="Actualiza tu nombre de usuario manteniendo vinculados tus mineros, granjas, saldo e historial."
-                            data-save-note="Se respetan mayúsculas y minúsculas (3–30 caracteres)">✏️ Guardar Nombre de Usuario</button>
+                            data-save-note="Se respetan mayúsculas y minúsculas (3–30 caracteres)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        <span>Guardar Nombre de Usuario</span>
+                    </button>
                 {% endif %}
             </form>
 
@@ -696,41 +880,60 @@
                     </div>
                 </div>
                 <div id="passMatchMsg" class="pass-match-msg"></div>
-                <button type="submit" class="btn-main-pro" style="width:100%;">🔐 Actualizar Contraseña</button>
+                <button type="submit" class="btn-main-pro" style="width:100%;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                    <span>Actualizar Contraseña</span>
+                </button>
             </form>
 
             <div class="guide-box">
-                <div style="font-weight:bold; font-size:0.88em; margin-bottom:10px; color:var(--text-main);">🚀 Instalación Rápida del Agente</div>
+                <div style="font-weight:700; font-size:0.88em; margin-bottom:10px; color:var(--text-main); display:flex; align-items:center; gap:7px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>Instalación Rápida del Agente</span>
+                </div>
                 <div class="guide-tabs">
-                    <button type="button" id="gtab-win" class="g-tab active" onclick="cambiarTabGuia('win')">💻 Windows PC</button>
-                    <button type="button" id="gtab-android" class="g-tab" onclick="cambiarTabGuia('android')">🤖 Android APK</button>
-                    <button type="button" id="gtab-linux" class="g-tab" onclick="cambiarTabGuia('linux')">📱 Termux / Linux</button>
+                    <button type="button" id="gtab-win" class="g-tab active" onclick="cambiarTabGuia('win')">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                        <span>Windows PC</span>
+                    </button>
+                    <button type="button" id="gtab-android" class="g-tab" onclick="cambiarTabGuia('android')">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                        <span>Android APK</span>
+                    </button>
+                    <button type="button" id="gtab-linux" class="g-tab" onclick="cambiarTabGuia('linux')">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                        <span>Termux / Linux</span>
+                    </button>
                 </div>
 
                 <div id="gpanel-win">
                     <div class="guide-step-txt">
 1. Descarga <b>Agente Windows (.zip)</b> y descomprímelo en una carpeta fija (ej: <code>C:\ElMineroGris</code>).<br>
 2. Haz doble clic en <b><code>START_AGENT.bat</code></b>.<br>
-                        <span style="color:#00e676;">✔ Instala dependencias, arranca con Windows y se actualiza solo.</span>
+                        <span style="color:var(--accent-green);">✔ Instala dependencias, arranca con Windows y se actualiza solo.</span>
                     </div>
                 </div>
 
                 <div id="gpanel-android" style="display:none;">
                     <div class="guide-step-txt">
 1. Conecta tu celular Android o TV Box al <b>mismo Wi-Fi</b> de tus mineros.<br>
-2. Instala <b><code>ElMineroGris.apk</code></b>, inicia sesión con tu usuario y contraseña y toca <b>▶ Iniciar Agente 24/7</b>.<br>
-                        <span style="color:#00e676;">✔ Monitoreo continuo en segundo plano sin necesitar PC.</span>
+2. Instala <b><code>ElMineroGris.apk</code></b>, inicia sesión con tu usuario y contraseña y toca <b>Iniciar Agente 24/7</b>.<br>
+                        <span style="color:var(--accent-green);">✔ Monitoreo continuo en segundo plano sin necesitar PC.</span>
                     </div>
                 </div>
 
                 <div id="gpanel-linux" style="display:none;">
                     <div class="cmd-line" translate="no">
                         <span>pip install requests</span>
-                        <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes('pip install requests', 'Comando copiado')">📋</button>
+                        <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes('pip install requests', 'Comando copiado')" title="Copiar comando">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
                     </div>
                     <div class="cmd-line" translate="no">
                         <span>python agente.py</span>
-                        <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes('python agente.py', 'Comando copiado')">📋</button>
+                        <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes('python agente.py', 'Comando copiado')" title="Copiar comando">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -738,13 +941,16 @@
     </div>
 </div>
 
-<!-- TARJETA: 🛡️ AUTENTICACIÓN EN DOS PASOS (2FA) Y DISPOSITIVOS SEGUROS -->
-<div class="card-pro" style="margin-top: 20px;">
+<!-- TARJETA: AUTENTICACIÓN EN DOS PASOS (2FA) Y DISPOSITIVOS SEGUROS -->
+<div class="card-pro" style="margin-top: 18px;">
     <div class="card-pro-header">
-        <span style="display:flex; align-items:center; gap:8px;">
-            <span>🛡️</span> <span>Autenticación en Dos Pasos (2FA) &amp; Dispositivos Seguros</span>
+        <span class="card-pro-title">
+            <span class="card-ico" style="background:rgba(59,130,246,0.12); color:#60a5fa;" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <span>Autenticación en Dos Pasos (2FA) &amp; Dispositivos Seguros</span>
         </span>
-        <span style="font-size:0.75em; font-family:monospace; font-weight:bold; color:{{ '#00e676' if user.totp_activo else '#eab308' }};">
+        <span class="card-pro-badge {{ 'ok' if user.totp_activo else 'warn' }}">
             {{ '● 2FA Activado' if user.totp_activo else '○ 2FA Desactivado' }}
         </span>
     </div>
@@ -759,10 +965,19 @@
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 {% if user.totp_activo %}
-                    <button type="button" class="btn-outline-pro" onclick="abrirModalVerClave2FA()">📋 Ver Clave / QR de Respaldo</button>
-                    <button type="button" class="btn-danger-pro" onclick="abrirModalDesactivar2FA()" style="width:auto; padding:9px 14px;">🔓 Desactivar 2FA</button>
+                    <button type="button" class="btn-outline-pro" onclick="abrirModalVerClave2FA()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                        <span>Ver Clave / QR de Respaldo</span>
+                    </button>
+                    <button type="button" class="btn-danger-pro" onclick="abrirModalDesactivar2FA()" style="width:auto; padding:9px 14px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                        <span>Desactivar 2FA</span>
+                    </button>
                 {% else %}
-                    <button type="button" class="btn-main-pro" onclick="iniciarActivacion2FA()">🛡️ Activar Verificación 2FA</button>
+                    <button type="button" class="btn-main-pro" onclick="iniciarActivacion2FA()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>Activar Verificación 2FA</span>
+                    </button>
                 {% endif %}
             </div>
         </div>
@@ -771,56 +986,65 @@
         <div>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                 <div>
-                    <b style="font-size:0.92em; color:var(--text-main);">📱 Dispositivos Seguros Recordados ({{ user.dispositivos|length }})</b>
+                    <b style="font-size:0.92em; color:var(--text-main); display:inline-flex; align-items:center; gap:7px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan, #38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                        <span>Dispositivos Seguros Recordados ({{ user.dispositivos|length }})</span>
+                    </b>
                     <div style="font-size:0.78em; color:var(--text-muted); margin-top:2px;">
                         Estos navegadores y teléfonos tienen acceso directo sin pedir 2FA durante 30 días. Si no reconoces alguno, elimínalo de inmediato.
                     </div>
                 </div>
                 {% if user.dispositivos|length > 0 %}
                     <button type="button" class="btn-mini-icon" onclick="revocarTodosLosDispositivos()" style="padding:6px 12px; font-size:0.78em; color:var(--accent-red);" title="Olvidar todos los navegadores guardados">
-                        🧹 Olvidar Todos los Dispositivos
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        <span>Olvidar Todos los Dispositivos</span>
                     </button>
                 {% endif %}
             </div>
 
             {% if user.dispositivos|length == 0 %}
-                <div style="background:var(--bg-well); border:1px dashed var(--border-color); border-radius:8px; padding:20px; text-align:center; font-size:0.84em; color:var(--text-muted); line-height:1.5;">
-                    <span>🛡️</span> No tienes ningún dispositivo seguro guardado actualmente.<br>
+                <div style="background:var(--bg-well); border:1px dashed var(--border-color); border-radius:10px; padding:20px; text-align:center; font-size:0.84em; color:var(--text-muted); line-height:1.5;">
+                    <div style="display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:999px; background:rgba(59,130,246,0.12); color:#60a5fa; margin-bottom:8px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div><br>
+                    No tienes ningún dispositivo seguro guardado actualmente.<br>
                     Al iniciar sesión en tu PC o celular, mantén marcada la casilla <b>"Recordar este dispositivo por 30 días"</b> para ingresar sin que te pida el código a cada momento.
                 </div>
             {% else %}
-                <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:12px;">
+                <div class="devices-grid">
                     {% for d in user.dispositivos %}
-                    <div style="background:var(--bg-well); border:1px solid {{ 'rgba(0,230,118,0.45)' if d.es_actual else 'var(--border-color)' }}; border-radius:8px; padding:12px 14px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-                        <div style="display:flex; gap:12px; align-items:flex-start;">
-                            <span style="font-size:1.8em; line-height:1; margin-top:2px;" id="{{ 'dispActualIcono' if d.es_actual else '' }}">{{ d.icono }}</span>
-                            <div>
+                    <div style="background:var(--bg-well); border:1px solid {{ 'rgba(0,230,118,0.45)' if d.es_actual else 'var(--border-color)' }}; border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                        <div style="display:flex; gap:12px; align-items:flex-start; min-width:0;">
+                            <span style="width:36px; height:36px; border-radius:9px; background:var(--bg-well-soft); border:1px solid var(--border-subtle); display:inline-flex; align-items:center; justify-content:center; font-size:1.25em; flex-shrink:0;" id="{{ 'dispActualIcono' if d.es_actual else '' }}">{{ d.icono }}</span>
+                            <div style="min-width:0;">
                                 <!-- TÍTULO: MODELO LIMPIO DEL DISPOSITIVO -->
                                 <div style="font-weight:700; font-size:0.92em; color:var(--text-main); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                                     <span id="{{ 'dispActualModelo' if d.es_actual else '' }}">{{ d.modelo }}</span>
                                     {% if d.es_actual %}
-                                    <span style="background:rgba(0,230,118,0.18); color:var(--accent-green); border:1px solid rgba(0,230,118,0.4); font-size:0.68em; padding:1px 6px; border-radius:10px; font-family:monospace; font-weight:600;">📍 Sesión Actual</span>
+                                    <span style="background:rgba(0,230,118,0.16); color:var(--accent-green); border:1px solid rgba(0,230,118,0.4); font-size:0.68em; padding:2px 8px; border-radius:999px; font-family:monospace; font-weight:700;">● Sesión Actual</span>
                                     {% endif %}
                                 </div>
                                 
-                                <!-- SUBTÍTULO: NAVEGADOR EN LETRAS PEQUEÑAS (PROFESIONAL TIPO TELEGRAM / GOOGLE) -->
-                                <div style="font-size:0.75em; color:var(--text-muted); margin-top:2px; display:flex; align-items:center; gap:4px;">
-                                    <span>🌐</span> <span id="{{ 'dispActualNavegador' if d.es_actual else '' }}">{{ d.navegador }}</span>
+                                <!-- SUBTÍTULO: NAVEGADOR EN LETRAS PEQUEÑAS -->
+                                <div style="font-size:0.75em; color:var(--text-muted); margin-top:3px; display:flex; align-items:center; gap:5px;">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                    <span id="{{ 'dispActualNavegador' if d.es_actual else '' }}">{{ d.navegador }}</span>
                                 </div>
 
                                 <!-- UBICACIÓN GEOGRÁFICA -->
-                                <div style="font-size:0.76em; color:var(--accent-cyan, #38bdf8); font-weight:600; margin-top:3px; display:flex; align-items:center; gap:4px;">
-                                    <span>📍</span> <span id="{{ 'dispActualUbicacion' if d.es_actual else '' }}">{{ d.ubicacion }}</span>
+                                <div style="font-size:0.76em; color:var(--accent-cyan, #38bdf8); font-weight:600; margin-top:3px; display:flex; align-items:center; gap:5px;">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    <span id="{{ 'dispActualUbicacion' if d.es_actual else '' }}">{{ d.ubicacion }}</span>
                                 </div>
 
                                 <!-- IP Y FECHA -->
-                                <div style="font-size:0.71em; color:var(--text-muted); font-family:monospace; margin-top:2px;">
+                                <div style="font-size:0.71em; color:var(--text-muted); font-family:monospace; margin-top:3px;">
                                     IP: {{ d.ip }} · Guardado: {{ d.fecha_creacion[:10] }}
                                 </div>
                             </div>
                         </div>
-                        <button type="button" class="btn-mini-icon" onclick="eliminarDispositivo({{ d.id }}, '{{ d.modelo|escape }}')" style="color:var(--accent-red); padding:6px 9px;" title="Olvidar y revocar este dispositivo">
-                            🗑️
+                        <button type="button" class="btn-mini-icon" onclick="eliminarDispositivo({{ d.id }}, '{{ d.modelo|escape }}')" style="color:var(--accent-red); padding:6px 8px; flex-shrink:0;" title="Olvidar y revocar este dispositivo" aria-label="Eliminar dispositivo">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         </button>
                     </div>
                     {% endfor %}
@@ -831,18 +1055,29 @@
 </div>
 
 <!-- TARJETA 3: RESPALDO Y RESTAURACIÓN EN JSON -->
-<div class="card-pro" style="margin-top: 20px;">
+<div class="card-pro" style="margin-top: 18px;">
     <div class="card-pro-header">
-        <span>💾 Respaldo y Restauración de Configuración (JSON)</span>
-        <span style="font-size:0.74em; color:#60a5fa; font-family:monospace;">1 Clic</span>
+        <span class="card-pro-title">
+            <span class="card-ico" style="background:rgba(56,189,248,0.12); color:#38bdf8;" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            </span>
+            <span>Respaldo y Restauración de Configuración (JSON)</span>
+        </span>
+        <span class="card-pro-badge info">1 Clic</span>
     </div>
     <div class="card-pro-body">
         <div class="panel-sub">
             Guarda una copia de seguridad de los <b>nombres de tus ASICs</b>, tus <b>granjas/sedes</b> (tarifas, capacidades y notas) y tus <b>reglas de Watchdog, Protección y Horarios</b>. No incluye contraseñas ni tu API Key.
         </div>
         <div class="btn-row">
-            <a href="/api/ajustes/exportar_backup" class="btn-main-pro">📥 Descargar Backup (.json)</a>
-            <button type="button" class="btn-outline-pro" onclick="document.getElementById('inputBackupJson').click()">📤 Restaurar desde Backup (.json)</button>
+            <a href="/api/ajustes/exportar_backup" class="btn-main-pro">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Descargar Backup (.json)</span>
+            </a>
+            <button type="button" class="btn-outline-pro" onclick="document.getElementById('inputBackupJson').click()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Restaurar desde Backup (.json)</span>
+            </button>
             <input type="file" id="inputBackupJson" accept=".json,application/json" style="display:none;" onchange="subirBackupJson(this)">
         </div>
         <div id="backupStatusMsg" class="backup-status-msg"></div>
@@ -853,7 +1088,8 @@
 <div id="modalConfig2FA" class="ajustes-modal-bg" onclick="if(event.target===this) this.classList.remove('open')">
     <div class="ajustes-modal">
         <h3 style="margin-top:0; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
-            <span>📱</span> <span>Activar Autenticación 2FA</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <span>Activar Autenticación 2FA</span>
         </h3>
         <p style="font-size:0.80em; color:var(--text-muted); margin-bottom:12px; line-height:1.45;">
             1. Abre tu aplicación <b>Google Authenticator</b> o <b>Authy</b> en tu celular y escanea este código QR:
@@ -866,9 +1102,12 @@
         <p style="font-size:0.78em; color:var(--text-muted); margin-bottom:6px;">
             2. Si no puedes escanear el QR, ingresa esta clave manual en tu app:
         </p>
-        <div class="api-box-pro" style="margin-bottom:14px; font-size:0.88em; padding:8px 12px; background:var(--bg-well-soft, #1e293b); border:1px solid var(--border-color); border-radius:6px; display:flex; justify-content:space-between; align-items:center;">
+        <div class="api-box-pro" style="margin-bottom:14px; font-size:0.88em; padding:8px 12px; background:var(--bg-well-soft, #1e293b); border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
             <span id="txtSecret2FA" class="api-key-val" style="letter-spacing:1.5px; font-family:monospace; color:var(--accent-green, #00e676); font-weight:bold;" translate="no"></span>
-            <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes(document.getElementById('txtSecret2FA').getAttribute('data-raw') || document.getElementById('txtSecret2FA').innerText.replace(/\s+/g, ''), 'Clave 2FA copiada')">📋 Copiar</button>
+            <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes(document.getElementById('txtSecret2FA').getAttribute('data-raw') || document.getElementById('txtSecret2FA').innerText.replace(/\s+/g, ''), 'Clave 2FA copiada')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copiar</span>
+            </button>
         </div>
 
         <p style="font-size:0.78em; color:var(--text-muted); margin-bottom:6px;">
@@ -878,7 +1117,10 @@
 
         <div style="display:flex; gap:10px; justify-content:flex-end;">
             <button type="button" class="btn-outline-pro" onclick="document.getElementById('modalConfig2FA').classList.remove('open')">Cancelar</button>
-            <button type="button" class="btn-main-pro" onclick="confirmarActivacion2FA()">✅ Confirmar y Activar</button>
+            <button type="button" class="btn-main-pro" onclick="confirmarActivacion2FA()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Confirmar y Activar</span>
+            </button>
         </div>
     </div>
 </div>
@@ -887,7 +1129,8 @@
 <div id="modalVerClave2FA" class="ajustes-modal-bg" onclick="if(event.target===this) this.classList.remove('open')">
     <div class="ajustes-modal">
         <h3 style="margin-top:0; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
-            <span>📋</span> <span>Clave de Respaldo 2FA</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Clave de Respaldo 2FA</span>
         </h3>
         <p style="font-size:0.80em; color:var(--text-muted); margin-bottom:12px; line-height:1.45;">
             Guarda esta clave secreta en un lugar seguro. Con ella podrás sincronizar otro teléfono o recuperar tu cuenta si pierdes tu dispositivo.
@@ -897,9 +1140,12 @@
             <img id="imgQr2FAResp" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><rect width='160' height='160' fill='%23ffffff'/></svg>" alt="QR Respaldo" style="width:160px; height:160px; display:inline-block; background:#fff; padding:8px; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,0.35); object-fit:contain;">
         </div>
 
-        <div class="api-box-pro" style="margin:12px 0; font-size:0.92em; padding:10px 14px; background:var(--bg-well-soft, #1e293b); border:1px solid var(--border-color); border-radius:6px; display:flex; justify-content:space-between; align-items:center;">
+        <div class="api-box-pro" style="margin:12px 0; font-size:0.92em; padding:10px 14px; background:var(--bg-well-soft, #1e293b); border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
             <span id="resp2FAKeyDisplay" class="api-key-val" style="letter-spacing:1.5px; font-family:monospace; color:var(--accent-green, #00e676); font-weight:bold;" translate="no"></span>
-            <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes(document.getElementById('resp2FAKeyDisplay').getAttribute('data-raw') || document.getElementById('resp2FAKeyDisplay').innerText.replace(/\s+/g, ''), 'Clave secreta copiada')">📋 Copiar</button>
+            <button type="button" class="btn-mini-icon" onclick="copiarTextoAjustes(document.getElementById('resp2FAKeyDisplay').getAttribute('data-raw') || document.getElementById('resp2FAKeyDisplay').innerText.replace(/\s+/g, ''), 'Clave secreta copiada')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copiar</span>
+            </button>
         </div>
 
         <div style="display:flex; justify-content:flex-end;">
@@ -912,7 +1158,8 @@
 <div id="modalDesactivar2FA" class="ajustes-modal-bg" onclick="if(event.target===this) this.classList.remove('open')">
     <div class="ajustes-modal" style="max-width:400px;">
         <h3 style="margin-top:0; margin-bottom:8px; color:var(--accent-red); display:flex; align-items:center; gap:8px;">
-            <span>⚠️</span> <span>Desactivar 2FA</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Desactivar 2FA</span>
         </h3>
         <p style="font-size:0.80em; color:var(--text-muted); margin-bottom:12px; line-height:1.45;">
             Tu cuenta perderá la capa de doble protección y se accederá únicamente con tu contraseña. Ingresa tu código actual de 6 dígitos para autorizar:
@@ -920,7 +1167,10 @@
         <input type="text" id="inputCod2FADesactivar" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="••••••" style="text-align:center; font-size:1.35em; letter-spacing:6px; font-weight:bold; font-family:monospace; margin-bottom:14px; width:100%;" class="form-input">
         <div style="display:flex; gap:10px; justify-content:flex-end;">
             <button type="button" class="btn-outline-pro" onclick="document.getElementById('modalDesactivar2FA').classList.remove('open')">Cancelar</button>
-            <button type="button" class="btn-danger-pro" onclick="confirmarDesactivar2FA()" style="width:auto; padding:9px 14px;">🔓 Desactivar</button>
+            <button type="button" class="btn-danger-pro" onclick="confirmarDesactivar2FA()" style="width:auto; padding:9px 14px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                <span>Desactivar</span>
+            </button>
         </div>
     </div>
 </div>
@@ -931,8 +1181,10 @@
     function mostrarToastAjustes(msg) {
         const t = document.getElementById('settingsToast');
         if (!t) return;
-        t.innerText = '✅ ' + msg;
-        t.style.display = 'block';
+        t.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green, #00e676)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span></span>';
+        const span = t.querySelector('span');
+        if (span) span.textContent = msg;
+        t.style.display = 'inline-flex';
         setTimeout(() => { t.style.display = 'none'; }, 3000);
     }
 

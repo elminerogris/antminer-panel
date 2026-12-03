@@ -237,53 +237,97 @@
 
         .menu {
             list-style: none;
-            padding: 14px 10px;
+            padding: 12px 10px;
             margin: 0;
             flex: 1;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
         }
         .menu-section-label {
-            font-size: 0.68em;
+            font-size: 0.67em;
             text-transform: uppercase;
-            letter-spacing: 0.8px;
+            letter-spacing: 0.85px;
             color: var(--text-sub);
-            font-weight: bold;
-            padding: 8px 12px 4px 12px;
+            font-weight: 800;
+            padding: 10px 10px 4px 10px;
         }
         .menu a {
             display: flex;
             align-items: center;
-            gap: 11px;
-            padding: 10px 12px;
-            border-radius: 8px;
-            font-size: 0.88em;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 0.86em;
             font-weight: 600;
+            letter-spacing: 0.1px;
             color: var(--text-muted);
             cursor: pointer;
             border: 1px solid transparent;
+            transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .menu-ico {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: var(--bg-well-soft);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
             transition: all 0.18s ease;
         }
+        .menu-ico svg { width: 15px; height: 15px; }
         .menu a:hover { background: var(--hover-bg); color: var(--text-main); }
+        .menu a:hover .menu-ico { border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; }
         .menu a.active {
-            background: var(--active-bg);
-            color: var(--accent-blue-light);
-            border-color: rgba(59, 130, 246, 0.4);
-            box-shadow: 0 0 12px rgba(59, 130, 246, 0.18);
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(14, 165, 233, 0.08) 100%);
+            color: var(--text-main);
+            border-color: rgba(59, 130, 246, 0.45);
+            box-shadow: 0 2px 12px rgba(37, 99, 235, 0.18);
         }
+        .menu a.active .menu-ico {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(14, 165, 233, 0.22) 100%);
+            border-color: rgba(56, 189, 248, 0.52);
+            color: #38bdf8;
+        }
+        .menu-ico.ico-cyan { color: #38bdf8; }
+        .menu-ico.ico-blue { color: #60a5fa; }
+        .menu-ico.ico-indigo { color: #818cf8; }
+        .menu-ico.ico-purple { color: #c084fc; }
+        .menu-ico.ico-amber { color: #fbbf24; }
+        .menu-ico.ico-emerald { color: #34d399; }
+        .menu-ico.ico-admin { color: #34d399; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.30); }
         .menu a.wa-support-link {
             color: #25d366;
-            border-color: rgba(37, 211, 102, 0.25);
-            background: rgba(37, 211, 102, 0.06);
-            margin-top: 4px;
+            border-color: rgba(37, 211, 102, 0.28);
+            background: rgba(37, 211, 102, 0.07);
+            margin-top: 6px;
+        }
+        .menu a.wa-support-link .menu-ico {
+            background: rgba(37, 211, 102, 0.16);
+            border-color: rgba(37, 211, 102, 0.35);
+            color: #25d366;
         }
         .menu a.wa-support-link:hover {
-            background: rgba(37, 211, 102, 0.15);
+            background: rgba(37, 211, 102, 0.16);
             border-color: #25d366;
             color: var(--text-main);
         }
+        .menu a.admin-nav-link { color: #34d399; }
+        .menu a.admin-nav-link.active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(5, 150, 105, 0.08) 100%);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #34d399;
+        }
+        :root[data-theme="light"] .menu a.active { color: #1d4ed8; background: rgba(59, 130, 246, 0.10); }
+        :root[data-theme="light"] .menu a.active .menu-ico { color: #0284c7; background: rgba(14, 165, 233, 0.16); }
+        :root[data-theme="light"] .menu a.admin-nav-link,
+        :root[data-theme="light"] .menu-ico.ico-admin { color: #047857; }
 
         .sidebar-bottom {
             border-top: 1px solid var(--border-color);
@@ -815,37 +859,73 @@
 
         <nav class="menu">
             <div class="menu-section-label">Operación</div>
-            <a href="/resumen" class="{{ 'active' if active_page == 'resumen' else '' }}">📊 Resumen</a>
-            <a href="/granjas" class="{{ 'active' if active_page == 'granjas' else '' }}">🏭 Granjas</a>
-            <a href="/mineros" class="{{ 'active' if active_page == 'mineros' else '' }}">⛏️ Mineros</a>
+            <a href="/resumen" class="{{ 'active' if active_page == 'resumen' else '' }}">
+                <span class="menu-ico ico-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg></span>
+                <span>Resumen</span>
+            </a>
+            <a href="/granjas" class="{{ 'active' if active_page == 'granjas' else '' }}">
+                <span class="menu-ico ico-cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"></rect><rect x="3" y="14" width="18" height="7" rx="2"></rect><circle cx="7" cy="6.5" r="1" fill="currentColor" stroke="none"></circle><line x1="11" y1="6.5" x2="17" y2="6.5"></line><circle cx="7" cy="17.5" r="1" fill="currentColor" stroke="none"></circle><line x1="11" y1="17.5" x2="17" y2="17.5"></line></svg></span>
+                <span>Granjas</span>
+            </a>
+            <a href="/mineros" class="{{ 'active' if active_page == 'mineros' else '' }}">
+                <span class="menu-ico ico-indigo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg></span>
+                <span>Mineros</span>
+            </a>
             {% if es_super_admin %}
-            <a href="/racks" class="{{ 'active' if active_page == 'racks' else '' }}">🗂️ Mapa de Racks</a>
+            <a href="/racks" class="{{ 'active' if active_page == 'racks' else '' }}">
+                <span class="menu-ico ico-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></span>
+                <span>Mapa de Racks</span>
+            </a>
             {% endif %}
-            <a href="/alertas" class="{{ 'active' if active_page == 'alertas' else '' }}">🔔 Alertas</a>
+            <a href="/alertas" class="{{ 'active' if active_page == 'alertas' else '' }}">
+                <span class="menu-ico ico-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span>
+                <span>Alertas</span>
+            </a>
 
             {% if not es_tecnico %}
-            <div class="menu-section-label" style="margin-top:8px;">Gestión Avanzada</div>
-            <a href="/avanzada" class="{{ 'active' if active_page in ['avanzada', 'hosting', 'hosting_cuentas', 'tecnicos', 'firmware'] else '' }}">⚙️ Gestión Avanzada</a>
+            <div class="menu-section-label">Gestión Avanzada</div>
+            <a href="/avanzada" class="{{ 'active' if active_page in ['avanzada', 'hosting', 'hosting_cuentas', 'tecnicos', 'firmware'] else '' }}">
+                <span class="menu-ico ico-cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg></span>
+                <span>Gestión Avanzada</span>
+            </a>
 
-            <div class="menu-section-label" style="margin-top:8px;">Cuenta</div>
-            <a href="/plan" class="{{ 'active' if active_page == 'plan' else '' }}">💳 Billetera y Planes</a>
-            <a href="/ajustes" class="{{ 'active' if active_page == 'ajustes' else '' }}">⚙️ Ajustes</a>
+            <div class="menu-section-label">Cuenta</div>
+            <a href="/plan" class="{{ 'active' if active_page == 'plan' else '' }}">
+                <span class="menu-ico ico-emerald" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg></span>
+                <span>Billetera y Planes</span>
+            </a>
+            <a href="/ajustes" class="{{ 'active' if active_page == 'ajustes' else '' }}">
+                <span class="menu-ico ico-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
+                <span>Ajustes</span>
+            </a>
             {% endif %}
 
-            <a href="https://wa.me/59160805856?text=Hola%2C%20necesito%20ayuda%20con%20El%20Minero%20Gris" target="_blank" rel="noopener" class="wa-support-link">💬 Soporte WhatsApp</a>
+            <a href="https://wa.me/59160805856?text=Hola%2C%20necesito%20ayuda%20con%20El%20Minero%20Gris" target="_blank" rel="noopener" class="wa-support-link">
+                <span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span>
+                <span>Soporte WhatsApp</span>
+            </a>
             {% if es_super_admin %}
-            <a href="/admin" class="{{ 'active' if active_page == 'admin' else '' }}" style="color:#00e676;">🛡️ Panel Admin</a>
+            <a href="/admin" class="admin-nav-link {{ 'active' if active_page == 'admin' else '' }}">
+                <span class="menu-ico ico-admin" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
+                <span>Panel Admin</span>
+            </a>
             {% endif %}
         </nav>
 
         <div class="sidebar-bottom">
             <div class="user-wallet-box">
                 {% if es_tecnico %}
-                    <div class="user-name-row" translate="no">👷 {{ session.get('usuario_real', 'Técnico') }}</div>
-                    <div style="font-size:0.74em; color:#60a5fa; font-family:monospace;">Rol Técnico · Solo operación</div>
+                    <div class="user-name-row" translate="no">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <span>{{ session.get('usuario_real', 'Técnico') }}</span>
+                    </div>
+                    <div style="font-size:0.74em; color:#60a5fa; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">Rol Técnico · Solo operación</div>
                 {% else %}
                     <a href="/plan" title="Ir a Billetera y Planes">
-                        <div class="user-name-row" translate="no">👤 {{ session['usuario'] }}</div>
+                        <div class="user-name-row" translate="no">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            <span>{{ session['usuario'] }}</span>
+                        </div>
                         <div class="user-balance-row" translate="no" style="margin-top:4px;">
                             <span>${{ "%.2f"|format(session.get('saldo', 0.0)) }} USDT</span>
                             <span style="font-size:0.78em; color:var(--accent-blue-light);">+ Recargar</span>
@@ -854,12 +934,15 @@
 
                     {% if pro_dias_restantes is not none and pro_dias_restantes > 0 %}
                     <div class="pro-days-chip" translate="no">
-                        ⚡ Plan: {{ pro_dias_restantes }}d · {{ (limite_efectivo if limite_efectivo > 0 else limite_gratis) ~ ' ASICs' }}
+                        Plan: {{ pro_dias_restantes }}d · {{ (limite_efectivo if limite_efectivo > 0 else limite_gratis) ~ ' ASICs' }}
                     </div>
                     {% endif %}
                 {% endif %}
             </div>
-            <a href="/logout" class="btn-logout-pro">🚪 Cerrar Sesión</a>
+            <a href="/logout" class="btn-logout-pro">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                <span>Cerrar Sesión</span>
+            </a>
         </div>
     </aside>
 
@@ -888,15 +971,20 @@
 
         <header class="top-bar" id="mainTopBar">
             <div class="top-bar-left">
-                <button type="button" class="btn-menu" onclick="toggleMenu()">☰ Menú</button>
+                <button type="button" class="btn-menu" onclick="toggleMenu()">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    <span>Menú</span>
+                </button>
                 <a href="/resumen" class="logo-top">
-                    <img src="/static/logo.png" alt="Logo" onerror="this.outerHTML='<span style=\'font-size:1.2em;\'>⛏️</span>'">
+                    <img src="/static/logo.png" alt="Logo" onerror="this.outerHTML='<svg viewBox=\'0 0 24 24\' width=\'20\' height=\'20\' fill=\'none\' stroke=\'#38bdf8\' stroke-width=\'2\'><rect x=\'4\' y=\'4\' width=\'16\' height=\'16\' rx=\'2\'></rect><rect x=\'9\' y=\'9\' width=\'6\' height=\'6\'></rect></svg>'">
                     <span translate="no">El Minero <span style="color:var(--text-muted); font-weight:normal;">Gris</span></span>
                 </a>
             </div>
 
             <div class="top-bar-right">
-                <button type="button" class="top-btn" onclick="toggleTheme()" id="themeIcon" title="Cambiar tema claro/oscuro">☀️</button>
+                <button type="button" class="top-btn" onclick="toggleTheme()" id="themeIcon" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                </button>
                 <div class="notranslate" translate="no" style="display:inline-flex;">
                     <select class="top-lang-select notranslate" translate="no" id="langSelector" onchange="cambiarIdioma(this.value)" title="Idioma / Language">
                         <option value="es" translate="no" data-short="🌐 ES" data-full="🌐 Español">🌐 Español</option>
@@ -1227,7 +1315,11 @@
             const h = document.documentElement;
             const esLight = (h.getAttribute('data-theme') === 'light');
             const i = document.getElementById('themeIcon');
-            if (i) i.innerText = esLight ? '🌙' : '☀️';
+            if (i) {
+                i.innerHTML = esLight
+                    ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>'
+                    : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+            }
             const metaT = document.querySelector('meta[name="theme-color"]');
             if (metaT) metaT.setAttribute('content', esLight ? '#f1f5f9' : '#0d0f17');
         }

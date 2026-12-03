@@ -3,52 +3,61 @@
 <style>
     .pro-header {
         display: flex; align-items: center; justify-content: space-between;
-        flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+        flex-wrap: wrap; gap: 14px; margin-bottom: 18px;
         background: var(--bg-card); border: 1px solid var(--border-color);
-        border-radius: 10px; padding: 16px 20px;
+        border-radius: 12px; padding: 16px 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
     }
-    .pro-header h1 { margin: 0; font-size: 1.35em; }
+    .pro-header-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .pro-header-ico {
+        width: 36px; height: 36px; border-radius: 10px;
+        background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #38bdf8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .pro-header h1 { margin: 0; font-size: 1.36em; font-weight: 800; letter-spacing: -0.25px; }
     .pro-header p { margin: 4px 0 0 0; font-size: 0.84em; color: var(--text-muted); }
 
     .alert-ok {
         background: rgba(0, 230, 118, 0.12); border: 1px solid rgba(0, 230, 118, 0.4);
-        color: var(--accent-green); padding: 11px 15px; border-radius: 8px;
+        color: var(--accent-green); padding: 11px 15px; border-radius: 10px;
         margin-bottom: 16px; font-size: 0.86em; font-weight: 600;
     }
     .alert-error {
         background: rgba(255, 82, 82, 0.12); border: 1px solid rgba(255, 82, 82, 0.4);
-        color: var(--accent-red); padding: 11px 15px; border-radius: 8px;
+        color: var(--accent-red); padding: 11px 15px; border-radius: 10px;
         margin-bottom: 16px; font-size: 0.86em; font-weight: 600;
     }
     .grid-2 {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
         gap: 18px; align-items: start;
     }
+    .auth-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .card-box {
         background: var(--bg-card); border: 1px solid var(--border-color);
-        border-radius: 10px; padding: 18px;
+        border-radius: 12px; padding: 18px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
     }
-    .card-box h2 { margin: 0 0 14px 0; font-size: 1.08em; display:flex; align-items:center; gap:8px; }
+    .card-box h2 { margin: 0 0 14px 0; font-size: 1.05em; display:flex; align-items:center; gap:8px; }
     .lbl {
         display: block; font-size: 0.74em; color: var(--text-muted);
         text-transform: uppercase; font-weight: bold; margin-bottom: 6px;
     }
     .inp {
         width: 100%; background: var(--bg-input); border: 1px solid var(--border-color);
-        color: var(--text-main); padding: 9px 12px; border-radius: 7px;
-        font-size: 0.88em; margin-bottom: 14px; outline: none;
+        color: var(--text-main); padding: 9px 12px; border-radius: 8px;
+        font-size: 0.88em; margin-bottom: 14px; outline: none; box-sizing: border-box;
     }
     .inp:focus { border-color: #3b82f6; }
 
     .miners-pick {
         max-height: 240px; overflow-y: auto;
         background: var(--bg-well); border: 1px solid var(--border-color);
-        border-radius: 8px; padding: 10px; margin-bottom: 14px;
+        border-radius: 9px; padding: 10px; margin-bottom: 14px;
         display: flex; flex-direction: column; gap: 4px;
     }
     .pick-item {
         display: flex; align-items: center; gap: 9px;
-        padding: 6px 8px; border-radius: 6px; font-size: 0.84em;
+        padding: 7px 9px; border-radius: 7px; font-size: 0.84em;
         cursor: pointer; background: var(--bg-well-soft);
     }
     .pick-item:hover { background: rgba(51, 102, 255, 0.12); }
@@ -56,11 +65,11 @@
     .permisos-grid {
         display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
         background: var(--bg-well); border: 1px solid var(--border-color);
-        border-radius: 8px; padding: 12px; margin-bottom: 14px;
+        border-radius: 9px; padding: 12px; margin-bottom: 14px;
     }
     .perm-item {
         display: flex; align-items: center; gap: 8px; font-size: 0.84em;
-        padding: 4px 6px; border-radius: 5px; cursor: pointer;
+        padding: 4px 6px; border-radius: 6px; cursor: pointer;
     }
     .perm-item:hover { background: rgba(51, 102, 255, 0.08); }
     .perm-item input[type="checkbox"] { accent-color: #3366ff; width: 16px; height: 16px; }
@@ -68,9 +77,11 @@
 
     .btn-primary {
         width: 100%; background: linear-gradient(135deg, #3366ff, #2563eb);
-        color: #fff; border: 1px solid #60a5fa; padding: 10px;
-        border-radius: 7px; font-weight: bold; font-size: 0.88em; cursor: pointer;
+        color: #fff; border: 1px solid #60a5fa; padding: 10px 14px;
+        border-radius: 9px; font-weight: bold; font-size: 0.88em; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     }
+    .btn-primary:active { transform: scale(0.98); }
 
     .cuenta-item {
         background: var(--bg-well); border: 1px solid var(--border-color);
@@ -83,7 +94,7 @@
     .cuenta-head .user-badge {
         display: inline-flex; align-items: center; gap: 7px;
         background: rgba(51, 102, 255, 0.12); border: 1px solid rgba(59, 130, 246, 0.35);
-        padding: 5px 12px; border-radius: 999px; font-weight: bold; font-size: 0.88em;
+        padding: 5px 12px; border-radius: 999px; font-weight: bold; font-size: 0.86em;
         color: var(--accent-blue-light);
     }
     .cuenta-status-on {
@@ -96,22 +107,24 @@
         color: var(--accent-red); padding: 3px 10px; border-radius: 999px;
         font-size: 0.72em; font-weight: bold;
     }
-    .cuenta-info { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.82em; margin-bottom: 10px; }
+    .cuenta-info { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.80em; margin-bottom: 10px; }
     .cuenta-info .info-chip {
         background: var(--bg-well-soft); border: 1px solid var(--border-color);
-        padding: 4px 10px; border-radius: 6px; font-family: monospace;
+        padding: 4px 10px; border-radius: 999px; font-family: monospace;
+        display: inline-flex; align-items: center; gap: 5px;
     }
     .perms-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
     .perm-pill {
-        font-size: 0.72em; padding: 3px 8px; border-radius: 5px;
+        font-size: 0.72em; padding: 3px 9px; border-radius: 999px;
         font-weight: bold; border: 1px solid;
+        display: inline-flex; align-items: center; gap: 4px;
     }
     .perm-on { background: rgba(0, 230, 118, 0.1); border-color: rgba(0, 230, 118, 0.4); color: var(--accent-green); }
     .perm-off { background: rgba(255, 82, 82, 0.08); border-color: rgba(255, 82, 82, 0.3); color: var(--accent-red); }
 
     .cuenta-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-sm {
-        padding: 5px 10px; border-radius: 6px; font-size: 0.78em;
+        padding: 5px 11px; border-radius: 999px; font-size: 0.78em;
         font-weight: bold; cursor: pointer; border: 1px solid var(--border-color);
         background: var(--bg-well-soft); color: var(--text-main);
         text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
@@ -124,23 +137,37 @@
 
     .login-url-box {
         background: var(--bg-well-deep); border: 1px solid var(--border-subtle);
-        border-radius: 8px; padding: 10px 14px; margin: 12px 0 0 0;
+        border-radius: 10px; padding: 11px 14px; margin: 12px 0 16px 0;
         font-family: monospace; font-size: 0.82em; color: var(--accent-cyan);
-        word-break: break-all; display:flex; align-items:center; justify-content:space-between; gap:8px;
+        word-break: break-all; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap: wrap;
     }
 
+    :root[data-theme="light"] .pro-header-ico { background: rgba(2, 132, 199, 0.12); border-color: rgba(2, 132, 199, 0.3); color: #0284c7; }
+
     @media (max-width: 768px) {
+        .pro-header { padding: 14px; }
+        .pro-header-ico { width: 30px; height: 30px; border-radius: 8px; }
+        .pro-header h1 { font-size: 1.18em; }
         .grid-2 { grid-template-columns: 1fr; }
         .permisos-grid { grid-template-columns: 1fr; }
+        .inp { font-size: 16px; }
+    }
+    @media (max-width: 520px) {
+        .auth-row-2 { grid-template-columns: 1fr; gap: 14px; }
     }
 </style>
 
 {% include "_avanzada_subnav.html" %}
 
 <div class="pro-header">
-    <div>
-        <h1>👥 Cuentas de Hosting con Login</h1>
-        <p>Crea cuentas con usuario y contraseña para tus clientes de hosting. Cada uno ve SOLO sus equipos con permisos que tú controlas.</p>
+    <div class="pro-header-left">
+        <span class="pro-header-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <div>
+            <h1>Cuentas de Hosting con Login</h1>
+            <p>Crea cuentas con usuario y contraseña para tus clientes de hosting. Cada uno ve SOLO sus equipos con permisos que tú controlas.</p>
+        </div>
     </div>
 </div>
 
@@ -148,22 +175,32 @@
 <div class="alert-{{ msg_tipo or 'ok' }}">{{ msg }}</div>
 {% endif %}
 
-<div class="login-url-box" style="margin-bottom:16px;">
-    <span>🔗 URL de login para clientes: <strong id="hostingLoginUrl">{{ request.url_root.rstrip('/') }}/hosting/login</strong></span>
-    <button type="button" class="btn-sm" onclick="copiarUrl()">📋 Copiar</button>
+<div class="login-url-box">
+    <span style="display:inline-flex; align-items:center; gap:7px; flex-wrap:wrap;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span>URL de login para clientes:</span>
+        <strong id="hostingLoginUrl">{{ request.url_root.rstrip('/') }}/hosting/login</strong>
+    </span>
+    <button type="button" class="btn-sm" onclick="copiarUrl(this)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span>Copiar</span>
+    </button>
 </div>
 
 <div class="grid-2">
     <!-- FORMULARIO CREAR CUENTA -->
     <div class="card-box">
-        <h2>➕ Crear Nueva Cuenta de Cliente</h2>
+        <h2>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            <span>Crear Nueva Cuenta de Cliente</span>
+        </h2>
         <form method="POST" action="/hosting/cuentas">
             <input type="hidden" name="accion" value="crear_cuenta">
 
             <label class="lbl">Nombre del Cliente</label>
             <input type="text" name="nombre_display" class="inp" placeholder="Ej: Juan Pérez — Inversionista" required>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="auth-row-2">
                 <div>
                     <label class="lbl">Usuario de acceso</label>
                     <input type="text" name="username" class="inp" placeholder="juan_perez" required minlength="3" maxlength="30" style="margin-bottom:0;">
@@ -213,20 +250,26 @@
                 </label>
                 <label class="perm-item">
                     <input type="checkbox" name="perm_cambiar_pools">
-                    <div>Cambiar Pools<span class="perm-desc">⚠️ Permite cambiar pools/wallets</span></div>
+                    <div>Cambiar Pools<span class="perm-desc">Permite cambiar pools/wallets</span></div>
                 </label>
             </div>
 
             <label class="lbl">Notas internas (el cliente no las ve)</label>
             <input type="text" name="notas" class="inp" placeholder="Contrato vigente hasta marzo 2027...">
 
-            <button type="submit" class="btn-primary">👤 Crear Cuenta de Cliente</button>
+            <button type="submit" class="btn-primary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                <span>Crear Cuenta de Cliente</span>
+            </button>
         </form>
     </div>
 
     <!-- CUENTAS EXISTENTES -->
     <div class="card-box">
-        <h2>📋 Cuentas de Clientes ({{ cuentas|length }})</h2>
+        <h2>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Cuentas de Clientes ({{ cuentas|length }})</span>
+        </h2>
         {% if cuentas|length == 0 %}
             <p style="color:var(--text-muted); font-size:0.86em;">Aún no has creado cuentas de hosting. Cuando generes una, tu cliente podrá ingresar desde la URL de login.</p>
         {% else %}
@@ -234,7 +277,10 @@
             <div class="cuenta-item">
                 <div class="cuenta-head">
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <span class="user-badge">👤 {{ c.username }}</span>
+                        <span class="user-badge">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span>{{ c.username }}</span>
+                        </span>
                         <strong>{{ c.nombre_display }}</strong>
                     </div>
                     {% if c.activo == 1 %}
@@ -245,34 +291,37 @@
                 </div>
 
                 <div class="cuenta-info">
-                    <span class="info-chip">⛏️ {{ c.ips_list|length }} equipo(s)</span>
-                    {% if c.email %}<span class="info-chip">📧 {{ c.email }}</span>{% endif %}
-                    {% if c.ultimo_acceso %}<span class="info-chip">🕐 Último acceso: {{ c.ultimo_acceso }}</span>{% endif %}
-                    <span class="info-chip">📅 Creada: {{ c.fecha_creacion }}</span>
+                    <span class="info-chip">{{ c.ips_list|length }} equipo(s)</span>
+                    {% if c.email %}<span class="info-chip">{{ c.email }}</span>{% endif %}
+                    {% if c.ultimo_acceso %}<span class="info-chip">Último: {{ c.ultimo_acceso }}</span>{% endif %}
+                    <span class="info-chip">Creada: {{ c.fecha_creacion }}</span>
                 </div>
 
                 <div class="perms-pills">
-                    <span class="perm-pill perm-on">👁️ Ver Estado</span>
-                    <span class="perm-pill {{ 'perm-on' if c.permisos.ver_logs else 'perm-off' }}">📄 Logs</span>
-                    <span class="perm-pill {{ 'perm-on' if c.permisos.reiniciar else 'perm-off' }}">🔄 Reiniciar</span>
-                    <span class="perm-pill {{ 'perm-on' if c.permisos.blink_led else 'perm-off' }}">💡 Blink</span>
-                    <span class="perm-pill {{ 'perm-on' if c.permisos.cambiar_pools else 'perm-off' }}">⛏️ Pools</span>
+                    <span class="perm-pill perm-on">Ver Estado</span>
+                    <span class="perm-pill {{ 'perm-on' if c.permisos.ver_logs else 'perm-off' }}">Logs</span>
+                    <span class="perm-pill {{ 'perm-on' if c.permisos.reiniciar else 'perm-off' }}">Reiniciar</span>
+                    <span class="perm-pill {{ 'perm-on' if c.permisos.blink_led else 'perm-off' }}">Blink</span>
+                    <span class="perm-pill {{ 'perm-on' if c.permisos.cambiar_pools else 'perm-off' }}">Pools</span>
                 </div>
 
                 {% if c.notas %}
-                <div style="font-size:0.78em; color:var(--text-muted); margin-bottom:10px; padding:6px 10px; background:var(--bg-well-soft); border-radius:6px;">📝 {{ c.notas }}</div>
+                <div style="font-size:0.78em; color:var(--text-muted); margin-bottom:10px; padding:6px 10px; background:var(--bg-well-soft); border-radius:6px;">{{ c.notas }}</div>
                 {% endif %}
 
                 <div class="cuenta-actions">
                     <form method="POST" action="/hosting/cuentas" style="margin:0;">
                         <input type="hidden" name="accion" value="toggle_cuenta">
                         <input type="hidden" name="cuenta_id" value="{{ c.id }}">
-                        <button type="submit" class="btn-sm warn">{{ '⏸️ Suspender' if c.activo == 1 else '▶️ Activar' }}</button>
+                        <button type="submit" class="btn-sm warn">{{ 'Suspender' if c.activo == 1 else 'Activar' }}</button>
                     </form>
                     <form method="POST" action="/hosting/cuentas" onsubmit="return confirm('¿Eliminar la cuenta de {{ c.username }}? No se puede deshacer.');" style="margin:0;">
                         <input type="hidden" name="accion" value="eliminar_cuenta">
                         <input type="hidden" name="cuenta_id" value="{{ c.id }}">
-                        <button type="submit" class="btn-sm del">🗑️ Eliminar</button>
+                        <button type="submit" class="btn-sm del">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            <span>Eliminar</span>
+                        </button>
                     </form>
                 </div>
             </div>
@@ -282,13 +331,13 @@
 </div>
 
 <script>
-function copiarUrl() {
+function copiarUrl(btn) {
     const url = document.getElementById('hostingLoginUrl').innerText;
     navigator.clipboard.writeText(url).then(() => {
-        const btn = event.target;
-        const orig = btn.innerText;
-        btn.innerText = '✅ Copiado';
-        setTimeout(() => { btn.innerText = orig; }, 2200);
+        if (!btn) return;
+        const orig = btn.innerHTML;
+        btn.innerText = 'Copiado';
+        setTimeout(() => { btn.innerHTML = orig; }, 2200);
     });
 }
 </script>

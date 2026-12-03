@@ -5,33 +5,53 @@
         background: var(--bg-card);
         border: 1px solid var(--border-color);
         border-radius: 12px;
-        padding: 22px 24px;
-        margin-bottom: 20px;
+        padding: 18px 20px;
+        margin-bottom: 18px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
+        gap: 14px;
         flex-wrap: wrap;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
     }
-    .avanzada-hero-info h1 {
-        margin: 0 0 6px 0;
-        font-size: 1.45em;
+    .avanzada-hero-left {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 13px;
+        min-width: 0;
+    }
+    .avanzada-hero-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #38bdf8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .avanzada-hero-info h1 {
+        margin: 0 0 4px 0;
+        font-size: 1.38em;
+        font-weight: 800;
+        letter-spacing: -0.25px;
+        color: var(--text-main);
+        line-height: 1.2;
     }
     .avanzada-hero-info p {
         margin: 0;
         color: var(--text-muted);
-        font-size: 0.88em;
+        font-size: 0.84em;
         max-width: 720px;
-        line-height: 1.5;
+        line-height: 1.45;
     }
     .avanzada-hero-badge {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 5px 12px;
+        padding: 6px 13px;
         border-radius: 999px;
         background: rgba(0, 230, 118, 0.12);
         border: 1px solid rgba(0, 230, 118, 0.35);
@@ -39,41 +59,52 @@
         font-size: 0.78em;
         font-weight: 700;
         font-family: monospace;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
     }
 
     /* KPI Grid */
     .avanzada-kpis {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
         gap: 14px;
-        margin-bottom: 22px;
+        margin-bottom: 20px;
     }
     .avanzada-kpi-card {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 10px;
-        padding: 14px 18px;
+        border-radius: 12px;
+        padding: 14px 16px;
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 13px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
     }
     .avanzada-kpi-icon {
-        font-size: 1.8em;
-        line-height: 1;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: rgba(59, 130, 246, 0.12);
+        border: 1px solid rgba(59, 130, 246, 0.25);
+        color: #60a5fa;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
     }
     .avanzada-kpi-data small {
         display: block;
-        font-size: 0.72em;
+        font-size: 0.71em;
         color: var(--text-muted);
         text-transform: uppercase;
         font-weight: 700;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.4px;
     }
     .avanzada-kpi-data strong {
         display: block;
         font-size: 1.35em;
-        font-family: monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
         color: var(--text-main);
         margin-top: 2px;
     }
@@ -81,59 +112,62 @@
     /* Modulos Grid */
     .avanzada-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-        gap: 20px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: 18px;
         align-items: stretch;
     }
     .avanzada-card {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
         border-radius: 12px;
-        padding: 22px;
+        padding: 20px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
     }
-    .avanzada-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(51, 102, 255, 0.4);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    @media (hover: hover) and (pointer: fine) {
+        .avanzada-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(51, 102, 255, 0.4);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+        }
     }
     .avanzada-card-head {
         display: flex;
         align-items: flex-start;
-        gap: 14px;
+        gap: 13px;
         margin-bottom: 14px;
     }
     .avanzada-card-icon {
-        width: 44px;
-        height: 44px;
+        width: 42px;
+        height: 42px;
         border-radius: 10px;
         background: rgba(51, 102, 255, 0.12);
-        border: 1px solid rgba(96, 165, 250, 0.25);
+        border: 1px solid rgba(96, 165, 250, 0.28);
+        color: #60a5fa;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.35em;
         flex-shrink: 0;
     }
     .avanzada-card-title h2 {
-        margin: 0 0 4px 0;
-        font-size: 1.15em;
+        margin: 0 0 3px 0;
+        font-size: 1.12em;
         color: var(--text-main);
     }
     .avanzada-card-title span {
-        font-size: 0.76em;
+        font-size: 0.74em;
         color: var(--text-muted);
         text-transform: uppercase;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: 0.5px;
     }
     .avanzada-card-body {
-        color: var(--text-secondary, #cbd5e1);
+        color: var(--text-secondary);
         font-size: 0.86em;
-        line-height: 1.6;
+        line-height: 1.55;
         margin-bottom: 18px;
         flex-grow: 1;
     }
@@ -143,7 +177,7 @@
         margin: 12px 0 0 0;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 7px;
     }
     .avanzada-card-features li {
         display: flex;
@@ -152,6 +186,10 @@
         font-size: 0.9em;
         color: var(--text-muted);
     }
+    .avanzada-card-features li svg {
+        color: #38bdf8;
+        flex-shrink: 0;
+    }
     .avanzada-card-features li b {
         color: var(--text-main);
     }
@@ -159,7 +197,7 @@
         display: flex;
         gap: 10px;
         flex-wrap: wrap;
-        border-top: 1px solid var(--border-color);
+        border-top: 1px solid var(--border-subtle);
         padding-top: 16px;
         margin-top: auto;
     }
@@ -174,16 +212,14 @@
         color: #fff;
         border: 1px solid #60a5fa;
         padding: 10px 14px;
-        border-radius: 8px;
-        font-size: 0.86em;
+        border-radius: 9px;
+        font-size: 0.85em;
         font-weight: 700;
         text-decoration: none;
-        transition: opacity 0.2s;
+        transition: opacity 0.2s, transform 0.15s;
     }
-    .btn-avanzada-primary:hover {
-        opacity: 0.92;
-        color: #fff;
-    }
+    .btn-avanzada-primary:hover { opacity: 0.92; color: #fff; }
+    .btn-avanzada-primary:active, .btn-avanzada-outline:active { transform: scale(0.98); }
     .btn-avanzada-outline {
         flex: 1;
         min-width: 140px;
@@ -191,28 +227,48 @@
         align-items: center;
         justify-content: center;
         gap: 7px;
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--bg-well-soft);
         color: var(--text-main);
         border: 1px solid var(--border-color);
         padding: 10px 14px;
-        border-radius: 8px;
-        font-size: 0.86em;
+        border-radius: 9px;
+        font-size: 0.85em;
         font-weight: 600;
         text-decoration: none;
         transition: all 0.2s;
     }
     .btn-avanzada-outline:hover {
-        background: rgba(255, 255, 255, 0.08);
+        background: rgba(59, 130, 246, 0.12);
         border-color: rgba(96, 165, 250, 0.5);
+    }
+
+    :root[data-theme="light"] .avanzada-hero-ico { background: rgba(2, 132, 199, 0.12); border-color: rgba(2, 132, 199, 0.3); color: #0284c7; }
+    :root[data-theme="light"] .avanzada-hero-badge { color: #047857; border-color: rgba(5, 150, 105, 0.4); }
+
+    @media (max-width: 768px) {
+        .avanzada-hero { padding: 14px; gap: 10px; }
+        .avanzada-hero-ico { width: 30px; height: 30px; border-radius: 8px; }
+        .avanzada-hero-info h1 { font-size: 1.18em; }
+        .avanzada-grid { grid-template-columns: 1fr; gap: 14px; }
+    }
+    @media (max-width: 480px) {
+        .avanzada-kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .avanzada-kpi-card { padding: 12px; gap: 10px; }
+        .avanzada-kpi-icon { width: 32px; height: 32px; }
     }
 </style>
 
 {% include "_avanzada_subnav.html" %}
 
 <div class="avanzada-hero">
-    <div class="avanzada-hero-info">
-        <h1><span>⚙️</span> Gestión Avanzada</h1>
-        <p>Centro de control para operaciones a gran escala. Agrupa las herramientas especializadas para hosting de mineros a clientes, personal técnico y actualización remota de firmwares.</p>
+    <div class="avanzada-hero-left">
+        <span class="avanzada-hero-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </span>
+        <div class="avanzada-hero-info">
+            <h1>Gestión Avanzada</h1>
+            <p>Centro de control para operaciones a gran escala. Agrupa las herramientas especializadas para hosting de mineros a clientes, personal técnico y actualización remota de firmwares.</p>
+        </div>
     </div>
     <div class="avanzada-hero-badge">
         <span>●</span> Operación Pro Activa
@@ -221,28 +277,36 @@
 
 <div class="avanzada-kpis">
     <div class="avanzada-kpi-card">
-        <div class="avanzada-kpi-icon">🔗</div>
+        <div class="avanzada-kpi-icon" style="color:#38bdf8;" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </div>
         <div class="avanzada-kpi-data">
             <small>Enlaces Hosting</small>
             <strong>{{ total_links }}</strong>
         </div>
     </div>
     <div class="avanzada-kpi-card">
-        <div class="avanzada-kpi-icon">👥</div>
+        <div class="avanzada-kpi-icon" style="color:#10b981; background:rgba(16,185,129,0.12); border-color:rgba(16,185,129,0.25);" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
         <div class="avanzada-kpi-data">
             <small>Cuentas Hosting</small>
             <strong>{{ total_cuentas }}</strong>
         </div>
     </div>
     <div class="avanzada-kpi-card">
-        <div class="avanzada-kpi-icon">👷</div>
+        <div class="avanzada-kpi-icon" style="color:#f59e0b; background:rgba(245,158,11,0.12); border-color:rgba(245,158,11,0.25);" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
         <div class="avanzada-kpi-data">
             <small>Técnicos Activos</small>
             <strong>{{ total_tecnicos }}</strong>
         </div>
     </div>
     <div class="avanzada-kpi-card">
-        <div class="avanzada-kpi-icon">📦</div>
+        <div class="avanzada-kpi-icon" style="color:#c084fc; background:rgba(168,85,247,0.12); border-color:rgba(168,85,247,0.25);" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        </div>
         <div class="avanzada-kpi-data">
             <small>Firmwares OTA</small>
             <strong>{{ total_firmwares }}</strong>
@@ -255,7 +319,9 @@
     <div class="avanzada-card">
         <div>
             <div class="avanzada-card-head">
-                <div class="avanzada-card-icon">🏢</div>
+                <div class="avanzada-card-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+                </div>
                 <div class="avanzada-card-title">
                     <h2>Hosting y Clientes</h2>
                     <span>Monitoreo compartido seguro</span>
@@ -264,15 +330,21 @@
             <div class="avanzada-card-body">
                 Permite a tus inversionistas o clientes ver en vivo únicamente sus propios mineros. Elige entre enlaces públicos sin clave o cuentas con login privado.
                 <ul class="avanzada-card-features">
-                    <li><span>🔒</span> <b>Privacidad total:</b> No ven otros mineros ni tus finanzas.</li>
-                    <li><span>🔗</span> <b>Enlaces rápidos:</b> Comparte un link de solo lectura.</li>
-                    <li><span>👥</span> <b>Cuentas de usuario:</b> Con login propio y permisos finos.</li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <span><b>Privacidad total:</b> No ven otros mineros ni tus finanzas.</span></li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> <span><b>Enlaces rápidos:</b> Comparte un link de solo lectura.</span></li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> <span><b>Cuentas de usuario:</b> Con login propio y permisos finos.</span></li>
                 </ul>
             </div>
         </div>
         <div class="avanzada-card-actions">
-            <a href="/hosting" class="btn-avanzada-primary">🔗 Enlaces Públicos</a>
-            <a href="/hosting/cuentas" class="btn-avanzada-outline">👥 Cuentas de Hosting</a>
+            <a href="/hosting" class="btn-avanzada-primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span>Enlaces Públicos</span>
+            </a>
+            <a href="/hosting/cuentas" class="btn-avanzada-outline">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                <span>Cuentas de Hosting</span>
+            </a>
         </div>
     </div>
 
@@ -280,7 +352,9 @@
     <div class="avanzada-card">
         <div>
             <div class="avanzada-card-head">
-                <div class="avanzada-card-icon">👷</div>
+                <div class="avanzada-card-icon" style="color:#f59e0b; background:rgba(245,158,11,0.12); border-color:rgba(245,158,11,0.28);" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                </div>
                 <div class="avanzada-card-title">
                     <h2>Técnicos de Granja</h2>
                     <span>Personal y operadores</span>
@@ -289,14 +363,17 @@
             <div class="avanzada-card-body">
                 Crea sub-cuentas para empleados, electricistas o técnicos en sitio. Tienen acceso a la operación técnica sin comprometer la seguridad de tu negocio.
                 <ul class="avanzada-card-features">
-                    <li><span>⚡</span> <b>Reinicio y diagnóstico:</b> Pueden reiniciar mineros caídos.</li>
-                    <li><span>🛡️</span> <b>Cuentas protegidas:</b> No pueden cambiar pools ni retirar saldo.</li>
-                    <li><span>👁️</span> <b>Monitoreo local:</b> Ven temperaturas, hashrate y logs en vivo.</li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <span><b>Reinicio y diagnóstico:</b> Pueden reiniciar mineros caídos.</span></li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> <span><b>Cuentas protegidas:</b> No pueden cambiar pools ni retirar saldo.</span></li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> <span><b>Monitoreo local:</b> Ven temperaturas, hashrate y logs en vivo.</span></li>
                 </ul>
             </div>
         </div>
         <div class="avanzada-card-actions">
-            <a href="/tecnicos" class="btn-avanzada-primary" style="width:100%;">👷 Administrar Técnicos</a>
+            <a href="/tecnicos" class="btn-avanzada-primary" style="width:100%;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                <span>Administrar Técnicos</span>
+            </a>
         </div>
     </div>
 
@@ -304,7 +381,9 @@
     <div class="avanzada-card">
         <div>
             <div class="avanzada-card-head">
-                <div class="avanzada-card-icon">📦</div>
+                <div class="avanzada-card-icon" style="color:#c084fc; background:rgba(168,85,247,0.12); border-color:rgba(168,85,247,0.28);" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </div>
                 <div class="avanzada-card-title">
                     <h2>Firmware OTA</h2>
                     <span>Flasheo masivo por red</span>
@@ -313,14 +392,17 @@
             <div class="avanzada-card-body">
                 Carga paquetes de firmware (.tar.gz) y aplícalos en masa a tus Antminer a través del agente local, sin abrir la web de cada equipo uno por uno.
                 <ul class="avanzada-card-features">
-                    <li><span>🚀</span> <b>Compatible:</b> Braiins OS, Vnish, Hiveon y Stock original.</li>
-                    <li><span>⚡</span> <b>Automatizado:</b> El agente distribuye el archivo en tu LAN.</li>
-                    <li><span>📊</span> <b>Control de estado:</b> Seguimiento en tiempo real de cada job.</li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span><b>Compatible:</b> Braiins OS, Vnish, Hiveon y Stock original.</span></li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <span><b>Automatizado:</b> El agente distribuye el archivo en tu LAN.</span></li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> <span><b>Control de estado:</b> Seguimiento en tiempo real de cada job.</span></li>
                 </ul>
             </div>
         </div>
         <div class="avanzada-card-actions">
-            <a href="/firmware" class="btn-avanzada-primary" style="width:100%;">📦 Administrar Firmwares</a>
+            <a href="/firmware" class="btn-avanzada-primary" style="width:100%;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                <span>Administrar Firmwares</span>
+            </a>
         </div>
     </div>
 </div>

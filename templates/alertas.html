@@ -1,13 +1,58 @@
 {% extends "layout.html" %}
 {% block content %}
 <style>
+    .wd-page-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 18px;
+        padding: 16px 20px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    }
+    .wd-page-left {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+    }
+    .wd-page-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #38bdf8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .wd-page-title {
+        margin: 0;
+        font-size: 1.38em;
+        font-weight: 800;
+        letter-spacing: -0.25px;
+        color: var(--text-main);
+        line-height: 1.2;
+    }
+    .wd-page-sub {
+        margin: 3px 0 0 0;
+        font-size: 0.83em;
+        color: var(--text-muted);
+    }
     .wd-card-pro {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 8px;
-        margin-bottom: 20px;
+        border-radius: 12px;
+        margin-bottom: 18px;
         overflow: hidden;
         position: relative;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
     }
     .wd-header-pro {
         padding: 14px 16px;
@@ -26,20 +71,34 @@
         flex-wrap: wrap;
     }
     .wd-title-txt {
-        font-weight: bold;
-        font-size: 1.08em;
+        font-weight: 700;
+        font-size: 1.02em;
         color: var(--text-main);
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
+    }
+    .wd-hdr-ico {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: rgba(59, 130, 246, 0.12);
+        color: #60a5fa;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
     }
     .wd-status-badge {
         font-size: 0.72em;
-        padding: 2px 9px;
-        border-radius: 12px;
-        font-family: monospace;
-        font-weight: bold;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 700;
         cursor: help;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
     }
     .wd-status-badge.on {
         color: var(--accent-green);
@@ -60,12 +119,15 @@
         background: rgba(56, 189, 248, 0.10);
         border: 1px solid rgba(56, 189, 248, 0.35);
         color: var(--accent-cyan);
-        padding: 3px 9px;
-        border-radius: 12px;
-        font-size: 0.72em;
-        font-weight: bold;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.74em;
+        font-weight: 700;
         cursor: pointer;
         transition: 0.18s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
     }
     .btn-guia-wd:hover { background: #0284c7; color: #fff; }
 
@@ -89,7 +151,7 @@
         padding: 10px 16px;
         background: var(--bg-well);
         border-bottom: 1px solid var(--border-color);
-        font-size: 0.75em;
+        font-size: 0.76em;
     }
     .wd-stats-list {
         display: flex;
@@ -116,15 +178,15 @@
         gap: 6px;
         flex-wrap: wrap;
     }
-    .preset-label { color: var(--text-muted); font-size: 0.92em; margin-right: 2px; cursor: help; }
+    .preset-label { color: var(--text-muted); font-size: 0.92em; margin-right: 2px; cursor: help; display: inline-flex; align-items: center; gap: 4px; }
     .preset-pill {
         background: var(--bg-well-soft);
         border: 1px solid var(--border-color);
         color: var(--text-muted);
-        padding: 4px 10px;
-        border-radius: 14px;
+        padding: 4px 11px;
+        border-radius: 999px;
         font-size: 0.90em;
-        font-weight: bold;
+        font-weight: 700;
         cursor: pointer;
         transition: all 0.18s ease;
         user-select: none;
@@ -140,8 +202,8 @@
         background: var(--bg-well-soft);
         color: var(--text-main);
         border: 1px solid var(--border-color);
-        padding: 8px 14px;
-        border-radius: 7px;
+        padding: 9px 14px;
+        border-radius: 8px;
         font-weight: bold;
         cursor: pointer;
         font-size: 0.82em;
@@ -158,7 +220,7 @@
         border: 1px solid rgba(0, 230, 118, 0.45);
         color: var(--accent-green);
         padding: 11px 15px;
-        border-radius: 8px;
+        border-radius: 10px;
         margin-bottom: 16px;
         font-size: 0.85em;
         font-weight: 600;
@@ -170,7 +232,7 @@
     .quarantine-card {
         background: rgba(255, 82, 82, 0.10);
         border: 1px solid rgba(255, 82, 82, 0.45);
-        border-radius: 8px;
+        border-radius: 12px;
         padding: 14px 16px;
         margin-bottom: 18px;
     }
@@ -183,7 +245,7 @@
         background: var(--bg-well);
         border: 1px solid rgba(255, 82, 82, 0.25);
         padding: 9px 12px;
-        border-radius: 6px;
+        border-radius: 8px;
         margin-top: 8px;
         font-size: 0.83em;
     }
@@ -191,22 +253,22 @@
         background: rgba(0, 230, 118, 0.14);
         border: 1px solid var(--accent-green);
         color: var(--accent-green);
-        padding: 5px 12px;
-        border-radius: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
         font-weight: bold;
         font-size: 0.82em;
         cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
     }
     .btn-release-q:hover { background: #059669; color: #fff; }
 
     .wd-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
         gap: 18px;
         align-items: start;
-    }
-    @media (max-width: 520px) {
-        .wd-grid { grid-template-columns: 1fr; }
     }
 
     .wd-body { padding: 16px; }
@@ -228,10 +290,11 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
+        flex-wrap: wrap;
         padding: 10px 12px;
         background: var(--bg-well);
         border: 1px solid var(--border-color);
-        border-radius: 7px;
+        border-radius: 9px;
         margin-bottom: 8px;
         transition: border-color 0.18s;
     }
@@ -245,6 +308,7 @@
         color: var(--text-main);
         cursor: pointer;
         flex: 1;
+        min-width: 150px;
     }
     .rule-left input[type="checkbox"] {
         width: 16px;
@@ -263,8 +327,8 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 14px;
-        height: 14px;
+        width: 15px;
+        height: 15px;
         border-radius: 50%;
         background: var(--border-subtle);
         color: var(--text-muted);
@@ -283,10 +347,11 @@
         border: 1px solid var(--border-color);
         color: var(--text-main);
         padding: 8px 11px;
-        border-radius: 6px;
+        border-radius: 7px;
         font-family: monospace;
         font-size: 0.86em;
         outline: none;
+        box-sizing: border-box;
     }
     .input-pro-dark:focus { border-color: #3b82f6; box-shadow: 0 0 9px rgba(59, 130, 246, 0.35); }
 
@@ -295,7 +360,7 @@
         background: var(--bg-input);
         border: 1px solid var(--border-color);
         color: var(--accent-cyan);
-        padding: 4px 6px;
+        padding: 5px 6px;
         border-radius: 6px;
         font-family: monospace;
         font-weight: bold;
@@ -307,7 +372,7 @@
         background: var(--bg-input);
         border: 1px solid var(--border-color);
         color: var(--text-secondary);
-        padding: 4px 6px;
+        padding: 5px 6px;
         border-radius: 6px;
         font-family: monospace;
         font-size: 0.78em;
@@ -322,7 +387,7 @@
         gap: 4px;
         background: var(--bg-well-deep);
         padding: 4px;
-        border-radius: 8px;
+        border-radius: 10px;
         border: 1px solid var(--border-color);
         margin-bottom: 10px;
     }
@@ -332,12 +397,12 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
+        gap: 6px;
         padding: 7px 6px;
-        border-radius: 6px;
+        border-radius: 7px;
         border: 1px solid transparent;
         color: var(--text-muted);
-        font-size: 0.77em;
+        font-size: 0.78em;
         font-weight: bold;
         transition: 0.18s;
     }
@@ -351,7 +416,7 @@
     .selector-list-box {
         background: var(--bg-well);
         border: 1px solid var(--border-color);
-        border-radius: 7px;
+        border-radius: 8px;
         padding: 8px 10px;
         max-height: 165px;
         overflow-y: auto;
@@ -370,13 +435,13 @@
     .sel-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: #00e676; }
 
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .three-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .three-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
 
     /* Panel de Ahorro Eléctrico en Dólares */
     .curt-savings-box {
         margin-top: 14px;
         padding: 12px 14px;
-        border-radius: 8px;
+        border-radius: 10px;
         background: linear-gradient(135deg, rgba(0, 230, 118, 0.08) 0%, rgba(56, 189, 248, 0.05) 100%);
         border: 1px solid rgba(0, 230, 118, 0.30);
     }
@@ -393,13 +458,13 @@
     .curt-savings-head b { color: var(--accent-green); }
     .curt-savings-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
         gap: 10px;
     }
     .curt-kpi {
         background: var(--bg-well);
         border: 1px solid var(--border-subtle);
-        border-radius: 7px;
+        border-radius: 8px;
         padding: 9px 12px;
     }
     .curt-kpi-lbl {
@@ -422,6 +487,16 @@
         margin-top: 2px;
     }
 
+    .wd-swipe-hint {
+        display: none;
+        padding: 7px 14px;
+        font-size: 0.72em;
+        color: var(--text-muted);
+        background: var(--bg-well);
+        border-bottom: 1px solid var(--border-subtle);
+        align-items: center;
+        gap: 5px;
+    }
     .hist-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .hist-table-pro { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.83em; }
     .hist-table-pro th {
@@ -438,8 +513,8 @@
     .hist-table-pro tbody tr:hover { background: var(--hover-bg); }
     .badge-ev {
         display: inline-block;
-        padding: 2px 8px;
-        border-radius: 12px;
+        padding: 2px 9px;
+        border-radius: 999px;
         font-size: 0.76em;
         font-weight: bold;
         font-family: monospace;
@@ -457,7 +532,7 @@
         max-width: calc(100vw - 20px);
         background: var(--bg-tooltip);
         border: 1px solid rgba(51, 102, 255, 0.55);
-        border-radius: 7px;
+        border-radius: 9px;
         padding: 10px 12px;
         color: var(--text-tooltip);
         font-size: 11.5px;
@@ -484,18 +559,52 @@
         font-size: 10.5px;
         color: var(--accent-cyan);
     }
+    :root[data-theme="light"] .wd-page-ico { background: rgba(2, 132, 199, 0.12); border-color: rgba(2, 132, 199, 0.3); color: #0284c7; }
     :root[data-theme="light"] .badge-WATCHDOG_CUARENTENA { color: #7e22ce; }
+    :root[data-theme="light"] .wd-status-badge.on { color: #047857; }
+
+    @media (max-width: 768px) {
+        .wd-page-topbar { padding: 14px; }
+        .wd-page-ico { width: 30px; height: 30px; border-radius: 8px; }
+        .wd-page-title { font-size: 1.16em; }
+        .wd-grid { grid-template-columns: 1fr; gap: 14px; }
+        .two-col { grid-template-columns: 1fr; }
+        .input-pro-dark, .select-acc-sm { font-size: 16px; }
+        .scope-tab span { font-size: 0.72em; padding: 7px 4px; gap: 4px; }
+        .wd-swipe-hint { display: flex; }
+    }
 </style>
 
 <div id="wdSmartTooltip" class="wd-smart-tooltip"></div>
 
+<div class="wd-page-topbar">
+    <div class="wd-page-left">
+        <span class="wd-page-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </span>
+        <div>
+            <h1 class="wd-page-title">Alertas y Automatización</h1>
+            <p class="wd-page-sub">Protección térmica, Watchdog de auto-reinicio, horarios de energía pico y notificaciones Telegram.</p>
+        </div>
+    </div>
+    <span class="wd-status-badge {{ 'on' if (wd.prot_activo or wd.activo or wd.curt_activo) else 'off' }}" title="Estado general de automatización">
+        {{ '● Vigilancia Activa' if (wd.prot_activo or wd.activo or wd.curt_activo) else '○ En Espera' }}
+    </span>
+</div>
+
 {% if msg %}
-<div class="alert-flash-pro"><span>✅</span><span>{{ msg }}</span></div>
+<div class="alert-flash-pro">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span>{{ msg }}</span>
+</div>
 {% endif %}
 
 {% if en_cuarentena %}
 <div class="quarantine-card">
-    <div style="font-weight:bold; color:#ff8a80; font-size:0.92em;">🔒 Mineros en Cuarentena o Reposo Automático (Sleep)</div>
+    <div style="font-weight:bold; color:#ff8a80; font-size:0.92em; display:flex; align-items:center; gap:7px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Mineros en Cuarentena o Reposo Automático (Sleep)</span>
+    </div>
     {% for q in en_cuarentena %}
     <div class="q-row">
         <div>
@@ -505,7 +614,10 @@
         <form method="POST" action="/alertas" style="margin:0;">
             <input type="hidden" name="accion" value="liberar_cuarentena">
             <input type="hidden" name="ip" value="{{ q.ip }}">
-            <button type="submit" class="btn-release-q">🔓 Liberar y Despertar</button>
+            <button type="submit" class="btn-release-q">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                <span>Liberar y Despertar</span>
+            </button>
         </form>
     </div>
     {% endfor %}
@@ -519,19 +631,28 @@
     <div class="wd-card-pro">
         <div class="wd-header-pro">
             <div class="wd-title-group">
-                <span class="wd-title-txt">🎯 Alcance de Automatización (Protección, Watchdog y Horarios)</span>
-                <button type="button" class="btn-guia-wd" onclick="toggleGuiaWd()">💡 ¿Cómo funciona?</button>
+                <span class="wd-title-txt">
+                    <span class="wd-hdr-ico" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                    </span>
+                    <span>Alcance de Automatización (Protección, Watchdog y Horarios)</span>
+                </span>
+                <button type="button" class="btn-guia-wd" onclick="toggleGuiaWd()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <span>¿Cómo funciona?</span>
+                </button>
             </div>
-            <button type="submit" class="btn-emg-save btn-neon-save" id="btnGuardarAutoTop"
-                    data-save-title="💾 Guardar Automatización Completa"
+            <button type="submit" class="btn-emg-save btn-neon-save" id="btnGuardarAutoTop" style="display:inline-flex; align-items:center; gap:6px;"
+                    data-save-title="Guardar Automatización Completa"
                     data-save-desc="Guarda en la nube el alcance, las reglas de Protección, el Watchdog de auto-reinicio y el horario de tarifa pico."
                     data-save-note="Aplica al instante para la vigilancia 24/7">
-                <span>💾</span><span class="txt-guardar-auto">Guardar Todo</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                <span class="txt-guardar-auto">Guardar Todo</span>
             </button>
         </div>
 
         <div id="wdBeginnerGuide" class="wd-beginner-guide">
-            <b>👋 Todo inicia desactivado por seguridad:</b><br>
+            <b>Todo inicia desactivado por seguridad:</b><br>
 1. Elige aquí si las reglas aplican a <b>Toda tu cuenta</b>, solo a <b>una Granja</b> o a <b>Mineros específicos</b>.<br>
 2. A la izquierda configura <b>Protección y Apagado</b> (calor del ASIC, clima exterior, internet inestable, ventilador 0 RPM y auto-despertar).<br>
 3. A la derecha configura <b>Watchdog / Auto-Reinicio</b> (0 TH/s, temp. fría de chips o ambiente, placa caída y cuarentena anti-bucle).<br>
@@ -545,7 +666,10 @@
                 <div class="wd-stat-item" data-wd-tt="stat_cuarentena">En Sleep/Cuarentena: <b style="color:{{ 'var(--accent-red)' if en_cuarentena|length > 0 else 'var(--accent-green)' }};">{{ en_cuarentena|length }}</b></div>
             </div>
             <div class="wd-presets-bar">
-                <span class="preset-label" data-wd-tt="presets_wd">⚡ Cargar Perfil (sin guardar):</span>
+                <span class="preset-label" data-wd-tt="presets_wd">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>Cargar Perfil (sin guardar):</span>
+                </span>
                 <span class="preset-pill" onclick="aplicarPerfilAuto('estandar')">Estándar</span>
                 <span class="preset-pill" onclick="aplicarPerfilAuto('calor_extremo')">Calor / Clima</span>
                 <span class="preset-pill" onclick="aplicarPerfilAuto('apagar_todo')">Apagar Todo</span>
@@ -556,15 +680,24 @@
             <div class="scope-bar">
                 <label class="scope-tab">
                     <input type="radio" name="wd_alcance" value="all" {% if wd.alcance == 'all' %}checked{% endif %} onchange="actualizarAlcanceUI(); marcarAutoEditado()">
-                    <span>🌐 Toda la cuenta</span>
+                    <span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span>Toda la cuenta</span>
+                    </span>
                 </label>
                 <label class="scope-tab">
                     <input type="radio" name="wd_alcance" value="farms" {% if wd.alcance == 'farms' %}checked{% endif %} onchange="actualizarAlcanceUI(); marcarAutoEditado()">
-                    <span>🏭 Por Granja</span>
+                    <span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/></svg>
+                        <span>Por Granja</span>
+                    </span>
                 </label>
                 <label class="scope-tab">
                     <input type="radio" name="wd_alcance" value="miners" {% if wd.alcance == 'miners' %}checked{% endif %} onchange="actualizarAlcanceUI(); marcarAutoEditado()">
-                    <span>⛏️ Mineros</span>
+                    <span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                        <span>Mineros</span>
+                    </span>
                 </label>
             </div>
 
@@ -607,7 +740,12 @@
         <div class="wd-card-pro">
             <div class="wd-header-pro">
                 <div class="wd-title-group">
-                    <span class="wd-title-txt">🛡️ Protección y Apagado</span>
+                    <span class="wd-title-txt">
+                        <span class="wd-hdr-ico" style="background:rgba(16,185,129,0.12); color:var(--accent-green);" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </span>
+                        <span>Protección y Apagado</span>
+                    </span>
                     <span class="wd-status-badge {{ 'on' if wd.prot_activo else 'off' }}">
                         {{ '● ACTIVO' if wd.prot_activo else '○ OFF' }}
                     </span>
@@ -626,7 +764,8 @@
                 <div class="rule-row-pro">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_temp_on" id="prot_temp_on" value="1" {% if wd.prot_temp_on %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>🔥 Temp. ASIC ≥</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                        <span>Temp. ASIC ≥</span>
                         <span class="info-dot" data-wd-tt="prot_temp">i</span>
                     </label>
                     <div class="rule-controls">
@@ -642,7 +781,8 @@
                 <div class="rule-row-pro">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_clima_on" id="prot_clima_on" value="1" {% if wd.prot_clima_on %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>☀️ Clima Ext. ≥</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/></svg>
+                        <span>Clima Ext. ≥</span>
                         <span class="info-dot" data-wd-tt="prot_clima">i</span>
                     </label>
                     <div class="rule-controls">
@@ -658,7 +798,8 @@
                 <div class="rule-row-pro">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_net_on" id="prot_net_on" value="1" {% if wd.prot_net_on %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>🌐 Red Inestable ≥</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                        <span>Red Inestable ≥</span>
                         <span class="info-dot" data-wd-tt="prot_net">i</span>
                     </label>
                     <div class="rule-controls">
@@ -674,7 +815,8 @@
                 <div class="rule-row-pro">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_fan_on" id="prot_fan_on" value="1" {% if wd.prot_fan_on %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>🌀 Fan en 0 RPM</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M12 12c0-3 2.5-5 5-5s4 2 4 4-2 3-4 3-5-2-5-2z"/><path d="M12 12c0 3-2.5 5-5 5s-4-2-4-4 2-3 4-3 5 2 5 2z"/></svg>
+                        <span>Fan en 0 RPM</span>
                         <span class="info-dot" data-wd-tt="prot_fan">i</span>
                     </label>
                     <div class="rule-controls">
@@ -688,7 +830,8 @@
                 <div class="rule-row-pro" style="margin-bottom:0;">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_wakeup_on" id="prot_wakeup_on" value="1" {% if wd.prot_wakeup_on %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>🌅 Auto-Despertar</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="2" y1="18" x2="22" y2="18"/></svg>
+                        <span>Auto-Despertar</span>
                         <span class="info-dot" data-wd-tt="prot_wakeup">i</span>
                     </label>
                     <div class="rule-controls">
@@ -703,7 +846,12 @@
         <div class="wd-card-pro">
             <div class="wd-header-pro">
                 <div class="wd-title-group">
-                    <span class="wd-title-txt">🔄 Watchdog / Auto-Reinicio</span>
+                    <span class="wd-title-txt">
+                        <span class="wd-hdr-ico" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        </span>
+                        <span>Watchdog / Auto-Reinicio</span>
+                    </span>
                     <span class="wd-status-badge {{ 'on' if wd.activo else 'off' }}">
                         {{ '● ACTIVO' if wd.activo else '○ OFF' }}
                     </span>
@@ -722,7 +870,8 @@
                 <div class="rule-row-pro">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_zero_hr" id="wd_zero_hr" value="1" {% if wd.zero_hr %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>⚡ Hashrate en 0 TH/s</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span>Hashrate en 0 TH/s</span>
                         <span class="info-dot" data-wd-tt="rule_zero">i</span>
                     </label>
                     <span style="font-family:monospace; color:#60a5fa; font-size:0.80em;">0.00</span>
@@ -731,7 +880,8 @@
                 <div class="rule-row-pro">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_cold_on" id="wd_cold_on" value="1" {% if wd.cold_on %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>❄️ Temp. Chips ≤</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="m17 7-5 5-5-5"/><path d="m17 17-5-5-5 5"/></svg>
+                        <span>Temp. Chips ≤</span>
                         <span class="info-dot" data-wd-tt="rule_cold">i</span>
                     </label>
                     <div class="rule-controls">
@@ -743,7 +893,8 @@
                 <div class="rule-row-pro">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_amb_cold_on" id="wd_amb_cold_on" value="1" {% if wd.amb_cold_on %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>🍃 Temp. Ambiente ≤</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                        <span>Temp. Ambiente ≤</span>
                         <span class="info-dot" data-wd-tt="rule_amb_cold">i</span>
                     </label>
                     <div class="rule-controls">
@@ -755,10 +906,11 @@
                 <div class="rule-row-pro">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_dead_board" id="wd_dead_board" value="1" {% if wd.dead_board %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>🧩 Placa Caída</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                        <span>Placa Caída</span>
                         <span class="info-dot" data-wd-tt="rule_board">i</span>
                     </label>
-                    <span style="font-family:monospace; color:#00e676; font-size:0.80em;">Auto</span>
+                    <span style="font-family:monospace; color:var(--accent-green); font-size:0.80em;">Auto</span>
                 </div>
 
                 <div class="two-col" style="margin-top:10px; margin-bottom:10px;">
@@ -779,17 +931,19 @@
                 <div class="rule-row-pro" style="margin-bottom:12px;">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_cuarentena_on" id="wd_cuarentena_on" value="1" {% if wd.cuarentena_on %}checked{% endif %} onchange="marcarAutoEditado()">
-                        <span>🔒 Cuarentena Anti-Bucle</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Cuarentena Anti-Bucle</span>
                         <span class="info-dot" data-wd-tt="rule_cuarentena">i</span>
                     </label>
                     <input type="number" name="wd_max_reinicios" id="wd_max_reinicios" class="input-num-sm" min="1" max="10" value="{{ wd.max_reinicios }}" oninput="marcarAutoEditado()">
                 </div>
 
-                <button type="submit" class="btn-emg-save btn-neon-save" style="width:100%;"
-                        data-save-title="💾 Guardar Reglas de Watchdog"
+                <button type="submit" class="btn-emg-save btn-neon-save" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px;"
+                        data-save-title="Guardar Reglas de Watchdog"
                         data-save-desc="Aplica las condiciones de auto-reinicio (0 TH/s, chips fríos, placa caída y cuarentena anti-bucle)."
                         data-save-note="Guarda todo el formulario de automatización">
-                    <span>💾</span><span class="txt-guardar-auto">Guardar Reglas</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                    <span class="txt-guardar-auto">Guardar Reglas</span>
                 </button>
             </div>
         </div>
@@ -799,19 +953,25 @@
     <div class="wd-card-pro">
         <div class="wd-header-pro">
             <div class="wd-title-group">
-                <span class="wd-title-txt">⏰ Horarios de Energía (Tarifa Pico / Curtailment)</span>
+                <span class="wd-title-txt">
+                    <span class="wd-hdr-ico" style="background:rgba(245,158,11,0.12); color:#f59e0b;" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </span>
+                    <span>Horarios de Energía (Tarifa Pico / Curtailment)</span>
+                </span>
                 <span class="wd-status-badge {{ 'on' if wd.curt_activo else 'off' }}">
                     {{ '● ACTIVO' if wd.curt_activo else '○ OFF' }}
                 </span>
                 {% if wd.curt_activo and wd.curt_estado_actual == 'pico' %}
-                <span class="wd-status-badge pico">⚡ EN HORA PICO</span>
+                <span class="wd-status-badge pico">EN HORA PICO</span>
                 {% endif %}
             </div>
-            <button type="submit" class="btn-emg-save btn-neon-save"
-                    data-save-title="💾 Guardar Horario de Tarifa Pico"
+            <button type="submit" class="btn-emg-save btn-neon-save" style="display:inline-flex; align-items:center; gap:6px;"
+                    data-save-title="Guardar Horario de Tarifa Pico"
                     data-save-desc="Guarda la franja horaria y el modo automático (Low Power o Sleep) para reducir consumo en horas caras."
                     data-save-note="Sincronizado con hora Bolivia (UTC-4)">
-                <span>💾</span><span class="txt-guardar-auto">Guardar Horario</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                <span class="txt-guardar-auto">Guardar Horario</span>
             </button>
         </div>
 
@@ -836,8 +996,8 @@
                 <div>
                     <div class="wd-section-lbl" style="margin-top:0;">Acción en Hora Pico</div>
                     <select name="curt_accion" id="curt_accion" class="input-pro-dark" onchange="marcarAutoEditado()">
-                        <option value="profile|low" {% if wd.curt_accion == 'profile|low' %}selected{% endif %}>🔋 Low Power (Bajo Consumo)</option>
-                        <option value="sleep" {% if wd.curt_accion == 'sleep' %}selected{% endif %}>🌙 Sleep (Reposo Total)</option>
+                        <option value="profile|low" {% if wd.curt_accion == 'profile|low' %}selected{% endif %}>Low Power (Bajo Consumo)</option>
+                        <option value="sleep" {% if wd.curt_accion == 'sleep' %}selected{% endif %}>Sleep (Reposo Total)</option>
                     </select>
                 </div>
             </div>
@@ -846,7 +1006,10 @@
             <!-- Resumen de Ahorro Eléctrico en Dólares -->
             <div class="curt-savings-box" translate="no">
                 <div class="curt-savings-head">
-                    <span>💰 <b>Ahorro Eléctrico Estimado</b> ({{ ahorro_curt.horas_pico }}h/día · {{ ahorro_curt.kw_objetivo }} kW objetivo)</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        <span><b>Ahorro Eléctrico Estimado</b> ({{ ahorro_curt.horas_pico }}h/día · {{ ahorro_curt.kw_objetivo }} kW objetivo)</span>
+                    </span>
                     <span>Tarifa base: <b>${{ '%.3f'|format(ahorro_curt.tarifa_kwh) }}/kWh</b></span>
                 </div>
                 <div class="curt-savings-grid">
@@ -878,15 +1041,23 @@
         <input type="hidden" name="accion" value="guardar_config">
         <div class="wd-header-pro">
             <div class="wd-title-group">
-                <span class="wd-title-txt">📲 Alertas Telegram y Umbrales</span>
+                <span class="wd-title-txt">
+                    <span class="wd-hdr-ico" style="background:rgba(56,189,248,0.12); color:#38bdf8;" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    </span>
+                    <span>Alertas Telegram y Umbrales</span>
+                </span>
                 <span class="wd-status-badge {{ 'on' if cfg.activas else 'off' }}">
                     {{ '● ACTIVO' if cfg.activas else '○ OFF' }}
                 </span>
             </div>
-            <button type="submit" class="btn-emg-save btn-neon-save"
-                    data-save-title="💾 Guardar Configuración de Telegram"
+            <button type="submit" class="btn-emg-save btn-neon-save" style="display:inline-flex; align-items:center; gap:6px;"
+                    data-save-title="Guardar Configuración de Telegram"
                     data-save-desc="Guarda tu Bot Token, Chat ID y umbrales de temperatura/hashrate para recibir alertas en tiempo real."
-                    data-save-note="Luego puedes probar la conexión con el botón de prueba">💾 Guardar Telegram</button>
+                    data-save-note="Luego puedes probar la conexión con el botón de prueba">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                <span>Guardar Telegram</span>
+            </button>
         </div>
 
         <div class="wd-body">
@@ -924,7 +1095,10 @@
     <div style="padding:0 16px 16px 16px;">
         <form method="POST" action="/alertas" style="margin:0;">
             <input type="hidden" name="accion" value="probar_telegram">
-            <button type="submit" class="btn-outline-wd" style="width:100%;">📨 Enviar Mensaje de Prueba a Telegram</button>
+            <button type="submit" class="btn-outline-wd" style="width:100%;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                <span>Enviar Mensaje de Prueba a Telegram</span>
+            </button>
         </form>
     </div>
 </div>
@@ -933,13 +1107,26 @@
 <div class="wd-card-pro">
     <div class="wd-header-pro">
         <div class="wd-title-group">
-            <span class="wd-title-txt">📜 Historial de Incidentes</span>
+            <span class="wd-title-txt">
+                <span class="wd-hdr-ico" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                <span>Historial de Incidentes</span>
+            </span>
             <span class="wd-status-badge off">{{ historial|length }} eventos</span>
         </div>
         <form method="POST" action="/alertas" style="margin:0;" onsubmit="return confirm('¿Vaciar todo el historial de alertas?');">
             <input type="hidden" name="accion" value="limpiar_historial">
-            <button type="submit" class="btn-outline-wd" style="color:var(--accent-red); border-color:rgba(255,82,82,0.35);">🗑️ Limpiar</button>
+            <button type="submit" class="btn-outline-wd" style="color:var(--accent-red); border-color:rgba(255,82,82,0.35);">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Limpiar</span>
+            </button>
         </form>
+    </div>
+    <div class="wd-swipe-hint">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Desliza horizontalmente para ver la tabla completa</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </div>
     <div class="hist-scroll">
         <table class="hist-table-pro">
