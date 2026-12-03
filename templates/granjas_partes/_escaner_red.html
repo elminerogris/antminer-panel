@@ -141,6 +141,7 @@
 
     /* Modal Escáner siempre por encima del menú */
     #smartScannerModal.farm-modal-overlay {
+        display: none;
         position: fixed !important;
         inset: 0 !important;
         z-index: 2147483640 !important;
@@ -149,6 +150,7 @@
         justify-content: center;
         padding: 10px;
         background: rgba(2, 6, 23, 0.86);
+        box-sizing: border-box;
     }
     .scan-modal-box {
         background: linear-gradient(180deg, #131f38 0%, #0b1121 100%);
@@ -1199,6 +1201,7 @@
 <!-- Toast dedicado del Escáner -->
 <div id="scanToastPro" translate="no"></div>
 
+{% if not scanner_sin_banner %}
 <!-- Barra de acceso directo al Escáner Inteligente -->
 <div class="scanner-banner">
     <div class="scanner-banner-info">
@@ -1228,6 +1231,7 @@
         <span class="btn-scan-badge">Radar</span>
     </button>
 </div>
+{% endif %}
 
 <!-- Modal Escáner Inteligente (Exclusivo para ASICs) -->
 <div id="smartScannerModal" class="farm-modal-overlay" onclick="if(event.target===this) cerrarSmartScanner()">
@@ -2030,7 +2034,42 @@
         lanzarEscaneoRed(scanState.farmFiltroId);
     }
 
-    function cerrarSmartScanner() {
+    async function _sincronizarPaginaTrasCambioEscaner() {
+        try {
+            const resp = await _fetchConTimeout(window.location.href, {
+                headers: { 'X-Requested-With': 'EMG-Live-Sync' },
+                cache: 'no-store'
+            }, 10000);
+            if (!resp.ok) return false;
+            const html = await resp.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+
+            // 1. Si estamos en /granjas, actualizar todas las tarjetas de granjas y selectores al instante
+            const nuevoGrid = doc.getElementById('farmsGridContainer');
+            const actualGrid = document.getElementById('farmsGridContainer');
+            if (nuevoGrid && actualGrid) {
+                actualGrid.innerHTML = nuevoGrid.innerHTML;
+                if (typeof window.initFarmDragDropTargets === 'function') window.initFarmDragDropTargets();
+                if (typeof window._emgAplicarBotonesApk === 'function') window._emgAplicarBotonesApk();
+                if (typeof window._emgNumerarPcsGenericas === 'function') window._emgNumerarPcsGenericas();
+                ['mm_farm_id', 'fd_move_farm'].forEach(selId => {
+                    const nuevoSel = doc.getElementById(selId);
+                    const actualSel = document.getElementById(selId);
+                    if (nuevoSel && actualSel && actualSel.innerHTML !== nuevoSel.innerHTML) {
+                        actualSel.innerHTML = nuevoSel.innerHTML;
+                    }
+                });
+            }
+
+            // 2. Disparar evento estándar para /mineros, /resumen o widgets suscritos
+            window.dispatchEvent(new CustomEvent('emg:live-update', { detail: { doc, fromScanner: true } }));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    async function cerrarSmartScanner() {
         _cancelarDemoScrollMovil();
         document.body.style.overflow = '';
         if (typeof window.setMobileTopBarHidden === 'function') {
@@ -2042,7 +2081,11 @@
         if (scanProgTimer) { clearInterval(scanProgTimer); scanProgTimer = null; }
         restaurarEstadoBotonesEscaneo();
         if (scanState.huboCambios) {
-            window.location.reload();
+            scanState.huboCambios = false;
+            const synced = await _sincronizarPaginaTrasCambioEscaner();
+            if (!synced) {
+                window.location.reload();
+            }
         }
     }
 
@@ -2720,8 +2763,13 @@
                 return;
             }
             if (r.ok && j.ok) {
-                scanState.huboCambios = true;
                 const agregadosOk = items.filter(it => !failedSet.has(it.ip));
+                const cantReal = Number(j.agregados || 0) + Number(j.actualizados || 0);
+                if (cantReal <= 0) {
+                    mostrarToastEscaner(j.msg || 'No se agregaron ASICs. Escanea de nuevo.', false);
+                    return;
+                }
+                scanState.huboCambios = true;
                 agregadosOk.forEach(it => {
                     const k = `${it._grupoId || it.farm_id}_${it.ip}`;
                     scanState.authOverridePorIp[k] = { error: false, msg: '' };
@@ -2735,6 +2783,7 @@
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
                 }
+                _sincronizarPaginaTrasCambioEscaner();
             } else {
                 mostrarToastEscaner(`${j.msg || 'Error al agregar ASICs'}`, false);
             }
@@ -2814,8 +2863,13 @@
                 return;
             }
             if (r.ok && j.ok) {
-                scanState.huboCambios = true;
                 const agregadosOk = items.filter(it => !failedSet.has(it.ip));
+                const cantReal = Number(j.agregados || 0) + Number(j.actualizados || 0);
+                if (cantReal <= 0) {
+                    mostrarToastEscaner(j.msg || 'No se agregaron ASICs en esta granja.', false);
+                    return;
+                }
+                scanState.huboCambios = true;
                 agregadosOk.forEach(it => {
                     const k = `${farmId}_${it.ip}`;
                     scanState.authOverridePorIp[k] = { error: false, msg: '' };
@@ -2826,6 +2880,7 @@
                 mostrarToastEscaner(`${agregadosOk.length} ASIC(s) de ${grupo.farm_nombre} agregados${extra}.`, totalOmitidos === 0);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (failedIps.length > 0) renderizarEscaner(true);
+                _sincronizarPaginaTrasCambioEscaner();
             } else {
                 mostrarToastEscaner(`${j.msg || 'No se pudieron agregar.'}`, false);
             }
@@ -2918,9 +2973,11 @@
                 mostrarToastEscaner(j.msg || `Contraseña rechazada en ${ip}. Corrígela en la fila roja y vuelve a pulsar Agregar.`, false);
                 return;
             }
-            if (r.ok && j.ok) {
+            if (r.ok && j.ok && (Number(j.agregados || 0) + Number(j.actualizados || 0)) > 0) {
                 scanState.huboCambios = true;
-                scanState.activosCount++;
+                if (Number(j.agregados || 0) > 0) {
+                    scanState.activosCount++;
+                }
                 scanState.credPorIp[itemKey] = { usuario, password, dirty: false };
                 scanState.authOverridePorIp[itemKey] = { error: false, msg: '' };
                 _registrarMutacionReciente(grupoId, ip, true);
@@ -2930,6 +2987,7 @@
                 _actualizarFilaEstadoAuthEnSitio(itemKey, false);
 
                 mostrarToastEscaner(`ASIC ${nombre || ip} agregado a tu granja.`);
+                _sincronizarPaginaTrasCambioEscaner();
             } else {
                 mostrarToastEscaner(`${j.msg || 'No se pudo agregar.'}`, false);
                 _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, farm_id, agId, itemKey);
@@ -2959,9 +3017,9 @@
                 body: JSON.stringify({ eliminar_ips: [{ ip, farm_id: farmId || '' }] })
             }, 15000);
             const j = await r.json().catch(() => ({ ok: false }));
-            if (r.ok && j.ok) {
+            if (r.ok && j.ok && Number(j.eliminados || 0) > 0) {
                 scanState.huboCambios = true;
-                scanState.activosCount = Math.max(0, scanState.activosCount - 1);
+                scanState.activosCount = Math.max(0, scanState.activosCount - Number(j.eliminados || 1));
                 _registrarMutacionReciente(grupoId, ip, false);
                 _actualizarEstadoLocalAsic(itemKey, ip, false);
 
@@ -2969,6 +3027,7 @@
                 _refrescarContadoresYSigEnSitio();
 
                 mostrarToastEscaner(`ASIC ${ip} quitado de tu granja.`);
+                _sincronizarPaginaTrasCambioEscaner();
             } else {
                 mostrarToastEscaner(`${j.msg || 'No se pudo quitar el minero.'}`, false);
                 _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, fSel, agId, itemKey);

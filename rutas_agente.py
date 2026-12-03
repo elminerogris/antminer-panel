@@ -2205,7 +2205,7 @@ def api_escaner_iniciar():
             agent_to_farm[ag['agent_id']] = granjas[0]['farm_id']
 
     target_farm = granjas_map.get(farm_id_filtro) or {}
-    target_subnet = str(target_farm.get('subred') or '').strip()
+    target_subnet = str(target_farm.get('subred') or '').strip().replace('.x', '').rstrip('.')
     target_agent_id = str(target_farm.get('agent_id') or '').strip()
 
     farm_miners_agents = set()
@@ -2222,7 +2222,7 @@ def api_escaner_iniciar():
             or agent_to_farm.get(a.get('agent_id')) == farm_id_filtro
             or (target_agent_id and a.get('agent_id') == target_agent_id)
             or (a.get('agent_id') in farm_miners_agents)
-            or (target_subnet and a.get('subred') == target_subnet)
+            or (target_subnet and str(a.get('subred') or '').strip().replace('.x', '').rstrip('.') == target_subnet)
         ]
         if not agentes_farm and len(agentes) == 1:
             agentes_farm = agentes
@@ -2354,12 +2354,12 @@ def api_escaner_resultados():
 
     farm_by_subnet = {}
     for g in granjas:
-        s = str(g.get('subred') or '').strip()
+        s = str(g.get('subred') or '').strip().replace('.x', '').rstrip('.')
         if s:
             farm_by_subnet[s] = g['farm_id']
 
     target_farm_obj = granjas_map.get(farm_filtro) if farm_filtro else None
-    target_farm_subnet = str(target_farm_obj.get('subred') or '').strip() if target_farm_obj else ''
+    target_farm_subnet = str(target_farm_obj.get('subred') or '').strip().replace('.x', '').rstrip('.') if target_farm_obj else ''
     target_farm_agent = str(target_farm_obj.get('agent_id') or '').strip() if target_farm_obj else ''
 
     vistos_ip_por_granja = set()
@@ -2738,10 +2738,32 @@ def api_escaner_agregar():
     con = get_db()
     con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
 
-    cur.execute("SELECT * FROM usuarios WHERE username=%s", (owner,))
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (owner,))
     u_cfg = cur.fetchone() or {}
+    owner_canon = str(u_cfg.get('username') or owner).strip() or owner
     es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
+
+    cur.execute("SELECT farm_id, agent_id, subred FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) ORDER BY id ASC", (owner_canon,))
+    sedes_rows = cur.fetchall() or []
+    granjas_ids = {str(g.get('farm_id') or '').strip() for g in sedes_rows if str(g.get('farm_id') or '').strip()}
+    agent_to_farm = {}
+    farm_by_subnet = {}
+    for g in sedes_rows:
+        g_fid = str(g.get('farm_id') or '').strip()
+        g_ag = str(g.get('agent_id') or '').strip()
+        g_sub = str(g.get('subred') or '').strip().replace('.x', '').rstrip('.')
+        if g_ag and g_fid:
+            agent_to_farm[g_ag] = g_fid
+        if g_sub and g_fid:
+            farm_by_subnet[g_sub] = g_fid
+    agentes_rows = _obtener_agentes_usuario(cur, owner_canon)
+    for ag in agentes_rows:
+        ag_id_x = str(ag.get('agent_id') or '').strip()
+        ag_fid_x = str(ag.get('farm_id') or '').strip()
+        if ag_id_x and ag_fid_x and ag_fid_x in granjas_ids:
+            agent_to_farm[ag_id_x] = ag_fid_x
 
     eliminados = 0
     for ip_del in (eliminar_ips or []):
@@ -2754,31 +2776,33 @@ def api_escaner_agregar():
         if not ip_c:
             continue
 
+        filas_prev = []
         if fid_del:
-            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s", (owner, ip_c, fid_del))
-        else:
-            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_c))
-        filas_prev = cur.fetchall() or []
+            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s", (owner_canon, ip_c, fid_del))
+            filas_prev = cur.fetchall() or []
+        if not filas_prev:
+            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner_canon, ip_c))
+            filas_prev = cur.fetchall() or []
 
         if not filas_prev:
-            cur.execute("SELECT farm_id, mac FROM mineros_descubiertos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_c))
+            cur.execute("SELECT farm_id, mac FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner_canon, ip_c))
             r_desc_ex = cur.fetchone()
             mac_ex = r_desc_ex.get('mac') if r_desc_ex else ''
             fid_ex = fid_del or (r_desc_ex.get('farm_id') if r_desc_ex else '')
-            _marcar_minero_excluido(cur, owner, ip_c, fid_ex, mac_ex)
+            _marcar_minero_excluido(cur, owner_canon, ip_c, fid_ex, mac_ex)
         else:
             for fp in filas_prev:
-                _marcar_minero_excluido(cur, owner, ip_c, fp.get('farm_id') or fid_del, fp.get('mac') or '')
+                _marcar_minero_excluido(cur, owner_canon, ip_c, fp.get('farm_id') or fid_del, fp.get('mac') or '')
 
         if fid_del:
-            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s", (owner, ip_c, fid_del))
-        else:
-            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_c))
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s", (owner_canon, ip_c, fid_del))
+        if not fid_del or cur.rowcount == 0:
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner_canon, ip_c))
         if cur.rowcount > 0:
-            eliminados += 1
+            eliminados += cur.rowcount
 
-    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner,))
-    activos_all = deduplicar_mineros_activos(cur, owner, cur.fetchall(), limpiar_db=True)
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner_canon,))
+    activos_all = deduplicar_mineros_activos(cur, owner_canon, cur.fetchall(), limpiar_db=True)
     existentes_farm_set = {(r.get('farm_id') or '', r['ip']) for r in activos_all}
     existentes_ag_set = {(r.get('agent_id') or '', r['ip']) for r in activos_all}
     existentes_mac_map = {}
@@ -2796,6 +2820,7 @@ def api_escaner_agregar():
     agregados = 0
     actualizados = 0
     bloqueados = 0
+    no_encontrados = 0
     saved_user = str(u_cfg.get('miner_user') or 'root').strip() or 'root'
     saved_pass = str(u_cfg.get('miner_pass') or '').strip()
     auth_failed_ips = []
@@ -2816,50 +2841,65 @@ def api_escaner_agregar():
         it_pass = str(raw_pass or '').strip()[:80]
         es_cred_manual = bool(it_pass and (it_user, it_pass) != ('root', 'root'))
 
-        ya_existe = (farm_dest, ip_c) in existentes_farm_set or (agent_src and (agent_src, ip_c) in existentes_ag_set)
         d = None
-        if not ya_existe:
-            if farm_dest:
-                cur.execute("""
-                    SELECT * FROM mineros_descubiertos
-                    WHERE owner=%s AND ip=%s AND farm_id=%s
-                    ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-                """, (owner, ip_c, farm_dest))
-                d = cur.fetchone()
-            if not d and agent_src:
-                cur.execute("""
-                    SELECT * FROM mineros_descubiertos
-                    WHERE owner=%s AND ip=%s AND agent_id=%s
-                    ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-                """, (owner, ip_c, agent_src))
-                d = cur.fetchone()
-            if not d:
-                cur.execute("""
-                    SELECT * FROM mineros_descubiertos
-                    WHERE owner=%s AND ip=%s
-                    ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
-                """, (owner, ip_c))
-                d = cur.fetchone()
-            if not d:
-                continue
+        if farm_dest:
+            cur.execute("""
+                SELECT * FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s
+                ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+            """, (owner_canon, ip_c, farm_dest))
+            d = cur.fetchone()
+        if not d and agent_src:
+            cur.execute("""
+                SELECT * FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s
+                ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+            """, (owner_canon, ip_c, agent_src))
+            d = cur.fetchone()
+        if not d:
+            cur.execute("""
+                SELECT * FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s) AND ip=%s
+                ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+            """, (owner_canon, ip_c))
+            d = cur.fetchone()
+
+        ag_chk = str((d.get('agent_id') if d else '') or agent_src or 'default').strip() or 'default'
+        ip_sub = ip_c.rsplit('.', 1)[0] if '.' in ip_c else ''
+        d_fid = str(d.get('farm_id') or '').strip() if d else ''
+        if farm_dest and (farm_dest in granjas_ids or not granjas_ids):
+            fid_chk = farm_dest
+        elif d_fid and d_fid in granjas_ids:
+            fid_chk = d_fid
+        elif ag_chk in agent_to_farm:
+            fid_chk = agent_to_farm[ag_chk]
+        elif ip_sub in farm_by_subnet:
+            fid_chk = farm_by_subnet[ip_sub]
+        elif len(granjas_ids) == 1:
+            fid_chk = next(iter(granjas_ids))
+        else:
+            fid_chk = farm_dest or d_fid or ag_chk
+
+        ya_existe = (fid_chk, ip_c) in existentes_farm_set or (ag_chk, ip_c) in existentes_ag_set
+        if not ya_existe and not d:
+            no_encontrados += 1
+            continue
 
         entry = {
             "ip_c": ip_c,
             "nombre_custom": nombre_custom,
-            "farm_dest": farm_dest,
-            "agent_src": agent_src,
+            "farm_dest": fid_chk,
+            "agent_src": ag_chk,
+            "ag_id": ag_chk,
+            "f_id": fid_chk,
             "it_user": it_user,
             "it_pass": it_pass,
             "es_cred_manual": es_cred_manual,
             "ya_existe": ya_existe,
-            "d": d,
+            "d": d or {},
         }
         preparados.append(entry)
         if not ya_existe:
-            ag_chk = str(d.get('agent_id') or agent_src or 'default').strip() or 'default'
-            fid_chk = farm_dest or str(d.get('farm_id') or ag_chk)
-            entry["ag_id"] = ag_chk
-            entry["f_id"] = fid_chk
             nuevos_a_verificar.append(entry)
 
     auth_resultados = {}
@@ -2869,7 +2909,7 @@ def api_escaner_agregar():
             fut_map = {
                 ex.submit(
                     _verificar_acceso_http_asic,
-                    owner,
+                    owner_canon,
                     ent["ip_c"],
                     ent["ag_id"],
                     ent["f_id"],
@@ -2894,8 +2934,8 @@ def api_escaner_agregar():
     for ent in preparados:
         ip_c = ent["ip_c"]
         nombre_custom = ent["nombre_custom"]
-        farm_dest = ent["farm_dest"]
-        agent_src = ent["agent_src"]
+        f_id = ent["f_id"]
+        ag_id = ent["ag_id"]
         ya_existe = ent["ya_existe"]
 
         if not ya_existe:
@@ -2907,8 +2947,8 @@ def api_escaner_agregar():
                 else:
                     auth_failed_ips.append({
                         "ip": ip_c,
-                        "farm_id": ent["f_id"],
-                        "agent_id": ent["ag_id"],
+                        "farm_id": f_id,
+                        "agent_id": ag_id,
                         "modelo": ent["d"].get("modelo") or "ASIC",
                         "usuario_sugerido": ent["it_user"] or saved_user or "root",
                     })
@@ -2925,31 +2965,31 @@ def api_escaner_agregar():
                 continue
 
             d = ent["d"]
-            ag_id = ent["ag_id"]
-            f_id = ent["f_id"]
+            modelo_res = str(verif.get("modelo") or d.get('modelo') or 'Antminer').strip()
             mac_n = normalizar_mac(d.get('mac'))
             sn_n = normalizar_sn(d.get('serial'))
             miner_uid = f"MAC:{mac_n}" if mac_n else (f"SN:{sn_n}" if sn_n else f"IP:{ag_id}:{ip_c}")
 
-            _quitar_minero_excluido(cur, owner, ip_c, f_id, mac_n)
+            _quitar_minero_excluido(cur, owner_canon, ip_c, f_id, mac_n)
 
             prev_hw = existentes_mac_map.get(mac_n) if mac_n else (existentes_sn_map.get(sn_n) if sn_n else None)
             if prev_hw and prev_hw['ip'] != ip_c:
                 old_hw_ip = prev_hw['ip']
                 old_hw_ag = str(prev_hw.get('agent_id') or 'default')
-                cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner, ag_id, ip_c))
+                cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s", (owner_canon, ag_id, ip_c))
                 cur.execute(
-                    "UPDATE mineros_activos SET ip=%s, agent_id=%s, farm_id=%s, miner_uid=%s, estado='online', ultima_act=%s WHERE owner=%s AND agent_id=%s AND ip=%s",
-                    (ip_c, ag_id, f_id, miner_uid, ahora, owner, old_hw_ag, old_hw_ip)
+                    "UPDATE mineros_activos SET ip=%s, agent_id=%s, farm_id=%s, miner_uid=%s, estado='online', ultima_act=%s WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s",
+                    (ip_c, ag_id, f_id, miner_uid, ahora, owner_canon, old_hw_ag, old_hw_ip)
                 )
-                migrar_ip_en_tablas(cur, owner, old_hw_ip, ip_c)
-                cur.execute("DELETE FROM mineros_descubiertos WHERE owner=%s AND ip=%s AND (agent_id=%s OR farm_id=%s)", (owner, old_hw_ip, old_hw_ag, f_id))
+                migrar_ip_en_tablas(cur, owner_canon, old_hw_ip, ip_c)
+                cur.execute("DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND (agent_id=%s OR farm_id=%s)", (owner_canon, old_hw_ip, old_hw_ag, f_id))
                 existentes_farm_set.discard((prev_hw.get('farm_id') or '', old_hw_ip))
                 existentes_ag_set.discard((old_hw_ag, old_hw_ip))
                 existentes_farm_set.add((f_id, ip_c))
                 existentes_ag_set.add((ag_id, ip_c))
                 actualizados += 1
             else:
+                cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s AND owner != %s", (owner_canon, ag_id, ip_c, owner_canon))
                 cur.execute("""
                     INSERT INTO mineros_activos (
                         ip, owner, agent_id, farm_id, miner_uid, modelo, algoritmo, moneda, unidad,
@@ -2963,12 +3003,15 @@ def api_escaner_agregar():
                         %s, %s
                     )
                     ON CONFLICT (owner, agent_id, ip) DO UPDATE SET
-                        farm_id=EXCLUDED.farm_id, estado='online', ultima_act=EXCLUDED.ultima_act,
+                        farm_id=CASE WHEN EXCLUDED.farm_id != '' THEN EXCLUDED.farm_id ELSE mineros_activos.farm_id END,
+                        modelo=CASE WHEN EXCLUDED.modelo != '' AND EXCLUDED.modelo != 'Antminer' THEN EXCLUDED.modelo ELSE mineros_activos.modelo END,
+                        estado='online',
+                        ultima_act=EXCLUDED.ultima_act,
                         asic_user=CASE WHEN EXCLUDED.asic_pass != '' THEN EXCLUDED.asic_user ELSE mineros_activos.asic_user END,
                         asic_pass=CASE WHEN EXCLUDED.asic_pass != '' THEN EXCLUDED.asic_pass ELSE mineros_activos.asic_pass END
                 """, (
-                    ip_c, owner, ag_id, f_id, miner_uid,
-                    d.get('modelo') or 'Antminer', d.get('algoritmo') or 'SHA-256',
+                    ip_c, owner_canon, ag_id, f_id, miner_uid,
+                    modelo_res, d.get('algoritmo') or 'SHA-256',
                     d.get('moneda') or 'BTC', d.get('unidad') or 'TH/s',
                     a_float_seguro(d.get('hashrate'), 0.0), a_float_seguro(d.get('hashrate'), 0.0),
                     a_int_seguro(d.get('temp_max'), 0), a_float_seguro(d.get('consumo_w'), 0.0),
@@ -2985,25 +3028,29 @@ def api_escaner_agregar():
                     existentes_sn_map[sn_n] = {"ip": ip_c, "agent_id": ag_id, "farm_id": f_id}
 
             if eff_p:
-                _guardar_credenciales_asic(cur, owner, ip_c, eff_u, eff_p, farm_id=f_id, agent_id=ag_id)
+                _guardar_credenciales_asic(cur, owner_canon, ip_c, eff_u, eff_p, farm_id=f_id, agent_id=ag_id)
         else:
-            _quitar_minero_excluido(cur, owner, ip_c, farm_dest, '')
-            if farm_dest:
-                cur.execute("UPDATE mineros_activos SET farm_id=%s WHERE owner=%s AND ip=%s", (farm_dest, owner, ip_c))
-            actualizados += 1
+            _quitar_minero_excluido(cur, owner_canon, ip_c, f_id, '')
+            cur.execute(
+                "UPDATE mineros_activos SET farm_id=COALESCE(NULLIF(%s, ''), farm_id), estado='online', ultima_act=%s WHERE LOWER(owner)=LOWER(%s) AND ip=%s",
+                (f_id, ahora, owner_canon, ip_c)
+            )
+            if cur.rowcount > 0:
+                actualizados += 1
 
         if nombre_custom:
+            cur.execute("DELETE FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND owner != %s", (owner_canon, ip_c, owner_canon))
             cur.execute("""
                 INSERT INTO nombres_mineros (owner, farm_id, agent_id, ip, nombre)
                 VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (owner, ip) DO UPDATE SET nombre=EXCLUDED.nombre, farm_id=EXCLUDED.farm_id
-            """, (owner, farm_dest, agent_src or 'default', ip_c, nombre_custom))
+                ON CONFLICT (owner, ip) DO UPDATE SET nombre=EXCLUDED.nombre, farm_id=COALESCE(NULLIF(EXCLUDED.farm_id, ''), nombres_mineros.farm_id)
+            """, (owner_canon, f_id, ag_id, ip_c, nombre_custom))
 
     if cred_guardada_nueva:
         try:
             cur.execute(
-                "UPDATE usuarios SET miner_user=%s, miner_pass=%s WHERE username=%s",
-                (cred_guardada_nueva[0], cred_guardada_nueva[1], owner)
+                "UPDATE usuarios SET miner_user=%s, miner_pass=%s WHERE LOWER(username)=LOWER(%s)",
+                (cred_guardada_nueva[0], cred_guardada_nueva[1], owner_canon)
             )
         except Exception:
             pass
@@ -3035,7 +3082,7 @@ def api_escaner_agregar():
         if bloqueados > 0:
             msg_lim = (
                 f"Límite máximo de Administrador alcanzado ({limite_efectivo} ASICs)."
-                if str(owner).strip().lower() == 'admin'
+                if str(owner_canon).strip().lower() == 'admin'
                 else f"Tu plan actual permite {limite_efectivo} mineros. Amplía tu capacidad en Planes para añadir más."
             )
             return jsonify({
@@ -3045,6 +3092,19 @@ def api_escaner_agregar():
                 "msg": msg_lim,
                 "bloqueados": bloqueados
             }), 403
+        if no_encontrados > 0 or items:
+            return jsonify({
+                "ok": False,
+                "msg": "No se encontró el ASIC en el último escaneo. Pulsa Escanear Red Ahora e inténtalo nuevamente.",
+                "agregados": 0,
+                "actualizados": 0,
+            }), 404
+        if eliminar_ips:
+            return jsonify({
+                "ok": False,
+                "msg": "El ASIC ya no figuraba activo en esa granja.",
+                "eliminados": 0,
+            }), 404
 
     return jsonify({
         "ok": True,

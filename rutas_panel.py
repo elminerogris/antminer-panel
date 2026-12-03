@@ -969,13 +969,13 @@ def api_eliminar_mineros():
         if not ip_clean:
             continue
 
-        cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
+        cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
         filas_prev = cur.fetchall() or []
         if filas_prev:
             for fp in filas_prev:
                 _marcar_minero_excluido_panel(cur, usr_actual, ip_clean, fp.get('farm_id') or '', fp.get('mac') or '')
         else:
-            cur.execute("SELECT farm_id, mac FROM mineros_descubiertos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_clean))
+            cur.execute("SELECT farm_id, mac FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_clean))
             r_desc = cur.fetchone()
             _marcar_minero_excluido_panel(
                 cur, usr_actual, ip_clean,
@@ -983,11 +983,11 @@ def api_eliminar_mineros():
                 (r_desc.get('mac') if r_desc else '') or ''
             )
 
-        cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
+        cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
         eliminados += cur.rowcount
-        cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
-        cur.execute("DELETE FROM logs_mineros WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
-        cur.execute("DELETE FROM cola_comandos WHERE owner=%s AND ip=%s", (usr_actual, ip_clean))
+        cur.execute("DELETE FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
+        cur.execute("DELETE FROM logs_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
+        cur.execute("DELETE FROM cola_comandos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
     return jsonify({"status": "ok", "eliminados": eliminados})
 
 @panel_bp.route('/api/guardar_tarifa', methods=['POST'])
@@ -1165,7 +1165,7 @@ def index():
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    cur.execute("SELECT tarifa_kwh, comision_pool, plan, saldo, api_key FROM usuarios WHERE username=%s", (usr_actual,))
+    cur.execute("SELECT tarifa_kwh, comision_pool, plan, saldo, api_key FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
     u_row = cur.fetchone() or {}
     tarifa_kwh = a_float_seguro(u_row.get('tarifa_kwh'), 0.0)
     comision_pool = min(100.0, max(0.0, a_float_seguro(u_row.get('comision_pool'), 0.0)))
@@ -1173,10 +1173,10 @@ def index():
     session['plan'] = u_row.get('plan', session.get('plan', 'Gratis'))
     session['saldo'] = u_row.get('saldo', session.get('saldo', 0.0))
 
-    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (usr_actual,))
     mineros = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
 
-    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     nombres_dict = {row['ip']: row['nombre'] for row in cur.fetchall()}
 
     datos_red = obtener_datos_red()
@@ -1683,20 +1683,20 @@ def mineros():
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    cur.execute("SELECT tarifa_kwh, comision_pool FROM usuarios WHERE username=%s", (usr_actual,))
+    cur.execute("SELECT tarifa_kwh, comision_pool FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
     u_row = cur.fetchone() or {}
     tarifa_kwh = max(0.0, a_float_seguro(u_row.get('tarifa_kwh'), 0.0))
     comision_pool = min(100.0, max(0.0, a_float_seguro(u_row.get('comision_pool'), 0.0)))
 
-    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (usr_actual,))
     filas = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
 
-    cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     nombres_rows = cur.fetchall() or []
     nombres_dict_farm = {(r.get('farm_id') or '', r['ip']): r['nombre'] for r in nombres_rows if r.get('nombre')}
     nombres_dict = {row['ip']: row['nombre'] for row in nombres_rows if row.get('nombre')}
 
-    cur.execute("SELECT farm_id, nombre, ciudad FROM granjas_sedes WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT farm_id, nombre, ciudad FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     sedes_dict = {
         str(row['farm_id']).strip(): row
         for row in (cur.fetchall() or [])
@@ -1803,7 +1803,7 @@ def granjas():
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     _asegurar_cols_gps_sedes(cur)
 
-    cur.execute("SELECT * FROM granjas_sedes WHERE owner=%s ORDER BY id ASC", (usr_actual,))
+    cur.execute("SELECT * FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) ORDER BY id ASC", (usr_actual,))
     sedes_db = cur.fetchall()
 
     agentes_por_farm = {}
@@ -1821,11 +1821,12 @@ def granjas():
     except Exception:
         pass
 
-    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (usr_actual,))
     filas = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
 
-    cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     nombres_rows = cur.fetchall() or []
+    nombres_dict_farm = {(r.get('farm_id') or '', r['ip']): r['nombre'] for r in nombres_rows if r.get('nombre')}
     nombres_dict = {row['ip']: row['nombre'] for row in nombres_rows if row.get('nombre')}
 
     grupos = {}
@@ -1936,6 +1937,15 @@ def granjas():
             'hashrate': 0.0, 'consumo_kw': 0.0, 'temp_max': 0, 'mineros': []
         }
 
+    agent_to_farm_g = {}
+    for g_fid, g_obj in grupos.items():
+        if g_obj.get('agent_id'):
+            agent_to_farm_g[g_obj['agent_id']] = g_fid
+        for ag_item in (g_obj.get('agentes') or []):
+            ag_k = str(ag_item.get('agent_id') or '').strip()
+            if ag_k:
+                agent_to_farm_g[ag_k] = g_fid
+
     for m in filas:
         ip = m['ip']
         ciudad = str(m.get('farm_city') or 'Santa Cruz de la Sierra')
@@ -1947,7 +1957,13 @@ def granjas():
 
         subred = ".".join(ip.split('.')[:3]) + ".x" if '.' in ip else "LAN"
         ag_id = str(m.get('agent_id') or 'default').strip() or 'default'
-        fid = str(m.get('farm_id') or ag_id).strip() or 'default'
+        fid_raw = str(m.get('farm_id') or '').strip()
+        if fid_raw and fid_raw in grupos:
+            fid = fid_raw
+        elif ag_id in agent_to_farm_g:
+            fid = agent_to_farm_g[ag_id]
+        else:
+            fid = fid_raw or ag_id or 'default'
 
         gw_reportado = str(m.get('gateway') or '').strip()
         gw_fallback = (".".join(ip.split('.')[:3]) + ".1") if '.' in ip else "192.168.0.1"
@@ -2019,9 +2035,10 @@ def granjas():
         else:
             g['offline'] += 1
 
+        nombre_custom_g = nombres_dict_farm.get((m.get('farm_id') or '', ip)) or nombres_dict_farm.get((fid, ip))
         g['mineros'].append({
             'ip': ip,
-            'nombre': nombre_inteligente_minero(ip, nombres_dict, m.get('worker1')),
+            'nombre': nombre_custom_g or nombre_inteligente_minero(ip, nombres_dict, m.get('worker1')),
             'modelo': m.get('modelo') or 'Antminer',
             'online': es_online,
             'hashrate': hr,

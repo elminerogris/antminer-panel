@@ -697,8 +697,9 @@
     window.addEventListener('emg:live-update', function(ev) {
         const doc = ev && ev.detail && ev.detail.doc;
         if (!doc) return;
+        const fromScanner = !!(ev && ev.detail && ev.detail.fromScanner);
         const modalAbierto = Array.from(document.querySelectorAll('.farm-modal-overlay, .cp-overlay')).some(m => m.style.display === 'flex');
-        if (modalAbierto || document.querySelector('.asic-dragging')) {
+        if (!fromScanner && (modalAbierto || document.querySelector('.asic-dragging'))) {
             if (typeof scanState !== 'undefined' && scanState.lastKpis && scanState.lastKpis.totAsics > 0) {
                 aplicarKpisAlDom();
             }
