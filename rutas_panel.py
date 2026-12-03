@@ -15,6 +15,7 @@ from utils import (
     parsear_dispositivo, fijar_cookie_dispositivo, determinar_credenciales_defecto,
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro,
     enmascarar_email, enviar_email_codigo, calcular_dias_pro_restantes,
+    evaluar_plan_usuario,
     obtener_ubicacion_ip, desglosar_dispositivo_info, resolver_modelo_comercial,
     generar_qr_base64, normalizar_mac, normalizar_sn,
     deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria
@@ -2073,7 +2074,7 @@ def alertas():
             u_temp = a_int_seguro(request.form.get('umbral_temp'), 80)
             u_hr = a_float_seguro(request.form.get('umbral_hr'), 50.0)
             activas = 1 if request.form.get('alertas_activas') == '1' else 0
-            cur.execute("UPDATE usuarios SET tg_token=%s, tg_chat_id=%s, umbral_temp=%s, umbral_hr=%s, alertas_activas=%s WHERE username=%s",
+            cur.execute("UPDATE usuarios SET tg_token=%s, tg_chat_id=%s, umbral_temp=%s, umbral_hr=%s, alertas_activas=%s WHERE LOWER(username)=LOWER(%s)",
                         (tg_token, tg_chat_id, u_temp, u_hr, activas, usr_actual))
             msg = "Configuración de Telegram y umbrales de alerta guardada."
         elif accion == 'guardar_automatizacion':
@@ -2137,7 +2138,7 @@ def alertas():
                     prot_fan_on=%s, prot_fan_accion=%s, prot_wakeup_on=%s, prot_wakeup_min=%s,
                     curt_activo=%s, curt_inicio=%s, curt_fin=%s, curt_accion=%s,
                     curt_estado_actual=CASE WHEN %s = 0 THEN 'normal' ELSE curt_estado_actual END
-                WHERE username=%s
+                WHERE LOWER(username)=LOWER(%s)
             """, (wd_activo, wd_alcance, wd_granjas, wd_mineros, wd_zero_hr, wd_cold_on, wd_cold_temp,
                   wd_amb_cold_on, wd_amb_cold_temp, wd_dead_board, wd_gracia_min, wd_cooldown_min,
                   wd_cuarentena_on, wd_max_reinicios, prot_activo, prot_temp_on, prot_temp_val, prot_temp_accion,
@@ -2318,7 +2319,7 @@ def ajustes():
         accion = request.form.get('accion')
         if accion == 'regenerar_key':
             nueva_k = generar_api_key()
-            cur.execute("UPDATE usuarios SET api_key=%s WHERE username=%s", (nueva_k, usr_actual))
+            cur.execute("UPDATE usuarios SET api_key=%s WHERE LOWER(username)=LOWER(%s)", (nueva_k, usr_actual))
             msg = "Tu API Key ha sido regenerada con éxito."
         elif accion == 'guardar_red_agente':
             subnet = request.form.get('subnet', '192.168.0').strip()
@@ -2328,12 +2329,12 @@ def ajustes():
             if tarifa_raw is not None and str(tarifa_raw).strip() != '':
                 tarifa = a_float_seguro(tarifa_raw, 0.0)
                 cur.execute(
-                    "UPDATE usuarios SET subnet=%s, tarifa_kwh=%s, miner_user=%s, miner_pass=%s WHERE username=%s",
+                    "UPDATE usuarios SET subnet=%s, tarifa_kwh=%s, miner_user=%s, miner_pass=%s WHERE LOWER(username)=LOWER(%s)",
                     (subnet, tarifa, miner_user, miner_pass, usr_actual)
                 )
             else:
                 cur.execute(
-                    "UPDATE usuarios SET subnet=%s, miner_user=%s, miner_pass=%s WHERE username=%s",
+                    "UPDATE usuarios SET subnet=%s, miner_user=%s, miner_pass=%s WHERE LOWER(username)=LOWER(%s)",
                     (subnet, miner_user, miner_pass, usr_actual)
                 )
             msg = "Preferencias de red y credenciales de minero guardadas correctamente."
@@ -2350,14 +2351,14 @@ def ajustes():
                 if cur.fetchone():
                     msg = "Ese nombre de usuario ya está en uso por otra cuenta."
                 else:
-                    cur.execute("UPDATE usuarios SET username=%s WHERE username=%s", (nuevo_u, usr_actual))
+                    cur.execute("UPDATE usuarios SET username=%s WHERE LOWER(username)=LOWER(%s)", (nuevo_u, usr_actual))
                     for tbl, col in [
                         ('mineros_activos', 'owner'), ('granjas_sedes', 'owner'),
                         ('nombres_mineros', 'owner'), ('logs_mineros', 'owner'),
                         ('historial_nube', 'owner'), ('cola_comandos', 'owner'),
                         ('registro_alertas', 'owner'), ('movimientos_saldo', 'username')
                     ]:
-                        cur.execute(f"UPDATE {tbl} SET {col}=%s WHERE {col}=%s", (nuevo_u, usr_actual))
+                        cur.execute(f"UPDATE {tbl} SET {col}=%s WHERE LOWER({col})=LOWER(%s)", (nuevo_u, usr_actual))
                     session['usuario'] = nuevo_u
                     usr_actual = nuevo_u
                     msg = f"Nombre de usuario actualizado a '{nuevo_u}' correctamente."
@@ -2365,17 +2366,17 @@ def ajustes():
             p1 = request.form.get('nueva_pass', '')
             p2 = request.form.get('confirm_pass', '')
             if p1 and p1 == p2:
-                cur.execute("UPDATE usuarios SET password=%s WHERE username=%s", (generate_password_hash(p1), usr_actual))
+                cur.execute("UPDATE usuarios SET password=%s WHERE LOWER(username)=LOWER(%s)", (generate_password_hash(p1), usr_actual))
                 msg = "Contraseña actualizada y cifrada correctamente."
             else:
                 msg = "Las contraseñas no coinciden."
         elif accion == 'guardar_telegram':
             tg_tok = (request.form.get('tg_token') or '').strip()
             tg_cid = (request.form.get('tg_chat_id') or '').strip()
-            cur.execute("UPDATE usuarios SET tg_token=%s, tg_chat_id=%s WHERE username=%s", (tg_tok, tg_cid, usr_actual))
+            cur.execute("UPDATE usuarios SET tg_token=%s, tg_chat_id=%s WHERE LOWER(username)=LOWER(%s)", (tg_tok, tg_cid, usr_actual))
             msg = "Configuración de Telegram guardada correctamente."
         elif accion == 'probar_telegram':
-            cur.execute("SELECT tg_token, tg_chat_id FROM usuarios WHERE username=%s", (usr_actual,))
+            cur.execute("SELECT tg_token, tg_chat_id FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
             cfg_tg = cur.fetchone() or {}
             tok = cfg_tg.get('tg_token') or ''
             cid = cfg_tg.get('tg_chat_id') or ''
@@ -2385,11 +2386,11 @@ def ajustes():
             else:
                 msg = "Primero debes ingresar y guardar tu Token y Chat ID de Telegram."
 
-    cur.execute("SELECT * FROM usuarios WHERE username=%s", (usr_actual,))
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
     u_data = cur.fetchone() or {}
     if not u_data.get('api_key'):
         nueva_k = generar_api_key()
-        cur.execute("UPDATE usuarios SET api_key=%s WHERE username=%s", (nueva_k, usr_actual))
+        cur.execute("UPDATE usuarios SET api_key=%s WHERE LOWER(username)=LOWER(%s)", (nueva_k, usr_actual))
         u_data['api_key'] = nueva_k
 
     totp_activo = bool(a_int_seguro(u_data.get('totp_activo'), 0) == 1)
@@ -2596,25 +2597,30 @@ def plan():
     usr_actual = session.get('usuario', 'Admin')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT username, rol, plan, saldo, pro_hasta, limite_mineros FROM usuarios WHERE username=%s", (usr_actual,))
+    cur.execute(
+        "SELECT username, rol, plan, saldo, pro_hasta, limite_mineros FROM usuarios WHERE LOWER(username)=LOWER(%s)",
+        (usr_actual,)
+    )
     u = cur.fetchone() or {}
-    session['plan'] = u.get('plan', session.get('plan', 'Gratis'))
+    owner_real = str(u.get('username') or usr_actual).strip() or usr_actual
+    session['plan'] = u.get('plan') or session.get('plan') or 'Gratis'
     session['saldo'] = round(a_float_seguro(u.get('saldo'), 0.0), 2)
 
-    cur.execute("SELECT * FROM mineros_activos WHERE owner=%s ORDER BY ultima_act DESC", (usr_actual,))
-    activos_dedup = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner_real,))
+    activos_dedup = deduplicar_mineros_activos(cur, owner_real, cur.fetchall(), limpiar_db=True)
     mineros_usados = len(activos_dedup)
     granjas_usadas_set = {str(r.get('farm_id') or '').strip() for r in activos_dedup if str(r.get('farm_id') or '').strip()}
-    cur.execute("SELECT COUNT(*) AS cnt FROM granjas_sedes WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT COUNT(*) AS cnt FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s)", (owner_real,))
     row_gs = cur.fetchone()
     cnt_g = len(granjas_usadas_set)
     cnt_gs = a_int_seguro(row_gs['cnt'] if row_gs else 0, 0)
     granjas_usadas = max(cnt_g, cnt_gs, 1 if mineros_usados > 0 else 0)
 
     _, limite_mineros_efectivo, dias_rest = evaluar_plan_usuario(cur, u)
+    limite_mineros_efectivo = max(0, a_int_seguro(limite_mineros_efectivo, 3))
     pro_hasta = str(u.get('pro_hasta') or '').strip()
 
-    if str(usr_actual).strip().lower() == 'admin':
+    if str(owner_real).strip().lower() == 'admin':
         granjas_max = 999
         plan_display = f'Admin ({limite_mineros_efectivo} ASICs)'
     elif limite_mineros_efectivo <= 4:
@@ -3194,7 +3200,7 @@ def exportar_csv():
         return redirect('/plan')
 
     con = get_db(); cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT ip, modelo, algoritmo, moneda, hashrate, temp_max, consumo_w, estado, ultima_act FROM mineros_activos WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT ip, modelo, algoritmo, moneda, hashrate, temp_max, consumo_w, estado, ultima_act FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     filas = sorted(cur.fetchall(), key=ordenar_ip_key)
     output = io.StringIO(); writer = csv.writer(output)
     writer.writerow(['IP', 'Modelo', 'Algoritmo', 'Moneda', 'Hashrate', 'Temp Max (C)', 'Consumo (W)', 'Estado'])
@@ -3217,14 +3223,14 @@ def exportar_reporte_mensual():
 
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT tarifa_kwh, comision_pool FROM usuarios WHERE username=%s", (usr_actual,))
+    cur.execute("SELECT tarifa_kwh, comision_pool FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
     u_row = cur.fetchone() or {}
     tarifa = max(0.0, a_float_seguro(u_row.get('tarifa_kwh'), 0.0))
     comision_pool = min(100.0, max(0.0, a_float_seguro(u_row.get('comision_pool'), 0.0)))
 
-    cur.execute("SELECT DISTINCT ON (ip) * FROM mineros_activos WHERE owner=%s ORDER BY ip, ultima_act DESC", (usr_actual,))
+    cur.execute("SELECT DISTINCT ON (ip) * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ip, ultima_act DESC", (usr_actual,))
     filas = sorted(cur.fetchall(), key=ordenar_ip_key)
-    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     nombres_dict = {r['ip']: r['nombre'] for r in cur.fetchall()}
 
     datos_red = obtener_datos_red()

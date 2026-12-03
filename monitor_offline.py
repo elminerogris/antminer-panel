@@ -219,7 +219,7 @@ def _enviar_resumen_diario(cur, owner, tg_tok, tg_cid, umbral_t, ahora_utc_str, 
     fecha_bo_str = ahora_bo.strftime("%d/%m/%Y %H:%M")
 
     lineas = [
-        f"☀️ <b>RESUMEN DIARIO — EL MINERO GRIS</b>",
+        "☀️ <b>RESUMEN DIARIO — EL MINERO GRIS</b>",
         f"📅 {fecha_bo_str} (Hora Bolivia)",
         "",
         f"🖥️ Equipos: <b>{online} en línea</b> / {total} totales" + (f" ({offline} offline)" if offline > 0 else ""),

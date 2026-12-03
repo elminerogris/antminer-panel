@@ -8,7 +8,7 @@ from utils import (
     LIMITE_MINEROS_GRATIS, login_required, es_super_admin, a_int_seguro, a_float_seguro,
     evaluar_plan_usuario, obtener_datos_red, calcular_segundos_desconectado,
     ordenar_ip_key, render_seguro, generar_totp_secret, verificar_totp, notificar_alerta_seguridad,
-    generar_qr_base64
+    generar_qr_base64, parsear_fecha_pro_hasta
 )
 
 admin_bp = Blueprint('admin_bp', __name__)
@@ -300,14 +300,9 @@ def admin_panel():
             target = cur.fetchone()
             if target:
                 base_dt = datetime.utcnow()
-                ph_prev = str(target.get('pro_hasta') or '').strip()
-                if ph_prev:
-                    try:
-                        dt_p = datetime.strptime(ph_prev, "%Y-%m-%d %H:%M:%S")
-                        if dt_p > base_dt:
-                            base_dt = dt_p
-                    except:
-                        pass
+                dt_p = parsear_fecha_pro_hasta(target.get('pro_hasta'))
+                if dt_p and dt_p > base_dt:
+                    base_dt = dt_p
                 nueva_exp = (base_dt + timedelta(days=dias)).strftime("%Y-%m-%d %H:%M:%S")
                 cur.execute("UPDATE usuarios SET plan='Pro', pro_hasta=%s, limite_mineros=%s WHERE id=%s",
                             (nueva_exp, lim_m, uid))

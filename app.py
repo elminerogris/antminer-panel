@@ -294,7 +294,7 @@ def asegurar_bd():
                     cur = con.cursor()
                     usr_real = session.get('admin_real') or session.get('usuario_real') or session.get('usuario')
                     cur.execute(
-                        "UPDATE usuarios SET ultima_conexion=%s WHERE username=%s",
+                        "UPDATE usuarios SET ultima_conexion=%s WHERE LOWER(username)=LOWER(%s)",
                         (datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"), usr_real)
                     )
                 except:
@@ -321,7 +321,7 @@ def inyectar_globales():
             if row and row.get('valor'):
                 anuncio = str(row['valor']).strip()
             cur.execute(
-                "SELECT username, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE username=%s",
+                "SELECT username, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE LOWER(username)=LOWER(%s)",
                 (session['usuario'],)
             )
             urow = cur.fetchone()

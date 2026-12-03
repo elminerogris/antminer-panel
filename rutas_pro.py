@@ -31,7 +31,7 @@ def controlar_acceso_tecnico():
         try:
             con = get_db()
             cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            cur.execute("SELECT username, parent_owner, rol FROM usuarios WHERE username=%s", (session['usuario'],))
+            cur.execute("SELECT username, parent_owner, rol FROM usuarios WHERE LOWER(username)=LOWER(%s)", (session['usuario'],))
             u = cur.fetchone()
             if u and str(u.get('rol') or 'owner').lower() == 'tecnico' and u.get('parent_owner'):
                 session['usuario_real'] = u['username']
@@ -67,19 +67,19 @@ def gestion_avanzada():
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    cur.execute("SELECT COUNT(*) as total FROM enlaces_hosting WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT COUNT(*) as total FROM enlaces_hosting WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     r_links = cur.fetchone() or {}
     total_links = r_links.get('total', 0)
 
-    cur.execute("SELECT COUNT(*) as total FROM hosting_cuentas WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT COUNT(*) as total FROM hosting_cuentas WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     r_cuentas = cur.fetchone() or {}
     total_cuentas = r_cuentas.get('total', 0)
 
-    cur.execute("SELECT COUNT(*) as total FROM usuarios WHERE parent_owner=%s AND rol='tecnico'", (usr_actual,))
+    cur.execute("SELECT COUNT(*) as total FROM usuarios WHERE LOWER(parent_owner)=LOWER(%s) AND rol='tecnico'", (usr_actual,))
     r_tec = cur.fetchone() or {}
     total_tecnicos = r_tec.get('total', 0)
 
-    cur.execute("SELECT COUNT(*) as total FROM firmware_ota WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT COUNT(*) as total FROM firmware_ota WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     r_fw = cur.fetchone() or {}
     total_firmwares = r_fw.get('total', 0)
 
@@ -491,11 +491,11 @@ def gestion_tecnicos():
                     msg = f"Sub-cuenta Técnico '{u_tec}' creada correctamente."
         elif accion == 'eliminar_tecnico':
             tid = a_int_seguro(request.form.get('tec_id'), 0)
-            cur.execute("DELETE FROM usuarios WHERE id=%s AND parent_owner=%s AND rol='tecnico'", (tid, usr_actual))
+            cur.execute("DELETE FROM usuarios WHERE id=%s AND LOWER(parent_owner)=LOWER(%s) AND rol='tecnico'", (tid, usr_actual))
             msg = "Cuenta de técnico eliminada."
 
     cur.execute(
-        "SELECT id, username, fecha_registro, ultima_conexion FROM usuarios WHERE parent_owner=%s AND rol='tecnico' ORDER BY id DESC",
+        "SELECT id, username, fecha_registro, ultima_conexion FROM usuarios WHERE LOWER(parent_owner)=LOWER(%s) AND rol='tecnico' ORDER BY id DESC",
         (usr_actual,)
     )
     tecnicos = cur.fetchall()

@@ -3,7 +3,7 @@ import psycopg2.extras, json, os, uuid, hmac, hashlib, urllib.request, urllib.er
 from datetime import datetime, timedelta
 
 from db import get_db
-from utils import login_required, a_float_seguro, a_int_seguro, enviar_telegram, generar_qr_base64
+from utils import login_required, a_float_seguro, a_int_seguro, enviar_telegram, generar_qr_base64, parsear_fecha_pro_hasta
 
 pagos_bp = Blueprint('pagos_bp', __name__)
 
@@ -50,7 +50,7 @@ def _acreditar_pago_si_corresponde(cur, order_id, payment_id="", status_remoto="
 
     monto = round(a_float_seguro(pago.get("monto_usd"), 0.0), 2)
     uname = pago["username"]
-    cur.execute("UPDATE usuarios SET saldo = COALESCE(saldo, 0) + %s WHERE username=%s", (monto, uname))
+    cur.execute("UPDATE usuarios SET saldo = COALESCE(saldo, 0) + %s WHERE LOWER(username)=LOWER(%s)", (monto, uname))
     cur.execute(
         "INSERT INTO movimientos_saldo (username, tipo, monto, nota, fecha) VALUES (%s, 'deposito', %s, %s, %s)",
         (uname, monto, f"Recarga automática USDT ({order_id})", ahora)
@@ -58,7 +58,7 @@ def _acreditar_pago_si_corresponde(cur, order_id, payment_id="", status_remoto="
 
     # Notificar por Telegram si el usuario lo tiene configurado
     try:
-        cur.execute("SELECT tg_token, tg_chat_id FROM usuarios WHERE username=%s", (uname,))
+        cur.execute("SELECT tg_token, tg_chat_id FROM usuarios WHERE LOWER(username)=LOWER(%s)", (uname,))
         u_tg = cur.fetchone()
         if u_tg and u_tg.get("tg_token") and u_tg.get("tg_chat_id"):
             enviar_telegram(
@@ -87,8 +87,8 @@ def api_crear_pago_usdt():
     monto = round(a_float_seguro(data.get("monto"), 0.0), 2)
     red = str(data.get("red") or "usdttrc20").strip().lower()
 
-    if monto < 5.0 or monto > 5000.0:
-        return jsonify({"ok": False, "msg": "El monto debe estar entre $5 y $5,000 USDT."}), 400
+    if monto < 3.0 or monto > 5000.0:
+        return jsonify({"ok": False, "msg": "El monto debe estar entre $3 y $5,000 USDT."}), 400
     if red not in REDES_VALIDAS:
         red = "usdttrc20"
 
@@ -159,7 +159,7 @@ def api_estado_pago(order_id):
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute(
-        "SELECT * FROM pagos_usdt WHERE order_id=%s AND username=%s LIMIT 1",
+        "SELECT * FROM pagos_usdt WHERE order_id=%s AND LOWER(username)=LOWER(%s) LIMIT 1",
         (order_id, username)
     )
     pago = cur.fetchone()
@@ -220,7 +220,7 @@ def api_historial_pagos():
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute(
-        "SELECT order_id, monto_usd, pay_currency, estado, fecha_creacion, fecha_pago FROM pagos_usdt WHERE username=%s ORDER BY id DESC LIMIT 15",
+        "SELECT order_id, monto_usd, pay_currency, estado, fecha_creacion, fecha_pago FROM pagos_usdt WHERE LOWER(username)=LOWER(%s) ORDER BY id DESC LIMIT 15",
         (username,)
     )
     return jsonify({"ok": True, "pagos": cur.fetchall()}), 200
@@ -250,7 +250,7 @@ def api_activar_pro_con_saldo():
     elif asics_in > 0:
         if asics_in % 10 != 0:
             asics_in = ((asics_in // 10) + 1) * 10
-        asics = max(10, asics_in)
+        asics = min(5000, max(10, asics_in))
         costo_mensual = round((asics / 10.0) * 3.0, 2)
         plan_nombre = f"Personalizado ({asics} ASICs)"
     else:
@@ -262,7 +262,7 @@ def api_activar_pro_con_saldo():
 
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT id, saldo, pro_hasta FROM usuarios WHERE username=%s", (username,))
+    cur.execute("SELECT id, saldo, pro_hasta FROM usuarios WHERE LOWER(username)=LOWER(%s)", (username,))
     u = cur.fetchone()
     if not u:
         return jsonify({"ok": False, "msg": "Usuario no encontrado"}), 404
@@ -284,14 +284,9 @@ def api_activar_pro_con_saldo():
     nuevo_saldo = round(saldo_real - costo, 2)
 
     base_dt = datetime.utcnow()
-    ph_prev = str(u.get("pro_hasta") or "").strip()
-    if ph_prev:
-        try:
-            dt_p = datetime.strptime(ph_prev, "%Y-%m-%d %H:%M:%S")
-            if dt_p > base_dt:
-                base_dt = dt_p
-        except Exception:
-            pass
+    dt_p = parsear_fecha_pro_hasta(u.get("pro_hasta"))
+    if dt_p and dt_p > base_dt:
+        base_dt = dt_p
     nueva_exp = (base_dt + timedelta(days=30 * meses)).strftime("%Y-%m-%d %H:%M:%S")
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -346,7 +341,7 @@ def api_canjear_cupon():
 
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT id, limite_mineros, pro_hasta FROM usuarios WHERE username=%s", (username,))
+    cur.execute("SELECT id, limite_mineros, pro_hasta FROM usuarios WHERE LOWER(username)=LOWER(%s)", (username,))
     u = cur.fetchone()
     if not u:
         return jsonify({"ok": False, "msg": "Usuario no encontrado."}), 404
@@ -379,7 +374,7 @@ def api_canjear_cupon():
     )
 
     cur.execute(
-        "UPDATE usuarios SET limite_mineros=10, pro_hasta=%s WHERE id=%s",
+        "UPDATE usuarios SET plan='Pro', limite_mineros=10, pro_hasta=%s WHERE id=%s",
         (EXPIRACION_CUPON, u["id"])
     )
 

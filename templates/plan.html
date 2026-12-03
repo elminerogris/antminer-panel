@@ -629,9 +629,9 @@
             <div>
                 <h1>Plan y facturación</h1>
                 <div class="billing-subtitle">
-                    Estás en el plan <b>{{ current_plan }}</b>
+                    Estás en el plan <b>{{ current_plan|default('Free', true) }}</b>
                     {% if pro_dias_restantes %}
-                    · <span style="color:var(--accent-green, #10b981); font-weight:600;">{{ pro_dias_restantes }} días activos (hasta {{ pro_hasta }})</span>
+                    · <span style="color:var(--accent-green, #10b981); font-weight:600;">{{ pro_dias_restantes }} días activos (hasta {{ pro_hasta|default('', true) }})</span>
                     {% endif %}
                 </div>
             </div>
@@ -639,7 +639,7 @@
         <div class="wallet-chip">
             <div class="wallet-chip-meta">
                 <small>Saldo Disponible</small>
-                <strong translate="no">${{ "%.2f"|format(saldo) }} USDT</strong>
+                <strong translate="no">${{ "%.2f"|format(saldo|default(0.0, true)|float) }} USDT</strong>
             </div>
             <button type="button" class="btn-quick-recharge" onclick="abrirRecargaUsdt(6)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -656,22 +656,26 @@
             </span>
             <span>Tu uso actual</span>
         </div>
+        {% set g_usadas = granjas_usadas|default(0, true)|int %}
+        {% set g_max = granjas_max|default(1, true)|int %}
+        {% set m_usados = mineros_usados|default(0, true)|int %}
+        {% set m_max = limite_mineros_efectivo|default(3, true)|int %}
         <div class="usage-row">
             <div class="usage-meta">
                 <span class="usage-label">Granjas</span>
-                <span class="usage-val">{{ granjas_usadas }} / {{ granjas_max }}</span>
+                <span class="usage-val">{{ g_usadas }} / {{ g_max }}</span>
             </div>
             <div class="progress-bar-bg">
-                <div class="progress-bar-fill" style="width: {{ [((granjas_usadas / granjas_max) * 100)|round, 100]|min if granjas_max > 0 else 100 }}%;"></div>
+                <div class="progress-bar-fill" style="width: {{ [((g_usadas / g_max) * 100)|round, 100]|min if g_max > 0 else 100 }}%;"></div>
             </div>
         </div>
         <div class="usage-row">
             <div class="usage-meta">
                 <span class="usage-label">Mineros</span>
-                <span class="usage-val">{{ mineros_usados }} / {{ limite_mineros_efectivo }}</span>
+                <span class="usage-val">{{ m_usados }} / {{ m_max }}</span>
             </div>
             <div class="progress-bar-bg">
-                <div class="progress-bar-fill" style="width: {{ [((mineros_usados / limite_mineros_efectivo) * 100)|round, 100]|min if limite_mineros_efectivo > 0 else 100 }}%;"></div>
+                <div class="progress-bar-fill" style="width: {{ [((m_usados / m_max) * 100)|round, 100]|min if m_max > 0 else 100 }}%;"></div>
             </div>
         </div>
     </div>
@@ -743,7 +747,7 @@
         </div>
 
         <!-- 4. PERSONALIZADO / A MEDIDA (DE 10 EN 10 ASIC) -->
-        <div class="plan-card custom-card {{ 'current' if 'Personalizado' in current_plan else '' }}">
+        <div class="plan-card custom-card {{ 'current' if 'Personalizado' in (current_plan|default('', true)) else '' }}">
             <span class="plan-card-tag" style="background:#4f46e5;">★ A MEDIDA</span>
             <div>
                 <div class="plan-name">Personalizado</div>
@@ -1083,12 +1087,26 @@
     }
 
     function copiarDireccionUsdt(btn) {
-        const addr = document.getElementById('payAddressTxt').innerText;
-        navigator.clipboard.writeText(addr).then(() => {
+        const addr = (document.getElementById('payAddressTxt').innerText || '').trim();
+        if (!addr) return;
+        const marcarCopiada = () => {
             const orig = btn.innerHTML;
             btn.innerText = 'Copiada';
             setTimeout(() => { btn.innerHTML = orig; }, 2000);
-        });
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(addr).then(marcarCopiada).catch(() => {});
+        } else {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = addr;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                marcarCopiada();
+            } catch (e) {}
+        }
     }
 
     async function cargarHistorialPagos() {

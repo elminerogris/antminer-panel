@@ -274,18 +274,33 @@ def es_cuenta_pro(username, plan_str="", pro_hasta_str=""):
     son 100% gratuitas para todos los usuarios. El cobro rige únicamente por capacidad de máquinas."""
     return True
 
-def calcular_dias_pro_restantes(pro_hasta_str):
+def parsear_fecha_pro_hasta(pro_hasta_str):
+    """Parsea pro_hasta en formatos comunes UTC; fechas sin hora vencen al final del día."""
     ph = str(pro_hasta_str or '').strip()
     if not ph:
         return None
-    try:
-        dt_exp = datetime.strptime(ph, "%Y-%m-%d %H:%M:%S")
-        diff = (dt_exp - datetime.utcnow()).total_seconds()
-        if diff <= 0:
-            return 0
-        return max(1, int((diff + 86399) // 86400))
-    except:
+    for fmt, end_of_day in (
+        ("%Y-%m-%d %H:%M:%S", False),
+        ("%Y-%m-%dT%H:%M:%S", False),
+        ("%Y-%m-%d", True),
+    ):
+        try:
+            dt = datetime.strptime(ph[:19] if not end_of_day else ph[:10], fmt)
+            if end_of_day:
+                dt = dt.replace(hour=23, minute=59, second=59)
+            return dt
+        except Exception:
+            continue
+    return None
+
+def calcular_dias_pro_restantes(pro_hasta_str):
+    dt_exp = parsear_fecha_pro_hasta(pro_hasta_str)
+    if not dt_exp:
         return None
+    diff = (dt_exp - datetime.utcnow()).total_seconds()
+    if diff <= 0:
+        return 0
+    return max(1, int((diff + 86399) // 86400))
 
 def evaluar_plan_usuario(cur, u_row):
     """Verifica límites de máquinas y cupones promocionales de capacidad.
@@ -308,11 +323,15 @@ def evaluar_plan_usuario(cur, u_row):
         if dias_rest is not None and dias_rest > 0:
             lim_efectivo = lim_cfg if lim_cfg > LIMITE_MINEROS_GRATIS else LIMITE_MINEROS_GRATIS
             return True, lim_efectivo, dias_rest
-        try:
-            cur.execute("UPDATE usuarios SET plan='Gratis', pro_hasta='', limite_mineros=0 WHERE username=%s", (uname,))
-        except Exception:
-            pass
-        return True, LIMITE_MINEROS_GRATIS, 0
+        if dias_rest == 0:
+            try:
+                cur.execute(
+                    "UPDATE usuarios SET plan='Gratis', pro_hasta='', limite_mineros=0 WHERE LOWER(username)=LOWER(%s)",
+                    (uname,)
+                )
+            except Exception:
+                pass
+            return True, LIMITE_MINEROS_GRATIS, 0
 
     # Sin plan temporal activo ni cupón: estrictamente 3 mineros gratis (nunca hereda límites mayores)
     if lim_cfg > 0 and str(u_row.get('plan') or 'Gratis').strip().lower() != 'gratis':
