@@ -3,7 +3,7 @@ import psycopg2.extras, json, time, io, hashlib, zipfile, re, urllib.request, th
 from datetime import datetime, timedelta
 
 from db import get_db
-from tunel import enviar_orden_tunel, enviar_peticion_proxy
+from tunel import enviar_orden_tunel, enviar_peticion_proxy, tunel_esta_activo, segundos_desde_desconexion_ws, limpiar_desconexion_ws
 from utils import (
     APK_VERSION_CODE, APK_VERSION_NAME, login_required, generar_api_key,
     verificar_password, a_int_seguro, a_float_seguro, evaluar_plan_usuario,
@@ -24,6 +24,7 @@ _col_app_ver_ok = False
 _col_pub_ip_ok = False
 _tbl_excluidos_ok = False
 _cols_cred_asic_ok = False
+_col_ag_desc_ok = False
 
 def _asegurar_columnas_cred_asic(cur):
     global _cols_cred_asic_ok
@@ -796,7 +797,7 @@ def api_cambiar_clave_masiva():
 
 @agente_bp.route('/api/recibir_datos', methods=['POST'])
 def recibir_datos():
-    global ultima_limpieza_bd, _col_app_ver_ok, _col_pub_ip_ok
+    global ultima_limpieza_bd, _col_app_ver_ok, _col_pub_ip_ok, _col_ag_desc_ok
     datos = request.get_json(silent=True)
     if not datos: return jsonify({"status": "error", "msg": "JSON invalido"}), 400
 
@@ -838,6 +839,12 @@ def recibir_datos():
         try:
             cur.execute("ALTER TABLE granjas_sedes ADD COLUMN IF NOT EXISTS public_ip TEXT DEFAULT ''")
             _col_pub_ip_ok = True
+        except Exception:
+            pass
+    if not _col_ag_desc_ok:
+        try:
+            cur.execute("ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0")
+            _col_ag_desc_ok = True
         except Exception:
             pass
 
@@ -1035,11 +1042,18 @@ def recibir_datos():
     except Exception as err_gs:
         print(f"Error actualizando granjas_sedes ({farm_id_efectivo}): {err_gs}")
 
+    ws_activo_ahora = tunel_esta_activo(owner_user, agent_id=agent_id, estricto=True)
+    segs_desc_ws = segundos_desde_desconexion_ws(owner_user, agent_id)
+    ignorar_revivir_ws = (not ws_activo_ahora) and (segs_desc_ws is not None) and (segs_desc_ws < 15.0)
+    desconectado_val = 1 if ignorar_revivir_ws else 0
+    if not ignorar_revivir_ws:
+        limpiar_desconexion_ws(owner_user, agent_id)
+
     try:
         cur.execute("""
             INSERT INTO agentes_conectados (
-                owner, agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                owner, agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act, desconectado
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (owner, agent_id) DO UPDATE SET
                 farm_id=EXCLUDED.farm_id,
                 device_type=EXCLUDED.device_type,
@@ -1049,10 +1063,11 @@ def recibir_datos():
                 local_ip=CASE WHEN EXCLUDED.local_ip != '' THEN EXCLUDED.local_ip ELSE agentes_conectados.local_ip END,
                 subred=CASE WHEN EXCLUDED.subred != '' THEN EXCLUDED.subred ELSE agentes_conectados.subred END,
                 app_version=CASE WHEN EXCLUDED.app_version != '' THEN EXCLUDED.app_version ELSE agentes_conectados.app_version END,
-                ultima_act=EXCLUDED.ultima_act
+                ultima_act=EXCLUDED.ultima_act,
+                desconectado=EXCLUDED.desconectado
         """, (
             owner_user, agent_id, farm_id_efectivo, dev_type, run_mode, dev_brand, dev_model,
-            dev_local_ip, subred_detectada, dev_app_ver, ahora
+            dev_local_ip, subred_detectada, dev_app_ver, ahora, desconectado_val
         ))
     except Exception as err_ag_reg:
         print(f"Error actualizando agentes_conectados ({agent_id}): {err_ag_reg}")
@@ -2131,8 +2146,16 @@ def api_panel_ping_pools_resultado():
     return jsonify({"ok": True, "contenido": row['contenido'], "fecha": row['fecha']}), 200
 
 def _obtener_agentes_usuario(cur, owner):
+    global _col_ag_desc_ok
+    if not _col_ag_desc_ok:
+        try:
+            cur.execute("ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0")
+            _col_ag_desc_ok = True
+        except Exception:
+            pass
     cur.execute("""
-        SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act
+        SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act,
+               COALESCE(desconectado, 0) AS desconectado
         FROM agentes_conectados
         WHERE LOWER(owner)=LOWER(%s)
         ORDER BY ultima_act DESC
@@ -2151,11 +2174,15 @@ def _obtener_agentes_usuario(cur, owner):
 
     lista = []
     for r in rows:
+        ag_id_r = r.get('agent_id') or 'default'
         segs = calcular_segundos_desconectado(r.get('ultima_act') or '')
-        online = (segs <= 180)
+        tun_ok = tunel_esta_activo(owner, agent_id=ag_id_r, estricto=True)
+        desc_flag = (a_int_seguro(r.get('desconectado'), 0) == 1)
+        desc_mem = (segundos_desde_desconexion_ws(owner, ag_id_r) is not None)
+        online = tun_ok or ((segs <= 180) and (not desc_flag) and (not desc_mem))
         lista.append({
-            "agent_id": r.get('agent_id') or 'default',
-            "farm_id": r.get('farm_id') or r.get('agent_id') or 'default',
+            "agent_id": ag_id_r,
+            "farm_id": r.get('farm_id') or ag_id_r or 'default',
             "nombre": _formatear_nombre_agente(r),
             "device_type": r.get('device_type') or 'Celular',
             "local_ip": r.get('local_ip') or '',
