@@ -1,9 +1,18 @@
-{% set ns = namespace(activos=[]) %}
+{% set ns = namespace(activos=[], ultimo=none, best_key='') %}
 {% for ag in (g.agentes or []) %}
     {% if ag.online or ag.tunel_activo %}
         {% set ns.activos = ns.activos + [ag] %}
     {% endif %}
+    {% set raw_ts = ag.last_seen_ts or ag.ultima_conexion_ts or ag.last_heartbeat_ts or ag.ts or ag.last_seen or ag.ultima_conexion or ag.last_heartbeat or ag.ultimo_contacto or ag.last_online or ag.updated_at or '' %}
+    {% set ts_key = ('%020.3f'|format(raw_ts|float)) if (raw_ts is number and raw_ts is not boolean) else (raw_ts|string) %}
+    {% if ns.ultimo is none or (ts_key and ts_key > ns.best_key) %}
+        {% set ns.ultimo = ag %}
+        {% set ns.best_key = ts_key %}
+    {% endif %}
 {% endfor %}
+{% if ns.ultimo is none and g.ultimo_agente %}
+    {% set ns.ultimo = g.ultimo_agente %}
+{% endif %}
 
 <style>
     .ag-svg {
@@ -72,10 +81,19 @@
         mask-composite: exclude;
         pointer-events: none;
     }
+    .agent-item-card.is-offline {
+        border-color: rgba(239, 68, 68, 0.35);
+    }
+    .agent-item-card.is-offline::before {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.45), rgba(248, 113, 113, 0.16) 45%, rgba(239, 68, 68, 0.04) 100%);
+    }
     :root[data-theme="light"] .agent-item-card {
         background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
         border-color: rgba(56, 189, 248, 0.28);
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    :root[data-theme="light"] .agent-item-card.is-offline {
+        border-color: rgba(220, 38, 38, 0.35);
     }
 
     .ag-live-pill {
@@ -93,6 +111,14 @@
         white-space: nowrap;
         flex-shrink: 0;
     }
+    .ag-live-pill.is-offline {
+        background: rgba(239, 68, 68, 0.12);
+        border-color: rgba(239, 68, 68, 0.35);
+        color: #f87171;
+    }
+    :root[data-theme="light"] .ag-live-pill.is-offline {
+        color: #dc2626;
+    }
     .ag-live-dot {
         position: relative;
         width: 7px;
@@ -108,6 +134,12 @@
         border-radius: 50%;
         background: rgba(16, 185, 129, 0.55);
         animation: agLivePulse 2s ease-out infinite;
+    }
+    .ag-live-dot.is-offline {
+        background: #ef4444;
+    }
+    .ag-live-dot.is-offline::after {
+        display: none;
     }
     @keyframes agLivePulse {
         0% { transform: scale(0.7); opacity: 0.85; }
@@ -390,11 +422,110 @@
         </div>
         {% endfor %}
         </div>
+    {% elif ns.ultimo %}
+        {% set ag = ns.ultimo %}
+        {% set dt_low = (ag.device_type or '') | lower %}
+        {% set rm_low = (ag.run_mode or '') | lower %}
+        {% set es_pc = ('pc' in dt_low) or ('windows' in dt_low) or ('laptop' in dt_low) or ('linux' in dt_low) or ('python' in rm_low) %}
+        {% set raw_host = (ag.hostname or '') | trim %}
+        {% set raw_comm = (ag.device_commercial or '') | trim %}
+        {% set raw_mod  = (ag.model or '') | trim %}
+        {% set ver_app  = ag.app_version or ag.version or ag.agent_version or '' %}
+        {% set raw_ultima = ag.ultima_conexion or ag.last_seen or ag.last_seen_ts or ag.ultima_conexion_ts or ag.last_heartbeat or ag.last_heartbeat_ts or ag.ultimo_contacto or ag.last_online or ag.updated_at or ag.ts or '' %}
+
+        {% if es_pc %}
+            {% set nombre_candidato = (raw_host or raw_mod or raw_comm or 'PC')
+                | replace('System manufacturer ', '')
+                | replace('system manufacturer ', '')
+                | replace('System Manufacturer ', '')
+                | replace('To Be Filled By O.E.M. ', '')
+                | replace('To be filled by O.E.M. ', '')
+                | replace('Default string ', '')
+                | trim %}
+        {% else %}
+            {% set nombre_candidato = raw_comm or raw_mod or raw_host or ag.device_type or 'Dispositivo Agente' %}
+        {% endif %}
+
+        {% set nc_low = nombre_candidato | lower %}
+        {% set es_generico_pc = es_pc and (
+            ('system product' in nc_low) or
+            ('system manufacturer' == nc_low) or
+            ('to be filled' in nc_low) or
+            ('default string' in nc_low) or
+            ('o.e.m' in nc_low) or
+            ('oem' == nc_low) or
+            nc_low.startswith('desktop-') or
+            nc_low.startswith('win-') or
+            nc_low.startswith('laptop-') or
+            (nc_low in ['pc', 'localhost', 'unknown', 'none', ''])
+        ) %}
+
+        <div class="agent-cards-list">
+            <div class="agent-item-card is-offline">
+                <div class="agent-info-top">
+                    <div class="agent-dev-title" title="Último agente conectado (ID: {{ ag.agent_id }})">
+                        <span class="agent-dev-icon" style="color:#f87171;" aria-hidden="true">
+                            {% if 'celular' in dt_low or 'apk' in rm_low %}
+                            <svg class="ag-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
+                                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                            </svg>
+                            {% else %}
+                            <svg class="ag-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                                <line x1="8" y1="21" x2="16" y2="21"></line>
+                                <line x1="12" y1="17" x2="12" y2="21"></line>
+                            </svg>
+                            {% endif %}
+                        </span>
+                        <span class="agent-dev-name"
+                              data-agent-uid="{{ ag.agent_id or ag.local_ip or 'last' }}"
+                              data-generic-pc="{{ '1' if es_generico_pc else '0' }}">
+                            <span class="agent-dev-name-track">{{ 'PC Agente' if es_generico_pc else nombre_candidato }}</span>
+                        </span>
+                        <span class="ag-live-pill is-offline">
+                            <span class="ag-live-dot is-offline"></span>
+                            <span>Desconectado</span>
+                        </span>
+                    </div>
+
+                    <div class="agent-badges-inline" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                        <span class="agent-mode-badge" style="background:rgba(255,82,82,0.12); border-color:rgba(255,82,82,0.4); color:var(--accent-red);">
+                            Sin conexión
+                        </span>
+                        {% if ag.run_mode %}
+                        <span class="agent-mode-badge">{{ ag.run_mode }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="agent-specs-row">
+                    <span class="agent-chip">
+                        <svg class="ag-svg" width="13" height="13" style="color:#f87171;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <polyline points="12 7 12 12 15.5 14"></polyline>
+                        </svg>
+                        <span>Última vez: <span class="ag-last-seen-val" data-last-seen="{{ raw_ultima }}">{{ raw_ultima or 'Sin registro' }}</span></span>
+                    </span>
+
+                    {% if ver_app %}
+                    <span class="agent-chip">
+                        <svg class="ag-svg" width="13" height="13" style="color:#a78bfa;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                        </svg>
+                        <span>App v{{ ver_app }}</span>
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     {% else %}
         <div class="agent-item-card" style="border-color:rgba(239,68,68,0.35);">
             <div class="agent-info-top">
                 <div class="agent-dev-title" style="color:var(--accent-red);">
-                    <span class="ag-live-dot" style="background:#ef4444;"></span>
+                    <span class="ag-live-dot is-offline"></span>
                     <span>Agente desconectado</span>
                 </div>
                 <span class="agent-mode-badge" style="background:rgba(255,82,82,0.12); border-color:rgba(255,82,82,0.4); color:var(--accent-red);">
@@ -412,6 +543,38 @@
 </div>
 
 <script>
+    if (typeof window._emgFormatearUltimaConexion !== 'function') {
+        window._emgFormatearUltimaConexion = function() {
+            document.querySelectorAll('.ag-last-seen-val[data-last-seen]').forEach(el => {
+                const raw = (el.getAttribute('data-last-seen') || '').trim();
+                if (!raw || raw === 'None' || raw === 'null') {
+                    el.textContent = 'Sin registro';
+                    return;
+                }
+                // Si ya viene formateado como DD/MM/AAAA HH:MM, respetar tal cual
+                if (/^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}/.test(raw)) {
+                    el.textContent = raw;
+                    return;
+                }
+                let d = null;
+                if (/^\d+(\.\d+)?$/.test(raw)) {
+                    const num = Number(raw);
+                    if (num > 0) d = new Date(num < 1e12 ? num * 1000 : num);
+                } else {
+                    const parsed = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'));
+                    if (!isNaN(parsed.getTime())) d = parsed;
+                }
+                if (d && !isNaN(d.getTime())) {
+                    const pad = n => String(n).padStart(2, '0');
+                    el.textContent = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                }
+            });
+        };
+        document.addEventListener('DOMContentLoaded', window._emgFormatearUltimaConexion);
+        window.addEventListener('emg:live-update', () => setTimeout(window._emgFormatearUltimaConexion, 30));
+    }
+    window._emgFormatearUltimaConexion();
+
     if (typeof window._emgInitMarqueeNombres !== 'function') {
         window._emgMarqueeRaf = null;
         window._emgMarqueeResizeTimer = null;
