@@ -1,6 +1,7 @@
 from flask_sock import Sock
 from flask import request, session, Response, redirect, current_app, g
 from urllib.parse import quote, urlencode, urljoin, urlparse
+from datetime import datetime
 import base64, hashlib, hmac, html, ipaddress, json, mimetypes, os, re, threading, time, uuid, psycopg2, psycopg2.extras
 from db import DB_URL
 from utils import login_required, obtener_header_ci, construir_auth_header_asic
@@ -9,6 +10,9 @@ sock = Sock()
 _lock = threading.Lock()
 # Guarda conexiones activas: { (owner_lower, agent_id): ws }
 agentes_conectados = {}
+# Registro en memoria de cierres recientes del túnel WS: { (owner_lower, agent_id): ts }
+_ws_desconectado_ts = {}
+_col_ag_desc_tunel_ok = False
 # Lock de envío por instancia de WebSocket para evitar corrupción bajo cargas paralelas
 _ws_send_locks = {}
 # Peticiones HTTP en vuelo por el túnel: { req_id: {"event": Event, "resp": dict|None} }
@@ -46,6 +50,56 @@ _PREFIJOS_RUTA_ROUTER = (
     '/boaform/', '/boafrm/', '/luci-static/', '/userRpm/', '/themes/',
     '/static/', '/assets/', '/html/', '/asp/', '/rest/', '/ubus'
 )
+
+def segundos_desde_desconexion_ws(owner, agent_id='default'):
+    owner_k = str(owner or 'Admin').strip().lower()
+    ag_k = str(agent_id or 'default').strip()
+    with _lock:
+        ts = _ws_desconectado_ts.get((owner_k, ag_k))
+    if ts is None:
+        return None
+    return max(0.0, time.time() - ts)
+
+def limpiar_desconexion_ws(owner, agent_id='default'):
+    owner_k = str(owner or 'Admin').strip().lower()
+    ag_k = str(agent_id or 'default').strip()
+    with _lock:
+        _ws_desconectado_ts.pop((owner_k, ag_k), None)
+
+def _marcar_estado_ws_bd(owner, agent_id, desconectado):
+    """Persiste al instante en PostgreSQL cuando el agente cierra o abre su túnel WS."""
+    global _col_ag_desc_tunel_ok
+    if not DB_URL:
+        return
+    con = None
+    try:
+        con = psycopg2.connect(DB_URL, connect_timeout=4)
+        con.autocommit = True
+        cur = con.cursor()
+        if not _col_ag_desc_tunel_ok:
+            cur.execute("ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0")
+            _col_ag_desc_tunel_ok = True
+        if desconectado:
+            ahora_utc = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute(
+                "UPDATE agentes_conectados SET desconectado=1, ultima_act=%s WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s",
+                (ahora_utc, owner, agent_id)
+            )
+            cur.execute(
+                "UPDATE granjas_sedes SET ultima_act=%s WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s",
+                (ahora_utc, owner, agent_id)
+            )
+        else:
+            cur.execute(
+                "UPDATE agentes_conectados SET desconectado=0 WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s",
+                (owner, agent_id)
+            )
+    except Exception as e:
+        print(f"[WS] Error actualizando estado BD ({owner}/{agent_id}): {e}")
+    finally:
+        if con is not None and con.closed == 0:
+            try: con.close()
+            except: pass
 
 def _obtener_semaforo_agente(clave):
     with _lock:
@@ -1440,6 +1494,7 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
     return flask_resp
 
 def init_tunel(app):
+    app.config.setdefault('SOCK_SERVER_OPTIONS', {'ping_interval': 25})
     sock.init_app(app)
 
     @app.before_request
@@ -1526,6 +1581,8 @@ def init_tunel(app):
         clave = (owner.lower(), agent_id)
         with _lock:
             agentes_conectados[clave] = ws
+            _ws_desconectado_ts.pop(clave, None)
+        _marcar_estado_ws_bd(owner, agent_id, False)
         print(f"[WS] Agente conectado: {owner} ({agent_id})")
 
         try:
@@ -1547,10 +1604,19 @@ def init_tunel(app):
         except Exception as e:
             print(f"[WS] Error en {clave}: {e}")
         finally:
+            era_actual = False
             with _lock:
-                if agentes_conectados.get(clave) is ws:
+                ws_actual = agentes_conectados.get(clave)
+                if ws_actual is ws:
                     agentes_conectados.pop(clave, None)
+                    _ws_desconectado_ts[clave] = time.time()
+                    era_actual = True
+                elif ws_actual is None:
+                    _ws_desconectado_ts[clave] = time.time()
+                    era_actual = True
                 _ws_send_locks.pop(id(ws), None)
+            if era_actual:
+                _marcar_estado_ws_bd(owner, agent_id, True)
             print(f"[WS] Agente desconectado: {owner} ({agent_id})")
 
     @app.route('/proxy/<ip>', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
