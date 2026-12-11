@@ -4,7 +4,7 @@ import psycopg2.extras, json, time, calendar, csv, io, uuid, secrets, threading,
 from datetime import datetime, timedelta
 
 from db import get_db
-from tunel import enviar_orden_tunel, tunel_esta_activo
+from tunel import enviar_orden_tunel, tunel_esta_activo, segundos_desde_desconexion_ws
 from resolver_modelos import resolver_nombre_dispositivo
 from utils import (
     APK_VERSION_NAME, login_required, es_super_admin, es_cuenta_pro, generar_api_key,
@@ -28,6 +28,42 @@ _rate_buckets = {}
 _reset_codes = {}
 _tbl_excluidos_panel_ok = False
 _cols_gps_sedes_ok = False
+_cols_ag_tel_panel_ok = False
+
+def _asegurar_cols_agentes_telemetria_panel(cur):
+    global _cols_ag_tel_panel_ok
+    if _cols_ag_tel_panel_ok:
+        return
+    try:
+        for col_sql in (
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS has_battery INTEGER DEFAULT 0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS battery_pct INTEGER DEFAULT -1",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS charging INTEGER DEFAULT 0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS battery_temp_c REAL DEFAULT 0.0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS os_info TEXT DEFAULT ''",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0",
+        ):
+            cur.execute(col_sql)
+        _cols_ag_tel_panel_ok = True
+    except Exception as e:
+        print(f"Error asegurando columnas de telemetria en agentes_conectados: {e}")
+
+def _construir_info_ultima_conexion(ultima_act_val):
+    s_raw = str(ultima_act_val or '').strip()
+    if not s_raw:
+        return '', 0
+    s_limpio = s_raw.replace('T', ' ').rstrip('Z')
+    if '.' in s_limpio:
+        s_limpio = s_limpio.split('.', 1)[0]
+    if '+' in s_limpio:
+        s_limpio = s_limpio.split('+', 1)[0].strip()
+    try:
+        dt_utc = datetime.strptime(s_limpio, "%Y-%m-%d %H:%M:%S")
+        iso_z = dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+        ts_num = int((dt_utc - datetime(1970, 1, 1)).total_seconds())
+        return iso_z, ts_num
+    except Exception:
+        return s_raw, 0
 
 def _asegurar_tabla_excluidos_panel(cur):
     global _tbl_excluidos_panel_ok
@@ -1914,6 +1950,7 @@ def granjas():
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     _asegurar_cols_gps_sedes(cur)
+    _asegurar_cols_agentes_telemetria_panel(cur)
 
     cur.execute("SELECT * FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) ORDER BY id ASC", (usr_actual,))
     sedes_db = cur.fetchall()
@@ -1921,7 +1958,9 @@ def granjas():
     agentes_por_farm = {}
     try:
         cur.execute("""
-            SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act
+            SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version,
+                   has_battery, battery_pct, charging, battery_temp_c, os_info,
+                   COALESCE(desconectado, 0) AS desconectado, ultima_act
             FROM agentes_conectados
             WHERE LOWER(owner)=LOWER(%s)
             ORDER BY ultima_act DESC
@@ -1947,6 +1986,7 @@ def granjas():
         if not fid:
             continue
         segs_ag = calcular_segundos_desconectado(s.get('ultima_act')) if s.get('ultima_act') else 999999
+        sede_ult_iso, sede_ult_ts = _construir_info_ultima_conexion(s.get('ultima_act'))
         dev_type = str(s.get('device_type') or 'Desconocido')
         dev_brand = str(s.get('brand') or '')
         dev_model = str(s.get('model') or '')
@@ -1970,6 +2010,32 @@ def granjas():
             md_i = str(ag_r.get('model') or '')
             com_i, cod_i = resolver_nombre_dispositivo(br_i, md_i, dt_i)
             es_ultimo_sede = (ag_id_i == ag_sede)
+
+            ult_raw_i = ag_r.get('ultima_act') or (s.get('ultima_act') if es_ultimo_sede else '')
+            ult_iso_i, ult_ts_i = _construir_info_ultima_conexion(ult_raw_i)
+
+            batt_pct_ag = a_int_seguro(ag_r.get('battery_pct'), -1)
+            if batt_pct_ag >= 0:
+                has_batt_i = bool(a_int_seguro(ag_r.get('has_battery'), 1) == 1)
+                batt_pct_i = batt_pct_ag
+                charging_i = bool(a_int_seguro(ag_r.get('charging'), 0) == 1)
+                batt_temp_i = a_float_seguro(ag_r.get('battery_temp_c'), 0.0)
+            elif es_ultimo_sede:
+                has_batt_i = bool(a_int_seguro(s.get('has_battery'), 0) == 1)
+                batt_pct_i = a_int_seguro(s.get('battery_pct'), -1)
+                charging_i = bool(a_int_seguro(s.get('charging'), 0) == 1)
+                batt_temp_i = a_float_seguro(s.get('battery_temp_c'), 0.0)
+            else:
+                has_batt_i = False
+                batt_pct_i = -1
+                charging_i = False
+                batt_temp_i = 0.0
+
+            tun_ok_i = tunel_esta_activo(usr_actual, agent_id=ag_id_i, estricto=True)
+            desc_flag_i = (a_int_seguro(ag_r.get('desconectado'), 0) == 1)
+            desc_mem_i = (segundos_desde_desconexion_ws(usr_actual, ag_id_i) is not None)
+            online_i = tun_ok_i or ((segs_i < 180) and (not desc_flag_i) and (not desc_mem_i))
+
             lista_agentes.append({
                 'agent_id': ag_id_i,
                 'device_type': dt_i,
@@ -1980,16 +2046,24 @@ def granjas():
                 'model': md_i,
                 'local_ip': str(ag_r.get('local_ip') or (s.get('local_ip') if es_ultimo_sede else '') or ''),
                 'app_version': str(ag_r.get('app_version') or (s.get('app_version') if es_ultimo_sede else '') or ''),
-                'os_info': str(s.get('os_info') or '') if es_ultimo_sede else '',
-                'has_battery': bool(a_int_seguro(s.get('has_battery'), 0) == 1) if es_ultimo_sede else False,
-                'battery_pct': a_int_seguro(s.get('battery_pct'), -1) if es_ultimo_sede else -1,
-                'charging': bool(a_int_seguro(s.get('charging'), 0) == 1) if es_ultimo_sede else False,
-                'battery_temp_c': a_float_seguro(s.get('battery_temp_c'), 0.0) if es_ultimo_sede else 0.0,
-                'online': segs_i < 300,
-                'tunel_activo': tunel_esta_activo(usr_actual, agent_id=ag_id_i, estricto=True)
+                'os_info': str(ag_r.get('os_info') or (s.get('os_info') if es_ultimo_sede else '') or ''),
+                'has_battery': has_batt_i or (batt_pct_i >= 0),
+                'battery_pct': batt_pct_i,
+                'charging': charging_i,
+                'battery_temp_c': batt_temp_i,
+                'ultima_act': ult_iso_i,
+                'ultima_conexion': ult_iso_i,
+                'last_seen': ult_iso_i,
+                'last_seen_ts': ult_ts_i,
+                'online': online_i,
+                'tunel_activo': tun_ok_i
             })
 
         if ag_sede and ag_sede not in vistos_ag:
+            tun_sede = tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True)
+            desc_mem_sede = (segundos_desde_desconexion_ws(usr_actual, ag_sede) is not None)
+            online_sede = tun_sede or ((segs_ag < 180) and (not desc_mem_sede))
+            batt_sede = a_int_seguro(s.get('battery_pct'), -1)
             lista_agentes.append({
                 'agent_id': ag_sede,
                 'device_type': dev_type,
@@ -2001,17 +2075,46 @@ def granjas():
                 'local_ip': str(s.get('local_ip') or ''),
                 'app_version': str(s.get('app_version') or ''),
                 'os_info': str(s.get('os_info') or ''),
-                'has_battery': bool(a_int_seguro(s.get('has_battery'), 0) == 1),
-                'battery_pct': a_int_seguro(s.get('battery_pct'), -1),
+                'has_battery': bool(a_int_seguro(s.get('has_battery'), 0) == 1) or (batt_sede >= 0),
+                'battery_pct': batt_sede,
                 'charging': bool(a_int_seguro(s.get('charging'), 0) == 1),
                 'battery_temp_c': a_float_seguro(s.get('battery_temp_c'), 0.0),
-                'online': segs_ag < 300,
-                'tunel_activo': tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True)
+                'ultima_act': sede_ult_iso,
+                'ultima_conexion': sede_ult_iso,
+                'last_seen': sede_ult_iso,
+                'last_seen_ts': sede_ult_ts,
+                'online': online_sede,
+                'tunel_activo': tun_sede
             })
 
-        lista_agentes.sort(key=lambda a: (0 if a['tunel_activo'] else 1, 0 if a['online'] else 1, a['agent_id']))
+        lista_agentes.sort(key=lambda a: (0 if a['tunel_activo'] else 1, 0 if a['online'] else 1, -a_int_seguro(a.get('last_seen_ts'), 0), a['agent_id']))
         ag_preferido = lista_agentes[0] if lista_agentes else None
         ag_sede_efectivo = ag_preferido['agent_id'] if ag_preferido else ag_sede
+        ultimo_agente_sede = None
+        if not lista_agentes and sede_ult_iso:
+            batt_sede = a_int_seguro(s.get('battery_pct'), -1)
+            ultimo_agente_sede = {
+                'agent_id': ag_sede or fid,
+                'device_type': dev_type,
+                'device_commercial': dev_comercial,
+                'device_code': dev_code,
+                'run_mode': str(s.get('run_mode') or 'Agente'),
+                'brand': dev_brand,
+                'model': dev_model,
+                'local_ip': str(s.get('local_ip') or ''),
+                'app_version': str(s.get('app_version') or ''),
+                'os_info': str(s.get('os_info') or ''),
+                'has_battery': bool(a_int_seguro(s.get('has_battery'), 0) == 1) or (batt_sede >= 0),
+                'battery_pct': batt_sede,
+                'charging': bool(a_int_seguro(s.get('charging'), 0) == 1),
+                'battery_temp_c': a_float_seguro(s.get('battery_temp_c'), 0.0),
+                'ultima_act': sede_ult_iso,
+                'ultima_conexion': sede_ult_iso,
+                'last_seen': sede_ult_iso,
+                'last_seen_ts': sede_ult_ts,
+                'online': False,
+                'tunel_activo': False
+            }
 
         grupos[fid] = {
             'farm_id': fid,
@@ -2041,7 +2144,12 @@ def granjas():
             'battery_temp_c': ag_preferido['battery_temp_c'] if ag_preferido else a_float_seguro(s.get('battery_temp_c'), 0.0),
             'os_info': ag_preferido['os_info'] if ag_preferido else str(s.get('os_info') or ''),
             'app_version': ag_preferido['app_version'] if ag_preferido else str(s.get('app_version') or ''),
-            'agent_online': any(a['online'] for a in lista_agentes) if lista_agentes else (segs_ag < 300),
+            'ultima_act': ag_preferido['ultima_act'] if ag_preferido else sede_ult_iso,
+            'ultima_conexion': ag_preferido['ultima_conexion'] if ag_preferido else sede_ult_iso,
+            'last_seen': ag_preferido['last_seen'] if ag_preferido else sede_ult_iso,
+            'last_seen_ts': ag_preferido['last_seen_ts'] if ag_preferido else sede_ult_ts,
+            'ultimo_agente': ultimo_agente_sede,
+            'agent_online': any(a['online'] for a in lista_agentes) if lista_agentes else False,
             'tunel_activo': any(a['tunel_activo'] for a in lista_agentes) if lista_agentes else (tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True) if ag_sede else False),
             'agentes': lista_agentes,
             'es_manual': not bool(ag_sede) and not bool(lista_agentes),
@@ -2091,6 +2199,7 @@ def granjas():
             dev_type = 'Celular' if ag_id.startswith('AND-') else 'PC / Servidor'
             tun_ok = tunel_esta_activo(usr_actual, agent_id=ag_id, estricto=True)
             run_m = 'APK Directo' if ag_id.startswith('AND-') else ('Termux' if ag_id.startswith('TERMUX-') else 'Python PC')
+            m_ult_iso, m_ult_ts = _construir_info_ultima_conexion(m.get('ultima_act'))
             grupos[fid] = {
                 'farm_id': fid,
                 'agent_id': ag_id,
@@ -2109,6 +2218,7 @@ def granjas():
                 'brand': '', 'model': '', 'local_ip': '',
                 'has_battery': False, 'battery_pct': -1, 'charging': False, 'battery_temp_c': 0.0, 'os_info': '',
                 'app_version': '',
+                'ultima_act': m_ult_iso, 'ultima_conexion': m_ult_iso, 'last_seen': m_ult_iso, 'last_seen_ts': m_ult_ts,
                 'agent_online': es_online,
                 'tunel_activo': tun_ok,
                 'agentes': [{
@@ -2119,6 +2229,7 @@ def granjas():
                     'run_mode': run_m,
                     'brand': '', 'model': '', 'local_ip': '', 'app_version': '', 'os_info': '',
                     'has_battery': False, 'battery_pct': -1, 'charging': False, 'battery_temp_c': 0.0,
+                    'ultima_act': m_ult_iso, 'ultima_conexion': m_ult_iso, 'last_seen': m_ult_iso, 'last_seen_ts': m_ult_ts,
                     'online': es_online,
                     'tunel_activo': tun_ok
                 }],

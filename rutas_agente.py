@@ -25,6 +25,26 @@ _col_pub_ip_ok = False
 _tbl_excluidos_ok = False
 _cols_cred_asic_ok = False
 _col_ag_desc_ok = False
+_cols_ag_tel_ok = False
+
+def _asegurar_cols_agentes_telemetria(cur):
+    global _cols_ag_tel_ok, _col_ag_desc_ok
+    if _cols_ag_tel_ok:
+        return
+    try:
+        for col_sql in (
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS has_battery INTEGER DEFAULT 0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS battery_pct INTEGER DEFAULT -1",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS charging INTEGER DEFAULT 0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS battery_temp_c REAL DEFAULT 0.0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS os_info TEXT DEFAULT ''",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0",
+        ):
+            cur.execute(col_sql)
+        _cols_ag_tel_ok = True
+        _col_ag_desc_ok = True
+    except Exception as e:
+        print(f"Error asegurando telemetria en agentes_conectados: {e}")
 
 def _asegurar_columnas_cred_asic(cur):
     global _cols_cred_asic_ok
@@ -1027,10 +1047,10 @@ def recibir_datos():
                 brand=CASE WHEN EXCLUDED.brand != '' THEN EXCLUDED.brand ELSE granjas_sedes.brand END,
                 model=CASE WHEN EXCLUDED.model != '' THEN EXCLUDED.model ELSE granjas_sedes.model END,
                 local_ip=CASE WHEN EXCLUDED.local_ip != '' THEN EXCLUDED.local_ip ELSE granjas_sedes.local_ip END,
-                has_battery=EXCLUDED.has_battery,
-                battery_pct=EXCLUDED.battery_pct,
-                charging=EXCLUDED.charging,
-                battery_temp_c=EXCLUDED.battery_temp_c,
+                has_battery=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.has_battery ELSE CASE WHEN COALESCE(EXCLUDED.device_type, '') ILIKE '%%PC%%' THEN 0 ELSE granjas_sedes.has_battery END END,
+                battery_pct=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.battery_pct ELSE CASE WHEN COALESCE(EXCLUDED.device_type, '') ILIKE '%%PC%%' THEN -1 ELSE granjas_sedes.battery_pct END END,
+                charging=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.charging ELSE granjas_sedes.charging END,
+                battery_temp_c=CASE WHEN EXCLUDED.battery_pct >= 0 AND EXCLUDED.battery_temp_c > 0 THEN EXCLUDED.battery_temp_c ELSE granjas_sedes.battery_temp_c END,
                 os_info=CASE WHEN EXCLUDED.os_info != '' THEN EXCLUDED.os_info ELSE granjas_sedes.os_info END,
                 app_version=CASE WHEN EXCLUDED.app_version != '' THEN EXCLUDED.app_version ELSE granjas_sedes.app_version END,
                 ultima_act=EXCLUDED.ultima_act
@@ -1050,10 +1070,12 @@ def recibir_datos():
         limpiar_desconexion_ws(owner_user, agent_id)
 
     try:
+        _asegurar_cols_agentes_telemetria(cur)
         cur.execute("""
             INSERT INTO agentes_conectados (
-                owner, agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act, desconectado
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                owner, agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version,
+                has_battery, battery_pct, charging, battery_temp_c, os_info, ultima_act, desconectado
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (owner, agent_id) DO UPDATE SET
                 farm_id=EXCLUDED.farm_id,
                 device_type=EXCLUDED.device_type,
@@ -1063,11 +1085,17 @@ def recibir_datos():
                 local_ip=CASE WHEN EXCLUDED.local_ip != '' THEN EXCLUDED.local_ip ELSE agentes_conectados.local_ip END,
                 subred=CASE WHEN EXCLUDED.subred != '' THEN EXCLUDED.subred ELSE agentes_conectados.subred END,
                 app_version=CASE WHEN EXCLUDED.app_version != '' THEN EXCLUDED.app_version ELSE agentes_conectados.app_version END,
+                has_battery=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.has_battery ELSE CASE WHEN COALESCE(EXCLUDED.device_type, '') ILIKE '%%PC%%' THEN 0 ELSE agentes_conectados.has_battery END END,
+                battery_pct=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.battery_pct ELSE CASE WHEN COALESCE(EXCLUDED.device_type, '') ILIKE '%%PC%%' THEN -1 ELSE agentes_conectados.battery_pct END END,
+                charging=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.charging ELSE agentes_conectados.charging END,
+                battery_temp_c=CASE WHEN EXCLUDED.battery_pct >= 0 AND EXCLUDED.battery_temp_c > 0 THEN EXCLUDED.battery_temp_c ELSE agentes_conectados.battery_temp_c END,
+                os_info=CASE WHEN EXCLUDED.os_info != '' THEN EXCLUDED.os_info ELSE agentes_conectados.os_info END,
                 ultima_act=EXCLUDED.ultima_act,
                 desconectado=EXCLUDED.desconectado
         """, (
             owner_user, agent_id, farm_id_efectivo, dev_type, run_mode, dev_brand, dev_model,
-            dev_local_ip, subred_detectada, dev_app_ver, ahora, desconectado_val
+            dev_local_ip, subred_detectada, dev_app_ver, has_batt, batt_pct, batt_charging, batt_temp, dev_os,
+            ahora, desconectado_val
         ))
     except Exception as err_ag_reg:
         print(f"Error actualizando agentes_conectados ({agent_id}): {err_ag_reg}")

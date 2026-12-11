@@ -313,6 +313,12 @@ def init_db():
             local_ip TEXT DEFAULT '',
             subred TEXT DEFAULT '',
             app_version TEXT DEFAULT '',
+            has_battery INTEGER DEFAULT 0,
+            battery_pct INTEGER DEFAULT -1,
+            charging INTEGER DEFAULT 0,
+            battery_temp_c REAL DEFAULT 0.0,
+            os_info TEXT DEFAULT '',
+            desconectado INTEGER DEFAULT 0,
             ultima_act TEXT DEFAULT ''
         )''')
 
@@ -460,7 +466,13 @@ def init_db():
             "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS email_verificado INTEGER DEFAULT 1",
             "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS email_token TEXT DEFAULT ''",
             "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS email_token_exp TEXT DEFAULT ''",
-            "ALTER TABLE dispositivos_confianza ADD COLUMN IF NOT EXISTS ubicacion TEXT DEFAULT ''"
+            "ALTER TABLE dispositivos_confianza ADD COLUMN IF NOT EXISTS ubicacion TEXT DEFAULT ''",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS has_battery INTEGER DEFAULT 0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS battery_pct INTEGER DEFAULT -1",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS charging INTEGER DEFAULT 0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS battery_temp_c REAL DEFAULT 0.0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS os_info TEXT DEFAULT ''",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0"
         ]
         for col_sql in columnas_nuevas:
             try: c.execute(col_sql)

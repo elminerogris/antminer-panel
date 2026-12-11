@@ -3,7 +3,7 @@
     {% if ag.online or ag.tunel_activo %}
         {% set ns.activos = ns.activos + [ag] %}
     {% endif %}
-    {% set raw_ts = ag.last_seen_ts or ag.ultima_conexion_ts or ag.last_heartbeat_ts or ag.ts or ag.last_seen or ag.ultima_conexion or ag.last_heartbeat or ag.ultimo_contacto or ag.last_online or ag.updated_at or '' %}
+    {% set raw_ts = ag.last_seen_ts or ag.ultima_conexion_ts or ag.last_heartbeat_ts or ag.ts or ag.ultima_act or ag.last_seen or ag.ultima_conexion or ag.last_heartbeat or ag.ultimo_contacto or ag.last_online or ag.updated_at or '' %}
     {% set ts_key = ('%020.3f'|format(raw_ts|float)) if (raw_ts is number and raw_ts is not boolean) else (raw_ts|string) %}
     {% if ns.ultimo is none or (ts_key and ts_key > ns.best_key) %}
         {% set ns.ultimo = ag %}
@@ -13,6 +13,62 @@
 {% if ns.ultimo is none and g.ultimo_agente %}
     {% set ns.ultimo = g.ultimo_agente %}
 {% endif %}
+
+{% macro render_battery_chip(ag, es_online=true) %}
+    {% set pct_raw = ag.battery_pct if ag.battery_pct is defined else -1 %}
+    {% if (ag.has_battery or pct_raw >= 0) and pct_raw >= 0 %}
+        {% set pct = pct_raw %}
+        {% set batt_cls = 'batt-crit' if (pct < 20 and (not es_online or not ag.charging)) else ('batt-warn' if (pct < 40 and (not es_online or not ag.charging)) else 'batt-ok') %}
+        <span class="agent-chip {{ batt_cls }}" title="{{ 'Nivel de batería actual' if es_online else 'Última batería registrada antes de desconectarse' }}">
+            {% if es_online and ag.charging %}
+            <svg class="ag-svg batt-charging" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                <rect class="batt-bar-1" x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                <rect class="batt-bar-2" x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                <rect class="batt-bar-3" x="14.9" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+            </svg>
+            {% elif pct < 20 %}
+            <svg class="ag-svg{% if es_online %} batt-low-pulse{% endif %}" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+            </svg>
+            {% elif pct < 50 %}
+            <svg class="ag-svg" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                <rect x="9.7" y="5" width="1.8" height="6" rx="0.6" fill="currentColor" opacity="0.85"></rect>
+            </svg>
+            {% elif pct < 67 %}
+            <svg class="ag-svg" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                <rect x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+            </svg>
+            {% elif pct < 85 %}
+            <svg class="ag-svg" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                <rect x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                <rect x="14.9" y="5" width="1.8" height="6" rx="0.6" fill="currentColor" opacity="0.85"></rect>
+            </svg>
+            {% else %}
+            <svg class="ag-svg" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
+                <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                <rect x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+                <rect x="14.9" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
+            </svg>
+            {% endif %}
+            <span>{% if not es_online %}Últ. bat: {% endif %}{{ pct }}%{% if ag.battery_temp_c > 0 %} · {{ "%.1f"|format(ag.battery_temp_c) }}°C{% endif %}</span>
+        </span>
+    {% endif %}
+{% endmacro %}
 
 <style>
     .ag-svg {
@@ -355,58 +411,7 @@
                 </span>
                 {% endif %}
 
-                {% if ag.has_battery and ag.battery_pct >= 0 %}
-                    {% set pct = ag.battery_pct %}
-                    {% set batt_cls = 'batt-crit' if (pct < 20 and not ag.charging) else ('batt-warn' if (pct < 40 and not ag.charging) else 'batt-ok') %}
-                    <span class="agent-chip {{ batt_cls }}">
-                        {% if ag.charging %}
-                        <svg class="ag-svg batt-charging" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
-                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
-                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                            <rect class="batt-bar-1" x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                            <rect class="batt-bar-2" x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                            <rect class="batt-bar-3" x="14.9" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                        </svg>
-                        {% elif pct < 20 %}
-                        <svg class="ag-svg batt-low-pulse" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
-                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
-                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                            <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                        </svg>
-                        {% elif pct < 50 %}
-                        <svg class="ag-svg" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
-                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
-                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                            <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                            <rect x="9.7" y="5" width="1.8" height="6" rx="0.6" fill="currentColor" opacity="0.85"></rect>
-                        </svg>
-                        {% elif pct < 67 %}
-                        <svg class="ag-svg" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
-                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
-                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                            <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                            <rect x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                        </svg>
-                        {% elif pct < 85 %}
-                        <svg class="ag-svg" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
-                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
-                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                            <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                            <rect x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                            <rect x="14.9" y="5" width="1.8" height="6" rx="0.6" fill="currentColor" opacity="0.85"></rect>
-                        </svg>
-                        {% else %}
-                        <svg class="ag-svg" width="18" height="13" style="width:18px; height:13px;" viewBox="0 0 26 16" fill="none" aria-hidden="true">
-                            <rect x="1.5" y="2.5" width="20" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"></rect>
-                            <path d="M23.5 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                            <rect x="4.5" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                            <rect x="9.7" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                            <rect x="14.9" y="5" width="3.5" height="6" rx="0.8" fill="currentColor"></rect>
-                        </svg>
-                        {% endif %}
-                        <span>{{ pct }}%{% if ag.battery_temp_c > 0 %} · {{ "%.1f"|format(ag.battery_temp_c) }}°C{% endif %}</span>
-                    </span>
-                {% endif %}
+                {{ render_battery_chip(ag, true) }}
 
                 {% if ver_app %}
                 <span class="agent-chip">
@@ -431,7 +436,8 @@
         {% set raw_comm = (ag.device_commercial or '') | trim %}
         {% set raw_mod  = (ag.model or '') | trim %}
         {% set ver_app  = ag.app_version or ag.version or ag.agent_version or '' %}
-        {% set raw_ultima = ag.ultima_conexion or ag.last_seen or ag.last_seen_ts or ag.ultima_conexion_ts or ag.last_heartbeat or ag.last_heartbeat_ts or ag.ultimo_contacto or ag.last_online or ag.updated_at or ag.ts or '' %}
+        {% set raw_ultima = ag.ultima_act or ag.ultima_conexion or ag.last_seen or ag.last_seen_ts or ag.ultima_conexion_ts or ag.last_heartbeat or ag.last_heartbeat_ts or ag.ultimo_contacto or ag.last_online or ag.updated_at or ag.ts or '' %}
+        {% set raw_ultima_ts = ag.last_seen_ts or ag.ultima_conexion_ts or '' %}
 
         {% if es_pc %}
             {% set nombre_candidato = (raw_host or raw_mod or raw_comm or 'PC')
@@ -505,8 +511,21 @@
                             <circle cx="12" cy="12" r="9"></circle>
                             <polyline points="12 7 12 12 15.5 14"></polyline>
                         </svg>
-                        <span>Última vez: <span class="ag-last-seen-val" data-last-seen="{{ raw_ultima }}">{{ raw_ultima or 'Sin registro' }}</span></span>
+                        <span>Última vez: <span class="ag-last-seen-val" data-last-seen="{{ raw_ultima }}" data-last-seen-ts="{{ raw_ultima_ts }}">{{ raw_ultima or 'Sin registro' }}</span></span>
                     </span>
+
+                    {{ render_battery_chip(ag, false) }}
+
+                    {% if ag.local_ip %}
+                    <span class="agent-chip">
+                        <svg class="ag-svg" width="13" height="13" style="color:#94a3b8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <path d="M12 3a13 13 0 0 1 3.5 9 13 13 0 0 1-3.5 9 13 13 0 0 1-3.5-9A13 13 0 0 1 12 3z"></path>
+                        </svg>
+                        <span>IP: {{ ag.local_ip }}</span>
+                    </span>
+                    {% endif %}
 
                     {% if ver_app %}
                     <span class="agent-chip">
@@ -546,8 +565,9 @@
     if (typeof window._emgFormatearUltimaConexion !== 'function') {
         window._emgFormatearUltimaConexion = function() {
             document.querySelectorAll('.ag-last-seen-val[data-last-seen]').forEach(el => {
+                const rawTs = (el.getAttribute('data-last-seen-ts') || '').trim();
                 const raw = (el.getAttribute('data-last-seen') || '').trim();
-                if (!raw || raw === 'None' || raw === 'null') {
+                if ((!raw || raw === 'None' || raw === 'null') && (!rawTs || Number(rawTs) <= 0)) {
                     el.textContent = 'Sin registro';
                     return;
                 }
@@ -557,16 +577,23 @@
                     return;
                 }
                 let d = null;
-                if (/^\d+(\.\d+)?$/.test(raw)) {
+                const tsNum = Number(rawTs);
+                if (rawTs && !isNaN(tsNum) && tsNum > 0) {
+                    d = new Date(tsNum < 1e12 ? tsNum * 1000 : tsNum);
+                } else if (/^\d+(\.\d+)?$/.test(raw)) {
                     const num = Number(raw);
                     if (num > 0) d = new Date(num < 1e12 ? num * 1000 : num);
                 } else {
-                    const parsed = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'));
+                    let isoStr = raw.includes('T') ? raw : raw.replace(' ', 'T');
+                    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(isoStr)) {
+                        isoStr += 'Z';
+                    }
+                    const parsed = new Date(isoStr);
                     if (!isNaN(parsed.getTime())) d = parsed;
                 }
                 if (d && !isNaN(d.getTime())) {
                     const pad = n => String(n).padStart(2, '0');
-                    el.textContent = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                    el.textContent = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
                 }
             });
         };
