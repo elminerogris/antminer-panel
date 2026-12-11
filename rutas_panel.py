@@ -1956,6 +1956,7 @@ def granjas():
     sedes_db = cur.fetchall()
 
     agentes_por_farm = {}
+    agente_farm_actual = {}
     try:
         cur.execute("""
             SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version,
@@ -1966,7 +1967,10 @@ def granjas():
             ORDER BY ultima_act DESC
         """, (usr_actual,))
         for ag_r in (cur.fetchall() or []):
-            ag_fid = str(ag_r.get('farm_id') or ag_r.get('agent_id') or '').strip()
+            ag_id_map = str(ag_r.get('agent_id') or '').strip()
+            ag_fid = str(ag_r.get('farm_id') or ag_id_map or '').strip()
+            if ag_id_map and ag_fid and ag_id_map not in agente_farm_actual:
+                agente_farm_actual[ag_id_map] = ag_fid
             if ag_fid:
                 agentes_por_farm.setdefault(ag_fid, []).append(ag_r)
     except Exception:
@@ -2059,7 +2063,8 @@ def granjas():
                 'tunel_activo': tun_ok_i
             })
 
-        if ag_sede and ag_sede not in vistos_ag:
+        ag_sede_movido = bool(ag_sede and agente_farm_actual.get(ag_sede) and agente_farm_actual.get(ag_sede) != fid)
+        if ag_sede and ag_sede not in vistos_ag and not ag_sede_movido:
             tun_sede = tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True)
             desc_mem_sede = (segundos_desde_desconexion_ws(usr_actual, ag_sede) is not None)
             online_sede = tun_sede or ((segs_ag < 180) and (not desc_mem_sede))
@@ -2089,12 +2094,12 @@ def granjas():
 
         lista_agentes.sort(key=lambda a: (0 if a['tunel_activo'] else 1, 0 if a['online'] else 1, -a_int_seguro(a.get('last_seen_ts'), 0), a['agent_id']))
         ag_preferido = lista_agentes[0] if lista_agentes else None
-        ag_sede_efectivo = ag_preferido['agent_id'] if ag_preferido else ag_sede
+        ag_sede_efectivo = ag_preferido['agent_id'] if ag_preferido else ('' if ag_sede_movido else ag_sede)
         ultimo_agente_sede = None
         if not lista_agentes and sede_ult_iso:
             batt_sede = a_int_seguro(s.get('battery_pct'), -1)
             ultimo_agente_sede = {
-                'agent_id': ag_sede or fid,
+                'agent_id': ('' if ag_sede_movido else ag_sede) or fid,
                 'device_type': dev_type,
                 'device_commercial': dev_comercial,
                 'device_code': dev_code,
@@ -2150,9 +2155,9 @@ def granjas():
             'last_seen_ts': ag_preferido['last_seen_ts'] if ag_preferido else sede_ult_ts,
             'ultimo_agente': ultimo_agente_sede,
             'agent_online': any(a['online'] for a in lista_agentes) if lista_agentes else False,
-            'tunel_activo': any(a['tunel_activo'] for a in lista_agentes) if lista_agentes else (tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True) if ag_sede else False),
+            'tunel_activo': any(a['tunel_activo'] for a in lista_agentes) if lista_agentes else False,
             'agentes': lista_agentes,
-            'es_manual': not bool(ag_sede) and not bool(lista_agentes),
+            'es_manual': not bool(ag_sede_efectivo) and not bool(lista_agentes),
             'total': 0, 'online': 0, 'offline': 0, 'sleep_count': 0, 'todos_sleep': False,
             'hashrate': 0.0, 'consumo_kw': 0.0, 'temp_max': 0, 'mineros': []
         }

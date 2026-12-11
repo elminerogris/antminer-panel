@@ -99,6 +99,8 @@ cache_info_estatica = {}
 cache_geo_wifi = {"lat": None, "lon": None, "ts": 0}
 cache_hw_agente = None
 _cache_no_asic = {}
+_red_firma_actual = ""
+_rtr_mac_pref_actual = ""
 ultimo_escaneo_auto = 0
 ultimo_check_update = 0
 _escaneo_en_curso = threading.Lock()
@@ -220,9 +222,42 @@ def obtener_gateway_local():
         pass
     return f"{SUBNET}.1"
 
+def _estimular_arp_ip(ip_obj):
+    ip_t = str(ip_obj or "").strip()
+    if not ip_t:
+        return
+    for port in (80, 53):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.settimeout(0.1)
+            s.connect((ip_t, port))
+            s.send(b"")
+            s.close()
+        except Exception:
+            pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.15)
+        s.connect_ex((ip_t, 80))
+        s.close()
+    except Exception:
+        pass
+
 def obtener_mac_router_local(gw_ip=""):
     gw = gw_ip or obtener_gateway_local()
-    return _obtener_mac_arp_ip(gw)
+    mac = _obtener_mac_arp_ip(gw)
+    if not mac and gw:
+        _estimular_arp_ip(gw)
+        mac = _obtener_mac_arp_ip(gw)
+    if not mac and (os.environ.get("TERMUX_VERSION") or os.path.exists("/data/data/com.termux")):
+        try:
+            out_w = _leer_cmd_corto(["termux-wifi-connectioninfo"], timeout=2)
+            if out_w and out_w.startswith("{"):
+                bssid = json.loads(out_w).get("bssid", "")
+                mac = _formatear_mac_limpia(bssid)
+        except Exception:
+            pass
+    return mac
 
 def _mac_es_valida(mac_str):
     s = re.sub(r'[^0-9A-Fa-f]', '', str(mac_str or '')).upper()
@@ -249,6 +284,19 @@ def _obtener_mac_arp_ip(ip_obj):
                             return mac_f
     except Exception:
         pass
+    if not sys.platform.startswith("win"):
+        try:
+            out_neigh = _leer_cmd_corto(["ip", "neigh", "show", ip_t], timeout=1.5)
+            for line in (out_neigh or "").splitlines():
+                m = re.search(r'\b([0-9A-Fa-f]{1,2}[:-]){5}[0-9A-Fa-f]{1,2}\b', line)
+                if m:
+                    partes = re.split(r'[:-]', m.group(0))
+                    if len(partes) == 6:
+                        mac_f = _formatear_mac_limpia(":".join(p.zfill(2).upper() for p in partes))
+                        if mac_f:
+                            return mac_f
+        except Exception:
+            pass
     try:
         cmd = ["arp", "-a", ip_t] if sys.platform == "win32" else ["arp", "-n", ip_t]
         out = _leer_cmd_corto(cmd, timeout=1.5)
@@ -265,6 +313,20 @@ def _obtener_mac_arp_ip(ip_obj):
                         return mac_f
     except Exception:
         pass
+    if sys.platform == "darwin":
+        try:
+            out_all = _leer_cmd_corto(["arp", "-an"], timeout=1.5)
+            for line in (out_all or "").splitlines():
+                if f"({ip_t})" in line:
+                    m = re.search(r'\b([0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2}\b', line)
+                    if m:
+                        partes = m.group(0).split(':')
+                        if len(partes) == 6:
+                            mac_f = _formatear_mac_limpia(":".join(p.zfill(2).upper() for p in partes))
+                            if mac_f:
+                                return mac_f
+        except Exception:
+            pass
     return ""
 
 def _necesita_refresco_estatica(estatica, ahora_ts):
@@ -2607,10 +2669,36 @@ def procesar_comandos(ordenes):
                     reportar_progreso_firmware(int(fw_id_str), ip_dest, "error", 0, f"Error lanzando flash: {e}")
 
 def recolectar_y_enviar():
+    global SUBNET, ultimo_escaneo_auto, _red_firma_actual, _rtr_mac_pref_actual
     if not _ciclo_envio_lock.acquire(blocking=False):
         return
     try:
         verificar_actualizacion()
+
+        sub_nueva = detectar_subred_automatica()
+        if sub_nueva and sub_nueva != SUBNET:
+            SUBNET = sub_nueva
+
+        dev_tel = obtener_telemetria_dispositivo()
+        gw_act = str(dev_tel.get("gateway") or f"{SUBNET}.1").strip()
+        rtr_act = str(dev_tel.get("router_mac") or "").strip().upper()
+        rtr_pref = rtr_act[:14] if len(rtr_act) >= 14 else rtr_act
+        red_firma = f"{SUBNET}|{gw_act}"
+        cambio_red = bool(_red_firma_actual and _red_firma_actual != red_firma)
+        cambio_rtr = bool(_rtr_mac_pref_actual and rtr_pref and _rtr_mac_pref_actual != rtr_pref)
+        if cambio_red or cambio_rtr:
+            print("[RED] Cambio de router/sede detectado -> reiniciando caché local y reescaneando...")
+            with _estado_lock:
+                ips_conocidas.clear()
+                asics_confirmados.clear()
+                ips_nube_registradas.clear()
+                fallos_consecutivos_ip.clear()
+                cache_info_estatica.clear()
+                _cache_no_asic.clear()
+                ultimo_escaneo_auto = 0
+        _red_firma_actual = red_firma
+        if rtr_pref:
+            _rtr_mac_pref_actual = rtr_pref
 
         ahora_scan = time.time()
         with _estado_lock:
@@ -2622,7 +2710,6 @@ def recolectar_y_enviar():
 
         objetivos = _obtener_objetivos_consulta()
         workers_poll = min(MAX_WORKERS, max(8, len(objetivos))) if objetivos else 8
-        dev_tel = obtener_telemetria_dispositivo()
         datos = {
             "api_key": API_KEY,
             "agent_id": AGENT_ID,

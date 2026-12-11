@@ -1,5 +1,5 @@
 from flask import Blueprint, redirect, request, session, jsonify, Response
-import psycopg2.extras, json, time, io, hashlib, zipfile, re, urllib.request, threading, base64, os, concurrent.futures
+import psycopg2.extras, json, time, io, hashlib, zipfile, re, urllib.request, threading, base64, os, uuid, concurrent.futures
 from datetime import datetime, timedelta
 
 from db import get_db
@@ -992,13 +992,15 @@ def recibir_datos():
 
         if not farm_id_efectivo and ip_publica_agente and subred_detectada and gw_detectado:
             cur.execute("""
-                SELECT farm_id FROM granjas_sedes
+                SELECT farm_id, router_mac FROM granjas_sedes
                 WHERE owner=%s AND public_ip=%s AND subred=%s AND gateway=%s
-                ORDER BY id ASC LIMIT 1
+                ORDER BY id ASC
             """, (owner_user, ip_publica_agente, subred_detectada, gw_detectado))
-            row_pub = cur.fetchone()
-            if row_pub and row_pub.get('farm_id'):
-                farm_id_efectivo = str(row_pub['farm_id']).strip()
+            for row_pub in (cur.fetchall() or []):
+                rm_pub = normalizar_mac(row_pub.get('router_mac'))
+                if not rm_pub or not router_mac_norm or rm_pub[:10] == router_mac_norm[:10]:
+                    farm_id_efectivo = str(row_pub['farm_id']).strip()
+                    break
 
         if not farm_id_efectivo and macs_payload:
             cur.execute("""
@@ -1012,15 +1014,40 @@ def recibir_datos():
 
         if not farm_id_efectivo:
             cur.execute(
-                "SELECT farm_id FROM granjas_sedes WHERE owner=%s AND (farm_id=%s OR agent_id=%s) ORDER BY id ASC LIMIT 1",
+                "SELECT farm_id, router_mac, public_ip, subred, gateway FROM granjas_sedes WHERE owner=%s AND (farm_id=%s OR agent_id=%s) ORDER BY id ASC LIMIT 1",
                 (owner_user, agent_id, agent_id)
             )
             row_ag_exist = cur.fetchone()
             if row_ag_exist and row_ag_exist.get('farm_id'):
-                farm_id_efectivo = str(row_ag_exist['farm_id']).strip()
+                cand_fid_ag = str(row_ag_exist['farm_id']).strip()
+                prev_rm_norm = normalizar_mac(row_ag_exist.get('router_mac'))
+                conflicto_rtr = bool(prev_rm_norm and router_mac_norm and prev_rm_norm[:10] != router_mac_norm[:10])
+                conflicto_red_con_asics = False
+                if not conflicto_rtr:
+                    cur.execute(
+                        "SELECT 1 FROM mineros_activos WHERE owner=%s AND farm_id=%s LIMIT 1",
+                        (owner_user, cand_fid_ag)
+                    )
+                    if cur.fetchone():
+                        pub_distinta = bool(ip_publica_agente and row_ag_exist.get('public_ip') and row_ag_exist.get('public_ip') != ip_publica_agente)
+                        lan_distinta = (
+                            str(row_ag_exist.get('subred') or '') != subred_detectada
+                            or str(row_ag_exist.get('gateway') or '') != gw_detectado
+                        )
+                        if (router_mac_norm and not prev_rm_norm and (pub_distinta or lan_distinta)) or (pub_distinta and lan_distinta):
+                            conflicto_red_con_asics = True
+                if not conflicto_rtr and not conflicto_red_con_asics:
+                    farm_id_efectivo = cand_fid_ag
 
         if not farm_id_efectivo:
-            farm_id_efectivo = f"RTR-{router_mac_norm[-6:]}" if router_mac_norm else agent_id
+            if router_mac_norm:
+                farm_id_efectivo = f"RTR-{router_mac_norm[-6:]}"
+            else:
+                cur.execute(
+                    "SELECT 1 FROM granjas_sedes WHERE owner=%s AND farm_id=%s LIMIT 1",
+                    (owner_user, agent_id)
+                )
+                farm_id_efectivo = f"SEDE-{uuid.uuid4().hex[:8].upper()}" if cur.fetchone() else agent_id
     except Exception as err_rtr:
         print(f"Error resolviendo granja ({agent_id}): {err_rtr}")
         farm_id_efectivo = agent_id
@@ -1099,6 +1126,57 @@ def recibir_datos():
         ))
     except Exception as err_ag_reg:
         print(f"Error actualizando agentes_conectados ({agent_id}): {err_ag_reg}")
+
+    # Si este agente se movió desde otra granja, desvincularlo de la granja anterior para que no aparezca conectado allá
+    try:
+        cur.execute(
+            "SELECT farm_id FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND farm_id != %s",
+            (owner_user, agent_id, farm_id_efectivo)
+        )
+        sedes_previas = cur.fetchall() or []
+        for sp in sedes_previas:
+            old_fid = str(sp.get('farm_id') or '').strip()
+            if not old_fid:
+                continue
+            cur.execute("""
+                SELECT agent_id, device_type, run_mode, brand, model, local_ip, app_version,
+                       has_battery, battery_pct, charging, battery_temp_c, os_info, ultima_act
+                FROM agentes_conectados
+                WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id != %s
+                ORDER BY ultima_act DESC
+                LIMIT 1
+            """, (owner_user, old_fid, agent_id))
+            reempl = cur.fetchone()
+            if reempl and reempl.get('agent_id'):
+                cur.execute("""
+                    UPDATE granjas_sedes
+                    SET agent_id=%s, device_type=%s, run_mode=%s, brand=%s, model=%s, local_ip=%s,
+                        app_version=%s, has_battery=%s, battery_pct=%s, charging=%s, battery_temp_c=%s,
+                        os_info=%s, ultima_act=%s
+                    WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id=%s
+                """, (
+                    str(reempl.get('agent_id') or '').strip(),
+                    reempl.get('device_type') or 'Desconocido',
+                    reempl.get('run_mode') or 'Agente',
+                    reempl.get('brand') or '',
+                    reempl.get('model') or '',
+                    reempl.get('local_ip') or '',
+                    reempl.get('app_version') or '',
+                    a_int_seguro(reempl.get('has_battery'), 0),
+                    a_int_seguro(reempl.get('battery_pct'), -1),
+                    a_int_seguro(reempl.get('charging'), 0),
+                    a_float_seguro(reempl.get('battery_temp_c'), 0.0),
+                    reempl.get('os_info') or '',
+                    reempl.get('ultima_act') or '',
+                    owner_user, old_fid, agent_id
+                ))
+            else:
+                cur.execute(
+                    "UPDATE granjas_sedes SET agent_id='' WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id=%s",
+                    (owner_user, old_fid, agent_id)
+                )
+    except Exception as err_mv:
+        print(f"Error desvinculando agente de sede anterior ({agent_id}): {err_mv}")
 
     cur.execute(
         "SELECT nombre, ciudad, zt_activo, zt_pool1, zt_worker_prefix, zt_pass1, zt_pool2, zt_pool3 FROM granjas_sedes WHERE owner=%s AND farm_id=%s LIMIT 1",
@@ -1327,12 +1405,18 @@ def recibir_datos():
                 if not mac_norm or not cand_sn_mac or mac_norm == cand_sn_mac:
                     prev_m = cand_sn
             elif (agent_id, ip_m) in por_ip_agent:
-                prev_m = por_ip_agent[(agent_id, ip_m)]
+                cand_ag_ip = por_ip_agent[(agent_id, ip_m)]
+                cand_ag_fid = str(cand_ag_ip.get('farm_id') or '').strip()
+                if es_granja_unica or not cand_ag_fid or cand_ag_fid == farm_id_efectivo:
+                    cand_mac = normalizar_mac(cand_ag_ip.get('mac'))
+                    cand_sn = normalizar_sn(cand_ag_ip.get('serial'))
+                    if (not mac_norm or not cand_mac or mac_norm == cand_mac) and (not sn_norm or not cand_sn or sn_norm == cand_sn):
+                        prev_m = cand_ag_ip
             elif ip_m in por_ip_solo:
                 cand = por_ip_solo[ip_m]
                 cand_ag = str(cand.get('agent_id') or 'default')
-                cand_fid = str(cand.get('farm_id') or '')
-                if es_granja_unica or not cand_fid or cand_ag == agent_id or (farm_id_efectivo and cand_fid == farm_id_efectivo):
+                cand_fid = str(cand.get('farm_id') or '').strip()
+                if es_granja_unica or not cand_fid or (farm_id_efectivo and cand_fid == farm_id_efectivo) or (not farm_id_efectivo and cand_ag == agent_id):
                     cand_mac = normalizar_mac(cand.get('mac'))
                     cand_sn = normalizar_sn(cand.get('serial'))
                     if (not mac_norm or not cand_mac or mac_norm == cand_mac) and (not sn_norm or not cand_sn or sn_norm == cand_sn):
@@ -1341,7 +1425,16 @@ def recibir_datos():
             es_minero_nuevo = (prev_m is None)
 
             if es_minero_nuevo and (mac_norm or sn_norm):
-                antiguo_en_ip = por_ip_agent.get((agent_id, ip_m)) or por_ip_solo.get(ip_m)
+                cand_a1 = por_ip_agent.get((agent_id, ip_m))
+                cand_a2 = por_ip_solo.get(ip_m)
+                antiguo_en_ip = None
+                for c_ant in (cand_a1, cand_a2):
+                    if not c_ant:
+                        continue
+                    c_fid_ant = str(c_ant.get('farm_id') or '').strip()
+                    if es_granja_unica or not c_fid_ant or c_fid_ant == farm_id_efectivo:
+                        antiguo_en_ip = c_ant
+                        break
                 antiguo_mac = normalizar_mac(antiguo_en_ip.get('mac')) if antiguo_en_ip else None
                 antiguo_sn = normalizar_sn(antiguo_en_ip.get('serial')) if antiguo_en_ip else None
 
@@ -1378,7 +1471,10 @@ def recibir_datos():
                         cur.execute("DELETE FROM logs_mineros WHERE owner=%s AND ip=%s", (owner_user, ip_m))
                         cur.execute("DELETE FROM registro_alertas WHERE owner=%s AND ip=%s", (owner_user, ip_m))
                         cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner_user, ip_m))
-                        cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner_user, agent_id, ip_m))
+                        if es_granja_unica or not farm_id_efectivo:
+                            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner_user, agent_id, ip_m))
+                        else:
+                            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND farm_id=%s AND ip=%s", (owner_user, farm_id_efectivo, ip_m))
                         if ip_m in nombres_map:
                             del nombres_map[ip_m]
                         if (agent_id, ip_m) in por_ip_agent:
@@ -2085,8 +2181,8 @@ def recibir_datos():
         else:
             cur.execute("""
                 SELECT ip, asic_user, asic_pass FROM mineros_activos
-                WHERE LOWER(owner)=LOWER(%s) AND (agent_id=%s OR farm_id=%s OR COALESCE(farm_id, '')='')
-            """, (owner_user, agent_id, farm_id_efectivo))
+                WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR (COALESCE(farm_id, '')='' AND agent_id=%s))
+            """, (owner_user, farm_id_efectivo, agent_id))
         vistos_ips_resp = set()
         for r in (cur.fetchall() or []):
             ip_r = str(r.get('ip') or '').strip()
