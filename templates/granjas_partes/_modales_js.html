@@ -806,7 +806,12 @@
             if (ok && d.status === 'ok') {
                 cerrarFarmModal();
                 mostrarFarmToast('Granja guardada correctamente.');
-                setTimeout(() => window.location.reload(), 550);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('granja');
+                if (typeof _sincronizarPaginaTrasCambioEscaner === 'function') {
+                    setTimeout(() => _sincronizarPaginaTrasCambioEscaner(), 220);
+                } else {
+                    setTimeout(() => window.location.reload(), 550);
+                }
             } else {
                 mostrarFarmToast(d.msg || 'No se pudo guardar la granja.', false);
                 if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar'; }
@@ -1033,7 +1038,12 @@
             if (ok && d.status === 'ok') {
                 cerrarUbicacionGranjaModal();
                 mostrarFarmToast(`Ubicación GPS guardada: ${ciudad} (${lat.toFixed(4)}, ${lon.toFixed(4)}).`);
-                setTimeout(() => window.location.reload(), 500);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('gps');
+                if (typeof _sincronizarPaginaTrasCambioEscaner === 'function') {
+                    setTimeout(() => _sincronizarPaginaTrasCambioEscaner(), 220);
+                } else {
+                    setTimeout(() => window.location.reload(), 500);
+                }
             } else {
                 mostrarFarmToast(d.msg || 'No se pudo guardar la ubicación GPS.', false);
                 if (btn) {
@@ -1083,6 +1093,10 @@
                 mostrarFarmToast(activarSleep
                     ? `Modo Reposo enviado a ${ips.length} equipos de ${nombreGranja}.`
                     : `Modo Normal enviado a ${ips.length} equipos de ${nombreGranja}.`);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('comando');
+                if (typeof _sincronizarPaginaTrasCambioEscaner === 'function') {
+                    setTimeout(() => _sincronizarPaginaTrasCambioEscaner(), 600);
+                }
             } else {
                 chk.checked = !activarSleep;
                 mostrarFarmToast(d.msg || `No se pudo enviar "${accion}".`, false);
@@ -1172,7 +1186,12 @@
                 const card = document.querySelector(`.farm-card[data-farm-id="${CSS.escape(farmId)}"]`);
                 if (card) card.style.opacity = '0.35';
                 mostrarFarmToast(moveChecked ? 'Granja eliminada y ASICs trasladados.' : 'Granja eliminada por completo.');
-                setTimeout(() => window.location.reload(), 450);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('granja');
+                if (typeof _sincronizarPaginaTrasCambioEscaner === 'function') {
+                    setTimeout(() => _sincronizarPaginaTrasCambioEscaner(), 260);
+                } else {
+                    setTimeout(() => window.location.reload(), 450);
+                }
             } else {
                 if (btn) { btn.disabled = false; btn.innerText = '🗑️ Eliminar Granja'; }
                 mostrarFarmToast(d.msg || 'No se pudo eliminar la granja.', false);
@@ -1232,7 +1251,12 @@
             if (ok && d.status === 'ok') {
                 cerrarMineroModal();
                 mostrarFarmToast(`ASIC ${ip} actualizado.`);
-                setTimeout(() => window.location.reload(), 550);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('minero');
+                if (typeof _sincronizarPaginaTrasCambioEscaner === 'function') {
+                    setTimeout(() => _sincronizarPaginaTrasCambioEscaner(), 220);
+                } else {
+                    setTimeout(() => window.location.reload(), 550);
+                }
             } else {
                 mostrarFarmToast(d.msg || 'No se pudo actualizar el ASIC.', false);
                 if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Cambios'; }
@@ -1294,7 +1318,12 @@
             if (ok && d.status === 'ok') {
                 document.getElementById('dragConfirmModal').style.display = 'none';
                 mostrarFarmToast(`ASIC ${_dragPayload.nombre} movido a ${_dragPayload.destinoNombre}.`);
-                setTimeout(() => window.location.reload(), 550);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('minero');
+                if (typeof _sincronizarPaginaTrasCambioEscaner === 'function') {
+                    setTimeout(() => _sincronizarPaginaTrasCambioEscaner(), 220);
+                } else {
+                    setTimeout(() => window.location.reload(), 550);
+                }
             } else {
                 mostrarFarmToast(d.msg || 'No se pudo trasladar el ASIC.', false);
                 btn.disabled = false;
@@ -1387,6 +1416,7 @@
         .then(({ ok, d }) => {
             if (ok && d.status === 'ok') {
                 mostrarFarmToast(`Orden "${accion}" enviada a ${ips.length} equipos de ${nombreGranja}.`);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('comando');
             } else {
                 mostrarFarmToast(d.msg || `No se pudo enviar "${accion}".`, false);
             }

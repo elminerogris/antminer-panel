@@ -122,7 +122,7 @@ def despachar_comando(cur, owner, ip, comando, fecha=None, agent_id=None):
     ag_dest = str(agent_id or '').strip()
     if not ag_dest or ag_dest == 'default':
         try:
-            cur.execute("SELECT agent_id FROM mineros_activos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip))
+            cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip))
             row_ag = cur.fetchone()
             if row_ag:
                 ag_val = row_ag['agent_id'] if isinstance(row_ag, dict) else row_ag[0]
@@ -147,7 +147,7 @@ def despachar_comando(cur, owner, ip, comando, fecha=None, agent_id=None):
         tipo_ev = 'CMD_SLEEP'
         msg_ev = f"Modo Sleep activado en minero {ip}"
         try:
-            cur.execute("UPDATE mineros_activos SET prot_sleep_desde=%s, prot_motivo='sleep', estado='sleep' WHERE owner=%s AND ip=%s", (ahora, owner, ip))
+            cur.execute("UPDATE mineros_activos SET prot_sleep_desde=%s, prot_motivo='sleep', estado='sleep' WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (ahora, owner, ip))
         except Exception:
             pass
     elif 'restart' in cmd_lower or 'reboot' in cmd_lower:
@@ -160,7 +160,7 @@ def despachar_comando(cur, owner, ip, comando, fecha=None, agent_id=None):
         tipo_ev = 'CMD_NORMAL'
         msg_ev = f"Minero {ip} reactivado a modo Normal"
         try:
-            cur.execute("UPDATE mineros_activos SET prot_sleep_desde='', prot_motivo='', estado='online' WHERE owner=%s AND ip=%s", (owner, ip))
+            cur.execute("UPDATE mineros_activos SET prot_sleep_desde='', prot_motivo='', estado='online' WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip))
         except Exception:
             pass
     elif 'blink' in cmd_lower:
@@ -972,23 +972,38 @@ def api_eliminar_mineros():
 
         cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
         filas_prev = cur.fetchall() or []
+        macs_del = set()
         if filas_prev:
             for fp in filas_prev:
                 _marcar_minero_excluido_panel(cur, usr_actual, ip_clean, fp.get('farm_id') or '', fp.get('mac') or '')
+                if normalizar_mac(fp.get('mac')):
+                    macs_del.add(normalizar_mac(fp.get('mac')))
         else:
             cur.execute("SELECT farm_id, mac FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_clean))
             r_desc = cur.fetchone()
+            mac_desc = (r_desc.get('mac') if r_desc else '') or ''
             _marcar_minero_excluido_panel(
                 cur, usr_actual, ip_clean,
                 (r_desc.get('farm_id') if r_desc else '') or '',
-                (r_desc.get('mac') if r_desc else '') or ''
+                mac_desc
             )
+            if normalizar_mac(mac_desc):
+                macs_del.add(normalizar_mac(mac_desc))
 
         cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
-        eliminados += cur.rowcount
+        el_cnt = cur.rowcount
+        for mac_d in macs_del:
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s", (usr_actual, mac_d))
+            el_cnt += cur.rowcount
+        eliminados += el_cnt
         cur.execute("DELETE FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
         cur.execute("DELETE FROM logs_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
         cur.execute("DELETE FROM cola_comandos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_clean))
+    if eliminados > 0:
+        try:
+            cur.execute("UPDATE usuarios SET mineros_omitidos=0 WHERE LOWER(username)=LOWER(%s) AND COALESCE(mineros_omitidos, 0) > 0", (usr_actual,))
+        except Exception:
+            pass
     return jsonify({"status": "ok", "eliminados": eliminados})
 
 @panel_bp.route('/api/guardar_tarifa', methods=['POST'])
@@ -1934,7 +1949,7 @@ def granjas():
             'tunel_activo': any(a['tunel_activo'] for a in lista_agentes) if lista_agentes else (tunel_esta_activo(usr_actual, agent_id=ag_sede, estricto=True) if ag_sede else False),
             'agentes': lista_agentes,
             'es_manual': not bool(ag_sede) and not bool(lista_agentes),
-            'total': 0, 'online': 0, 'offline': 0,
+            'total': 0, 'online': 0, 'offline': 0, 'sleep_count': 0, 'todos_sleep': False,
             'hashrate': 0.0, 'consumo_kw': 0.0, 'temp_max': 0, 'mineros': []
         }
 
@@ -2012,7 +2027,7 @@ def granjas():
                     'tunel_activo': tun_ok
                 }],
                 'es_manual': False,
-                'total': 0, 'online': 0, 'offline': 0,
+                'total': 0, 'online': 0, 'offline': 0, 'sleep_count': 0, 'todos_sleep': False,
                 'hashrate': 0.0, 'consumo_kw': 0.0, 'temp_max': 0, 'mineros': []
             }
 
@@ -2028,6 +2043,9 @@ def granjas():
         if gw_reportado and gw_reportado != ip and (not g['gateway'] or g['gateway'] == '192.168.0.1'):
             g['gateway'] = gw_reportado
         g['total'] += 1
+        es_sleep = (str(m.get('estado') or '').strip().lower() == 'sleep') or (str(m.get('prot_motivo') or '').strip().lower() == 'sleep')
+        if es_sleep:
+            g['sleep_count'] += 1
         if es_online:
             g['online'] += 1
             g['hashrate'] = round(g['hashrate'] + hr, 2)
@@ -2042,6 +2060,7 @@ def granjas():
             'nombre': nombre_custom_g or nombre_inteligente_minero(ip, nombres_dict, m.get('worker1')),
             'modelo': m.get('modelo') or 'Antminer',
             'online': es_online,
+            'sleep': es_sleep,
             'hashrate': hr,
             'unidad': m.get('unidad') or 'TH/s',
             'temp_max': tm,
@@ -2053,6 +2072,7 @@ def granjas():
         cap = max(1.0, g['cap_kw'])
         g['pct_carga'] = min(100, int(round((g['consumo_kw'] / cap) * 100)))
         g['costo_dia'] = round(g['consumo_kw'] * 24.0 * g['tarifa_kwh'], 2)
+        g['todos_sleep'] = (g['total'] > 0 and g['sleep_count'] >= g['total'])
         g.pop('_gps_manual_set', None)
 
     return render_seguro('granjas.html', active_page='granjas', granjas=lista_granjas, apk_version_actual=APK_VERSION_NAME)

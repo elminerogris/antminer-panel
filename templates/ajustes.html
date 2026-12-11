@@ -1561,6 +1561,14 @@
                 }).catch(() => {});
             }
         } catch(e) {}
+
+        {% if msg %}
+        try {
+            if (typeof window.emgEmitirCambioGlobal === 'function') {
+                window.emgEmitirCambioGlobal('ajustes');
+            }
+        } catch(e) {}
+        {% endif %}
     })();
 </script>
 {% endblock %}

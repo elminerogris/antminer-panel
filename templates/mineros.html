@@ -1651,7 +1651,12 @@
             .then(d => {
                 if (d.status === 'ok') {
                     mostrarToastFlota(`${d.eliminados} minero(s) quitado(s) del panel.`);
-                    setTimeout(() => location.reload(), 900);
+                    if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('minero');
+                    if (typeof actualizacionSilenciosaEnVivo === 'function') {
+                        setTimeout(() => actualizacionSilenciosaEnVivo(), 250);
+                    } else {
+                        setTimeout(() => location.reload(), 900);
+                    }
                 } else {
                     mostrarToastFlota('No se pudieron quitar los mineros.', true);
                 }
@@ -1669,6 +1674,10 @@
                 mostrarToastFlota('Las acciones masivas requieren Plan Pro.', true);
             } else {
                 mostrarToastFlota(`Orden "${acc}" enviada a ${ips.length} minero(s).`);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('comando');
+                if (typeof actualizacionSilenciosaEnVivo === 'function') {
+                    setTimeout(() => actualizacionSilenciosaEnVivo(), 450);
+                }
             }
         });
     });

@@ -2063,6 +2063,9 @@
 
             // 2. Disparar evento estándar para /mineros, /resumen o widgets suscritos
             window.dispatchEvent(new CustomEvent('emg:live-update', { detail: { doc, fromScanner: true } }));
+            if (typeof window.emgEmitirCambioGlobal === 'function') {
+                window.emgEmitirCambioGlobal('escaner');
+            }
             return true;
         } catch (e) {
             return false;
@@ -2685,6 +2688,66 @@
         }
     }
 
+    async function _enviarPorLotesEscaner(items, chunkSize = 15, onProgress = null) {
+        let totalAgregados = 0;
+        let totalActualizados = 0;
+        const failedAll = [];
+        let limiteAlcanzadoMsg = '';
+        let authFatalMsg = '';
+        let ultimoActivos = null;
+        let ultimoLimite = null;
+
+        for (let i = 0; i < items.length; i += chunkSize) {
+            const slice = items.slice(i, i + chunkSize);
+            if (typeof onProgress === 'function') {
+                onProgress(Math.min(items.length, i + slice.length), items.length);
+            }
+            const payloadItems = slice.map(({ _grupoId, ...rest }) => rest);
+            const r = await _fetchConTimeout('/api/escaner/agregar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ items: payloadItems })
+            }, 25000);
+            const j = await r.json().catch(() => ({ ok: false }));
+
+            if (j.activos_count !== undefined && j.activos_count !== null) {
+                scanState.activosCount = Number(j.activos_count);
+                ultimoActivos = scanState.activosCount;
+            }
+            if (j.limite !== undefined && j.limite !== null) {
+                scanState.limite = Number(j.limite);
+                ultimoLimite = scanState.limite;
+            }
+            if (r.status === 403 || j.limite_alcanzado) {
+                limiteAlcanzadoMsg = j.msg || `Tu plan actual permite ${scanState.limite} mineros.`;
+                break;
+            }
+            if (Array.isArray(j.auth_failed_ips)) {
+                failedAll.push(...j.auth_failed_ips);
+            }
+            if (r.status === 401 || (j.auth_error && Number(j.agregados || 0) === 0 && Number(j.actualizados || 0) === 0)) {
+                authFatalMsg = j.msg || authFatalMsg || 'Contraseña rechazada en uno o más ASICs. Revisa las filas en rojo.';
+                continue;
+            }
+            if (!r.ok || !j.ok) {
+                if (!authFatalMsg) authFatalMsg = j.msg || 'Error al agregar bloque de ASICs.';
+                continue;
+            }
+            totalAgregados += Number(j.agregados || 0);
+            totalActualizados += Number(j.actualizados || 0);
+        }
+
+        return {
+            agregados: totalAgregados,
+            actualizados: totalActualizados,
+            failedIps: failedAll,
+            limiteMsg: limiteAlcanzadoMsg,
+            errMsg: authFatalMsg,
+            activosCount: ultimoActivos,
+            limite: ultimoLimite,
+        };
+    }
+
     async function agregarTodosLosNuevos() {
         if (_enviandoBulk) return;
         const items = [];
@@ -2736,18 +2799,13 @@
         if (btnF) { btnF.disabled = true; btnF.innerText = 'Agregando...'; }
 
         try {
-            const payloadItems = items.map(({ _grupoId, ...rest }) => rest);
-            const r = await _fetchConTimeout('/api/escaner/agregar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ items: payloadItems })
-            }, 20000);
-            const j = await r.json().catch(() => ({ ok: false }));
-            if (r.status === 403 || j.limite_alcanzado) {
-                mostrarAvisoLimitePlan(j.msg || 'Límite de plan alcanzado.');
-                return;
-            }
-            const failedIps = Array.isArray(j.auth_failed_ips) ? j.auth_failed_ips : [];
+            const res = await _enviarPorLotesEscaner(items, 15, (done, total) => {
+                const txt = total > 15 ? `Agregando ${done}/${total}...` : 'Agregando...';
+                if (btnH) btnH.innerText = txt;
+                if (btnF) btnF.innerText = txt;
+            });
+
+            const failedIps = res.failedIps || [];
             const failedSet = new Set(failedIps.map(x => x.ip));
             if (failedIps.length > 0) {
                 items.forEach(it => {
@@ -2757,19 +2815,11 @@
                     }
                 });
             }
-            if (r.status === 401 || (j.auth_error && Number(j.agregados || 0) === 0)) {
-                renderizarEscaner(true);
-                mostrarToastEscaner(j.msg || 'Contraseña rechazada en uno o más ASICs. Revisa las filas en rojo.', false);
-                return;
-            }
-            if (r.ok && j.ok) {
-                const agregadosOk = items.filter(it => !failedSet.has(it.ip));
-                const cantReal = Number(j.agregados || 0) + Number(j.actualizados || 0);
-                if (cantReal <= 0) {
-                    mostrarToastEscaner(j.msg || 'No se agregaron ASICs. Escanea de nuevo.', false);
-                    return;
-                }
+
+            const cantReal = Number(res.agregados || 0) + Number(res.actualizados || 0);
+            if (cantReal > 0) {
                 scanState.huboCambios = true;
+                const agregadosOk = items.filter(it => !failedSet.has(it.ip)).slice(0, cantReal);
                 agregadosOk.forEach(it => {
                     const k = `${it._grupoId || it.farm_id}_${it.ip}`;
                     scanState.authOverridePorIp[k] = { error: false, msg: '' };
@@ -2778,14 +2828,22 @@
                 const txtDestino = scanState.farmFiltroNombre ? `a ${scanState.farmFiltroNombre}` : 'a tu flota';
                 const totalOmitidos = omitidosAuth + failedIps.length;
                 const extra = totalOmitidos > 0 ? ` (${totalOmitidos} omitidos por clave incorrecta)` : '';
-                mostrarToastEscaner(`Se agregaron ${agregadosOk.length} ASIC(s) ${txtDestino}${extra}.`, totalOmitidos === 0);
+                mostrarToastEscaner(`Se agregaron ${cantReal} ASIC(s) ${txtDestino}${extra}.`, totalOmitidos === 0 && !res.limiteMsg);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (document.getElementById('scanDoneBanner').style.display === 'flex') {
                     mostrarResumenEscaneoCompleto();
                 }
                 _sincronizarPaginaTrasCambioEscaner();
+                if (res.limiteMsg) {
+                    mostrarAvisoLimitePlan(res.limiteMsg);
+                }
+            } else if (res.limiteMsg) {
+                _actualizarCapacidadHeader();
+                mostrarAvisoLimitePlan(res.limiteMsg);
+                await cargarResultadosEscaner(scanState.farmFiltroId, false);
             } else {
-                mostrarToastEscaner(`${j.msg || 'Error al agregar ASICs'}`, false);
+                renderizarEscaner(true);
+                mostrarToastEscaner(res.errMsg || 'No se agregaron ASICs. Revisa las credenciales o vuelve a escanear.', false);
             }
         } catch (e) {
             mostrarToastEscaner('Error de conexión al agregar masivamente', false);
@@ -2820,7 +2878,8 @@
                     farm_id: fId,
                     agent_id: m.agent_id || '',
                     usuario: (cred.usuario || 'root').trim() || 'root',
-                    password: cred.password !== undefined ? cred.password : 'root'
+                    password: cred.password !== undefined ? cred.password : 'root',
+                    _grupoId: farmId
                 });
             }
         });
@@ -2839,17 +2898,8 @@
 
         _enviandoBulk = true;
         try {
-            const r = await _fetchConTimeout('/api/escaner/agregar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ items })
-            }, 20000);
-            const j = await r.json().catch(() => ({ ok: false }));
-            if (r.status === 403 || j.limite_alcanzado) {
-                mostrarAvisoLimitePlan(j.msg || 'Límite de plan alcanzado.');
-                return;
-            }
-            const failedIps = Array.isArray(j.auth_failed_ips) ? j.auth_failed_ips : [];
+            const res = await _enviarPorLotesEscaner(items, 15);
+            const failedIps = res.failedIps || [];
             const failedSet = new Set(failedIps.map(x => x.ip));
             if (failedIps.length > 0) {
                 failedIps.forEach(f => {
@@ -2857,32 +2907,30 @@
                     scanState.authOverridePorIp[k] = { error: true, msg: 'Clave incorrecta' };
                 });
             }
-            if (r.status === 401 || (j.auth_error && Number(j.agregados || 0) === 0)) {
-                renderizarEscaner(true);
-                mostrarToastEscaner(j.msg || 'Contraseña rechazada en uno o más ASICs. Revisa las filas en rojo.', false);
-                return;
-            }
-            if (r.ok && j.ok) {
-                const agregadosOk = items.filter(it => !failedSet.has(it.ip));
-                const cantReal = Number(j.agregados || 0) + Number(j.actualizados || 0);
-                if (cantReal <= 0) {
-                    mostrarToastEscaner(j.msg || 'No se agregaron ASICs en esta granja.', false);
-                    return;
-                }
+            const cantReal = Number(res.agregados || 0) + Number(res.actualizados || 0);
+            if (cantReal > 0) {
                 scanState.huboCambios = true;
-                agregadosOk.forEach(it => {
+                items.filter(it => !failedSet.has(it.ip)).slice(0, cantReal).forEach(it => {
                     const k = `${farmId}_${it.ip}`;
                     scanState.authOverridePorIp[k] = { error: false, msg: '' };
                     _registrarMutacionReciente(farmId, it.ip, true);
                 });
                 const totalOmitidos = omitidosAuth + failedIps.length;
                 const extra = totalOmitidos > 0 ? ` (${totalOmitidos} sin acceso)` : '';
-                mostrarToastEscaner(`${agregadosOk.length} ASIC(s) de ${grupo.farm_nombre} agregados${extra}.`, totalOmitidos === 0);
+                mostrarToastEscaner(`${cantReal} ASIC(s) de ${grupo.farm_nombre} agregados${extra}.`, totalOmitidos === 0 && !res.limiteMsg);
                 await cargarResultadosEscaner(scanState.farmFiltroId, true);
                 if (failedIps.length > 0) renderizarEscaner(true);
                 _sincronizarPaginaTrasCambioEscaner();
+                if (res.limiteMsg) {
+                    mostrarAvisoLimitePlan(res.limiteMsg);
+                }
+            } else if (res.limiteMsg) {
+                _actualizarCapacidadHeader();
+                mostrarAvisoLimitePlan(res.limiteMsg);
+                await cargarResultadosEscaner(scanState.farmFiltroId, false);
             } else {
-                mostrarToastEscaner(`${j.msg || 'No se pudieron agregar.'}`, false);
+                renderizarEscaner(true);
+                mostrarToastEscaner(res.errMsg || 'No se pudieron agregar.', false);
             }
         } catch (e) {
             mostrarToastEscaner('Error de conexión.', false);
@@ -2961,9 +3009,17 @@
                 })
             }, 15000);
             const j = await r.json().catch(() => ({ ok: false }));
+            if (j.activos_count !== undefined && j.activos_count !== null) {
+                scanState.activosCount = Number(j.activos_count);
+            }
+            if (j.limite !== undefined && j.limite !== null) {
+                scanState.limite = Number(j.limite);
+            }
             if (r.status === 403 || j.limite_alcanzado) {
+                _actualizarCapacidadHeader();
                 mostrarAvisoLimitePlan(j.msg || `Tu plan actual permite ${scanState.limite} mineros. Amplía tu capacidad para añadir más.`);
                 _actualizarBotonAgregarEnSitio(btn, estadoPrevioAgregado, ip, farm_id, agId, itemKey);
+                cargarResultadosEscaner(scanState.farmFiltroId, false);
                 return;
             }
             if (r.status === 401 || j.auth_error) {
@@ -2975,7 +3031,7 @@
             }
             if (r.ok && j.ok && (Number(j.agregados || 0) + Number(j.actualizados || 0)) > 0) {
                 scanState.huboCambios = true;
-                if (Number(j.agregados || 0) > 0) {
+                if (j.activos_count === undefined && Number(j.agregados || 0) > 0) {
                     scanState.activosCount++;
                 }
                 scanState.credPorIp[itemKey] = { usuario, password, dirty: false };
@@ -2987,6 +3043,7 @@
                 _actualizarFilaEstadoAuthEnSitio(itemKey, false);
 
                 mostrarToastEscaner(`ASIC ${nombre || ip} agregado a tu granja.`);
+                cargarResultadosEscaner(scanState.farmFiltroId, false);
                 _sincronizarPaginaTrasCambioEscaner();
             } else {
                 mostrarToastEscaner(`${j.msg || 'No se pudo agregar.'}`, false);
@@ -3017,9 +3074,16 @@
                 body: JSON.stringify({ eliminar_ips: [{ ip, farm_id: farmId || '' }] })
             }, 15000);
             const j = await r.json().catch(() => ({ ok: false }));
+            if (j.activos_count !== undefined && j.activos_count !== null) {
+                scanState.activosCount = Number(j.activos_count);
+            } else if (r.ok && j.ok && Number(j.eliminados || 0) > 0) {
+                scanState.activosCount = Math.max(0, scanState.activosCount - Number(j.eliminados || 1));
+            }
+            if (j.limite !== undefined && j.limite !== null) {
+                scanState.limite = Number(j.limite);
+            }
             if (r.ok && j.ok && Number(j.eliminados || 0) > 0) {
                 scanState.huboCambios = true;
-                scanState.activosCount = Math.max(0, scanState.activosCount - Number(j.eliminados || 1));
                 _registrarMutacionReciente(grupoId, ip, false);
                 _actualizarEstadoLocalAsic(itemKey, ip, false);
 
@@ -3027,6 +3091,7 @@
                 _refrescarContadoresYSigEnSitio();
 
                 mostrarToastEscaner(`ASIC ${ip} quitado de tu granja.`);
+                cargarResultadosEscaner(scanState.farmFiltroId, false);
                 _sincronizarPaginaTrasCambioEscaner();
             } else {
                 mostrarToastEscaner(`${j.msg || 'No se pudo quitar el minero.'}`, false);
@@ -3041,6 +3106,11 @@
     window.addEventListener('resize', () => {
         if (document.getElementById('smartScannerModal')?.style.display === 'flex') {
             renderizarEscaner(true);
+        }
+    });
+    window.addEventListener('emg:cross-sync', () => {
+        if (document.getElementById('smartScannerModal')?.style.display === 'flex') {
+            cargarResultadosEscaner(scanState.farmFiltroId, false);
         }
     });
     document.addEventListener('keydown', (ev) => {

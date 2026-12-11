@@ -459,6 +459,7 @@
             <span class="hdr-switch-title">Reposo</span>
             <label class="hdr-toggle-switch">
                 <input type="checkbox" class="farm-sleep-switch"
+                    {{ 'checked' if g.todos_sleep else '' }}
                     onchange='toggleReposoGranja(this, {{ farm_ips | tojson }}, {{ g.nombre | tojson }})'>
                 <span class="hdr-toggle-slider sleep-slider"></span>
             </label>

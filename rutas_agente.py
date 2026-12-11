@@ -1089,11 +1089,11 @@ def recibir_datos():
                farm_lat, farm_lon, farm_city, gps_manual, ultima_act,
                COALESCE(alerta_hr_disparada, 0) AS alerta_hr_disparada,
                COALESCE(alerta_temp_disparada, 0) AS alerta_temp_disparada
-        FROM mineros_activos WHERE owner=%s
+        FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)
     """, (owner_user,))
     rows_exist = deduplicar_mineros_activos(cur, owner_user, cur.fetchall(), limpiar_db=True)
 
-    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE owner=%s", (owner_user,))
+    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner_user,))
     nombres_map = {r['ip']: str(r['nombre']).strip() for r in (cur.fetchall() or []) if r and r.get('nombre')}
 
     por_mac = {}
@@ -1377,9 +1377,16 @@ def recibir_datos():
             if _esta_excluido(ip_m, mac_norm, farm_id_efectivo):
                 continue
 
-            if es_minero_nuevo and limite_efectivo > 0 and total_existentes >= limite_efectivo:
-                omitidos_por_plan += 1
-                continue
+            # Solo auto-incorporar en onboarding inicial: si el usuario ya excluyó algún equipo
+            # o tiene omitidos previos por límite de plan, NO robar cupos liberados automáticamente.
+            tiene_restriccion_manual = bool(excluidos_global_ip or excluidos_farm_ip or excluidos_mac) or (a_int_seguro(u_cfg.get('mineros_omitidos'), 0) > 0)
+
+            if es_minero_nuevo:
+                if tiene_restriccion_manual:
+                    continue
+                if limite_efectivo > 0 and total_existentes >= limite_efectivo:
+                    omitidos_por_plan += 1
+                    continue
 
             if mac_norm:
                 miner_uid = f"MAC:{mac_norm}"
@@ -1974,74 +1981,7 @@ def recibir_datos():
             enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
 
     try:
-        cur.execute("""
-            SELECT d.ip, d.agent_id, d.farm_id, d.marca, d.modelo, d.algoritmo, d.moneda, d.unidad,
-                   d.hashrate, d.temp_max, d.consumo_w, d.worker1, d.pool1, d.cred_defecto, d.mac, d.serial
-            FROM mineros_descubiertos d
-            WHERE d.owner=%s AND d.es_asic=1 AND (d.agent_id=%s OR d.farm_id=%s)
-              AND NOT EXISTS (
-                  SELECT 1 FROM mineros_activos a 
-                  WHERE a.owner=d.owner AND (
-                      a.ip=d.ip
-                      OR (d.mac != '-' AND d.mac != '' AND UPPER(REPLACE(a.mac, ':', ''))=UPPER(REPLACE(d.mac, ':', '')))
-                      OR (d.serial != '-' AND d.serial != '' AND UPPER(a.serial)=UPPER(d.serial) AND UPPER(d.serial) NOT LIKE 'SN-%%' AND UPPER(d.serial) NOT LIKE 'WM-%%' AND UPPER(d.serial) NOT LIKE 'AVA-%%')
-                  )
-              )
-        """, (owner_user, agent_id, farm_id_efectivo))
-        asics_pendientes_desc = cur.fetchall() or []
-        for ad in asics_pendientes_desc:
-            ip_ad = ad['ip']
-            mac_ad = normalizar_mac(ad.get('mac'))
-            sn_ad = normalizar_sn(ad.get('serial'))
-            farm_ad = farm_id_efectivo or str(ad.get('farm_id') or '')
-
-            if (mac_ad and mac_ad in por_mac) or (sn_ad and sn_ad in por_sn):
-                continue
-            if _esta_excluido(ip_ad, mac_ad, farm_ad):
-                continue
-
-            if limite_efectivo > 0 and total_existentes >= limite_efectivo:
-                omitidos_por_plan += 1
-                break
-            m_uid_ad = f"MAC:{mac_ad}" if mac_ad else (f"SN:{sn_ad}" if sn_ad else f"IP:{agent_id}:{ip_ad}")
-            nom_ad = nombres_map.get(ip_ad) or f"Minero {ip_ad.split('.')[-1]}"
-            cur.execute('''
-                INSERT INTO mineros_activos (
-                    ip, owner, agent_id, farm_id, miner_uid, marca, modelo, algoritmo, moneda, unidad,
-                    hashrate, hashrate_30m, temp_max, temp_amb, consumo_w, estado, ultima_act, errores,
-                    pool1, worker1, pass1, pool2, worker2, pass2, pool3, worker3, pass3,
-                    mac, serial, firmware, fw_tipo, perfil_oc, fans, cadenas, uptime,
-                    status1, acc1, rj1, status2, acc2, rj2, status3, acc3, rj3,
-                    hostname, net_proto, netmask, gateway, dns, cred_defecto,
-                    farm_lat, farm_lon, farm_city, farm_country, real_lat, real_lon, real_source
-                ) VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                    %s, %s, %s, 0, %s, 'online', %s, 0,
-                    %s, %s, '123', '', '', '123', '', '', '123',
-                    %s, %s, 'Desconocido', 'Stock', '', '0 / 0 RPM', '[]', 'En línea',
-                    'Alive', 0, 0, 'Alive', 0, 0, 'Dead', 0, 0,
-                    %s, 'Static', '255.255.255.0', %s, '8.8.8.8', %s,
-                    %s, %s, %s, %s, %s, %s, %s
-                ) ON CONFLICT (owner, agent_id, ip) DO NOTHING
-            ''', (
-                ip_ad, owner_user, agent_id, farm_ad, m_uid_ad,
-                str(ad.get('marca') or 'Antminer'), str(ad.get('modelo') or 'Antminer'),
-                str(ad.get('algoritmo') or 'SHA-256'), str(ad.get('moneda') or 'BTC'), str(ad.get('unidad') or 'TH/s'),
-                a_float_seguro(ad.get('hashrate'), 0.0), a_float_seguro(ad.get('hashrate'), 0.0),
-                a_int_seguro(ad.get('temp_max'), 0), a_float_seguro(ad.get('consumo_w'), 0.0),
-                ahora, str(ad.get('pool1') or ''), str(ad.get('worker1') or ''),
-                ad.get('mac') or '-', ad.get('serial') or '-',
-                f"Antminer{ip_ad.split('.')[-1]}", f"{subred_detectada.replace('.x', '.1')}" if subred_detectada else '192.168.0.1',
-                str(ad.get('cred_defecto') or 'root / root'),
-                f_lat, f_lon, f_city, f_country, f_lat, f_lon, f_source
-            ))
-            total_existentes += 1
-            guardados_ok += 1
-    except Exception as err_auto_desc:
-        print(f"Error auto-incorporando descubiertos a activos: {err_auto_desc}")
-
-    try:
-        cur.execute("UPDATE usuarios SET mineros_omitidos=%s WHERE username=%s", (0 if (es_pro and limite_efectivo == 0) else omitidos_por_plan, owner_user))
+        cur.execute("UPDATE usuarios SET mineros_omitidos=%s WHERE LOWER(username)=LOWER(%s)", (0 if (es_pro and limite_efectivo == 0) else omitidos_por_plan, owner_user))
     except:
         pass
 
@@ -2060,21 +2000,13 @@ def recibir_datos():
 
     ips_registradas_db = []
     try:
+        # Devolver únicamente los ASICs realmente activos en el panel (evita que el agente
+        # sondee/reincorpore automáticamente equipos no añadidos del escáner cuando se libera un cupo).
         cur.execute("""
             SELECT DISTINCT ip FROM mineros_activos 
-            WHERE owner=%s AND (agent_id=%s OR farm_id=%s)
+            WHERE LOWER(owner)=LOWER(%s) AND (agent_id=%s OR farm_id=%s)
         """, (owner_user, agent_id, farm_id_efectivo))
         ips_registradas_db = [r['ip'] for r in cur.fetchall() if r.get('ip')]
-
-        cur.execute("""
-            SELECT DISTINCT ip, mac FROM mineros_descubiertos
-            WHERE owner=%s AND es_asic=1 AND (agent_id=%s OR farm_id=%s)
-        """, (owner_user, agent_id, farm_id_efectivo))
-        for r in cur.fetchall():
-            ip_d = r.get('ip')
-            mac_d = normalizar_mac(r.get('mac'))
-            if ip_d and not _esta_excluido(ip_d, mac_d, farm_id_efectivo) and ip_d not in ips_registradas_db:
-                ips_registradas_db.append(ip_d)
     except Exception:
         pass
 
@@ -2811,22 +2743,33 @@ def api_escaner_agregar():
             cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner_canon, ip_c))
             filas_prev = cur.fetchall() or []
 
+        macs_eliminadas = set()
         if not filas_prev:
             cur.execute("SELECT farm_id, mac FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner_canon, ip_c))
             r_desc_ex = cur.fetchone()
             mac_ex = r_desc_ex.get('mac') if r_desc_ex else ''
             fid_ex = fid_del or (r_desc_ex.get('farm_id') if r_desc_ex else '')
             _marcar_minero_excluido(cur, owner_canon, ip_c, fid_ex, mac_ex)
+            if normalizar_mac(mac_ex):
+                macs_eliminadas.add(normalizar_mac(mac_ex))
         else:
             for fp in filas_prev:
                 _marcar_minero_excluido(cur, owner_canon, ip_c, fp.get('farm_id') or fid_del, fp.get('mac') or '')
+                if normalizar_mac(fp.get('mac')):
+                    macs_eliminadas.add(normalizar_mac(fp.get('mac')))
 
+        eliminados_ip = 0
         if fid_del:
             cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s", (owner_canon, ip_c, fid_del))
-        if not fid_del or cur.rowcount == 0:
+            eliminados_ip += cur.rowcount
+        if not fid_del or eliminados_ip == 0:
             cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner_canon, ip_c))
-        if cur.rowcount > 0:
-            eliminados += cur.rowcount
+            eliminados_ip += cur.rowcount
+        for mac_el in macs_eliminadas:
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s", (owner_canon, mac_el))
+            eliminados_ip += cur.rowcount
+        if eliminados_ip > 0:
+            eliminados += 1
 
     cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner_canon,))
     activos_all = deduplicar_mineros_activos(cur, owner_canon, cur.fetchall(), limpiar_db=True)
@@ -2931,7 +2874,7 @@ def api_escaner_agregar():
 
     auth_resultados = {}
     if nuevos_a_verificar:
-        workers = min(6, len(nuevos_a_verificar))
+        workers = min(16, len(nuevos_a_verificar))
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
             fut_map = {
                 ex.submit(
@@ -2987,20 +2930,22 @@ def api_escaner_agregar():
             eff_u = str(verif.get("matched_user") or ent["it_user"] or saved_user or "root").strip()[:40] or "root"
             eff_p = str(verif.get("matched_pass") or ent["it_pass"] or "").strip()[:80]
 
-            if limite_efectivo > 0 and (total_actual + agregados) >= limite_efectivo:
-                bloqueados += 1
-                continue
-
             d = ent["d"]
             modelo_res = str(verif.get("modelo") or d.get('modelo') or 'Antminer').strip()
             mac_n = normalizar_mac(d.get('mac'))
             sn_n = normalizar_sn(d.get('serial'))
             miner_uid = f"MAC:{mac_n}" if mac_n else (f"SN:{sn_n}" if sn_n else f"IP:{ag_id}:{ip_c}")
 
+            prev_hw = existentes_mac_map.get(mac_n) if mac_n else (existentes_sn_map.get(sn_n) if sn_n else None)
+            es_migracion_hw = bool(prev_hw and prev_hw['ip'] != ip_c)
+
+            if not es_migracion_hw and limite_efectivo > 0 and (total_actual + agregados) >= limite_efectivo:
+                bloqueados += 1
+                continue
+
             _quitar_minero_excluido(cur, owner_canon, ip_c, f_id, mac_n)
 
-            prev_hw = existentes_mac_map.get(mac_n) if mac_n else (existentes_sn_map.get(sn_n) if sn_n else None)
-            if prev_hw and prev_hw['ip'] != ip_c:
+            if es_migracion_hw:
                 old_hw_ip = prev_hw['ip']
                 old_hw_ag = str(prev_hw.get('agent_id') or 'default')
                 cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s", (owner_canon, ag_id, ip_c))
@@ -3116,6 +3061,7 @@ def api_escaner_agregar():
                 "ok": False,
                 "limite_alcanzado": True,
                 "limite": limite_efectivo,
+                "activos_count": total_actual + agregados,
                 "msg": msg_lim,
                 "bloqueados": bloqueados
             }), 403
@@ -3125,20 +3071,33 @@ def api_escaner_agregar():
                 "msg": "No se encontró el ASIC en el último escaneo. Pulsa Escanear Red Ahora e inténtalo nuevamente.",
                 "agregados": 0,
                 "actualizados": 0,
+                "activos_count": total_actual,
+                "limite": limite_efectivo,
             }), 404
         if eliminar_ips:
             return jsonify({
                 "ok": False,
                 "msg": "El ASIC ya no figuraba activo en esa granja.",
                 "eliminados": 0,
+                "activos_count": total_actual,
+                "limite": limite_efectivo,
             }), 404
 
+    if eliminados > 0 and bloqueados == 0:
+        try:
+            cur.execute("UPDATE usuarios SET mineros_omitidos=0 WHERE LOWER(username)=LOWER(%s) AND COALESCE(mineros_omitidos, 0) > 0", (owner_canon,))
+        except Exception:
+            pass
+
+    activos_finales = total_actual + agregados
     return jsonify({
         "ok": True,
         "agregados": agregados,
         "eliminados": eliminados,
         "actualizados": actualizados,
         "bloqueados": bloqueados,
+        "activos_count": activos_finales,
+        "limite": limite_efectivo,
         "auth_required": bool(auth_failed_ips),
         "auth_failed_ips": auth_failed_ips,
         "credenciales_guardadas": bool(cred_guardada_nueva),

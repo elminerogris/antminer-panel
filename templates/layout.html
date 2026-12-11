@@ -1375,8 +1375,66 @@
             h.setAttribute('data-theme', next);
             try { localStorage.setItem('emg_theme', next); } catch(e) {}
             sincronizarIconoTema();
+            try {
+                if (window.EmgAndroid && typeof window.EmgAndroid.setTema === 'function') {
+                    window.EmgAndroid.setTema(next);
+                }
+            } catch (e) {}
+            if (typeof window.emgEmitirCambioGlobal === 'function') {
+                window.emgEmitirCambioGlobal('theme', { theme: next });
+            }
             window.dispatchEvent(new CustomEvent('emg:theme-change', { detail: { theme: next } }));
         }
+
+        const _emgChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('emg_sync_channel') : null;
+        window.emgEmitirCambioGlobal = function(tipo, extra = {}) {
+            const payload = { tipo: String(tipo || 'sync'), ts: Date.now(), ...extra };
+            try { window.dispatchEvent(new CustomEvent('emg:cross-sync', { detail: payload })); } catch (e) {}
+            try { if (_emgChannel) _emgChannel.postMessage(payload); } catch (e) {}
+            try { localStorage.setItem('emg_sync_ping', JSON.stringify(payload)); } catch (e) {}
+            try {
+                if (window.EmgAndroid && typeof window.EmgAndroid.notificarCambioWeb === 'function') {
+                    window.EmgAndroid.notificarCambioWeb(payload.tipo);
+                }
+            } catch (e) {}
+        };
+
+        function _procesarEventoSyncExterno(payload) {
+            if (!payload || !payload.tipo) return;
+            if (payload.tipo === 'theme' && payload.theme) {
+                const h = document.documentElement;
+                if (h.getAttribute('data-theme') !== payload.theme) {
+                    h.setAttribute('data-theme', payload.theme);
+                    sincronizarIconoTema();
+                    window.dispatchEvent(new CustomEvent('emg:theme-change', { detail: { theme: payload.theme } }));
+                }
+                return;
+            }
+            try { window.dispatchEvent(new CustomEvent('emg:cross-sync', { detail: payload })); } catch (e) {}
+            if (rutaPermiteLive() && navigator.onLine && !hayModalAbierto()) {
+                setTimeout(() => { actualizacionSilenciosaEnVivo(); }, 250);
+            }
+        }
+        if (_emgChannel) {
+            _emgChannel.onmessage = function(ev) { _procesarEventoSyncExterno(ev.data); };
+        }
+        window.addEventListener('storage', function(ev) {
+            if (ev.key === 'emg_sync_ping' && ev.newValue) {
+                try { _procesarEventoSyncExterno(JSON.parse(ev.newValue)); } catch (e) {}
+            } else if (ev.key === 'emg_theme' && ev.newValue) {
+                _procesarEventoSyncExterno({ tipo: 'theme', theme: ev.newValue });
+            }
+        });
+        document.addEventListener('click', function(ev) {
+            const linkLogout = ev.target && ev.target.closest ? ev.target.closest('a[href="/logout"]') : null;
+            if (linkLogout) {
+                try {
+                    if (window.EmgAndroid && typeof window.EmgAndroid.cerrarSesionDesdeWeb === 'function') {
+                        window.EmgAndroid.cerrarSesionDesdeWeb();
+                    }
+                } catch (e) {}
+            }
+        }, true);
 
         const LIVE_INTERVAL_SEC = 25;
         const RUTAS_SIN_AUTORELOAD = ['/ajustes', '/plan', '/admin', '/hosting', '/tecnicos', '/avanzada', '/firmware'];
@@ -1693,6 +1751,11 @@
             aplicarIdiomaInicial();
             window.actualizarEstadoAgenteAndroid();
             if (window.EmgAndroid) {
+                try {
+                    if (typeof window.EmgAndroid.setTema === 'function') {
+                        window.EmgAndroid.setTema(document.documentElement.getAttribute('data-theme') || 'dark');
+                    }
+                } catch (e) {}
                 setInterval(window.actualizarEstadoAgenteAndroid, 5000);
             }
             const area = document.getElementById('mainScrollArea');
