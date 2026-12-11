@@ -1,10 +1,11 @@
-from flask import Flask, request, session, redirect, url_for, g
+from flask import Flask, request, session, redirect, url_for, g, Response
+from werkzeug.exceptions import HTTPException
 import psycopg2.extras, os, time, traceback, secrets, hashlib
 from datetime import datetime, timedelta
 
 from db import DB_URL, get_db, cerrar_conexion_bd, init_db, asegurar_bd_inicializada
 from utils import (
-    LIMITE_MINEROS_GRATIS, es_super_admin, a_int_seguro, a_float_seguro, evaluar_plan_usuario
+    LIMITE_MINEROS_GRATIS, es_super_admin, a_int_seguro, a_float_seguro, evaluar_plan_usuario, iniciar_warmup_red
 )
 from rutas_admin import admin_bp
 from rutas_panel import panel_bp
@@ -28,12 +29,29 @@ app.config.update(
 
 @app.errorhandler(413)
 def request_entity_too_large(error):
-    return "Payload demasiado grande (máximo 10 MB permitido)", 413
+    return Response("Payload demasiado grande (máximo 10 MB permitido)", status=413, mimetype="text/html; charset=utf-8")
 
 # Cabeceras de Seguridad HTTP (Anti-Clickjacking, Anti-MIME sniffing, CSP y HTTPS forzado)
 @app.after_request
 def agregar_cabeceras_seguridad(response):
     es_proxy = request.path.startswith('/proxy/') or getattr(g, 'es_wildcard_proxy', False)
+    if (
+        not es_proxy
+        and request.method in ('GET', 'HEAD')
+        and 'Content-Disposition' not in response.headers
+        and not request.path.startswith(('/static/', '/api/', '/cmd/', '/descargar'))
+    ):
+        ct_act = (response.headers.get('Content-Type') or '').strip().lower()
+        if not ct_act or 'octet-stream' in ct_act:
+            sec_dest = (request.headers.get('Sec-Fetch-Dest') or '').strip().lower()
+            cuerpo_ini = b""
+            try:
+                if not response.direct_passthrough:
+                    cuerpo_ini = response.get_data(as_text=False)[:256].lstrip(b"\xef\xbb\xbf \t\r\n").lower()
+            except Exception:
+                cuerpo_ini = b""
+            if sec_dest in ('document', 'frame', 'iframe') or cuerpo_ini.startswith((b'<!doctype', b'<html', b'<head', b'<div', b'<script')):
+                response.headers['Content-Type'] = 'text/html; charset=utf-8'
     response.headers['X-Frame-Options'] = 'SAMEORIGIN' if es_proxy else 'DENY'
     if not es_proxy:
         response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -68,11 +86,14 @@ def agregar_cabeceras_seguridad(response):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
     return response
 
-try:
-    from flask_compress import Compress
-    Compress(app)
-except ImportError:
-    pass
+# Nota: Render y Cloudflare ya comprimen respuestas en el borde (gzip/br).
+# Mantener Flask-Compress desactivado en la nube evita doble compresión o descargas binarias por desajuste de headers.
+if os.environ.get("ENABLE_FLASK_COMPRESS") == "1":
+    try:
+        from flask_compress import Compress
+        Compress(app)
+    except ImportError:
+        pass
 
 # Registrar los módulos principales (Blueprints)
 app.register_blueprint(admin_bp)
@@ -113,8 +134,9 @@ try:
 except Exception as e:
     print(f"Error init_db: {e}")
 
-# Iniciar vigilante en segundo plano para detectar cortes de luz o internet por sede
+# Iniciar vigilante en segundo plano y precalentamiento de datos de red sin frenar la primera visita
 iniciar_monitor_offline()
+iniciar_warmup_red()
 
 @app.teardown_appcontext
 def teardown_db(exception=None):
@@ -122,6 +144,8 @@ def teardown_db(exception=None):
 
 @app.errorhandler(Exception)
 def manejar_error_global(e):
+    if isinstance(e, HTTPException):
+        return e
     tb = traceback.format_exc()
     print(f"[ERROR 500]: {tb}")
     try:
@@ -144,7 +168,7 @@ def manejar_error_global(e):
             </div>
         </div>
         """
-        return html_error, 500
+        return Response(html_error, status=500, mimetype="text/html; charset=utf-8")
 
     html_error = """
     <div style="background:#0f111a;color:#fff;font-family:sans-serif;padding:40px;min-height:100vh;text-align:center;">
@@ -156,14 +180,19 @@ def manejar_error_global(e):
         </div>
     </div>
     """
-    return html_error, 500
+    return Response(html_error, status=500, mimetype="text/html; charset=utf-8")
+
+_RUTAS_SIN_BD_HOOK = ('/static/', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/proxy-sw.js')
+_cache_anuncio = {'val': '', 'ts': 0.0}
 
 @app.before_request
 def asegurar_bd():
     asegurar_bd_inicializada()
+    if request.path.startswith(_RUTAS_SIN_BD_HOOK):
+        return None
 
     # 1. Recuperar sesión automáticamente si el dispositivo fue recordado previamente (Dispositivo de Confianza)
-    if 'usuario' not in session and DB_URL and not request.path.startswith('/static/'):
+    if 'usuario' not in session and DB_URL:
         disp_token = request.cookies.get('emg_trusted_device')
         if disp_token:
             try:
@@ -188,25 +217,25 @@ def asegurar_bd():
                         session['saldo'] = usr_obj.get('saldo', 0.0)
                         session['last_seen_ts'] = time.time()
                         session['admin_last_activity'] = time.time()
+                        g._usr_ctx_row = usr_obj
+                        g._dispositivo_verificado_bd = True
             except Exception as e_disp:
                 print(f"[TRUSTED DEVICE AUTO-LOGIN]: {e_disp}")
 
-    # 2. Manejo de sesión activa: verificar existencia de la cuenta y revocación remota
+    # 2. Manejo de sesión activa: verificar existencia de la cuenta y revocación remota en mínimas consultas
     if 'usuario' in session:
-        # VALIDACIÓN DE CUENTA VIVA: Si la cuenta fue eliminada o suspendida por el admin, destruir sesión de inmediato
-        if DB_URL and not request.path.startswith('/static/') and request.path != '/logout':
+        if DB_URL and request.path != '/logout':
             usr_sesion = session.get('admin_real') or session.get('usuario')
             if usr_sesion:
                 try:
                     con_u_chk = get_db()
-                    with con_u_chk.cursor() as cur_u_chk:
+                    with con_u_chk.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur_u_chk:
                         cur_u_chk.execute(
-                            "SELECT id, suspendido FROM usuarios WHERE LOWER(username)=LOWER(%s)",
+                            "SELECT id, username, suspendido, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE LOWER(username)=LOWER(%s)",
                             (usr_sesion,)
                         )
                         usr_db = cur_u_chk.fetchone()
-                        if not usr_db or int(usr_db[1] or 0) == 1:
-                            # ¡Cuenta eliminada o suspendida! Expulsar y destruir sesión y cookies de inmediato
+                        if not usr_db or int(usr_db.get('suspendido') or 0) == 1:
                             session.clear()
                             resp = redirect('/login')
                             host_c = (request.host or '').split(':')[0].lower()
@@ -216,65 +245,44 @@ def asegurar_bd():
                             resp.delete_cookie('session', path='/', domain=cookie_domain)
                             resp.delete_cookie('session', path='/')
                             return resp
+                        if str(usr_sesion).lower() == str(session.get('usuario') or '').lower():
+                            g._usr_ctx_row = usr_db
                 except Exception as e_uchk:
                     print(f"[USER EXIST CHECK ERROR]: {e_uchk}")
 
-        # VALIDACIÓN DE REVOCACIÓN REMOTA DE DISPOSITIVO:
-        # Si la petición trae cookie de dispositivo o la sesión está asociada a un dispositivo de confianza,
-        # verificar en la base de datos que dicho dispositivo no haya sido eliminado (ej. revocado desde otra PC).
-        if DB_URL and not request.path.startswith('/static/') and request.path != '/logout':
-            disp_token_act = request.cookies.get('emg_trusted_device')
-            tok_check = hashlib.sha256(disp_token_act.encode('utf-8')).hexdigest() if disp_token_act else session.get('trusted_device_hash')
-            if tok_check:
-                try:
-                    usr_autenticado = session.get('admin_real') or session.get('usuario_real') or session.get('usuario')
-                    con_chk_rev = get_db()
-                    with con_chk_rev.cursor() as cur_chk_rev:
-                        ahora_s_rev = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-                        cur_chk_rev.execute(
-                            "SELECT id FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s) AND token_hash=%s AND expira_en > %s LIMIT 1",
-                            (usr_autenticado, tok_check, ahora_s_rev)
-                        )
-                        if not cur_chk_rev.fetchone():
-                            # ¡Dispositivo eliminado/revocado! Destruir sesión y cookies de inmediato
-                            session.clear()
-                            resp = redirect('/login')
-                            host_c = (request.host or '').split(':')[0].lower()
-                            cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
-                            resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
-                            resp.delete_cookie('emg_trusted_device', path='/')
-                            resp.delete_cookie('session', path='/', domain=cookie_domain)
-                            resp.delete_cookie('session', path='/')
-                            return resp
-                except Exception as e_rev:
-                    print(f"[REVOKE CHECK ERROR]: {e_rev}")
+        disp_token_act = request.cookies.get('emg_trusted_device')
+        tok_check = hashlib.sha256(disp_token_act.encode('utf-8')).hexdigest() if disp_token_act else session.get('trusted_device_hash')
+        es_dispositivo_confianza = bool(getattr(g, '_dispositivo_verificado_bd', False))
+        if DB_URL and request.path != '/logout' and tok_check and not es_dispositivo_confianza:
+            try:
+                usr_autenticado = session.get('admin_real') or session.get('usuario_real') or session.get('usuario')
+                con_chk_rev = get_db()
+                with con_chk_rev.cursor() as cur_chk_rev:
+                    ahora_s_rev = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+                    cur_chk_rev.execute(
+                        "SELECT id FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s) AND token_hash=%s AND expira_en > %s LIMIT 1",
+                        (usr_autenticado, tok_check, ahora_s_rev)
+                    )
+                    if not cur_chk_rev.fetchone():
+                        session.clear()
+                        resp = redirect('/login')
+                        host_c = (request.host or '').split(':')[0].lower()
+                        cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
+                        resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
+                        resp.delete_cookie('emg_trusted_device', path='/')
+                        resp.delete_cookie('session', path='/', domain=cookie_domain)
+                        resp.delete_cookie('session', path='/')
+                        return resp
+                    es_dispositivo_confianza = True
+            except Exception as e_rev:
+                print(f"[REVOKE CHECK ERROR]: {e_rev}")
 
         session.permanent = True
 
-        # Para el Super Admin: verificar si el dispositivo actual es de confianza
         if es_super_admin():
-            es_dispositivo_confianza = False
-            disp_token = request.cookies.get('emg_trusted_device')
-            if disp_token:
-                try:
-                    tok_h = hashlib.sha256(disp_token.encode('utf-8')).hexdigest()
-                    ahora_s = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-                    con_chk = get_db()
-                    cur_chk = con_chk.cursor()
-                    cur_chk.execute(
-                        "SELECT id FROM dispositivos_confianza WHERE LOWER(username)='admin' AND token_hash=%s AND expira_en > %s LIMIT 1",
-                        (tok_h, ahora_s)
-                    )
-                    if cur_chk.fetchone():
-                        es_dispositivo_confianza = True
-                except:
-                    pass
-
             if es_dispositivo_confianza:
-                # Dispositivo de confianza: mantener sesión activa sin cerrar
                 session['admin_last_activity'] = time.time()
             else:
-                # Dispositivo público/no recordado: auto-cerrar tras 2 horas de inactividad
                 ult_act = a_float_seguro(session.get('admin_last_activity'), 0)
                 ahora_act = time.time()
                 if ult_act > 0 and (ahora_act - ult_act) > 7200:
@@ -282,7 +290,7 @@ def asegurar_bd():
                     return redirect('/login')
                 session['admin_last_activity'] = ahora_act
 
-        if DB_URL and not request.path.startswith('/static/'):
+        if DB_URL:
             ahora_ts = time.time()
             if ahora_ts - a_float_seguro(session.get('last_seen_ts'), 0) > 300:
                 session['last_seen_ts'] = ahora_ts
@@ -316,15 +324,20 @@ def inyectar_globales():
                 con.rollback()
                 con.autocommit = True
             cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            cur.execute("SELECT valor FROM config_global WHERE clave='anuncio_global'")
-            row = cur.fetchone()
-            if row and row.get('valor'):
-                anuncio = str(row['valor']).strip()
-            cur.execute(
-                "SELECT username, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE LOWER(username)=LOWER(%s)",
-                (session['usuario'],)
-            )
-            urow = cur.fetchone()
+            ahora_c = time.time()
+            if ahora_c - _cache_anuncio['ts'] > 30.0:
+                cur.execute("SELECT valor FROM config_global WHERE clave='anuncio_global'")
+                row = cur.fetchone()
+                _cache_anuncio['val'] = str(row['valor']).strip() if (row and row.get('valor')) else ""
+                _cache_anuncio['ts'] = ahora_c
+            anuncio = _cache_anuncio['val']
+            urow = getattr(g, '_usr_ctx_row', None)
+            if not urow:
+                cur.execute(
+                    "SELECT username, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE LOWER(username)=LOWER(%s)",
+                    (session['usuario'],)
+                )
+                urow = cur.fetchone()
             if urow:
                 es_pro_u, limite_efectivo_u, pro_dias_u = evaluar_plan_usuario(cur, urow)
                 saldo_bonus_u = round(a_float_seguro(urow.get('saldo_bonus'), 0.0), 2)

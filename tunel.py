@@ -1151,7 +1151,21 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip="", 
 
 _PROXY_SW_JS = r"""
 const EMG_PROXY_RE = /^https?:\/\/[^/]+(\/proxy\/\d+\.\d+\.\d+\.\d+)/i;
+const EMG_PANEL_PREFIXES = ['/login', '/register', '/logout', '/resumen', '/mineros', '/granjas', '/racks', '/hosting', '/planes', '/plan', '/alertas', '/watchdog', '/proteccion', '/firmware', '/soporte', '/ajustes', '/admin', '/panel_admin', '/api/', '/cmd/', '/static/', '/compatibilidad', '/guia', '/privacidad', '/terminos', '/descargar', '/favicon.ico', '/sitemap.xml'];
 const knownProxyClients = new Map();
+
+function esRutaPanel(p) {
+  if (!p || p === '/') return true;
+  for (let i = 0; i < EMG_PANEL_PREFIXES.length; i++) {
+    const px = EMG_PANEL_PREFIXES[i];
+    if (px.endsWith('/')) {
+      if (p.indexOf(px) === 0) return true;
+    } else if (p === px || p.indexOf(px + '/') === 0) {
+      return true;
+    }
+  }
+  return false;
+}
 
 self.addEventListener('install', function(){
   self.skipWaiting();
@@ -1185,7 +1199,7 @@ self.addEventListener('fetch', function(ev){
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;
     const p = url.pathname || '/';
-    if (p.indexOf('/proxy/') === 0 || p.indexOf('/ws/') === 0 || p === '/proxy-sw.js' || p === '/robots.txt') return;
+    if (p.indexOf('/proxy/') === 0 || p.indexOf('/ws/') === 0 || p === '/proxy-sw.js' || p === '/robots.txt' || esRutaPanel(p)) return;
 
     let syncPrefix = '';
     if (req.referrer) {
@@ -1406,12 +1420,15 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
         if guess_ct:
             content_type = guess_ct
 
-    if (not content_type or "text/plain" in content_type.lower()) and body_bytes:
+    if (not content_type or "text/plain" in content_type.lower() or "octet-stream" in content_type.lower()) and body_bytes:
         sniff = body_bytes[:512].lstrip(b"\xef\xbb\xbf \t\r\n").lower()
         if sniff.startswith((b"<!doctype", b"<html", b"<head", b"<body", b"<frameset", b"<script", b"<meta", b"<title", b"<div", b"<form")):
             content_type = "text/html; charset=utf-8"
 
     is_document = (request.headers.get('Sec-Fetch-Dest') in ('document', 'frame', 'iframe')) or (clean_sub == '' and request.method == 'GET')
+    has_attachment = any(str(k).lower() == 'content-disposition' and 'attachment' in str(v).lower() for k, v in resp_headers.items())
+    if is_document and not has_attachment and (not content_type or 'octet-stream' in content_type.lower()):
+        content_type = "text/html; charset=utf-8"
     body_bytes, fue_reescrito = _reescribir_contenido_proxy(
         body_bytes, content_type, prefix, target_ip=ip, is_document=is_document, wildcard_mode=wildcard_mode
     )

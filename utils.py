@@ -767,16 +767,10 @@ def _actualizar_datos_red_worker():
         cache_red['ultima_act'] = time.time()
         cache_red['actualizando'] = False
 
-def obtener_datos_red():
+def iniciar_warmup_red():
+    """Pre-carga precio BTC y dificultad en segundo plano al iniciar el worker."""
     global cache_red
-    ahora = time.time()
-    # Si es el primer arranque o aún no hay datos frescos, actualizar de inmediato
-    if cache_red.get('ultima_act', 0) == 0.0:
-        _actualizar_datos_red_worker()
-        return cache_red['datos']
-
-    # Si pasaron más de 3 minutos (180s) y no hay un hilo activo, actualizar en segundo plano sin frenar la web
-    if ahora - cache_red.get('ultima_act', 0) > 180 and not cache_red.get('actualizando', False):
+    if cache_red.get('ultima_act', 0) == 0.0 and not cache_red.get('actualizando', False):
         cache_red['actualizando'] = True
         try:
             hilo = threading.Thread(target=_actualizar_datos_red_worker, daemon=True)
@@ -784,7 +778,20 @@ def obtener_datos_red():
         except Exception:
             cache_red['actualizando'] = False
 
-    # Retorna INSTANTÁNEAMENTE el último valor conocido sin frenar la petición web
+def obtener_datos_red():
+    global cache_red
+    ahora = time.time()
+    ult = cache_red.get('ultima_act', 0)
+    # Actualizar en segundo plano tanto en arranque en frío como cada 3 minutos sin bloquear jamás la petición HTTP
+    if (ult == 0.0 or (ahora - ult > 180)) and not cache_red.get('actualizando', False):
+        cache_red['actualizando'] = True
+        try:
+            hilo = threading.Thread(target=_actualizar_datos_red_worker, daemon=True)
+            hilo.start()
+        except Exception:
+            cache_red['actualizando'] = False
+
+    # Retorna INSTANTÁNEAMENTE el último valor conocido (o valores base iniciales) sin frenar la página
     return cache_red['datos']
 
 def obtener_codigo_agente_configurado(api_k, sub):

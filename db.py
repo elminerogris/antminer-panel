@@ -1,33 +1,117 @@
 from flask import g
 from werkzeug.security import generate_password_hash
 from datetime import datetime
-import os, psycopg2
+import os, threading, time, psycopg2
+import psycopg2.pool
 from utils import generar_api_key
 
 DB_URL = os.environ.get("DATABASE_URL", "")
 db_inicializada = False
+_db_pool = None
+_db_pool_lock = threading.Lock()
+_pool_last_ok = {}
+
+def _obtener_pool():
+    global _db_pool
+    if _db_pool is None and DB_URL:
+        with _db_pool_lock:
+            if _db_pool is None:
+                _db_pool = psycopg2.pool.ThreadedConnectionPool(
+                    minconn=1,
+                    maxconn=6,
+                    dsn=DB_URL,
+                    connect_timeout=8
+                )
+    return _db_pool
+
+def _verificar_conexion_sana(con, forzar=False):
+    if con is None or con.closed != 0:
+        return False
+    cid = id(con)
+    ahora = time.time()
+    if not forzar and (ahora - _pool_last_ok.get(cid, 0.0) < 45.0):
+        return True
+    try:
+        if not con.autocommit:
+            con.rollback()
+            con.autocommit = True
+        with con.cursor() as c:
+            c.execute("SELECT 1")
+        _pool_last_ok[cid] = ahora
+        return True
+    except Exception:
+        _pool_last_ok.pop(cid, None)
+        return False
 
 def get_db():
     if not DB_URL:
         raise Exception("Falta DATABASE_URL en Render")
     if 'db_con' not in g or g.db_con.closed != 0:
-        con = psycopg2.connect(DB_URL, connect_timeout=8)
+        pool = _obtener_pool()
+        con = None
+        desde_pool = False
+        if pool is not None:
+            try:
+                con = pool.getconn()
+                desde_pool = True
+                if not _verificar_conexion_sana(con):
+                    try:
+                        pool.putconn(con, close=True)
+                    except Exception:
+                        pass
+                    con = pool.getconn()
+                    if not _verificar_conexion_sana(con, forzar=True):
+                        try:
+                            pool.putconn(con, close=True)
+                        except Exception:
+                            pass
+                        con = None
+                        desde_pool = False
+            except Exception:
+                con = None
+                desde_pool = False
+        if con is None:
+            con = psycopg2.connect(DB_URL, connect_timeout=8)
+            desde_pool = False
         con.autocommit = True
         g.db_con = con
+        g.db_con_pooled = desde_pool
     else:
         try:
             if not g.db_con.autocommit:
                 g.db_con.rollback()
                 g.db_con.autocommit = True
-        except:
+        except Exception:
             pass
     return g.db_con
 
 def cerrar_conexion_bd(exception=None):
     con = g.pop('db_con', None)
-    if con is not None and con.closed == 0:
-        try: con.close()
-        except: pass
+    desde_pool = bool(g.pop('db_con_pooled', False))
+    if con is None:
+        return
+    if desde_pool and _db_pool is not None:
+        try:
+            cerrar = (con.closed != 0) or (exception is not None)
+            if not cerrar:
+                try:
+                    if not con.autocommit:
+                        con.rollback()
+                        con.autocommit = True
+                    _pool_last_ok[id(con)] = time.time()
+                except Exception:
+                    cerrar = True
+            if cerrar:
+                _pool_last_ok.pop(id(con), None)
+            _db_pool.putconn(con, close=cerrar)
+            return
+        except Exception:
+            pass
+    if con.closed == 0:
+        try:
+            con.close()
+        except Exception:
+            pass
 
 def asegurar_bd_inicializada():
     if not db_inicializada:
