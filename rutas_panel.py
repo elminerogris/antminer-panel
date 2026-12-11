@@ -848,19 +848,10 @@ def api_red_verificar_ip_ocupada():
             nom_txt = n_row['nombre'] if (n_row and n_row.get('nombre')) else m_ocup.get('modelo', 'Minero ASIC')
 
             segs_desc = calcular_segundos_desconectado(m_ocup.get('ultima_act'))
-            if segs_desc is not None and segs_desc <= 180 and str(m_ocup.get('estado') or '').lower() != 'offline':
-                return jsonify({
-                    "ok": True,
-                    "ocupada": True,
-                    "tipo": "minero",
-                    "nombre": nom_txt,
-                    "msg": f"La IP {ip_probar} ya está asignada y activa por tu minero '{nom_txt}' en este router."
-                }), 200
-
             lan_viva, lan_payload = _ip_responde_en_lan_en_vivo()
             if lan_viva is True and lan_payload:
                 return jsonify(lan_payload), 200
-            if lan_viva is False or (segs_desc is not None and segs_desc > 900):
+            if lan_viva is False or str(m_ocup.get('estado') or '').lower() == 'offline' or (segs_desc is not None and segs_desc > 900):
                 try:
                     cur.execute("DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_probar))
                 except Exception:
