@@ -1,11 +1,13 @@
 from flask import Flask, request, session, redirect, url_for, g, Response
+from flask.sessions import SecureCookieSessionInterface
 from werkzeug.exceptions import HTTPException
-import psycopg2.extras, os, time, traceback, secrets, hashlib
+import psycopg2.extras, os, time, traceback, secrets, hashlib, json, re
 from datetime import datetime, timedelta
 
 from db import DB_URL, get_db, cerrar_conexion_bd, init_db, asegurar_bd_inicializada
 from utils import (
-    LIMITE_MINEROS_GRATIS, es_super_admin, a_int_seguro, a_float_seguro, evaluar_plan_usuario, iniciar_warmup_red
+    LIMITE_MINEROS_GRATIS, es_super_admin, a_int_seguro, a_float_seguro,
+    evaluar_plan_usuario, iniciar_warmup_red, verificar_token_soporte
 )
 from rutas_admin import admin_bp
 from rutas_panel import panel_bp
@@ -13,7 +15,14 @@ from rutas_agente import agente_bp
 from tunel import init_tunel
 from monitor_offline import iniciar_monitor_offline
 
+class _TabSafeSessionInterface(SecureCookieSessionInterface):
+    def save_session(self, app_obj, sess, response):
+        if getattr(g, 'sup_skip_session_cookie', False):
+            return
+        return super().save_session(app_obj, sess, response)
+
 app = Flask(__name__, template_folder='templates')
+app.session_interface = _TabSafeSessionInterface()
 # Blindar SECRET_KEY: usa variable de entorno de Render o genera clave criptográfica aleatoria en memoria
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
@@ -35,6 +44,71 @@ def request_entity_too_large(error):
 @app.after_request
 def agregar_cabeceras_seguridad(response):
     es_proxy = request.path.startswith('/proxy/') or getattr(g, 'es_wildcard_proxy', False)
+    sup_prefix = getattr(g, 'sup_prefix', '')
+    if sup_prefix:
+        loc = response.headers.get('Location')
+        if loc and 300 <= response.status_code < 400:
+            loc_s = str(loc).strip()
+            p_dest = ''
+            if loc_s.startswith('/') and not loc_s.startswith('//'):
+                p_dest = loc_s
+            else:
+                m_loc = re.match(r'^https?://([^/]+)(/.*)?$', loc_s, re.IGNORECASE)
+                if m_loc and m_loc.group(1).lower() == (request.host or '').lower():
+                    p_dest = m_loc.group(2) or '/'
+            if p_dest and not p_dest.startswith(('/sup/', '/admin', '/login', '/logout', '/static/', '/descargar', '/proxy/', '/ws/')):
+                p_dest = '/resumen' if p_dest == '/' else p_dest
+                response.headers['Location'] = sup_prefix + p_dest
+        if (
+            not es_proxy
+            and response.mimetype == 'text/html'
+            and not response.direct_passthrough
+        ):
+            try:
+                html_txt = response.get_data(as_text=True)
+                if 'window._emgSupPrefix' not in html_txt:
+                    p_json = json.dumps(sup_prefix)
+                    shim = (
+                        '<script>(function(){'
+                        f'const P={p_json};'
+                        'const EX=["/sup/","/admin","/login","/logout","/static/","/descargar","/proxy/","/ws/","/proxy-sw.js","/robots.txt","/sitemap.xml","/favicon.ico"];'
+                        'function rw(raw){'
+                        'if(typeof raw!=="string")return raw;'
+                        'const s=raw.trim();'
+                        'if(!s||s.charAt(0)==="#"||/^(?:javascript|mailto|tel|data|blob):/i.test(s))return raw;'
+                        'try{'
+                        'const u=new URL(s,window.location.origin);'
+                        'if(u.origin!==window.location.origin)return raw;'
+                        'let p=u.pathname||"/";'
+                        'for(let i=0;i<EX.length;i++){const ex=EX[i];if(ex.endsWith("/")?p.indexOf(ex)===0:(p===ex||p.indexOf(ex+"/")===0))return raw;}'
+                        'if(p==="/")p="/resumen";'
+                        'return P+p+u.search+u.hash;'
+                        '}catch(e){return raw;}'
+                        '}'
+                        'window._emgSupPrefix=P;window._emgSupUrl=rw;'
+                        'const oF=window.fetch;'
+                        'if(oF){window.fetch=function(inp,init){try{if(typeof inp==="string"){inp=rw(inp);}else if(inp instanceof URL){inp=rw(inp.toString());}else if(inp&&typeof Request!=="undefined"&&inp instanceof Request){const nu=rw(inp.url);if(nu!==inp.url)inp=new Request(nu,inp);}}catch(e){}return oF.call(this,inp,init);};}'
+                        'if(window.XMLHttpRequest&&XMLHttpRequest.prototype.open){const oO=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){const a=Array.prototype.slice.call(arguments);try{if(typeof u==="string")a[1]=rw(u);}catch(e){}return oO.apply(this,a);};}'
+                        'try{["pushState","replaceState"].forEach(function(fn){const oH=history[fn];if(oH){history[fn]=function(st,t,u){try{if(typeof u==="string")u=rw(u);}catch(e){}return oH.call(this,st,t,u);};}});}catch(e){}'
+                        'function patchEl(el){'
+                        'try{'
+                        'if(el.tagName==="A"){const h=el.getAttribute("href");if(h){const nh=rw(h);if(nh!==h)el.setAttribute("href",nh);}}'
+                        'else if(el.tagName==="FORM"){const ac=el.getAttribute("action");if(ac){const na=rw(ac);if(na!==ac)el.setAttribute("action",na);}}'
+                        '}catch(e){}'
+                        '}'
+                        'function scan(){try{document.querySelectorAll("a[href],form[action]").forEach(patchEl);}catch(e){}}'
+                        'document.addEventListener("click",function(ev){const a=ev.target&&ev.target.closest?ev.target.closest("a[href]"):null;if(a)patchEl(a);},true);'
+                        'document.addEventListener("submit",function(ev){const f=ev.target&&ev.target.tagName==="FORM"?ev.target:null;if(f)patchEl(f);},true);'
+                        'document.addEventListener("DOMContentLoaded",function(){scan();try{new MutationObserver(function(ms){for(const m of ms){m.addedNodes.forEach(function(n){if(n&&n.nodeType===1){patchEl(n);if(n.querySelectorAll)n.querySelectorAll("a[href],form[action]").forEach(patchEl);}});}}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}});'
+                        '})();</script>'
+                    )
+                    html_nuevo, n_sub = re.subn(r'(<head\b[^>]*>)', r'\1' + shim, html_txt, count=1, flags=re.IGNORECASE)
+                    if n_sub == 0:
+                        html_nuevo = shim + html_txt
+                    response.set_data(html_nuevo)
+            except Exception as e_shim:
+                print(f"[SUP SHIM ERROR]: {e_shim}")
+
     if (
         not es_proxy
         and request.method in ('GET', 'HEAD')
@@ -222,7 +296,50 @@ def asegurar_bd():
             except Exception as e_disp:
                 print(f"[TRUSTED DEVICE AUTO-LOGIN]: {e_disp}")
 
-    # 2. Manejo de sesión activa: verificar existencia de la cuenta y revocación remota en mínimas consultas
+    # 2. Manejo de sesión activa: verificar existencia de la cuenta, aislamiento por pestaña de Modo Soporte y revocación remota
+    sup_info = request.environ.get('EMG_SUP_INFO')
+    sup_prefix = request.environ.get('EMG_SUP_PREFIX', '')
+    if not sup_info and str(session.get('admin_real') or '').lower() == 'admin' and request.path not in ('/logout', '/admin/salir_soporte'):
+        # Limpiar cualquier rastro heredado de modo soporte global en pestañas normales
+        session.pop('admin_real', None)
+        session['usuario'] = 'Admin'
+
+    if sup_info:
+        es_admin_cookie = (
+            str(session.get('usuario') or '').lower() == 'admin'
+            or str(session.get('admin_real') or '').lower() == 'admin'
+        )
+        if not es_admin_cookie:
+            return redirect('/login')
+        if request.path != '/logout':
+            g.sup_skip_session_cookie = True
+            g.sup_mode_active = True
+            g.sup_prefix = sup_prefix
+            g.sup_admin_real = 'Admin'
+            target_u = str(sup_info.get('u') or '').strip()
+            target_row = None
+            if DB_URL and target_u:
+                try:
+                    con_s = get_db()
+                    with con_s.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur_s:
+                        cur_s.execute(
+                            "SELECT id, username, suspendido, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE LOWER(username)=LOWER(%s)",
+                            (target_u,)
+                        )
+                        target_row = cur_s.fetchone()
+                except Exception as e_sup:
+                    print(f"[SUP TARGET LOOKUP ERROR]: {e_sup}")
+                if not target_row:
+                    return redirect('/admin')
+                session['admin_real'] = 'Admin'
+                session['usuario'] = target_row['username']
+                session['plan'] = target_row.get('plan', 'Gratis')
+                session['saldo'] = target_row.get('saldo', 0.0)
+                g._usr_ctx_row = target_row
+            elif target_u:
+                session['admin_real'] = 'Admin'
+                session['usuario'] = target_u
+
     if 'usuario' in session:
         if DB_URL and request.path != '/logout':
             usr_sesion = session.get('admin_real') or session.get('usuario')
@@ -360,6 +477,40 @@ def inyectar_globales():
         'saldo_bonus_actual': saldo_bonus_u,
         'pro_dias_restantes': pro_dias_u
     }
+
+@app.route('/sup/', defaults={'sub': ''})
+@app.route('/sup/<path:sub>')
+def soporte_token_invalido(sub):
+    if es_super_admin():
+        return redirect('/admin')
+    return redirect('/login')
+
+class _SoporteTabMiddleware:
+    def __init__(self, wsgi_app, flask_app):
+        self.wsgi_app = wsgi_app
+        self.flask_app = flask_app
+
+    def __call__(self, environ, start_response):
+        path = environ.get('PATH_INFO') or '/'
+        if path.startswith('/sup/'):
+            resto = path[5:]
+            if '/' in resto:
+                tok, sub_path = resto.split('/', 1)
+                sub_path = '/' + sub_path
+            else:
+                tok, sub_path = resto, '/resumen'
+            info = verificar_token_soporte(self.flask_app.secret_key, tok)
+            if info:
+                if sub_path.startswith(('/static/', '/favicon.ico')):
+                    environ['PATH_INFO'] = sub_path
+                else:
+                    environ['EMG_SUP_PREFIX'] = f'/sup/{tok}'
+                    environ['EMG_SUP_TOKEN'] = tok
+                    environ['EMG_SUP_INFO'] = info
+                    environ['PATH_INFO'] = '/resumen' if sub_path == '/' else sub_path
+        return self.wsgi_app(environ, start_response)
+
+app.wsgi_app = _SoporteTabMiddleware(app.wsgi_app, app)
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)

@@ -1215,7 +1215,8 @@
                     msg.style.color = '#00e676';
                     msg.innerText = `✅ Nueva IP ${nip} asignada. Redirigiendo en 15s...`;
                     setTimeout(() => {
-                        window.location.href = `/minero/${encodeURIComponent(nip)}`;
+                        const dst = `/minero/${encodeURIComponent(nip)}`;
+                        window.location.href = (window._emgSupUrl ? window._emgSupUrl(dst) : dst);
                     }, 15000);
                 } else {
                     msg.style.color = '#00e676';

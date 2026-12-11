@@ -23,6 +23,42 @@ cache_red = {
 def generar_api_key():
     return "EMG-" + secrets.token_hex(8).upper()
 
+def generar_token_soporte(secret_key, admin_user, target_user, ttl_seg=43200):
+    """Genera un token URL-safe firmado con HMAC-SHA256 para aislar Modo Soporte por pestaña."""
+    key = secret_key.encode('utf-8') if isinstance(secret_key, str) else bytes(secret_key or b'emg-sup')
+    payload = {
+        "a": str(admin_user or "Admin"),
+        "u": str(target_user or ""),
+        "exp": int(time.time()) + int(ttl_seg),
+    }
+    raw = json.dumps(payload, separators=(',', ':'), sort_keys=True).encode('utf-8')
+    b64 = base64.urlsafe_b64encode(raw).decode('ascii').rstrip('=')
+    sig = hmac.new(key, b64.encode('ascii'), hashlib.sha256).hexdigest()[:24]
+    return f"{b64}.{sig}"
+
+def verificar_token_soporte(secret_key, token):
+    """Valida firma y vigencia del token de Modo Soporte por pestaña."""
+    try:
+        tok = str(token or '').strip()
+        if '.' not in tok or len(tok) > 512:
+            return None
+        b64, sig = tok.rsplit('.', 1)
+        if not b64 or not sig:
+            return None
+        key = secret_key.encode('utf-8') if isinstance(secret_key, str) else bytes(secret_key or b'emg-sup')
+        calc = hmac.new(key, b64.encode('ascii'), hashlib.sha256).hexdigest()[:24]
+        if not hmac.compare_digest(sig, calc):
+            return None
+        pad = '=' * ((4 - (len(b64) % 4)) % 4)
+        payload = json.loads(base64.urlsafe_b64decode((b64 + pad).encode('ascii')).decode('utf-8'))
+        if not isinstance(payload, dict) or not payload.get('u'):
+            return None
+        if int(payload.get('exp') or 0) <= int(time.time()):
+            return None
+        return payload
+    except Exception:
+        return None
+
 def es_hash_seguro(pass_str):
     s = str(pass_str or "")
     return s.startswith(("scrypt:", "pbkdf2:"))

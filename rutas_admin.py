@@ -1,4 +1,4 @@
-from flask import Blueprint, redirect, request, session, Response, jsonify
+from flask import Blueprint, redirect, request, session, Response, jsonify, current_app
 from werkzeug.security import generate_password_hash
 import psycopg2.extras, json, math
 from datetime import datetime, timedelta
@@ -8,7 +8,7 @@ from utils import (
     LIMITE_MINEROS_GRATIS, login_required, es_super_admin, a_int_seguro, a_float_seguro,
     evaluar_plan_usuario, obtener_datos_red, calcular_segundos_desconectado,
     ordenar_ip_key, render_seguro, generar_totp_secret, verificar_totp, notificar_alerta_seguridad,
-    generar_qr_base64, parsear_fecha_pro_hasta
+    generar_qr_base64, parsear_fecha_pro_hasta, generar_token_soporte
 )
 
 admin_bp = Blueprint('admin_bp', __name__)
@@ -106,25 +106,27 @@ def admin_entrar_soporte(uid):
     target = cur.fetchone()
     if not target:
         return redirect('/admin')
-    session['admin_real'] = 'Admin'
-    session['usuario'] = target['username']
-    session['plan'] = target.get('plan', 'Gratis')
-    session['saldo'] = target.get('saldo', 0.0)
-    return redirect('/resumen')
+    # Mantener la cookie global en Admin y aislar el modo soporte por pestaña via /sup/<token>/
+    if str(session.get('admin_real') or '').lower() == 'admin':
+        session.pop('admin_real', None)
+        session['usuario'] = 'Admin'
+    tok = generar_token_soporte(current_app.secret_key, 'Admin', target['username'])
+    return redirect(f"/sup/{tok}/resumen")
 
 @admin_bp.route('/admin/salir_soporte')
 @login_required
 def admin_salir_soporte():
-    if str(session.get('admin_real') or '').lower() != 'admin':
+    if not es_super_admin():
         return redirect('/')
-    con = get_db()
-    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT plan, saldo FROM usuarios WHERE LOWER(username)='admin'")
-    adm = cur.fetchone() or {}
-    session.pop('admin_real', None)
-    session['usuario'] = 'Admin'
-    session['plan'] = adm.get('plan', 'Pro')
-    session['saldo'] = adm.get('saldo', 0.0)
+    if str(session.get('admin_real') or '').lower() == 'admin':
+        con = get_db()
+        cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute("SELECT plan, saldo FROM usuarios WHERE LOWER(username)='admin'")
+        adm = cur.fetchone() or {}
+        session.pop('admin_real', None)
+        session['usuario'] = 'Admin'
+        session['plan'] = adm.get('plan', 'Pro')
+        session['saldo'] = adm.get('saldo', 0.0)
     return redirect('/admin')
 
 @admin_bp.route('/admin/2fa/iniciar', methods=['POST'])
