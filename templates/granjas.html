@@ -724,6 +724,52 @@
         if (mPools && mPools.style.display === 'flex') { cerrarModalPoolsGranja(); return; }
     });
 
+    function _normalizarGridSnapshot(gridEl) {
+        const clone = gridEl.cloneNode(true);
+        if (typeof window._emgFormatearUltimaConexion === 'function') {
+            window._emgFormatearUltimaConexion(clone);
+        }
+        if (typeof window._emgNumerarPcsGenericas === 'function') {
+            window._emgNumerarPcsGenericas(clone, false);
+        }
+        clone.querySelectorAll('.agent-dev-name').forEach(el => {
+            el.classList.remove('is-marquee');
+            el.removeAttribute('data-marquee-bound');
+            el.removeAttribute('data-marquee-sig');
+        });
+        clone.querySelectorAll('.agent-dev-name-track').forEach(t => {
+            t.removeAttribute('style');
+        });
+        return clone.innerHTML;
+    }
+
+    window._emgAplicarGridGranjas = function(doc) {
+        if (!doc) return;
+        const nuevoGrid = doc.getElementById('farmsGridContainer');
+        const actualGrid = document.getElementById('farmsGridContainer');
+        if (nuevoGrid && actualGrid) {
+            if (typeof window._emgFormatearUltimaConexion === 'function') {
+                window._emgFormatearUltimaConexion(nuevoGrid);
+            }
+            if (typeof window._emgNumerarPcsGenericas === 'function') {
+                window._emgNumerarPcsGenericas(nuevoGrid, false);
+            }
+            if (_normalizarGridSnapshot(actualGrid) !== _normalizarGridSnapshot(nuevoGrid)) {
+                actualGrid.innerHTML = nuevoGrid.innerHTML;
+                if (typeof window.initFarmDragDropTargets === 'function') window.initFarmDragDropTargets();
+                if (typeof window._emgAplicarBotonesApk === 'function') window._emgAplicarBotonesApk();
+                if (typeof window._emgProgramarMarquee === 'function') window._emgProgramarMarquee();
+            }
+        }
+        ['mm_farm_id', 'fd_move_farm'].forEach(selId => {
+            const nuevoSel = doc.getElementById(selId);
+            const actualSel = document.getElementById(selId);
+            if (nuevoSel && actualSel && actualSel.innerHTML !== nuevoSel.innerHTML) {
+                actualSel.innerHTML = nuevoSel.innerHTML;
+            }
+        });
+    };
+
     window.addEventListener('emg:live-update', function(ev) {
         const doc = ev && ev.detail && ev.detail.doc;
         if (!doc) return;
@@ -735,22 +781,7 @@
             }
             return;
         }
-
-        const nuevoGrid = doc.getElementById('farmsGridContainer');
-        const actualGrid = document.getElementById('farmsGridContainer');
-        if (nuevoGrid && actualGrid && actualGrid.innerHTML !== nuevoGrid.innerHTML) {
-            actualGrid.innerHTML = nuevoGrid.innerHTML;
-            if (typeof window.initFarmDragDropTargets === 'function') window.initFarmDragDropTargets();
-            if (typeof window._emgAplicarBotonesApk === 'function') window._emgAplicarBotonesApk();
-            if (typeof window._emgNumerarPcsGenericas === 'function') window._emgNumerarPcsGenericas();
-        }
-        ['mm_farm_id', 'fd_move_farm'].forEach(selId => {
-            const nuevoSel = doc.getElementById(selId);
-            const actualSel = document.getElementById(selId);
-            if (nuevoSel && actualSel && actualSel.innerHTML !== nuevoSel.innerHTML) {
-                actualSel.innerHTML = nuevoSel.innerHTML;
-            }
-        });
+        window._emgAplicarGridGranjas(doc);
     });
 </script>
 {% endblock %}

@@ -426,6 +426,7 @@
                         {% endif %}
                     </span>
                     <span class="agent-dev-name"
+                          data-no-live-patch="1"
                           data-agent-uid="{{ ag.agent_id or ag.local_ip or loop.index }}"
                           data-generic-pc="{{ '1' if es_generico_pc else '0' }}">
                         <span class="agent-dev-name-track">{{ 'PC Agente' if es_generico_pc else nombre_candidato }}</span>
@@ -538,6 +539,7 @@
                             {% endif %}
                         </span>
                         <span class="agent-dev-name"
+                              data-no-live-patch="1"
                               data-agent-uid="{{ ag.agent_id or ag.local_ip or 'last' }}"
                               data-generic-pc="{{ '1' if es_generico_pc else '0' }}">
                             <span class="agent-dev-name-track">{{ 'PC Agente' if es_generico_pc else nombre_candidato }}</span>
@@ -564,7 +566,7 @@
                             <circle cx="12" cy="12" r="9"></circle>
                             <polyline points="12 7 12 12 15.5 14"></polyline>
                         </svg>
-                        <span>Últ: <span class="ag-last-seen-val" data-last-seen="{{ raw_ultima }}" data-last-seen-ts="{{ raw_ultima_ts }}">{{ raw_ultima or 'Sin registro' }}</span></span>
+                        <span>Últ: <span class="ag-last-seen-val" data-no-live-patch="1" data-last-seen="{{ raw_ultima }}" data-last-seen-ts="{{ raw_ultima_ts }}">{{ raw_ultima or 'Sin registro' }}</span></span>
                     </span>
 
                     {{ render_battery_chip(ag, false) }}
@@ -605,17 +607,18 @@
 
 <script>
     if (typeof window._emgFormatearUltimaConexion !== 'function') {
-        window._emgFormatearUltimaConexion = function() {
-            document.querySelectorAll('.ag-last-seen-val[data-last-seen]').forEach(el => {
+        window._emgFormatearUltimaConexion = function(rootEl) {
+            const scope = rootEl && typeof rootEl.querySelectorAll === 'function' ? rootEl : document;
+            scope.querySelectorAll('.ag-last-seen-val[data-last-seen]').forEach(el => {
                 const rawTs = (el.getAttribute('data-last-seen-ts') || '').trim();
                 const raw = (el.getAttribute('data-last-seen') || '').trim();
                 if ((!raw || raw === 'None' || raw === 'null') && (!rawTs || Number(rawTs) <= 0)) {
-                    el.textContent = 'Sin registro';
+                    if (el.textContent !== 'Sin registro') el.textContent = 'Sin registro';
                     return;
                 }
                 // Si ya viene formateado como DD/MM/AA(AA) HH:MM, respetar tal cual
                 if (/^\d{2}\/\d{2}\/\d{2,4}\s+\d{2}:\d{2}/.test(raw)) {
-                    el.textContent = raw;
+                    if (el.textContent !== raw) el.textContent = raw;
                     return;
                 }
                 let d = null;
@@ -636,14 +639,14 @@
                 if (d && !isNaN(d.getTime())) {
                     const pad = n => String(n).padStart(2, '0');
                     const yy = String(d.getFullYear()).slice(-2);
-                    el.textContent = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${yy} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                    const formatted = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${yy} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                    if (el.textContent !== formatted) el.textContent = formatted;
                 }
             });
         };
-        document.addEventListener('DOMContentLoaded', window._emgFormatearUltimaConexion);
-        window.addEventListener('emg:live-update', () => setTimeout(window._emgFormatearUltimaConexion, 30));
+        document.addEventListener('DOMContentLoaded', () => window._emgFormatearUltimaConexion(document));
     }
-    window._emgFormatearUltimaConexion();
+    window._emgFormatearUltimaConexion(document);
 
     if (typeof window._emgInitMarqueeNombres !== 'function') {
         window._emgMarqueeRaf = null;
@@ -656,14 +659,29 @@
                 const track = el.querySelector('.agent-dev-name-track');
                 if (!track) return;
 
+                if (reducedMotion || typeof track.animate !== 'function') {
+                    if (track._emgAnim) {
+                        try { track._emgAnim.cancel(); } catch (_) {}
+                        track._emgAnim = null;
+                    }
+                    el.classList.remove('is-marquee');
+                    el.removeAttribute('data-marquee-sig');
+                    track.style.transform = '';
+                    return;
+                }
+
+                // Evitar reiniciar una marquesina activa cuyo ancho y texto no cambiaron
+                const sigActual = `${el.clientWidth}:${track.textContent}`;
+                if (el.getAttribute('data-marquee-sig') === sigActual && track._emgAnim) {
+                    return;
+                }
+
                 if (track._emgAnim) {
                     try { track._emgAnim.cancel(); } catch (_) {}
                     track._emgAnim = null;
                 }
                 el.classList.remove('is-marquee');
                 track.style.transform = '';
-
-                if (reducedMotion || typeof track.animate !== 'function') return;
 
                 // Medir ancho real del texto frente al espacio disponible sin mover nada del diseño
                 el.classList.add('is-marquee');
@@ -673,8 +691,11 @@
 
                 if (availW <= 0 || overflow <= 2) {
                     el.classList.remove('is-marquee');
+                    el.setAttribute('data-marquee-sig', `${availW}:${track.textContent}`);
                     return;
                 }
+
+                el.setAttribute('data-marquee-sig', `${availW}:${track.textContent}`);
 
                 // +14px despeja el degradado derecho para que la última letra quede 100% nítida
                 const dist = overflow + 14;
@@ -736,24 +757,27 @@
     }
 
     if (typeof window._emgNumerarPcsGenericas !== 'function') {
-        window._emgNumerarPcsGenericas = function() {
+        window._emgNumerarPcsGenericas = function(rootEl, programarMarquee) {
+            const scope = rootEl && typeof rootEl.querySelectorAll === 'function' ? rootEl : document;
             const mapa = new Map();
             let seq = 1;
-            document.querySelectorAll('.agent-dev-name[data-generic-pc="1"]').forEach(el => {
+            scope.querySelectorAll('.agent-dev-name[data-generic-pc="1"]').forEach(el => {
                 const uid = el.getAttribute('data-agent-uid') || '';
                 if (!mapa.has(uid)) {
                     mapa.set(uid, String(seq).padStart(2, '0'));
                     seq++;
                 }
                 const track = el.querySelector('.agent-dev-name-track') || el;
-                track.textContent = 'PC Agente ' + mapa.get(uid);
+                const nuevoNombre = 'PC Agente ' + mapa.get(uid);
+                if (track.textContent !== nuevoNombre) {
+                    track.textContent = nuevoNombre;
+                }
             });
-            if (typeof window._emgProgramarMarquee === 'function') {
+            if (programarMarquee !== false && scope === document && typeof window._emgProgramarMarquee === 'function') {
                 window._emgProgramarMarquee();
             }
         };
-        document.addEventListener('DOMContentLoaded', window._emgNumerarPcsGenericas);
-        window.addEventListener('emg:live-update', () => setTimeout(window._emgNumerarPcsGenericas, 30));
+        document.addEventListener('DOMContentLoaded', () => window._emgNumerarPcsGenericas(document, true));
     }
-    window._emgNumerarPcsGenericas();
+    window._emgNumerarPcsGenericas(document, true);
 </script>

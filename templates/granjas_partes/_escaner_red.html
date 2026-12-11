@@ -2044,21 +2044,9 @@
             const html = await resp.text();
             const doc = new DOMParser().parseFromString(html, 'text/html');
 
-            // 1. Si estamos en /granjas, actualizar todas las tarjetas de granjas y selectores al instante
-            const nuevoGrid = doc.getElementById('farmsGridContainer');
-            const actualGrid = document.getElementById('farmsGridContainer');
-            if (nuevoGrid && actualGrid) {
-                actualGrid.innerHTML = nuevoGrid.innerHTML;
-                if (typeof window.initFarmDragDropTargets === 'function') window.initFarmDragDropTargets();
-                if (typeof window._emgAplicarBotonesApk === 'function') window._emgAplicarBotonesApk();
-                if (typeof window._emgNumerarPcsGenericas === 'function') window._emgNumerarPcsGenericas();
-                ['mm_farm_id', 'fd_move_farm'].forEach(selId => {
-                    const nuevoSel = doc.getElementById(selId);
-                    const actualSel = document.getElementById(selId);
-                    if (nuevoSel && actualSel && actualSel.innerHTML !== nuevoSel.innerHTML) {
-                        actualSel.innerHTML = nuevoSel.innerHTML;
-                    }
-                });
+            // 1. Si estamos en /granjas, actualizar tarjetas y selectores sin parpadeo
+            if (typeof window._emgAplicarGridGranjas === 'function') {
+                window._emgAplicarGridGranjas(doc);
             }
 
             // 2. Disparar evento estándar para /mineros, /resumen o widgets suscritos
