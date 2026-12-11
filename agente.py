@@ -37,7 +37,8 @@ def detectar_subred_automatica():
     return "192.168.0"
 
 SUBNET = detectar_subred_automatica()
-MAX_WORKERS = 45
+MAX_WORKERS = 24 if (os.cpu_count() or 2) <= 2 else 32
+SCAN_WORKERS = 16
 
 MINER_USER = "root"
 MINER_PASS = "root"
@@ -97,6 +98,7 @@ fallos_consecutivos_ip = {}
 cache_info_estatica = {}
 cache_geo_wifi = {"lat": None, "lon": None, "ts": 0}
 cache_hw_agente = None
+_cache_no_asic = {}
 ultimo_escaneo_auto = 0
 ultimo_check_update = 0
 _escaneo_en_curso = threading.Lock()
@@ -1031,6 +1033,8 @@ def peticion_4028(ip, comando, parametro=""):
                 except Exception:
                     pass
             return json.loads(txt)
+        except ConnectionRefusedError:
+            return None
         except Exception:
             if intento == 0:
                 time.sleep(0.06)
@@ -2144,13 +2148,17 @@ def extraer_todo(ip):
         "cred_defecto": "root / root"
     }
 
-def escanear_red():
-    print(f"Escaneando ASICs en subred {SUBNET}.1 - {SUBNET}.254 (máx. {MAX_WORKERS} conexiones)...")
+def escanear_red(forzar=False):
+    print(f"Escaneando ASICs en subred {SUBNET}.1 - {SUBNET}.254 (máx. {SCAN_WORKERS} conexiones)...")
+    ahora_ts = time.time()
     with _estado_lock:
         encontradas = list(asics_confirmados)
+        if forzar:
+            _cache_no_asic.clear()
+        ya_confirmados = set(asics_confirmados)
 
     def probar_asic(ip):
-        for port, tout in ((4028, 0.75),):
+        for port, tout in ((4028, 0.7),):
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 s.settimeout(tout)
@@ -2165,7 +2173,7 @@ def escanear_red():
             abierto_web = False
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                s.settimeout(0.55)
+                s.settimeout(0.5)
                 abierto_web = (s.connect_ex((ip, port_web)) == 0)
                 s.close()
             except Exception:
@@ -2174,34 +2182,56 @@ def escanear_red():
                 continue
 
             scheme_w = "https" if port_web == 443 else "http"
+            code_p = -1
+            es_html_no_asic = False
             try:
-                r_probe = requests.get(f"{scheme_w}://{ip}/cgi-bin/stats.cgi", timeout=(0.8, 1.5), verify=False)
+                r_probe = requests.get(f"{scheme_w}://{ip}/cgi-bin/stats.cgi", timeout=(0.8, 1.4), verify=False)
+                code_p = r_probe.status_code
                 www_l = str(r_probe.headers.get("WWW-Authenticate") or "").lower()
                 if any(k in www_l for k in ("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer")):
                     return ip
                 txt_l = (r_probe.text or "")[:1024].lower()
-                if r_probe.status_code == 200 and any(k in txt_l for k in ("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer")):
-                    return ip
+                if code_p == 200:
+                    if any(k in txt_l for k in ("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer")):
+                        return ip
+                    if "<html" in txt_l or "<!doctype" in txt_l:
+                        es_html_no_asic = True
             except Exception:
                 pass
 
-            for ep_w in ("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info"):
-                raw_w = peticion_http(ip, ep_w, timeout_sec=1.5)
-                if raw_w and any(k in raw_w.lower() for k in ("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate")):
-                    return ip
+            if not es_html_no_asic:
+                eps_extra = ("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info") if code_p == 401 else ("summary.cgi", "get_system_info.cgi", "api/v1/info")
+                for ep_w in eps_extra:
+                    raw_w = peticion_http(ip, ep_w, timeout_sec=1.5)
+                    if raw_w and any(k in raw_w.lower() for k in ("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate")):
+                        return ip
+        if not forzar:
+            with _estado_lock:
+                _cache_no_asic[ip] = time.time()
         return None
 
-    ips_a_probar = [f"{SUBNET}.{i}" for i in range(1, 255)]
+    ips_a_probar = []
+    for i in range(1, 255):
+        cand_ip = f"{SUBNET}.{i}"
+        if cand_ip in ya_confirmados:
+            continue
+        if not forzar and (ahora_ts - _cache_no_asic.get(cand_ip, 0)) < 1200:
+            continue
+        ips_a_probar.append(cand_ip)
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(MAX_WORKERS, 40)) as executor:
-        for ip_res in executor.map(probar_asic, ips_a_probar):
-            if ip_res and ip_res not in encontradas:
-                encontradas.append(ip_res)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=SCAN_WORKERS) as executor:
+        for idx in range(0, len(ips_a_probar), 50):
+            lote = ips_a_probar[idx:idx + 50]
+            for ip_res in executor.map(probar_asic, lote):
+                if ip_res and ip_res not in encontradas:
+                    encontradas.append(ip_res)
+            if idx + 50 < len(ips_a_probar):
+                time.sleep(0.025)
 
     print(f"Escaneo finalizado: {len(encontradas)} ASICs detectados.")
     return encontradas
 
-def ejecutar_escaneo_fondo():
+def ejecutar_escaneo_fondo(forzar=False):
     global ultimo_escaneo_auto
     if not _escaneo_en_curso.acquire(blocking=False):
         return
@@ -2209,7 +2239,7 @@ def ejecutar_escaneo_fondo():
         with _estado_lock:
             ultimo_escaneo_auto = time.time()
         print(f"[AUTO-SCAN] 🔍 Buscando ASICs en {SUBNET}.1 - {SUBNET}.254...")
-        encontradas = escanear_red()
+        encontradas = escanear_red(forzar=forzar)
         nuevos = 0
         with _estado_lock:
             for ip_enc in encontradas:
@@ -2394,7 +2424,7 @@ def procesar_comandos(ordenes):
         print(f"--> Ejecutando orden remota [{accion}] en {ip_dest} ({'WhatsMiner' if es_wm else 'ASIC'})")
 
         if accion in ("scan", "scan_now"):
-            threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
+            threading.Thread(target=ejecutar_escaneo_fondo, kwargs={"forzar": True}, daemon=True).start()
             threading.Thread(target=recolectar_y_enviar, daemon=True).start()
         elif accion == "ping_pools":
             reporte = diagnostico_red_pools()
@@ -2584,11 +2614,14 @@ def recolectar_y_enviar():
 
         ahora_scan = time.time()
         with _estado_lock:
-            hace_scan = (ahora_scan - ultimo_escaneo_auto > 180)
+            hay_fallos = any(v >= 2 for v in fallos_consecutivos_ip.values())
+            intervalo_auto = 180 if (not ips_conocidas or hay_fallos) else 600
+            hace_scan = (ahora_scan - ultimo_escaneo_auto > intervalo_auto)
         if hace_scan:
             threading.Thread(target=ejecutar_escaneo_fondo, daemon=True).start()
 
         objetivos = _obtener_objetivos_consulta()
+        workers_poll = min(MAX_WORKERS, max(8, len(objetivos))) if objetivos else 8
         dev_tel = obtener_telemetria_dispositivo()
         datos = {
             "api_key": API_KEY,
@@ -2605,7 +2638,7 @@ def recolectar_y_enviar():
             datos["geo_source"] = "Wi-Fi PC"
 
         respondieron = set()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers_poll) as executor:
             for ip_obj, res in zip(objetivos, executor.map(extraer_todo, objetivos)):
                 if res:
                     respondieron.add(ip_obj)
