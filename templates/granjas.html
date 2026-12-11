@@ -207,16 +207,22 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
+        gap: 6px;
+        flex-wrap: nowrap;
+        width: 100%;
+        min-width: 0;
     }
     .agent-dev-title {
         display: flex;
         align-items: center;
-        gap: 7px;
-        font-size: 0.85em;
+        gap: 6px;
+        font-size: 0.84em;
         font-weight: bold;
         color: var(--text-main);
+        min-width: 0;
+        flex: 1 1 0%;
+        overflow: hidden;
+        white-space: nowrap;
     }
     .agent-status-on { color: var(--accent-green); }
     .agent-status-off { color: var(--accent-red); }
@@ -235,11 +241,16 @@
     .agent-mode-badge.apk-upd { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.6); color: var(--accent-gold); }
     .agent-specs-row {
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 6px;
         font-size: 0.76em;
         font-family: monospace;
         color: var(--text-muted);
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
     }
     .agent-chip {
         background: var(--bg-well-deep);
@@ -490,16 +501,35 @@
     }
     .btn-asic-edit:hover { background: #2563eb; color: #fff; border-color: #60a5fa; }
 
-    /* Botonera de Acciones */
+    /* Botonera de Acciones (siempre 1 fila en PC y celular) */
     .farm-actions-bar {
-        padding: 12px 18px;
+        padding: 11px 14px;
         background: var(--bg-well);
         border-top: 1px solid var(--border-subtle);
         display: flex;
-        align-items: center;
+        align-items: stretch;
         justify-content: space-between;
-        gap: 7px;
-        flex-wrap: wrap;
+        gap: 6px;
+        flex-wrap: nowrap;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .farm-actions-bar .btn-hdr-pools,
+    .farm-actions-bar .btn-hdr-reboot,
+    .farm-actions-bar .btn-hdr-reset {
+        flex: 1 1 0%;
+        min-width: 0;
+        padding: 6px 6px;
+        gap: 4px;
+        font-size: clamp(10.5px, 1.35vw, 12px);
+        justify-content: center;
+    }
+    .farm-actions-bar .hdr-switch-box {
+        flex: 0 0 auto;
+        padding: 4px 8px;
+        gap: 5px;
+        font-size: clamp(10.5px, 1.35vw, 12px);
+        justify-content: center;
     }
     .btn-farm-cmd {
         background: var(--bg-well-soft);

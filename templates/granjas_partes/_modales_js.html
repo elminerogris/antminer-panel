@@ -238,21 +238,53 @@
             padding: 11px 14px;
         }
         .farm-actions-bar {
-            padding: 10px 12px;
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 7px;
+            padding: 9px 10px;
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: stretch;
+            gap: 4px;
         }
         .farm-actions-bar .btn-hdr-pools,
         .farm-actions-bar .btn-hdr-reboot,
         .farm-actions-bar .btn-hdr-reset {
-            padding: 8px 8px;
-            font-size: 0.76em;
+            flex: 1 1 0%;
+            min-width: 0;
+            padding: 6px 4px;
+            gap: 3px;
+            font-size: clamp(10px, 2.65vw, 11.5px);
+            border-radius: 7px;
+        }
+        .farm-actions-bar .hdr-btn-svg {
+            width: 11px;
+            height: 11px;
         }
         .farm-actions-bar .hdr-switch-box {
-            justify-content: space-between;
-            padding: 6px 10px;
+            flex: 0 0 auto;
+            justify-content: center;
+            padding: 4px 6px;
+            gap: 4px;
             border-radius: 8px;
+            font-size: clamp(10px, 2.65vw, 11.5px);
+        }
+        .farm-actions-bar .hdr-switch-svg {
+            width: 11px;
+            height: 11px;
+        }
+        .farm-actions-bar .hdr-toggle-switch {
+            width: 28px;
+            height: 16px;
+        }
+        .farm-actions-bar .hdr-toggle-slider:before {
+            height: 10px;
+            width: 10px;
+        }
+        .farm-actions-bar .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before {
+            transform: translateX(12px);
+        }
+        @media (max-width: 380px) {
+            .farm-actions-bar .hdr-switch-svg {
+                display: none;
+            }
         }
         .scan-groups-wrap {
             touch-action: pan-y;
