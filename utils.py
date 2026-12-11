@@ -104,7 +104,7 @@ def formatear_mac(mac_norm):
 
 def normalizar_sn(sn_str):
     s = str(sn_str or '').strip().upper()
-    if not s or s in ('-', 'NONE', 'NULL', 'UNKNOWN', 'N/A'):
+    if not s or s in ('-', 'NONE', 'NULL', 'UNKNOWN', 'N/A', 'DEFAULT', 'PLACEHOLDER', 'INVALID', 'ANTMINER'):
         return ""
     if s.startswith(('SN-', 'WM-', 'AVA-')):
         return ""
@@ -112,7 +112,9 @@ def normalizar_sn(sn_str):
         pref, rest = s.split('-', 1)
         if pref in ('FLU', 'ICE', 'GOL', 'JAS', 'INN', 'ASI') and rest.isdigit():
             return ""
-    if len(s) < 6:
+    # Filtrar seriales basura repetidos o de prueba (ej. 00000000, FFFFFFFF, 12345678, XXXXXXXX)
+    alnum = re.sub(r'[^0-9A-Z]', '', s)
+    if len(alnum) < 6 or len(set(alnum)) <= 1 or alnum in ('123456', '12345678', '123456789', '1234567890', 'ABCDEF', 'ABCDEFGH'):
         return ""
     return s
 
@@ -194,7 +196,11 @@ def deduplicar_mineros_activos(cur, owner, filas, limpiar_db=True):
         if mac_n and mac_n in vistos_mac:
             ganador = vistos_mac[mac_n]
         elif sn_n and sn_n in vistos_sn:
-            ganador = vistos_sn[sn_n]
+            cand_sn = vistos_sn[sn_n]
+            mac_cand = normalizar_mac(cand_sn.get('mac'))
+            # Dos ASICs con MACs válidas distintas nunca son la misma máquina aunque compartan un SN de placa genérico
+            if not mac_n or not mac_cand or mac_n == mac_cand:
+                ganador = cand_sn
         elif (scope_r, ip_r) in vistos_scope_ip:
             ganador = vistos_scope_ip[(scope_r, ip_r)]
 

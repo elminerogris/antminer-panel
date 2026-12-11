@@ -1087,11 +1087,37 @@ def recibir_datos():
                wd_fallo_desde, wd_motivo_fallo, wd_ultimo_reinicio, wd_reinicios_seguidos,
                wd_cuarentena, placas_normales, prot_sleep_desde, prot_motivo, estado,
                farm_lat, farm_lon, farm_city, gps_manual, ultima_act,
+               asic_user, asic_pass,
                COALESCE(alerta_hr_disparada, 0) AS alerta_hr_disparada,
                COALESCE(alerta_temp_disparada, 0) AS alerta_temp_disparada
         FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)
     """, (owner_user,))
     rows_exist = deduplicar_mineros_activos(cur, owner_user, cur.fetchall(), limpiar_db=True)
+
+    cur.execute("SELECT COUNT(DISTINCT farm_id) AS cnt FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s)", (owner_user,))
+    _cnt_gr_row = cur.fetchone() or {}
+    es_granja_unica = a_int_seguro(_cnt_gr_row.get('cnt'), 0) <= 1
+
+    # Prefetch de historial del minuto actual en 1 sola consulta (acelera cargas de 100-500+ ASICs)
+    hist_minuto_map = {}
+    try:
+        cur.execute("""
+            SELECT id, ip, agent_id, farm_id, hashrate, temp_max
+            FROM historial_nube
+            WHERE LOWER(owner)=LOWER(%s) AND fecha=%s
+        """, (owner_user, ahora_minuto))
+        for hr_row in (cur.fetchall() or []):
+            h_ip = str(hr_row.get('ip') or '').strip()
+            h_ag = str(hr_row.get('agent_id') or '').strip()
+            h_fid = str(hr_row.get('farm_id') or '').strip()
+            if h_ip:
+                if h_ag:
+                    hist_minuto_map[(h_ip, 'ag', h_ag)] = hr_row
+                if h_fid:
+                    hist_minuto_map[(h_ip, 'fid', h_fid)] = hr_row
+                hist_minuto_map.setdefault((h_ip, 'any', ''), hr_row)
+    except Exception:
+        pass
 
     cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner_user,))
     nombres_map = {r['ip']: str(r['nombre']).strip() for r in (cur.fetchall() or []) if r and r.get('nombre')}
@@ -1268,14 +1294,17 @@ def recibir_datos():
             if mac_norm and mac_norm in por_mac:
                 prev_m = por_mac[mac_norm]
             elif sn_norm and sn_norm in por_sn:
-                prev_m = por_sn[sn_norm]
+                cand_sn = por_sn[sn_norm]
+                cand_sn_mac = normalizar_mac(cand_sn.get('mac'))
+                if not mac_norm or not cand_sn_mac or mac_norm == cand_sn_mac:
+                    prev_m = cand_sn
             elif (agent_id, ip_m) in por_ip_agent:
                 prev_m = por_ip_agent[(agent_id, ip_m)]
             elif ip_m in por_ip_solo:
                 cand = por_ip_solo[ip_m]
                 cand_ag = str(cand.get('agent_id') or 'default')
                 cand_fid = str(cand.get('farm_id') or '')
-                if cand_ag == agent_id or (farm_id_efectivo and cand_fid == farm_id_efectivo):
+                if es_granja_unica or not cand_fid or cand_ag == agent_id or (farm_id_efectivo and cand_fid == farm_id_efectivo):
                     cand_mac = normalizar_mac(cand.get('mac'))
                     cand_sn = normalizar_sn(cand.get('serial'))
                     if (not mac_norm or not cand_mac or mac_norm == cand_mac) and (not sn_norm or not cand_sn or sn_norm == cand_sn):
@@ -1374,7 +1403,7 @@ def recibir_datos():
             if not es_asic_item:
                 continue
 
-            if _esta_excluido(ip_m, mac_norm, farm_id_efectivo):
+            if es_minero_nuevo and _esta_excluido(ip_m, mac_norm, farm_id_efectivo):
                 continue
 
             # Solo auto-incorporar en onboarding inicial: si el usuario ya excluyó algún equipo
@@ -1444,14 +1473,24 @@ def recibir_datos():
                         (owner_user, mac_norm, agent_id, ip_m)
                     )
                 if sn_norm:
-                    cur.execute(
-                        "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
-                        (owner_user, sn_norm, agent_id, ip_m)
-                    )
-                    cur.execute(
-                        "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
-                        (owner_user, sn_norm, agent_id, ip_m)
-                    )
+                    if mac_norm:
+                        cur.execute(
+                            "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND COALESCE(UPPER(REPLACE(mac, ':', '')), '') IN ('', '-', %s) AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, mac_norm, agent_id, ip_m)
+                        )
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND COALESCE(UPPER(REPLACE(mac, ':', '')), '') IN ('', '-', %s) AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, mac_norm, agent_id, ip_m)
+                        )
+                    else:
+                        cur.execute(
+                            "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, agent_id, ip_m)
+                        )
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, agent_id, ip_m)
+                        )
             else:
                 total_existentes += 1
                 por_ip_agent[(agent_id, ip_m)] = {"ip": ip_m, "agent_id": agent_id, "farm_id": farm_id_asignada, "mac": mc, "serial": sr}
@@ -1468,15 +1507,25 @@ def recibir_datos():
                         (owner_user, mac_norm, agent_id, ip_m)
                     )
                 if sn_norm:
-                    por_sn[sn_norm] = por_ip_agent[(agent_id, ip_m)]
-                    cur.execute(
-                        "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
-                        (owner_user, sn_norm, agent_id, ip_m)
-                    )
-                    cur.execute(
-                        "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
-                        (owner_user, sn_norm, agent_id, ip_m)
-                    )
+                    por_sn[sn_n if False else sn_norm] = por_ip_agent[(agent_id, ip_m)]
+                    if mac_norm:
+                        cur.execute(
+                            "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(serial)=%s AND COALESCE(UPPER(REPLACE(mac, ':', '')), '') IN ('', '-', %s) AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, mac_norm, agent_id, ip_m)
+                        )
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND COALESCE(UPPER(REPLACE(mac, ':', '')), '') IN ('', '-', %s) AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, mac_norm, agent_id, ip_m)
+                        )
+                    else:
+                        cur.execute(
+                            "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, agent_id, ip_m)
+                        )
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, agent_id, ip_m)
+                        )
 
             mod_m = str(m.get('modelo') or 'Antminer')
             nom_m = nombres_map.get(ip_m) or f"Minero {ip_m.split('.')[-1]}"
@@ -1556,13 +1605,11 @@ def recibir_datos():
                 if alertas_on:
                     enviar_telegram(tg_tok, tg_cid, f"🤖 <b>ZERO-TOUCH ONBOARDING</b>\nNuevo equipo: <b>{mod_m}</b> ({ip_m})\nWorker asignado: <code>{worker_auto}</code>\nPool 1: <code>{zt_p1}</code>")
 
-            cur.execute("""
-                SELECT id, hashrate, temp_max
-                FROM historial_nube
-                WHERE owner=%s AND ip=%s AND (agent_id=%s OR farm_id=%s) AND fecha=%s
-                LIMIT 1
-            """, (owner_user, ip_m, agent_id, farm_id_efectivo, ahora_minuto))
-            row_min = cur.fetchone()
+            row_min = (
+                hist_minuto_map.get((ip_m, 'ag', agent_id))
+                or hist_minuto_map.get((ip_m, 'fid', farm_id_efectivo))
+                or hist_minuto_map.get((ip_m, 'any', ''))
+            )
             if not row_min:
                 cur.execute("""
                     INSERT INTO historial_nube (owner, ip, agent_id, farm_id, hashrate, temp_max, temp_amb, errores, cadenas, fecha)
@@ -1999,14 +2046,31 @@ def recibir_datos():
             print(f"Error en limpieza automática BD: {err_clean}")
 
     ips_registradas_db = []
+    miner_creds_map = {}
     try:
-        # Devolver únicamente los ASICs realmente activos en el panel (evita que el agente
-        # sondee/reincorpore automáticamente equipos no añadidos del escáner cuando se libera un cupo).
-        cur.execute("""
-            SELECT DISTINCT ip FROM mineros_activos 
-            WHERE LOWER(owner)=LOWER(%s) AND (agent_id=%s OR farm_id=%s)
-        """, (owner_user, agent_id, farm_id_efectivo))
-        ips_registradas_db = [r['ip'] for r in cur.fetchall() if r.get('ip')]
+        # Devolver los ASICs activos de la sede/agente (o cuenta única si migró agent_id) + credenciales por IP
+        if es_granja_unica:
+            cur.execute("""
+                SELECT ip, asic_user, asic_pass FROM mineros_activos
+                WHERE LOWER(owner)=LOWER(%s)
+            """, (owner_user,))
+        else:
+            cur.execute("""
+                SELECT ip, asic_user, asic_pass FROM mineros_activos
+                WHERE LOWER(owner)=LOWER(%s) AND (agent_id=%s OR farm_id=%s OR COALESCE(farm_id, '')='')
+            """, (owner_user, agent_id, farm_id_efectivo))
+        vistos_ips_resp = set()
+        for r in (cur.fetchall() or []):
+            ip_r = str(r.get('ip') or '').strip()
+            if not ip_r:
+                continue
+            if ip_r not in vistos_ips_resp:
+                vistos_ips_resp.add(ip_r)
+                ips_registradas_db.append(ip_r)
+            ap = str(r.get('asic_pass') or '').strip()
+            au = str(r.get('asic_user') or 'root').strip() or 'root'
+            if ap:
+                miner_creds_map[ip_r] = {"user": au, "pass": ap}
     except Exception:
         pass
 
@@ -2016,6 +2080,7 @@ def recibir_datos():
         "omitidos_por_plan": omitidos_por_plan,
         "ordenes": ordenes,
         "mineros_ips": ips_registradas_db,
+        "miner_creds": miner_creds_map,
         "miner_user": u_cfg.get('miner_user') or 'root',
         "miner_pass": u_cfg.get('miner_pass') or ''
     }), 200

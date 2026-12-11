@@ -37,7 +37,7 @@ def detectar_subred_automatica():
     return "192.168.0"
 
 SUBNET = detectar_subred_automatica()
-MAX_WORKERS = 25
+MAX_WORKERS = 45
 
 MINER_USER = "root"
 MINER_PASS = "root"
@@ -47,8 +47,17 @@ CREDENCIALES_HTTP = [
     ("root", "admin")
 ]
 _creds_lock = threading.Lock()
+_creds_por_ip = {}
 
-def actualizar_credenciales_http(usr, pwd):
+def actualizar_credenciales_http(usr, pwd, miner_creds=None):
+    if isinstance(miner_creds, dict):
+        with _creds_lock:
+            for ip_k, par_d in miner_creds.items():
+                if isinstance(par_d, dict):
+                    cu = str(par_d.get("user") or "root").strip() or "root"
+                    cp = str(par_d.get("pass") or "").strip()
+                    if cp:
+                        _creds_por_ip[str(ip_k).strip()] = (cu, cp)
     u = str(usr or "").strip()
     p = str(pwd or "").strip()
     if not u or not p:
@@ -62,13 +71,20 @@ def actualizar_credenciales_http(usr, pwd):
         else:
             CREDENCIALES_HTTP.insert(0, par)
 
-def _obtener_credenciales_copia():
+def _obtener_credenciales_copia(ip_obj=None):
     with _creds_lock:
         res = list(CREDENCIALES_HTTP)
+        if ip_obj and str(ip_obj).strip() in _creds_por_ip:
+            par_ip = _creds_por_ip[str(ip_obj).strip()]
+            if par_ip in res:
+                res.remove(par_ip)
+            res.insert(0, par_ip)
     if ("root", "root") not in res:
         res.append(("root", "root"))
     if ("admin", "admin") not in res:
         res.append(("admin", "admin"))
+    if ("root", "admin") not in res:
+        res.append(("root", "admin"))
     return res
 
 IPS_BASE = []
@@ -156,7 +172,7 @@ def _obtener_objetivos_consulta():
             if ip_c not in vistos:
                 vistos.add(ip_c)
                 orden.append(ip_c)
-        return orden[:254]
+        return orden[:1024]
 
 def obtener_o_crear_agent_id():
     try:
@@ -966,66 +982,98 @@ def diagnostico_red_pools():
         lineas.append(f"{nombre:<22} -> {host}:{puerto} | {res}")
     return "\n".join(lineas)
 
+def _limpiar_json_4028(txt):
+    s = re.sub(r',\s*([}\]])', r'\1', txt)
+    s = re.sub(r':\s*(?:nan|NaN|inf|Inf|-inf|-Inf)\b', ':0', s)
+    return s
+
 def peticion_4028(ip, comando, parametro=""):
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(1.2)
-        s.connect((ip, 4028))
-        cmd_dict = {"command": comando}
-        if parametro != "":
-            cmd_dict["parameter"] = parametro
-        s.sendall(json.dumps(cmd_dict).encode('utf-8'))
-        resp = b""
-        s.settimeout(2.5)
-        while True:
-            try:
-                datos = s.recv(8192)
-                if not datos:
+    for intento in range(2):
+        s = None
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(1.5)
+            s.connect((ip, 4028))
+            cmd_dict = {"command": comando}
+            if parametro != "":
+                cmd_dict["parameter"] = parametro
+            s.sendall(json.dumps(cmd_dict).encode('utf-8'))
+            buf = bytearray()
+            s.settimeout(2.5)
+            while True:
+                try:
+                    datos = s.recv(8192)
+                    if not datos:
+                        break
+                    nul_idx = datos.find(b'\x00')
+                    if nul_idx != -1:
+                        buf.extend(datos[:nul_idx])
+                        break
+                    buf.extend(datos)
+                    if len(buf) > 1048576:
+                        break
+                except socket.timeout:
                     break
-                resp += datos
-            except socket.timeout:
-                break
-        s.close()
-        txt = resp.decode('utf-8', errors='ignore').replace('\x00', '').strip()
-        if not txt:
-            return None
-        if '}{' in txt:
-            try:
-                return json.loads(txt.replace('}{', ','))
-            except Exception:
-                pass
-            try:
-                return json.loads(txt.split('}{')[0] + '}')
-            except Exception:
-                pass
-        return json.loads(txt)
-    except Exception:
-        return None
+            txt = buf.decode('utf-8', errors='ignore').replace('\x00', '').strip()
+            if not txt:
+                if intento == 0:
+                    time.sleep(0.06)
+                    continue
+                return None
+            txt = _limpiar_json_4028(txt)
+            if re.search(r'\}\s*\{', txt):
+                try:
+                    return json.loads(re.sub(r'\}\s*\{', ',', txt))
+                except Exception:
+                    pass
+                try:
+                    return json.loads(re.split(r'\}\s*\{', txt, maxsplit=1)[0] + '}')
+                except Exception:
+                    pass
+            return json.loads(txt)
+        except Exception:
+            if intento == 0:
+                time.sleep(0.06)
+        finally:
+            if s is not None:
+                try:
+                    s.close()
+                except Exception:
+                    pass
+    return None
 
 def peticion_http(ip, endpoint, metodo="GET", payload=None, timeout_sec=5.0):
-    url = f"http://{ip}/cgi-bin/{endpoint}"
-    headers = {'User-Agent': 'Mozilla/5.0', 'Referer': f'http://{ip}/'}
-    tout = (1.2, timeout_sec)
-    for usr, pwd in _obtener_credenciales_copia():
-        for auth_cls in (HTTPDigestAuth, HTTPBasicAuth):
-            auth = auth_cls(usr, pwd)
-            try:
-                if metodo == "GET":
-                    r = requests.get(url, auth=auth, headers=headers, timeout=tout)
-                elif metodo == "POST_EMPTY":
-                    r = requests.post(url, auth=auth, headers=headers, data="", timeout=tout)
-                elif metodo == "POST_FORM":
-                    r = requests.post(url, auth=auth, headers=headers, data=payload, timeout=tout)
-                else:
-                    r = requests.post(url, auth=auth, headers=headers, json=payload, timeout=tout)
-                if r.status_code == 200:
-                    return r.text
-                if r.status_code != 401:
-                    return None
-            except (requests.exceptions.ConnectionError, requests.exceptions.ConnectTimeout):
-                return None
-            except Exception:
-                continue
+    ep = str(endpoint or '').lstrip('/')
+    ruta_uri = ep if ep.startswith(('api/', 'cgi-bin/')) else f"cgi-bin/{ep}"
+    tout = (1.5, timeout_sec)
+    creds = _obtener_credenciales_copia(ip)
+    for scheme in ("http", "https"):
+        url = f"{scheme}://{ip}/{ruta_uri}"
+        headers = {'User-Agent': 'Mozilla/5.0', 'Referer': f'{scheme}://{ip}/'}
+        conn_refused = False
+        for usr, pwd in creds:
+            for auth_cls in (HTTPDigestAuth, HTTPBasicAuth):
+                auth = auth_cls(usr, pwd)
+                try:
+                    if metodo == "GET":
+                        r = requests.get(url, auth=auth, headers=headers, timeout=tout, verify=False)
+                    elif metodo == "POST_EMPTY":
+                        r = requests.post(url, auth=auth, headers=headers, data="", timeout=tout, verify=False)
+                    elif metodo == "POST_FORM":
+                        r = requests.post(url, auth=auth, headers=headers, data=payload, timeout=tout, verify=False)
+                    else:
+                        r = requests.post(url, auth=auth, headers=headers, json=payload, timeout=tout, verify=False)
+                    if r.status_code == 200:
+                        return r.text
+                    if r.status_code != 401:
+                        break
+                except (requests.exceptions.ConnectionError, requests.exceptions.ConnectTimeout):
+                    conn_refused = True
+                    break
+                except Exception:
+                    continue
+            if conn_refused:
+                break
     return None
 
 def _comando_vnish_api(ip, accion):
@@ -1738,24 +1786,43 @@ def extraer_todo(ip):
     if (st or st_sum) and es_fluminer_o_altcoin(st, st_sum, ""):
         return extraer_fluminer_o_generico(ip, st, st_sum, "")
 
-    if not st and not st_sum:
+    if not st:
         raw_st_cgi = peticion_http(ip, "stats.cgi", timeout_sec=4.5)
         if raw_st_cgi:
             try:
                 j_st = json.loads(raw_st_cgi)
                 if isinstance(j_st, dict):
-                    st = j_st.get('STATS', [j_st])[0] if isinstance(j_st.get('STATS'), list) and j_st.get('STATS') else j_st
+                    arr_st = j_st.get('STATS')
+                    if isinstance(arr_st, list) and arr_st:
+                        for item in arr_st:
+                            if isinstance(item, dict):
+                                st.update(item)
+                    else:
+                        st.update(j_st)
             except Exception:
                 pass
-        if not st:
-            raw_sum_cgi = peticion_http(ip, "summary.cgi", timeout_sec=4.5)
-            if raw_sum_cgi:
-                try:
-                    j_sum = json.loads(raw_sum_cgi)
-                    if isinstance(j_sum, dict):
-                        st_sum = j_sum.get('SUMMARY', [j_sum])[0] if isinstance(j_sum.get('SUMMARY'), list) and j_sum.get('SUMMARY') else j_sum
-                except Exception:
-                    pass
+    if not st_sum:
+        raw_sum_cgi = peticion_http(ip, "summary.cgi", timeout_sec=4.5)
+        if raw_sum_cgi:
+            try:
+                j_sum = json.loads(raw_sum_cgi)
+                if isinstance(j_sum, dict):
+                    arr_sm = j_sum.get('SUMMARY')
+                    st_sum = arr_sm[0] if isinstance(arr_sm, list) and arr_sm and isinstance(arr_sm[0], dict) else j_sum
+            except Exception:
+                pass
+    if not st and not st_sum:
+        raw_vn = peticion_http(ip, "api/v1/summary", timeout_sec=3.5)
+        if raw_vn:
+            try:
+                j_vn = json.loads(raw_vn)
+                if isinstance(j_vn, dict):
+                    miner_vn = j_vn.get('miner') if isinstance(j_vn.get('miner'), dict) else j_vn
+                    if isinstance(miner_vn, dict):
+                        st.update(miner_vn)
+                        st_sum.update(miner_vn)
+            except Exception:
+                pass
 
     if not st and not st_sum:
         return None
@@ -2083,28 +2150,45 @@ def escanear_red():
         encontradas = list(asics_confirmados)
 
     def probar_asic(ip):
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(0.35)
-            if s.connect_ex((ip, 4028)) == 0:
+        for port, tout in ((4028, 0.75),):
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(tout)
+                ok_4028 = (s.connect_ex((ip, port)) == 0)
                 s.close()
-                return ip
-            s.close()
-        except Exception:
-            pass
-
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(0.25)
-            if s.connect_ex((ip, 80)) == 0:
-                s.close()
-                raw_cgi = peticion_http(ip, "stats.cgi", timeout_sec=1.5)
-                if raw_cgi and any(k in raw_cgi for k in ('STATS', 'minertype', 'miner_count', 'antminer', 'Antminer')):
+                if ok_4028:
                     return ip
-            else:
+            except Exception:
+                pass
+
+        for port_web in (80, 443):
+            abierto_web = False
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(0.55)
+                abierto_web = (s.connect_ex((ip, port_web)) == 0)
                 s.close()
-        except Exception:
-            pass
+            except Exception:
+                abierto_web = False
+            if not abierto_web:
+                continue
+
+            scheme_w = "https" if port_web == 443 else "http"
+            try:
+                r_probe = requests.get(f"{scheme_w}://{ip}/cgi-bin/stats.cgi", timeout=(0.8, 1.5), verify=False)
+                www_l = str(r_probe.headers.get("WWW-Authenticate") or "").lower()
+                if any(k in www_l for k in ("antminer", "bitmain", "whatsminer", "avalon", "vnish", "braiins", "luxos", "cgminer", "bmminer")):
+                    return ip
+                txt_l = (r_probe.text or "")[:1024].lower()
+                if r_probe.status_code == 200 and any(k in txt_l for k in ("stats", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer")):
+                    return ip
+            except Exception:
+                pass
+
+            for ep_w in ("stats.cgi", "summary.cgi", "get_system_info.cgi", "api/v1/info"):
+                raw_w = peticion_http(ip, ep_w, timeout_sec=1.5)
+                if raw_w and any(k in raw_w.lower() for k in ("stats", "summary", "minertype", "miner_count", "antminer", "cgminer", "bmminer", "whatsminer", "btminer", "hr_realtime", "hashrate")):
+                    return ip
         return None
 
     ips_a_probar = [f"{SUBNET}.{i}" for i in range(1, 255)]
@@ -2534,10 +2618,10 @@ def recolectar_y_enviar():
                 _registrar_fallo_ip(ip_obj)
 
         try:
-            r = requests.post(URL_NUBE, json=datos, timeout=30)
+            r = requests.post(URL_NUBE, json=datos, timeout=60)
             if r.status_code == 200:
                 resp_json = r.json()
-                actualizar_credenciales_http(resp_json.get("miner_user"), resp_json.get("miner_pass"))
+                actualizar_credenciales_http(resp_json.get("miner_user"), resp_json.get("miner_pass"), resp_json.get("miner_creds"))
                 _sincronizar_ips_nube(resp_json.get("mineros_ips", []))
                 print(f"[NUBE OK 200] {len(datos['mineros'])} ASICs actualizados en línea (Sede: {AGENT_ID}).")
                 ordenes = resp_json.get("ordenes", [])
