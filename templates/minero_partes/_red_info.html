@@ -837,19 +837,19 @@
         clearTimeout(timerDebounceIp);
         const estadoConflicto = verificarConflictoIp();
 
-        // Si ya hay un conflicto detectado con el router o con una IP ocupada,
-        // no disparamos consulta asíncrona que pueda sobreescribir el badge
-        if (estadoConflicto === 'router' || estadoConflicto === 'occupied') {
+        if (estadoConflicto === 'router') {
             return;
         }
 
         const elIp = document.getElementById('net_ip');
         const ipVal = (elIp?.value || '').trim();
-        if (validarFormatoIpv4(ipVal) && ipVal !== IP_ACTUAL_MINERO_RED && !IPS_OCUPADAS_RED.includes(ipVal)) {
-            actualizarBadgeLiveIp('checking');
+        if (validarFormatoIpv4(ipVal) && ipVal !== IP_ACTUAL_MINERO_RED) {
+            if (estadoConflicto !== 'occupied') {
+                actualizarBadgeLiveIp('checking');
+            }
             timerDebounceIp = setTimeout(() => {
                 consultarDisponibilidadIpEnVivo(ipVal);
-            }, 380);
+            }, 350);
         }
     }
 
@@ -901,14 +901,14 @@
                 };
                 verificarConflictoIp();
             } else if (data.ok && !data.ocupada) {
-                // Si la IP YA figura en la lista de IPs ocupadas de la red local, NUNCA debemos eliminarla
-                // basándonos en una consulta puntual asíncrona (los iPhones en reposo, PCs con firewall o equipos sin servidor web no responden puertos)
-                if (IPS_OCUPADAS_RED.includes(ipConsultar)) {
-                    verificarConflictoIp();
-                    return;
-                }
+                // La verificación en vivo confirmó que la IP está libre en la red (ej. tras formatear otro ASIC):
+                // limpiar cualquier registro obsoleto de IPS_OCUPADAS_RED para destrabarla al instante.
+                const idxOld = IPS_OCUPADAS_RED.indexOf(ipConsultar);
+                if (idxOld !== -1) IPS_OCUPADAS_RED.splice(idxOld, 1);
+                delete MAPA_DISPOSITIVOS_RED[ipConsultar];
+
                 const resFin = verificarConflictoIp();
-                if (resFin === 'router' || resFin === 'occupied') {
+                if (resFin === 'router') {
                     return;
                 }
                 if (data.minero_offline) {
@@ -972,7 +972,7 @@
                                 };
                             }
                         });
-                        verificarConflictoIp();
+                        verificarConflictoIpConDebounce();
                     }
                 })
                 .catch(() => {});
@@ -1198,6 +1198,9 @@
         .then(r => {
             if (!r.ok) throw new Error('Error de red');
             document.querySelectorAll('.input-net-pro.edited').forEach(el => el.classList.remove('edited'));
+            if (typeof window.emgEmitirCambioGlobal === 'function') {
+                window.emgEmitirCambioGlobal('red');
+            }
             if (btn) {
                 btn.classList.remove('unsaved-pulse');
                 btn.disabled = false;

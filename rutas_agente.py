@@ -1412,12 +1412,12 @@ def recibir_datos():
                         if old_ip in nombres_map:
                             nombres_map[ip_m] = nombres_map.pop(old_ip)
                         cur.execute(
-                            "DELETE FROM mineros_descubiertos WHERE owner=%s AND ip=%s AND (agent_id=%s OR (farm_id != '' AND farm_id=%s))",
+                            "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND (agent_id=%s OR (farm_id != '' AND farm_id=%s))",
                             (owner_user, old_ip, old_ag, farm_id_efectivo)
                         )
                         if farm_id_efectivo:
                             cur.execute(
-                                "DELETE FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s AND (mac='-' OR mac='') AND NOT (agent_id=%s AND ip=%s)",
+                                "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s AND (mac='-' OR mac='') AND NOT (agent_id=%s AND ip=%s)",
                                 (owner_user, old_ip, farm_id_efectivo, agent_id, ip_m)
                             )
                     por_ip_agent.pop((old_ag, old_ip), None)
@@ -1436,20 +1436,20 @@ def recibir_datos():
                         por_sn[sn_norm] = prev_m
                 if mac_norm:
                     cur.execute(
-                        "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
                         (owner_user, mac_norm, agent_id, ip_m)
                     )
                     cur.execute(
-                        "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
                         (owner_user, mac_norm, agent_id, ip_m)
                     )
                 if sn_norm:
                     cur.execute(
-                        "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                        "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
                         (owner_user, sn_norm, agent_id, ip_m)
                     )
                     cur.execute(
-                        "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                        "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
                         (owner_user, sn_norm, agent_id, ip_m)
                     )
             else:
