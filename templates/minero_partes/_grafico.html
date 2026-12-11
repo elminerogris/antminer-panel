@@ -3197,7 +3197,7 @@
         return { crudos, valoresHr, valoresTempMax, valoresTempMin, totalRegistros: crudos.length };
     }
 
-    function construirSeriesConPaso(crudosBase, pasoSeg, limiteIzqForzado, limiteDerForzado) {
+    function construirSeriesConPaso(crudosBase, pasoSeg, limiteIzqForzado, limiteDerForzado, ultimoRegistroGlobalTs = 0) {
         let agrupados = [];
 
         if (pasoSeg <= 60 || crudosBase.length <= 2) {
@@ -3317,8 +3317,43 @@
             }
         }
 
+        const umbralVivoSeg = Math.max(300, Math.min(UMBRAL_CORTE_SEG, 900));
+        const tsRefFin = agrupados.length > 0
+            ? agrupados[agrupados.length - 1].ts
+            : (ultimoRegistroGlobalTs > 0 ? Math.floor(ultimoRegistroGlobalTs / 60) * 60 : 0);
+
+        if (limiteDerForzado && tsRefFin > 0 && (limiteDerForzado - tsRefFin) > umbralVivoSeg) {
+            if (agrupados.length > 0) {
+                const tsCorteFin = tsRefFin + 1;
+                ptsH.push({ x: tsCorteFin, y: null });
+                ptsT.push({ x: tsCorteFin, y: null });
+                ptsTMin.push({ x: tsCorteFin, y: null });
+                ptsA.push({ x: tsCorteFin, y: null });
+                ptsClima.push({ x: tsCorteFin, y: null });
+                ptsSens.push({ x: tsCorteFin, y: null });
+                ptsE.push({ x: tsCorteFin, y: null });
+                mapaMetaPuntos[tsCorteFin] = { esSeparadorCorte: true };
+            }
+            ptsH.push({ x: limiteDerForzado, y: null });
+            ptsT.push({ x: limiteDerForzado, y: null });
+            ptsTMin.push({ x: limiteDerForzado, y: null });
+            ptsA.push({ x: limiteDerForzado, y: null });
+            ptsClima.push({ x: limiteDerForzado, y: null });
+            ptsSens.push({ x: limiteDerForzado, y: null });
+            ptsE.push({ x: limiteDerForzado, y: null });
+            mapaMetaPuntos[limiteDerForzado] = { esSeparadorCorte: true };
+
+            brechasDesconexion.push({
+                inicioTs: agrupados.length > 0 ? tsRefFin : limiteIzqForzado,
+                finTs: limiteDerForzado,
+                segundos: limiteDerForzado - tsRefFin
+            });
+        }
+
         const primerTsReal = agrupados.length > 0 ? agrupados[0].ts : (limiteIzqForzado || Math.floor(Date.now() / 60000) * 60 - 3600);
-        const ultimoTsReal = agrupados.length > 0 ? agrupados[agrupados.length - 1].ts : (limiteDerForzado || Math.floor(Date.now() / 60000) * 60);
+        const ultimoTsReal = (limiteDerForzado && tsRefFin > 0 && (limiteDerForzado - tsRefFin) > umbralVivoSeg)
+            ? limiteDerForzado
+            : (agrupados.length > 0 ? agrupados[agrupados.length - 1].ts : (limiteDerForzado || Math.floor(Date.now() / 60000) * 60));
 
         return { ptsH, ptsT, ptsTMin, ptsA, ptsClima, ptsSens, ptsE, maxErrPeriodo, primerTsReal, ultimoTsReal };
     }
@@ -3371,10 +3406,12 @@
                 if (rawFechas[i] < minTsValidoGlobal) minTsValidoGlobal = rawFechas[i];
             }
         }
-        const nowTs = maxTsValido > 0 ? Math.floor(maxTsValido / 60) * 60 : Math.floor(Date.now() / 60000) * 60;
+        const ahoraMinTs = Math.floor(Date.now() / 60000) * 60;
+        const ultimoRegistroMinTs = maxTsValido > 0 ? Math.floor(maxTsValido / 60) * 60 : 0;
+        const nowTs = ultimoRegistroMinTs > 0 ? Math.max(ahoraMinTs, ultimoRegistroMinTs) : ahoraMinTs;
         if (maxTsValido > 0 && minTsValidoGlobal < Infinity) {
             primerTsGrabadoGlobal = Math.floor(minTsValidoGlobal / 60) * 60;
-            const spanGrabadoSeg = Math.max(60, maxTsValido - minTsValidoGlobal);
+            const spanGrabadoSeg = Math.max(60, nowTs - minTsValidoGlobal);
             diasRealesGrabados = Number((spanGrabadoSeg / 86400).toFixed(1));
             horasRealesGrabadas = Number((spanGrabadoSeg / 3600).toFixed(1));
         } else {
@@ -3398,14 +3435,14 @@
         const ultimoTsEnRango = crudosPorMinutoCache.length > 0 ? crudosPorMinutoCache[crudosPorMinutoCache.length - 1].ts : nowTs;
 
         const limiteIzq = minTs;
-        const limiteDer = ultimoTsEnRango;
+        const limiteDer = (ultimoRegistroMinTs > 0 && (nowTs - ultimoRegistroMinTs) > 300) ? nowTs : ultimoTsEnRango;
         limiteDatosIzqGlobal = limiteIzq;
         limiteDatosDerGlobal = limiteDer;
 
         pasoAgrupacionActualSeg = calcularPasoAgrupacionLOD(estabaConZoom ? (prevMaxZoom - prevMinZoom) : segundosRango);
         actualizarBadgeLOD(pasoAgrupacionActualSeg);
 
-        const { ptsH, ptsT, ptsTMin, ptsA, ptsClima, ptsSens, ptsE, maxErrPeriodo } = construirSeriesConPaso(crudosPorMinutoCache, pasoAgrupacionActualSeg, limiteIzq, limiteDer);
+        const { ptsH, ptsT, ptsTMin, ptsA, ptsClima, ptsSens, ptsE, maxErrPeriodo } = construirSeriesConPaso(crudosPorMinutoCache, pasoAgrupacionActualSeg, limiteIzq, limiteDer, maxTsValido);
 
         let valoresHr = base.valoresHr;
         let valoresTempMax = base.valoresTempMax;
@@ -3424,8 +3461,10 @@
         let maxT = valoresTempMax.length > 0 ? Math.max(...valoresTempMax) : 0;
         let secT = valoresTempMin.length > 0 ? (esMineroHydro ? Math.max(...valoresTempMin) : Math.min(...valoresTempMin)) : 0;
 
-        let spanActivoDesdeInicioMin = Math.max(1, Math.round((limiteDer - Math.max(minTs, primerTsEnRango)) / 60) + 1);
-        let pctEstab = valoresHr.length > 0 ? Math.min(100, Math.round((valoresHr.length / spanActivoDesdeInicioMin) * 100)) : 100;
+        let spanActivoDesdeInicioMin = Math.max(1, Math.round((limiteDer - Math.max(minTs, primerTsGrabadoGlobal)) / 60) + 1);
+        let pctEstab = valoresHr.length > 0
+            ? Math.min(100, Math.round((valoresHr.length / spanActivoDesdeInicioMin) * 100))
+            : (maxTsValido > 0 ? 0 : 100);
 
         document.getElementById('statProm').innerText = `${avgHr} ${unidadMinero}`;
         document.getElementById('statMax').innerText = `${maxHr} ${unidadMinero}`;
@@ -3692,7 +3731,10 @@
                 }
             });
 
-            if (huboCambio && chartInstance) updateChart(rangoActual, true);
+            const ahoraMinLive = Math.floor(Date.now() / 60000) * 60;
+            const ultimoDatoLive = rawFechas.length > 0 ? rawFechas[rawFechas.length - 1] : 0;
+            const brechaActiva = ultimoDatoLive > 0 && (ahoraMinLive - ultimoDatoLive) > 300 && ahoraMinLive > limiteDatosDerGlobal;
+            if ((huboCambio || brechaActiva) && chartInstance) updateChart(rangoActual, true);
         } catch (e) {
         } finally {
             cargandoLiveGrafico = false;
