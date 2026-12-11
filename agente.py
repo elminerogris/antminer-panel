@@ -226,7 +226,7 @@ def _estimular_arp_ip(ip_obj):
     ip_t = str(ip_obj or "").strip()
     if not ip_t:
         return
-    for port in (80, 53):
+    for port in (80, 443, 53):
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             s.settimeout(0.1)
@@ -235,13 +235,15 @@ def _estimular_arp_ip(ip_obj):
             s.close()
         except Exception:
             pass
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(0.15)
-        s.connect_ex((ip_t, 80))
-        s.close()
-    except Exception:
-        pass
+    for tcp_port in (80, 443):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(0.18)
+            s.connect_ex((ip_t, tcp_port))
+            s.close()
+        except Exception:
+            pass
+    time.sleep(0.05)
 
 def obtener_mac_router_local(gw_ip=""):
     gw = gw_ip or obtener_gateway_local()
@@ -865,12 +867,18 @@ def _manejar_peticion_proxy_ws(ws, req_json):
                 "url": url,
                 "headers": fwd_headers,
                 "data": body_bytes if method in ("POST", "PUT", "PATCH", "DELETE") else None,
-                "timeout": (5, 16),
+                "timeout": (3.5, 9.5),
                 "allow_redirects": False,
                 "verify": False
             }
             try:
                 r = _PROXY_SESSION.request(**req_kwargs)
+            except (requests.exceptions.ConnectTimeout, requests.exceptions.ConnectionError) as e_conn:
+                if method == "GET" and not es_router:
+                    fwd_headers["Connection"] = "close"
+                    r = _PROXY_SESSION.request(**req_kwargs)
+                else:
+                    raise e_conn
             except requests.exceptions.RequestException:
                 if method == "GET":
                     fwd_headers["Connection"] = "close"

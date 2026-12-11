@@ -340,7 +340,7 @@ def enviar_peticion_proxy(owner, ip, method, path, headers=None, body_b64="", sc
         return {"error": "No hay ningún Agente conectado al túnel en tiempo real para esta cuenta."}
 
     sem = _obtener_semaforo_agente(clave_destino)
-    adquirido = sem.acquire(timeout=10.0)
+    adquirido = sem.acquire(timeout=4.0)
     if not adquirido:
         return {"error": "El dispositivo puente está ocupado procesando otras peticiones. Espera unos segundos y recarga."}
 
@@ -1310,7 +1310,7 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
         body_b64=body_b64,
         scheme=scheme,
         agent_id=agent_id,
-        timeout=18.0,
+        timeout=11.0,
         farm_id=farm_id,
         is_router=is_router
     )
@@ -1318,7 +1318,7 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
     need_https_fallback = (
         clean_sub == "" and request.method == "GET" and scheme == "http"
         and (
-            (resp.get("error") and "No hay ningún Agente" not in str(resp.get("error")))
+            (resp.get("error") and "No hay ningún Agente" not in str(resp.get("error")) and "Tiempo de espera agotado" not in str(resp.get("error")))
             or (int(resp.get("status") or 0) == 400 and b"https" in base64.b64decode(resp.get("body_b64") or "").lower())
         )
     )
@@ -1336,7 +1336,7 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
             body_b64="",
             scheme="https",
             agent_id=agent_id,
-            timeout=12.0,
+            timeout=8.0,
             farm_id=farm_id,
             is_router=is_router
         )
@@ -1371,7 +1371,12 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
         """
         return Response(html_err, status=502, mimetype="text/html")
 
-    status_code = int(resp.get("status") or 200)
+    try:
+        status_code = int(resp.get("status") or 200)
+    except Exception:
+        status_code = 200
+    if not (100 <= status_code <= 599):
+        status_code = 502
     if status_code == 401 and not is_router and not any(str(k).lower() == 'authorization' for k in fwd_headers):
         www_auth = obtener_header_ci(resp.get("headers") or {}, "WWW-Authenticate")
         if www_auth:
@@ -1390,13 +1395,18 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
                         body_b64=body_b64,
                         scheme=scheme,
                         agent_id=agent_id,
-                        timeout=18.0,
+                        timeout=10.0,
                         farm_id=farm_id,
                         is_router=is_router
                     )
                     if not resp_auth.get("error"):
                         resp = resp_auth
-                        status_code = int(resp.get("status") or 200)
+                        try:
+                            status_code = int(resp.get("status") or 200)
+                        except Exception:
+                            status_code = 200
+                        if not (100 <= status_code <= 599):
+                            status_code = 502
 
     if status_code >= 400:
         print(f"[PROXY_HTTP] {ip}{target_path} -> {status_code}")
@@ -1429,23 +1439,34 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
     has_attachment = any(str(k).lower() == 'content-disposition' and 'attachment' in str(v).lower() for k, v in resp_headers.items())
     if is_document and not has_attachment and (not content_type or 'octet-stream' in content_type.lower()):
         content_type = "text/html; charset=utf-8"
-    body_bytes, fue_reescrito = _reescribir_contenido_proxy(
-        body_bytes, content_type, prefix, target_ip=ip, is_document=is_document, wildcard_mode=wildcard_mode
-    )
+    if status_code in (204, 304) or (100 <= status_code < 200):
+        body_bytes = b""
+        fue_reescrito = False
+    else:
+        body_bytes, fue_reescrito = _reescribir_contenido_proxy(
+            body_bytes, content_type, prefix, target_ip=ip, is_document=is_document, wildcard_mode=wildcard_mode
+        )
     flask_resp = Response(body_bytes, status=status_code)
 
-    if content_type:
-        ct_out = re.sub(r'(?i)charset\s*=\s*[^;\s]+', 'charset=utf-8', content_type) if fue_reescrito else content_type
+    if content_type and status_code not in (204, 304):
+        ct_clean = re.sub(r'[\r\n\x00]+', ' ', content_type).strip()
+        ct_out = re.sub(r'(?i)charset\s*=\s*[^;\s]+', 'charset=utf-8', ct_clean) if fue_reescrito else ct_clean
         flask_resp.headers["Content-Type"] = ct_out
 
     es_estatico = request.method == 'GET' and status_code == 200 and clean_sub.lower().endswith(_EXT_ESTATICAS)
 
+    _hop_headers_block = (
+        "content-type", "content-length", "transfer-encoding", "connection",
+        "keep-alive", "proxy-authenticate", "proxy-authorization", "proxy-connection",
+        "te", "trailer", "upgrade", "content-encoding", "x-frame-options", "content-security-policy"
+    )
     for k, v in resp_headers.items():
-        kl = str(k).lower()
-        if kl in ("content-type", "content-length", "transfer-encoding", "connection", "content-encoding", "x-frame-options", "content-security-policy"):
+        k_clean = re.sub(r'[\r\n\x00]+', '', str(k)).strip()
+        kl = k_clean.lower()
+        if not k_clean or kl in _hop_headers_block:
             continue
         if kl == "location":
-            loc = str(v).strip()
+            loc = re.sub(r'[\r\n\x00]+', '', str(v)).strip()
             hosts_loc = "|".join([re.escape(ip)] + [re.escape(d) for d in _DOMINIOS_ROUTERS_LOCALES])
             m_abs = re.match(rf'^(https?)://(?:{hosts_loc})(?::\d+)?(/.*)?$', loc, re.IGNORECASE)
             if m_abs:
@@ -1469,11 +1490,13 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
                     if not loc_res.startswith("/"):
                         loc_res = "/" + loc_res
                     loc = prefix + loc_res
-            flask_resp.headers["Location"] = loc
+            if loc:
+                flask_resp.headers["Location"] = loc
         elif kl == "set-cookie":
             cookies_list = v if isinstance(v, list) else [v]
             for ck in cookies_list:
-                ck_clean = re.sub(r'(?i);\s*Domain=[^;]+', '', str(ck))
+                ck_raw = re.sub(r'[\r\n\x00]+', '', str(ck))
+                ck_clean = re.sub(r'(?i);\s*Domain=[^;]+', '', ck_raw)
                 if not wildcard_mode or not is_https:
                     ck_clean = re.sub(r'(?i);\s*Secure\b', '', ck_clean)
                 ck_clean = re.sub(r'(?i);\s*SameSite\s*=\s*[^;]+', '', ck_clean)
@@ -1484,11 +1507,16 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
                         ck_clean = f"{ck_clean}; Path={prefix}"
                 elif not re.search(r'(?i);\s*Path=', ck_clean):
                     ck_clean = f"{ck_clean}; Path=/"
-                flask_resp.headers.add("Set-Cookie", ck_clean)
+                if ck_clean:
+                    flask_resp.headers.add("Set-Cookie", ck_clean)
         elif kl == "www-authenticate" or (kl == "etag" and not fue_reescrito):
-            flask_resp.headers[k] = str(v)
+            v_clean = re.sub(r'[\r\n\x00]+', ' ', str(v)).strip()
+            if v_clean:
+                flask_resp.headers[k_clean] = v_clean
         elif kl == "cache-control" and not es_estatico and not fue_reescrito:
-            flask_resp.headers[k] = str(v)
+            v_clean = re.sub(r'[\r\n\x00]+', ' ', str(v)).strip()
+            if v_clean:
+                flask_resp.headers[k_clean] = v_clean
 
     if fue_reescrito:
         flask_resp.headers["Cache-Control"] = "private, no-store, max-age=0"
