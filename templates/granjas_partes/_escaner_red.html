@@ -188,17 +188,17 @@
     .scan-modal-header {
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         margin-bottom: 10px;
         flex-shrink: 0;
-        gap: 8px;
+        gap: 10px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         padding-bottom: 10px;
     }
     .scan-header-left {
         display: flex;
-        align-items: flex-start;
-        gap: 9px;
+        align-items: center;
+        gap: 10px;
         flex: 1 1 auto;
         min-width: 0;
     }
@@ -215,46 +215,52 @@
         box-shadow: 0 0 14px rgba(14, 165, 233, 0.22);
         flex-shrink: 0;
         position: relative;
-        margin-top: 1px;
     }
+    /* En computadora: título + botón escanear + capacidad en una sola fila */
     .scan-header-titles {
         display: flex;
-        flex-direction: column;
-        gap: 7px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
         min-width: 0;
         flex: 1 1 auto;
     }
     .scan-header-title-row {
         display: flex;
         align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
+        gap: 8px;
+        flex-wrap: nowrap;
         min-width: 0;
+        flex: 1 1 auto;
     }
     .scan-header-title-row h2 {
         margin: 0;
-        font-size: 1.06em;
+        font-size: 1.02em;
         font-weight: 700;
         color: #f8fafc;
         letter-spacing: -0.2px;
         line-height: 1.25;
-        word-break: break-word;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    /* Fila alineada: botón escanear a la izquierda y capacidad a la derecha */
+    /* Bloque derecho en computadora: botón escanear + capacidad */
     .scan-header-actions-inline {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        width: 100%;
+        justify-content: flex-end;
+        gap: 10px;
+        width: auto;
         min-width: 0;
+        flex-shrink: 0;
     }
     .scan-actions-left {
         display: flex;
         align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
+        gap: 8px;
+        flex-wrap: nowrap;
         min-width: 0;
     }
     .scan-header-capacity {
@@ -289,8 +295,8 @@
     }
 
     .btn-scan-close {
-        width: 32px;
-        height: 32px;
+        width: 34px;
+        height: 34px;
         border-radius: 8px;
         background: rgba(255, 255, 255, 0.07);
         border: 1px solid rgba(255, 255, 255, 0.14);
@@ -307,25 +313,58 @@
         -webkit-tap-highlight-color: transparent;
     }
 
-    @media (max-width: 640px) {
-        .scan-header-title-row h2 {
-            font-size: 0.94em;
-        }
-        .scan-header-icon-box {
-            width: 30px;
-            height: 30px;
-        }
-        .btn-scanner-pro {
-            padding: 6px 9px;
-            font-size: 0.75em;
+    /* En celular: ocultar título e ícono, dejar solo Escanear + Capacidad + X en una fila */
+    @media (max-width: 768px) {
+        .scan-modal-header {
             gap: 6px;
+            padding-bottom: 9px;
+            margin-bottom: 9px;
+        }
+        .scan-header-icon-box,
+        .scan-header-title-row {
+            display: none !important;
+        }
+        .scan-header-left,
+        .scan-header-titles {
+            width: 100%;
+            gap: 0;
+        }
+        .scan-header-actions-inline {
+            width: 100%;
+            justify-content: space-between;
+            gap: 6px;
+            flex-shrink: 1;
+        }
+        .scan-actions-left {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .scan-modal-header .btn-scanner-pro {
+            padding: 6px 9px;
+            font-size: 0.74em;
+            gap: 5px;
             min-height: 32px;
+            max-width: 100%;
+            overflow: hidden;
+        }
+        .scan-modal-header .btn-scanner-pro .btn-scan-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
         .scan-header-capacity {
             font-size: 0.70em;
             padding: 4px 8px;
             min-height: 32px;
             gap: 5px;
+        }
+        .scan-cap-ico-wrap {
+            width: 19px;
+            height: 19px;
+        }
+        .btn-scan-close {
+            width: 32px;
+            height: 32px;
         }
     }
 
@@ -1819,15 +1858,15 @@
 
     function escHtml(val) {
         return String(val ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+            .replace(/&/g, '&')
+            .replace(/</g, '<')
+            .replace(/>/g, '>')
+            .replace(/"/g, '"')
+            .replace(/'/g, ''');
     }
 
     function escJsArg(val) {
-        return JSON.stringify(String(val ?? '')).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        return JSON.stringify(String(val ?? '')).replace(/&/g, '&').replace(/"/g, '"').replace(/</g, '<');
     }
 
     function ipToSortableNum(ip) {
