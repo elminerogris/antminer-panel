@@ -1858,15 +1858,15 @@
 
     function escHtml(val) {
         return String(val ?? '')
-            .replace(/&/g, '&')
-            .replace(/</g, '<')
-            .replace(/>/g, '>')
-            .replace(/"/g, '"')
-            .replace(/'/g, ''');
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     function escJsArg(val) {
-        return JSON.stringify(String(val ?? '')).replace(/&/g, '&').replace(/"/g, '"').replace(/</g, '<');
+        return JSON.stringify(String(val ?? '')).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     }
 
     function ipToSortableNum(ip) {
