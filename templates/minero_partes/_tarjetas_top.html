@@ -14,8 +14,10 @@
     }
     .top-miner-left {
         display: flex;
-        flex-direction: column;
-        gap: 8px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
         width: 100%;
     }
     .btn-back-pro {
@@ -41,20 +43,26 @@
         box-shadow: 0 0 12px rgba(51, 102, 255, 0.35);
         transform: translateX(-2px);
     }
-    .miner-title-row {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 10px 12px;
-        flex-wrap: wrap;
-        width: 100%;
+    .miner-title-row,
+    .hdr-row-identity-status,
+    .hdr-right-ip-online,
+    .hdr-row-model-web,
+    .hdr-tunnel-web-wrap {
+        display: contents;
     }
     .miner-identity-pair {
+        order: 1;
         display: inline-flex;
         align-items: center;
         gap: 10px;
         min-width: 0;
         flex: 0 1 auto;
+    }
+    .hdr-desktop-divider {
+        order: 5;
+        flex: 0 0 100%;
+        height: 1px;
+        background: var(--border-subtle);
     }
     .miner-name-h1 {
         margin: 0;
@@ -86,12 +94,33 @@
         color: var(--accent-red);
         border: 1px solid rgba(255, 82, 82, 0.4);
     }
-    .miner-status-cluster {
+    .ip-pill-top {
+        order: 2;
+        margin-right: auto;
+        font-family: monospace;
+        font-size: 0.82em;
+        padding: 4px 10px;
+        border-radius: 6px;
+    }
+    #badgeEstadoCabecera {
+        order: 3;
+    }
+    .tunnel-pill {
+        order: 4;
+    }
+    .btn-proxy-open {
+        order: 4;
+    }
+    .model-pill-top {
+        order: 6;
+        margin-right: auto;
+    }
+    .miner-header-actions {
+        order: 7;
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
         flex-wrap: wrap;
-        margin-left: auto;
     }
     .tunnel-pill {
         padding: 3px 10px;
@@ -353,18 +382,7 @@
     }
 
     .miner-sub-meta {
-        color: var(--text-muted);
-        font-size: 0.82em;
-        margin-top: 0;
-        padding-top: 8px;
-        border-top: 1px solid var(--border-subtle);
-        font-family: monospace;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px 12px;
-        flex-wrap: wrap;
-        width: 100%;
+        display: contents;
     }
     .meta-pill-tag {
         background: var(--bg-well-soft);
@@ -376,6 +394,8 @@
         align-items: center;
         gap: 6px;
         line-height: 1.25;
+        font-family: monospace;
+        font-size: 0.82em;
     }
     .meta-pill-svg {
         width: 13px;
@@ -617,44 +637,66 @@
             font-size: 1.02em;
         }
         .top-miner-header {
-            padding: 11px 12px;
+            padding: 10px 11px;
         }
         .top-miner-left {
-            flex-direction: row;
-            flex-wrap: wrap;
-            align-items: center;
-            row-gap: 8px;
-            column-gap: 6px;
-        }
-        .miner-title-row,
-        .miner-sub-meta {
-            display: contents;
-        }
-        .miner-identity-pair {
-            order: 1;
-            flex: 1 1 100%;
-            width: 100%;
-            min-width: 0;
+            flex-direction: column;
+            align-items: stretch;
             gap: 8px;
         }
+        .hdr-desktop-divider {
+            display: none;
+        }
+        .miner-title-row,
+        .miner-sub-meta,
+        .hdr-tunnel-web-wrap {
+            display: contents;
+        }
+        .hdr-row-identity-status {
+            order: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            gap: 6px;
+            width: 100%;
+        }
+        .top-miner-header.is-editing-name .hdr-row-identity-status {
+            flex-wrap: wrap;
+        }
+        .miner-identity-pair {
+            order: initial;
+            flex: 1 1 0;
+            min-width: 0;
+            gap: 6px;
+            justify-content: flex-start;
+        }
+        .top-miner-header.is-editing-name .miner-identity-pair {
+            flex: 1 1 100%;
+        }
         .btn-back-pro {
-            width: 31px;
-            height: 31px;
-            font-size: 1.05em;
+            width: 29px;
+            height: 29px;
+            font-size: 1em;
+            border-radius: 7px;
         }
         #nombreVistaWrap {
             min-width: 0;
-            flex: 1 1 auto;
+            flex: 0 1 auto;
+            max-width: 100%;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
         }
         .miner-name-h1 {
-            font-size: clamp(1.06em, 4.4vw, 1.28em);
+            font-size: clamp(0.95em, 3.6vw, 1.18em);
             min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+        }
+        .btn-edit-name-pro {
+            padding: 4px 5px;
         }
         #nombreEdicionWrap {
             flex: 1 1 auto;
@@ -666,55 +708,75 @@
             width: auto;
             max-width: 100%;
         }
-        .model-pill-top {
-            order: 2;
-            flex: 1 1 0;
-            min-width: 0;
-            overflow: hidden;
-            font-size: clamp(10.5px, 2.85vw, 12px);
-            padding: 4px 8px;
+        .hdr-right-ip-online {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            flex: 0 0 auto;
+            margin-left: auto;
         }
         .ip-pill-top {
-            order: 3;
-            flex: 0 0 auto;
-            font-size: clamp(10.5px, 2.85vw, 12px);
-            padding: 4px 8px;
+            order: initial;
+            margin-right: 0;
+            font-size: clamp(9.5px, 2.5vw, 11px);
+            padding: 3px 6px;
+            gap: 4px;
             white-space: nowrap;
         }
         .btn-copy-ip-top {
             display: none !important;
         }
-        .miner-status-cluster {
-            order: 4;
-            margin-left: 0;
-            flex: 1 1 100%;
-            width: 100%;
+        #badgeEstadoCabecera {
+            order: initial;
+            font-size: clamp(9px, 2.4vw, 10.5px);
+            padding: 3px 7px;
+            gap: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .miner-pulse-dot {
+            width: 6px;
+            height: 6px;
+        }
+        .hdr-row-model-web {
+            order: 2;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: nowrap;
-            gap: 5px;
+            gap: 6px;
+            width: 100%;
         }
-        .miner-status-badge,
+        .model-pill-top {
+            order: initial;
+            margin-right: 0;
+            flex: 0 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            font-size: clamp(9.5px, 2.5vw, 11px);
+            padding: 4px 7px;
+            gap: 4px;
+        }
         .tunnel-pill,
         .btn-proxy-open {
-            flex: 1 1 auto;
+            order: initial;
+            flex: 0 0 auto;
             justify-content: center;
-            font-size: clamp(9.5px, 2.55vw, 11.5px);
+            font-size: clamp(9.2px, 2.45vw, 11px);
             padding: 4px 7px;
+            gap: 4px;
             white-space: nowrap;
-            min-width: 0;
         }
         .miner-header-actions {
-            order: 5;
-            flex: 1 1 100%;
+            order: 3;
+            flex: 0 0 auto;
             display: flex;
             flex-wrap: nowrap;
             align-items: stretch;
             justify-content: space-between;
             gap: 5px;
             width: 100%;
-            padding-top: 2px;
         }
         .miner-header-actions .btn-hdr-reboot,
         .miner-header-actions .btn-hdr-reset,
@@ -749,15 +811,26 @@
         }
     }
     @media (max-width: 390px) {
-        .miner-status-cluster {
+        .hdr-row-identity-status,
+        .hdr-row-model-web {
             gap: 4px;
         }
-        .miner-status-badge,
+        .btn-back-pro {
+            width: 26px;
+            height: 26px;
+            font-size: 0.92em;
+        }
+        .ip-pill-top .meta-pill-svg {
+            display: none;
+        }
+        .ip-pill-top,
+        #badgeEstadoCabecera,
+        .model-pill-top,
         .tunnel-pill,
         .btn-proxy-open {
-            font-size: 9.5px;
-            padding: 3px 6px;
-            gap: 4px;
+            font-size: 9px;
+            padding: 3px 5px;
+            gap: 3px;
         }
         .miner-header-actions {
             gap: 3px;
@@ -807,67 +880,77 @@
 <div class="top-miner-header">
     <div class="top-miner-left">
         <div class="miner-title-row">
-            <div class="miner-identity-pair">
-                <a href="/" class="btn-back-pro" data-top-tt="btn_volver">←</a>
+            <div class="hdr-row-identity-status">
+                <div class="miner-identity-pair">
+                    <a href="/" class="btn-back-pro" data-top-tt="btn_volver">←</a>
 
-                <!-- Modo Vista: Nombre y botón Editar -->
-                <div id="nombreVistaWrap" class="nombre-inline-box">
-                    <h1 class="miner-name-h1" id="nombreTexto" translate="no" onclick="activarEdicionNombreInline()" style="cursor:pointer;" title="Clic para renombrar">{{ nombre }}</h1>
-                    <button type="button" class="btn-edit-name-pro" data-top-tt="btn_editar_nombre" onclick="activarEdicionNombreInline()" title="Editar nombre de este minero" aria-label="Editar nombre">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 20h9"></path>
-                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-                        </svg>
-                    </button>
+                    <!-- Modo Vista: Nombre y botón Editar -->
+                    <div id="nombreVistaWrap" class="nombre-inline-box">
+                        <h1 class="miner-name-h1" id="nombreTexto" translate="no" onclick="activarEdicionNombreInline()" style="cursor:pointer;" title="Clic para renombrar">{{ nombre }}</h1>
+                        <button type="button" class="btn-edit-name-pro" data-top-tt="btn_editar_nombre" onclick="activarEdicionNombreInline()" title="Editar nombre de este minero" aria-label="Editar nombre">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Modo Edición In-Place: Input moderado y compacto profesional -->
+                    <div id="nombreEdicionWrap" class="nombre-inline-box" style="display: none;">
+                        <input type="text" id="inputNombreInline" class="input-name-inline" maxlength="40" value="{{ nombre }}" placeholder="Nombre del minero..." onkeydown="manejarTeclaNombreInline(event)">
+                        <button type="button" id="btnGuardarNombreInline" class="btn-save-inline" onclick="guardarNombreInline()" title="Guardar (Enter)">✔ Guardar</button>
+                        <button type="button" class="btn-cancel-inline" onclick="cancelarEdicionNombreInline()" title="Cancelar (Esc)">✕</button>
+                        <span id="feedbackNombreInline" style="font-size:0.78em; font-family:monospace; font-weight:bold;"></span>
+                    </div>
                 </div>
 
-                <!-- Modo Edición In-Place: Input moderado y compacto profesional -->
-                <div id="nombreEdicionWrap" class="nombre-inline-box" style="display: none;">
-                    <input type="text" id="inputNombreInline" class="input-name-inline" maxlength="40" value="{{ nombre }}" placeholder="Nombre del minero..." onkeydown="manejarTeclaNombreInline(event)">
-                    <button type="button" id="btnGuardarNombreInline" class="btn-save-inline" onclick="guardarNombreInline()" title="Guardar (Enter)">✔ Guardar</button>
-                    <button type="button" class="btn-cancel-inline" onclick="cancelarEdicionNombreInline()" title="Cancelar (Esc)">✕</button>
-                    <span id="feedbackNombreInline" style="font-size:0.78em; font-family:monospace; font-weight:bold;"></span>
+                <div class="hdr-right-ip-online">
+                    <!-- Dirección IP y botón copiar -->
+                    <span class="meta-pill-tag ip-pill-top">
+                        <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span translate="no">{{ ip }}</span>
+                        <button type="button" class="btn-copy-ip-top" onclick="copiarIpCabecera('{{ ip }}', this)" title="Copiar dirección IP">
+                            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            <span>Copiar</span>
+                        </button>
+                    </span>
+
+                    <span class="miner-status-badge {{ 'offline' if offline else ('sleep' if (es_sleep or ultimo.es_sleep) else 'online') }}" data-top-tt="badge_estado" id="badgeEstadoCabecera">
+                        <span class="miner-pulse-dot"></span>
+                        {{ 'SIN CONEXIÓN' if offline else ('EN REPOSO' if (es_sleep or ultimo.es_sleep) else 'EN LÍNEA') }}
+                    </span>
                 </div>
             </div>
 
-            <!-- Dirección IP y botón copiar -->
-            <span class="meta-pill-tag ip-pill-top">
-                <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                <span translate="no">{{ ip }}</span>
-                <button type="button" class="btn-copy-ip-top" onclick="copiarIpCabecera('{{ ip }}', this)" title="Copiar dirección IP">
-                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                    <span>Copiar</span>
-                </button>
-            </span>
-
-            <div class="miner-status-cluster">
-                <span class="miner-status-badge {{ 'offline' if offline else ('sleep' if (es_sleep or ultimo.es_sleep) else 'online') }}" data-top-tt="badge_estado" id="badgeEstadoCabecera">
-                    <span class="miner-pulse-dot"></span>
-                    {{ 'SIN CONEXIÓN' if offline else ('EN REPOSO' if (es_sleep or ultimo.es_sleep) else 'EN LÍNEA') }}
+            <div class="hdr-row-model-web">
+                <span class="meta-pill-tag model-pill-top" translate="no" title="{{ modelo }}">
+                    <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+                    <span class="model-pill-txt">{{ modelo }}</span>
                 </span>
-                {% if tunel_activo %}
-                    <span class="tunnel-pill on" data-no-live-patch="1" title="Túnel WebSocket conectado en tiempo real">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                        <span>Túnel Activo</span>
-                    </span>
-                {% else %}
-                    <span class="tunnel-pill off" data-no-live-patch="1" title="El agente de esta sede no tiene túnel WebSocket conectado">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        <span>Sin Túnel</span>
-                    </span>
-                {% endif %}
-                <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open" data-no-live-patch="1">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                    <span>Abrir Web Local ↗</span>
-                </a>
+
+                <div class="hdr-tunnel-web-wrap">
+                    {% if tunel_activo %}
+                        <span class="tunnel-pill on" data-no-live-patch="1" title="Túnel WebSocket conectado en tiempo real">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <span>Túnel Activo</span>
+                        </span>
+                    {% else %}
+                        <span class="tunnel-pill off" data-no-live-patch="1" title="El agente de esta sede no tiene túnel WebSocket conectado">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span>Sin Túnel</span>
+                        </span>
+                    {% endif %}
+                    <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open" data-no-live-patch="1">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span>Abrir Web Local ↗</span>
+                    </a>
+                </div>
             </div>
         </div>
 
+        <div class="hdr-desktop-divider" aria-hidden="true"></div>
+
         <div class="miner-sub-meta">
-            <span class="meta-pill-tag model-pill-top" translate="no" title="{{ modelo }}">
-                <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
-                <span class="model-pill-txt">{{ modelo }}</span>
-            </span>
 
             <!-- Acciones Rápidas de Hardware: Reiniciar, Formatear, Interruptor LED, Interruptor Reposo (movidas a esta fila) -->
             <div class="miner-header-actions">
@@ -1097,8 +1180,10 @@
         const eWrap = document.getElementById('nombreEdicionWrap');
         const input = document.getElementById('inputNombreInline');
         const txt = document.getElementById('nombreTexto');
+        const hdr = document.querySelector('.top-miner-header');
         if (!vWrap || !eWrap || !input) return;
         input.value = txt ? txt.innerText.trim() : '{{ nombre }}';
+        if (hdr) hdr.classList.add('is-editing-name');
         vWrap.style.display = 'none';
         eWrap.style.display = 'inline-flex';
         input.focus();
@@ -1109,9 +1194,11 @@
         const vWrap = document.getElementById('nombreVistaWrap');
         const eWrap = document.getElementById('nombreEdicionWrap');
         const fb = document.getElementById('feedbackNombreInline');
+        const hdr = document.querySelector('.top-miner-header');
         if (fb) fb.innerText = '';
         if (eWrap) eWrap.style.display = 'none';
         if (vWrap) vWrap.style.display = 'inline-flex';
+        if (hdr) hdr.classList.remove('is-editing-name');
     }
 
     function manejarTeclaNombreInline(ev) {
