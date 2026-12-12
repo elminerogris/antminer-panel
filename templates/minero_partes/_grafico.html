@@ -826,7 +826,53 @@
         }
         .chart-controls-row {
             padding: 0;
+            gap: 8px;
+        }
+        .chart-stats-bar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 10px;
+            padding: 8px 10px;
+        }
+        .chart-stats-bar .stat-item {
+            width: fit-content;
+            max-width: 100%;
+            min-width: 0;
+            flex-wrap: wrap;
+            font-size: clamp(10.5px, 2.75vw, 11.5px);
+        }
+        .chart-CustomLegends {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
             gap: 6px;
+            width: 100%;
+        }
+        .legend-pill {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            padding: 5px 8px 5px 5px;
+            border-radius: 9px;
+            font-size: clamp(10.5px, 2.75vw, 12px);
+            gap: 6px;
+            justify-content: flex-start;
+        }
+        .legend-icon-badge {
+            width: 19px;
+            height: 19px;
+        }
+        .legend-icon-badge svg {
+            width: 12px;
+            height: 12px;
+        }
+        .legend-label-txt {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .legend-info-icon {
+            display: none !important;
         }
         .chart-floating-toolbar {
             width: 100%;
@@ -851,10 +897,28 @@
         .btn-reset-zoom { padding: 3px 6px; font-size: 0.70em; }
         .filter-divider { margin: 0 2px; }
         .farm-map-container { height: 210px; }
-        .farm-gps-btn { font-size: 0.70em; padding: 3px 4px 3px 8px; }
+        .farm-gps-btn {
+            font-size: 0.70em;
+            padding: 3px 4px 3px 8px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
         #btn-1h,
         #btnFullscreenChart {
             display: none !important;
+        }
+    }
+    @media (max-width: 360px) {
+        .chart-CustomLegends {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px;
+        }
+        .legend-pill {
+            padding: 4px 6px 4px 4px;
+            font-size: 10px;
+            gap: 4px;
         }
     }
 </style>

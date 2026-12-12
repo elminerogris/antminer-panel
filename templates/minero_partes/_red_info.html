@@ -2,7 +2,7 @@
     /* Grilla de 2 Columnas: Especificaciones del Dispositivo + Configuración de Red LAN */
     .hw-net-grid-pro {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
         gap: 16px;
         margin-bottom: 20px;
     }
@@ -453,6 +453,9 @@
     :root[data-theme="light"] .btn-proto-opt.active-dhcp { color: #7e22ce; }
 
     @media (max-width: 768px) {
+        .info-header-pro { padding: 11px 12px; }
+        .specs-list-pro td { padding: 8px 12px; font-size: 0.80em; }
+        .specs-list-pro td:first-child { width: 38%; }
         .net-form-body { grid-template-columns: 1fr; }
         .btn-save-net-pro, .btn-auto-ip-pro { width: 100%; justify-content: center; }
     }
