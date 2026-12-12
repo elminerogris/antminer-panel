@@ -627,15 +627,54 @@
     }
     .kpi-purple-txt { color: #c084fc; }
     :root[data-theme="light"] .kpi-purple-txt { color: #7e22ce !important; }
+    .fans-val-mobile { display: none; }
 
     @media (max-width: 768px) {
         .kpi-grid-pro {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .kpi-card-pro {
+            padding: 8px 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .kpi-label {
+            font-size: clamp(9px, 2.4vw, 10.5px);
+            letter-spacing: 0.1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .kpi-mini-badge,
+        .kpi-progress-bg,
+        .kpi-sub-row {
+            display: none !important;
+        }
+        [data-top-tt="kpi_consumo"] .kpi-sub-row {
+            display: flex !important;
+            justify-content: flex-start;
+            margin-top: 2px;
+            font-size: clamp(9.5px, 2.55vw, 11px);
+        }
+        [data-top-tt="kpi_consumo"] .kpi-efi-lbl {
+            display: none;
         }
         .kpi-val-main {
-            font-size: 1.02em;
+            font-size: clamp(12px, 3.3vw, 15px);
+            margin-top: 4px;
+            flex-wrap: wrap;
+            gap: 2px 3px;
         }
+        [data-top-tt="kpi_cooling"] .kpi-val-main {
+            margin-top: 4px !important;
+            font-size: clamp(10px, 2.75vw, 12.5px) !important;
+            line-height: 1.25 !important;
+            word-break: break-word;
+        }
+        .fans-val-desktop { display: none; }
+        .fans-val-mobile { display: inline; }
         .top-miner-header {
             padding: 10px 11px;
         }
@@ -811,6 +850,18 @@
         }
     }
     @media (max-width: 390px) {
+        .kpi-grid-pro {
+            gap: 5px;
+        }
+        .kpi-card-pro {
+            padding: 7px 6px;
+        }
+        .kpi-val-main {
+            font-size: clamp(11px, 3.1vw, 13.5px);
+        }
+        [data-top-tt="kpi_cooling"] .kpi-val-main {
+            font-size: 9.8px !important;
+        }
         .hdr-row-identity-status,
         .hdr-row-model-web {
             gap: 4px;
@@ -1085,7 +1136,7 @@
             {{ ultimo.consumo }}
         </div>
         <div class="kpi-sub-row">
-            <span>Eficiencia:</span>
+            <span class="kpi-efi-lbl">Eficiencia:</span>
             <b style="color:var(--text-main);" translate="no">{{ "%.2f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</b>
         </div>
     </div>
@@ -1115,7 +1166,8 @@
             <span class="kpi-mini-badge" style="background:rgba(56,189,248,0.12); color:var(--accent-cyan);">Activa</span>
         </div>
         <div class="kpi-val-main" style="font-size:0.95em; margin-top:11px; color:var(--text-main); line-height:1.25;" translate="no">
-            {{ ultimo.fans }}
+            <span class="fans-val-desktop">{{ ultimo.fans }}</span>
+            <span class="fans-val-mobile">{{ (ultimo.fans | default('') | string) | replace(' / ', '/') | replace(' RPM', 'RPM') }}</span>
         </div>
         <div class="kpi-sub-row" style="margin-top:8px;">
             <span>Flujo Térmico:</span>
