@@ -76,6 +76,55 @@
         color: var(--accent-red);
         border: 1px solid rgba(255, 82, 82, 0.4);
     }
+    .miner-status-cluster {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+    .tunnel-pill {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.75em;
+        font-family: monospace;
+        font-weight: bold;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+    .tunnel-pill.on {
+        background: rgba(0, 230, 118, 0.12);
+        border: 1px solid rgba(0, 230, 118, 0.4);
+        color: var(--accent-green);
+    }
+    .tunnel-pill.off {
+        background: rgba(255, 179, 0, 0.12);
+        border: 1px solid rgba(255, 179, 0, 0.4);
+        color: var(--accent-gold);
+    }
+    .btn-proxy-open {
+        background: linear-gradient(135deg, rgba(51, 102, 255, 0.22) 0%, rgba(37, 99, 235, 0.12) 100%);
+        border: 1px solid rgba(96, 165, 250, 0.65);
+        color: var(--accent-blue-light);
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: 0.76em;
+        font-weight: bold;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        line-height: 1.25;
+        white-space: nowrap;
+        transition: all 0.18s ease;
+        text-decoration: none;
+    }
+    .btn-proxy-open:hover {
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);
+    }
     .miner-pulse-dot {
         width: 8px;
         height: 8px;
@@ -268,20 +317,28 @@
     }
 
     .btn-edit-name-pro {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         background: var(--bg-well-soft);
         border: 1px solid var(--border-color);
         color: var(--text-muted);
-        padding: 4px 10px;
+        padding: 5px 6px;
         border-radius: 6px;
         cursor: pointer;
-        font-size: 0.74em;
-        font-weight: bold;
-        transition: 0.18s;
+        line-height: 1;
+        transition: 0.15s;
+        flex-shrink: 0;
+    }
+    .btn-edit-name-pro svg {
+        width: 13px;
+        height: 13px;
+        display: block;
     }
     .btn-edit-name-pro:hover {
         color: var(--text-main);
-        border-color: var(--accent-blue);
-        background: rgba(51, 102, 255, 0.14);
+        border-color: var(--accent-blue-light);
+        background: rgba(59, 130, 246, 0.16);
     }
 
     .miner-sub-meta {
@@ -529,6 +586,112 @@
         .miner-name-h1 {
             font-size: 1.3em;
         }
+        .btn-copy-ip-top {
+            display: none !important;
+        }
+        .miner-status-cluster {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 5px;
+        }
+        .miner-status-badge,
+        .tunnel-pill,
+        .btn-proxy-open {
+            font-size: clamp(9.5px, 2.55vw, 11.5px);
+            padding: 4px 8px;
+            white-space: nowrap;
+            min-width: 0;
+        }
+        .miner-sub-meta {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+        }
+        .miner-sub-meta > .meta-pill-tag {
+            align-self: flex-start;
+        }
+        .miner-header-actions {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 5px;
+            width: 100%;
+        }
+        .miner-header-actions .btn-hdr-reboot,
+        .miner-header-actions .btn-hdr-reset,
+        .miner-header-actions .hdr-switch-box {
+            flex: 1 1 auto;
+            min-width: 0;
+            justify-content: center;
+            padding: 5px 5px;
+            gap: 4px;
+            font-size: clamp(9.8px, 2.65vw, 11.5px);
+            white-space: nowrap;
+        }
+        .miner-header-actions .hdr-btn-svg,
+        .miner-header-actions .hdr-switch-svg {
+            width: 12px;
+            height: 12px;
+        }
+        .miner-header-actions .hdr-toggle-switch {
+            width: 28px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+        .miner-header-actions .hdr-toggle-slider:before {
+            height: 10px;
+            width: 10px;
+            left: 2px;
+            bottom: 2px;
+        }
+        .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.led-slider:before,
+        .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before {
+            transform: translateX(12px);
+        }
+    }
+    @media (max-width: 390px) {
+        .miner-status-cluster {
+            gap: 4px;
+        }
+        .miner-status-badge,
+        .tunnel-pill,
+        .btn-proxy-open {
+            font-size: 9.5px;
+            padding: 3px 6px;
+            gap: 4px;
+        }
+        .miner-header-actions {
+            gap: 3px;
+        }
+        .miner-header-actions .btn-hdr-reboot,
+        .miner-header-actions .btn-hdr-reset,
+        .miner-header-actions .hdr-switch-box {
+            padding: 4px 4px;
+            gap: 3px;
+            font-size: 9.5px;
+        }
+        .miner-header-actions .hdr-btn-svg,
+        .miner-header-actions .hdr-switch-svg {
+            width: 11px;
+            height: 11px;
+        }
+        .miner-header-actions .hdr-toggle-switch {
+            width: 24px;
+            height: 14px;
+        }
+        .miner-header-actions .hdr-toggle-slider:before {
+            height: 8px;
+            width: 8px;
+            left: 2px;
+            bottom: 2px;
+        }
+        .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.led-slider:before,
+        .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before {
+            transform: translateX(10px);
+        }
     }
 </style>
 
@@ -550,10 +713,15 @@
         <div class="miner-title-row">
             <a href="/" class="btn-back-pro" data-top-tt="btn_volver">←</a>
 
-            <!-- Modo Vista: Nombre y botón Renombrar -->
+            <!-- Modo Vista: Nombre y botón Editar -->
             <div id="nombreVistaWrap" class="nombre-inline-box">
                 <h1 class="miner-name-h1" id="nombreTexto" translate="no" onclick="activarEdicionNombreInline()" style="cursor:pointer;" title="Clic para renombrar">{{ nombre }}</h1>
-                <button type="button" class="btn-edit-name-pro" data-top-tt="btn_editar_nombre" onclick="activarEdicionNombreInline()" title="Editar nombre de este minero">✏️ Renombrar</button>
+                <button type="button" class="btn-edit-name-pro" data-top-tt="btn_editar_nombre" onclick="activarEdicionNombreInline()" title="Editar nombre de este minero" aria-label="Editar nombre">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                    </svg>
+                </button>
             </div>
 
             <!-- Modo Edición In-Place: Input moderado y compacto profesional -->
@@ -573,10 +741,27 @@
                 </button>
             </span>
 
-            <span class="miner-status-badge {{ 'offline' if offline else ('sleep' if (es_sleep or ultimo.es_sleep) else 'online') }}" data-top-tt="badge_estado" id="badgeEstadoCabecera">
-                <span class="miner-pulse-dot"></span>
-                {{ 'SIN CONEXIÓN' if offline else ('EN REPOSO' if (es_sleep or ultimo.es_sleep) else 'EN LÍNEA') }}
-            </span>
+            <div class="miner-status-cluster">
+                <span class="miner-status-badge {{ 'offline' if offline else ('sleep' if (es_sleep or ultimo.es_sleep) else 'online') }}" data-top-tt="badge_estado" id="badgeEstadoCabecera">
+                    <span class="miner-pulse-dot"></span>
+                    {{ 'SIN CONEXIÓN' if offline else ('EN REPOSO' if (es_sleep or ultimo.es_sleep) else 'EN LÍNEA') }}
+                </span>
+                {% if tunel_activo %}
+                    <span class="tunnel-pill on" data-no-live-patch="1" title="Túnel WebSocket conectado en tiempo real">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span>Túnel Activo</span>
+                    </span>
+                {% else %}
+                    <span class="tunnel-pill off" data-no-live-patch="1" title="El agente de esta sede no tiene túnel WebSocket conectado">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>Sin Túnel</span>
+                    </span>
+                {% endif %}
+                <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open" data-no-live-patch="1">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <span>Abrir Web Local ↗</span>
+                </a>
+            </div>
         </div>
 
         <div class="miner-sub-meta">

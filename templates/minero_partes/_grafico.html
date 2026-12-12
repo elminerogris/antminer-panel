@@ -266,7 +266,7 @@
         box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
     }
 
-    /* Leyendas interactivas compactas */
+    /* Leyendas interactivas modernas de telemetría */
     .chart-CustomLegends {
         display: flex;
         gap: 6px;
@@ -279,26 +279,69 @@
         background: var(--bg-well-soft);
         border: 1px solid var(--border-color);
         color: var(--text-main);
-        padding: 3px 9px;
-        border-radius: 20px;
+        padding: 3px 8px 3px 4px;
+        border-radius: 10px;
         font-size: 0.72em;
-        font-weight: bold;
+        font-weight: 600;
+        letter-spacing: 0.1px;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        transition: all 0.2s ease;
+        gap: 6px;
+        transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
         user-select: none;
     }
     .legend-pill:hover, .legend-pill.tt-active {
-        border-color: var(--accent-blue);
-        background: rgba(51, 102, 255, 0.14);
-        box-shadow: 0 0 10px rgba(51, 102, 255, 0.25);
+        border-color: var(--pill-accent, var(--accent-blue));
+        background: var(--pill-hover-bg, rgba(51, 102, 255, 0.12));
+        box-shadow: 0 2px 10px var(--pill-glow, rgba(51, 102, 255, 0.22));
+        transform: translateY(-1px);
     }
-    .legend-pill.off { opacity: 0.35; }
-    .legend-pill.off .legend-label-txt { text-decoration: line-through; }
-    .legend-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-
+    .legend-pill.off {
+        opacity: 0.42;
+        filter: grayscale(0.55);
+    }
+    .legend-pill.off .legend-label-txt {
+        text-decoration: line-through;
+        color: var(--text-muted);
+    }
+    .legend-icon-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 21px;
+        height: 21px;
+        border-radius: 6px;
+        background: var(--pill-icon-bg, rgba(59, 130, 246, 0.14));
+        border: 1px solid var(--pill-icon-border, rgba(59, 130, 246, 0.30));
+        color: var(--pill-accent, #3b82f6);
+        flex-shrink: 0;
+        transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .legend-icon-badge svg {
+        width: 13px;
+        height: 13px;
+        display: block;
+    }
+    .legend-pill:hover .legend-icon-badge,
+    .legend-pill.tt-active .legend-icon-badge {
+        transform: scale(1.06);
+        border-color: var(--pill-accent, #3b82f6);
+    }
+    .legend-tt-ico {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+        vertical-align: middle;
+    }
+    .legend-tt-ico svg {
+        width: 12px;
+        height: 12px;
+        display: block;
+    }
     .legend-info-icon {
         display: inline-flex;
         align-items: center;
@@ -308,18 +351,19 @@
         border-radius: 50%;
         background: var(--border-subtle);
         color: var(--text-muted);
-        font-size: 9.5px;
-        font-family: serif;
-        font-style: italic;
-        font-weight: bold;
-        margin-left: 2px;
+        font-size: 9px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-weight: 700;
+        margin-left: 1px;
         transition: 0.15s;
         flex-shrink: 0;
+        opacity: 0.78;
     }
     .legend-pill:hover .legend-info-icon,
     .legend-info-icon:hover {
-        background: #2563eb;
+        background: var(--pill-accent, #2563eb);
         color: #fff;
+        opacity: 1;
     }
 
     /* Portal Global de Tooltip con anti-colisión de bordes */
@@ -882,14 +926,6 @@
             Prom: <b id="statProm" style="color:var(--accent-blue);" translate="no">0.00</b>
             <span class="stat-info-icon">i</span>
         </div>
-        <div class="stat-item" data-stat-key="max">
-            Máx: <b id="statMax" translate="no">0.00</b>
-            <span class="stat-info-icon">i</span>
-        </div>
-        <div class="stat-item" data-stat-key="min">
-            Mín: <b id="statMin" translate="no">0.00</b>
-            <span class="stat-info-icon">i</span>
-        </div>
         <div class="stat-item" data-stat-key="temp_pico">
             <span id="lblStatTempPico">Temp Máx/Mín:</span> <b id="statTempPico" style="color:#ffb300;" translate="no">0°/0°C</b>
             <span class="stat-info-icon">i</span>
@@ -1162,13 +1198,13 @@
         const corteCfg = obtenerCorteTempActual();
         const dic = {
             'hr': {
-                titulo: '⚡ Hashrate (Potencia de Minado)',
+                titulo: 'Hashrate (Potencia de Minado)',
                 desc: `Es la fuerza con la que trabaja tu minero (${algoritmoMinero}). Mientras más alta y pareja sea la línea azul, más estable está produciendo.`,
                 rango: 'Bueno: línea recta cerca del promedio | Malo: caídas a 0',
                 accion: estadoTxt
             },
             'tmax': {
-                titulo: '🌡️ Temperatura Máxima (Chips)',
+                titulo: 'Temperatura Máxima (Chips)',
                 desc: 'Muestra qué tan calientes están los chips internos del equipo. Es el dato más importante para cuidar su vida útil.',
                 rango: esMineroHydro
                     ? `🟢 < 62°C Normal | 🟠 62–69°C Calor | 🔴 Corte Hydro: ~${corteCfg.temp}°C`
@@ -1176,41 +1212,41 @@
                 accion: estadoTxt
             },
             'tmin': esMineroHydro ? {
-                titulo: '🔥 Agua Salida (Outlet)',
+                titulo: 'Agua Salida (Outlet)',
                 desc: 'Temperatura del refrigerante al salir de las placas hash. Si supera los 70°C el firmware Hydro detiene el minado por seguridad.',
                 rango: 'Ideal: < 60°C | ΔT sano vs Entrada: 5°C a 10°C',
                 accion: estadoTxt
             } : {
-                titulo: '❄️ Temperatura Mínima (Entrada de Placa)',
+                titulo: 'Temperatura Mínima (Entrada de Placa)',
                 desc: 'Temperatura en la parte más fresca de la placa. Compararla con la máxima te dice si el aire está circulando bien por dentro.',
                 rango: 'Ideal: entre 10°C y 18°C por debajo de la Temp Máx',
                 accion: estadoTxt
             },
             'tamb': esMineroHydro ? {
-                titulo: '💧 Agua Entrada (Inlet)',
+                titulo: 'Agua Entrada (Inlet)',
                 desc: 'Temperatura del agua que entra al minero desde el radiador o intercambiador. Si baja de 20°C el equipo no arranca para evitar condensación.',
                 rango: 'Rango seguro Hydro: 20°C a 40°C (Ideal: 25°C–35°C)',
                 accion: estadoTxt
             } : {
-                titulo: '🍃 Aire de Entrada (Ambiente)',
+                titulo: 'Aire de Entrada (Ambiente)',
                 desc: 'Temperatura del aire que absorbe el minero por los ventiladores frontales.',
                 rango: 'Recomendado en la sala: 15°C a 35°C',
                 accion: estadoTxt
             },
             'clima': {
-                titulo: '🌤️ Clima Exterior de la Granja',
+                titulo: 'Clima Exterior de la Granja',
                 desc: `Temperatura real afuera en ${ubicacionCompleta}. Te ayuda a ver si el equipo se calentó por el calor del día o por un fallo propio.`,
                 rango: 'Usa el botón "Editar GPS" arriba si quieres cambiar la ubicación',
                 accion: estadoTxt
             },
             'sensacion': {
-                titulo: '🥵 Sensación Térmica Exterior',
+                titulo: 'Sensación Térmica Exterior',
                 desc: `Combina calor, viento y humedad en ${GRANJA_CIUDAD}. Cuando hay mucha humedad, al aire le cuesta más enfriar los equipos.`,
                 rango: 'Cuidado en días muy húmedos: ≥ 36°C',
                 accion: estadoTxt
             },
             'err': {
-                titulo: '⚠️ Errores de Hardware (Barras Rojas)',
+                titulo: 'Errores de Hardware (Barras Rojas)',
                 desc: 'Pequeños fallos de cálculo que descarta el equipo. Tener unos pocos es normal; muchas barras altas seguidas indican calor excesivo o placa por revisar.',
                 rango: 'Normal: 0 a 5 /min | Revisar equipo: > 30 /min',
                 accion: estadoTxt
@@ -1245,16 +1281,6 @@
                 titulo: '⚡ Promedio de Potencia',
                 desc: 'Velocidad media real a la que trabajó el minero en el periodo elegido (sin contar momentos apagados). Se marca con la línea azul punteada.',
                 rango: 'Ideal: mantenerse cerca de la potencia de fábrica del equipo'
-            },
-            'max': {
-                titulo: '🚀 Potencia Máxima Alcanzada',
-                desc: 'El punto más alto de rendimiento que logró el minero en este periodo.',
-                rango: 'Sirve para comprobar que todas las placas llegan a su tope'
-            },
-            'min': {
-                titulo: '📉 Potencia Mínima en Marcha',
-                desc: 'El punto más bajo registrado mientras el equipo estaba minando normalmente (ignora los primeros segundos al encender).',
-                rango: 'Revisar si baja más de un 15% respecto al promedio'
             },
             'temp_pico': {
                 titulo: esMineroHydro ? '💧 Calor Máximo y Agua Salida' : '🌡️ Calor Máximo y Mínimo',
@@ -2532,29 +2558,34 @@
             const pinBadge = tooltipFijado ? `<span class="tt-pin-tag">📌 Fijado</span>` : '';
             let html = `<div class="tt-title"><span translate="no">${titulo}</span><div style="display:flex; align-items:center; gap:6px;">${deltaT}${pinBadge}</div></div>`;
 
+            const ttRowIcon = (id) => {
+                const m = obtenerMetaPildoraTelemetria(id);
+                return `<span class="legend-tt-ico" style="color:${m.accent};">${m.svg}</span>`;
+            };
+
             if (meta.estadoPunto === 'SIN_MINAR') {
-                html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#ff5252;"></span>⚡ Hashrate: <b style="color:#ff5252;" translate="no">0 ${unidadMinero}</b> <span>(Detenido)</span>${flechaFocus('hr')}</div>`;
+                html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#ff5252;"></span>${ttRowIcon('hr')} Hashrate: <b style="color:#ff5252;" translate="no">0 ${unidadMinero}</b> <span>(Detenido)</span>${flechaFocus('hr')}</div>`;
                 if (meta.temp > 0) {
-                    html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>🌡️ Temp Máx: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
+                    html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>${ttRowIcon('tmax')} Temp Máx: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
                 }
                 if (visibilidadCurvas['sensacion'] !== false && meta.sensacion !== null && meta.sensacion !== undefined) {
-                    html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>🥵 Sensación: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;
+                    html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>${ttRowIcon('sensacion')} Sensación: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;
                 }
                 if (visibilidadCurvas['clima'] !== false && meta.clima !== null && meta.clima !== undefined) {
-                    html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>🌤️ Clima: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
+                    html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>${ttRowIcon('clima')} Clima: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
                 }
                 html += `<div class="tt-badge-status" style="background:rgba(255,82,82,0.18); color:#ff5252;">⚠️ Encendido sin minar</div>`;
             } else {
-                html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#3366ff;"></span>⚡ Hashrate: <b translate="no">${meta.hr} ${unidadMinero}</b>${flechaFocus('hr')}</div>`;
+                html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#3366ff;"></span>${ttRowIcon('hr')} Hashrate: <b translate="no">${meta.hr} ${unidadMinero}</b>${flechaFocus('hr')}</div>`;
                 if (meta.temp > 0) {
-                    html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>🌡️ Temp Máx: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
+                    html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>${ttRowIcon('tmax')} Temp Máx: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
                 }
                 if (meta.tempMin && meta.tempMin > 0) {
-                    const lblSec = esMineroHydro ? '🔥 Agua Salida' : '❄️ Temp Mín (PCB)';
-                    html += `<div class="${clsRow('tmin')}"><span class="tt-box" style="background:#fb923c;"></span>${lblSec}: <b translate="no">${meta.tempMin}°C</b>${flechaFocus('tmin')}</div>`;
+                    const lblSec = esMineroHydro ? 'Agua Salida' : 'Temp Mín (PCB)';
+                    html += `<div class="${clsRow('tmin')}"><span class="tt-box" style="background:#fb923c;"></span>${ttRowIcon('tmin')} ${lblSec}: <b translate="no">${meta.tempMin}°C</b>${flechaFocus('tmin')}</div>`;
                 }
                 if (meta.amb && meta.amb > 0) {
-                    const lblAmb = esMineroHydro ? '💧 Agua Entrada' : '🍃 Entrada/Amb';
+                    const lblAmb = esMineroHydro ? 'Agua Entrada' : 'Entrada/Amb';
                     let extraHydro = '';
                     if (esMineroHydro && meta.tempMin > 0) {
                         const dA = Math.max(0, meta.tempMin - meta.amb);
@@ -2562,7 +2593,7 @@
                             ? ` <span style="color:#ffb300;">(ΔT ${dA}°C · Revisar flujo)</span>`
                             : ` <span style="color:#00e676;">(ΔT ${dA}°C · Flujo OK)</span>`;
                     }
-                    html += `<div class="${clsRow('tamb')}"><span class="tt-box" style="background:#00e676;"></span>${lblAmb}: <b translate="no">${meta.amb}°C</b>${extraHydro}${flechaFocus('tamb')}</div>`;
+                    html += `<div class="${clsRow('tamb')}"><span class="tt-box" style="background:#00e676;"></span>${ttRowIcon('tamb')} ${lblAmb}: <b translate="no">${meta.amb}°C</b>${extraHydro}${flechaFocus('tamb')}</div>`;
                 }
                 if (meta.temp > 0) {
                     let cads = meta.cadenas || cadenasActuales;
@@ -2581,15 +2612,15 @@
                     }
                 }
                 if (visibilidadCurvas['sensacion'] !== false && meta.sensacion !== null && meta.sensacion !== undefined) {
-                    html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>🥵 Sensación: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;
+                    html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>${ttRowIcon('sensacion')} Sensación: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;
                 }
                 if (visibilidadCurvas['clima'] !== false && meta.clima !== null && meta.clima !== undefined) {
-                    html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>🌤️ Clima: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
+                    html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>${ttRowIcon('clima')} Clima: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
                 }
                 let errNuevos = meta.err || 0;
                 let ds = meta.deltaS || pasoAgrupacionActualSeg;
                 let porSeg = (errNuevos / ds).toFixed(2);
-                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:#ff5252;"></span>⚠️ Errores HW: <b translate="no">${errNuevos}</b> (<span translate="no">${porSeg}/s</span>)${flechaFocus('err')}</div>`;
+                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:#ff5252;"></span>${ttRowIcon('err')} Errores HW: <b translate="no">${errNuevos}</b> (<span translate="no">${porSeg}/s</span>)${flechaFocus('err')}</div>`;
             }
 
             const evCercano = buscarEventoCercano(tsSegundos);
@@ -2650,6 +2681,89 @@
         ttEl.style.transform = 'none';
     }
 
+    function obtenerMetaPildoraTelemetria(id) {
+        const iconos = {
+            hr: {
+                accent: '#3b82f6',
+                bg: 'rgba(59, 130, 246, 0.14)',
+                border: 'rgba(59, 130, 246, 0.34)',
+                hoverBg: 'rgba(59, 130, 246, 0.12)',
+                glow: 'rgba(59, 130, 246, 0.28)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12H6l2.4-6.5 3.8 13L15 9.5l2 2.5h4.5"/></svg>`
+            },
+            tmax: {
+                accent: '#ffb300',
+                bg: 'rgba(255, 179, 0, 0.14)',
+                border: 'rgba(255, 179, 0, 0.34)',
+                hoverBg: 'rgba(255, 179, 0, 0.11)',
+                glow: 'rgba(255, 179, 0, 0.25)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4 4 0 1 0 4 0Z"/><circle cx="12" cy="17.5" r="1.4" fill="currentColor" stroke="none"/><path d="M12 16v-7M17 6h2.5M17 9.5h2"/></svg>`
+            },
+            tmin: esMineroHydro ? {
+                accent: '#fb923c',
+                bg: 'rgba(251, 146, 60, 0.14)',
+                border: 'rgba(251, 146, 60, 0.34)',
+                hoverBg: 'rgba(251, 146, 60, 0.11)',
+                glow: 'rgba(251, 146, 60, 0.25)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s5.5 5.9 5.5 10.2a5.5 5.5 0 1 1-11 0C6.5 8.9 12 3 12 3Z" fill="currentColor" fill-opacity="0.16"/><path d="M9.5 15c.9-1.1 2-1.1 2.8 0 .8 1.1 1.9 1.1 2.7 0"/></svg>`
+            } : {
+                accent: '#fb923c',
+                bg: 'rgba(251, 146, 60, 0.14)',
+                border: 'rgba(251, 146, 60, 0.34)',
+                hoverBg: 'rgba(251, 146, 60, 0.11)',
+                glow: 'rgba(251, 146, 60, 0.25)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><circle cx="12" cy="12" r="2.2" fill="var(--bg-card)" stroke="currentColor"/></svg>`
+            },
+            tamb: esMineroHydro ? {
+                accent: '#00e676',
+                bg: 'rgba(0, 230, 118, 0.13)',
+                border: 'rgba(0, 230, 118, 0.32)',
+                hoverBg: 'rgba(0, 230, 118, 0.10)',
+                glow: 'rgba(0, 230, 118, 0.22)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s5.5 5.9 5.5 10.2a5.5 5.5 0 1 1-11 0C6.5 8.9 12 3 12 3Z" fill="currentColor" fill-opacity="0.14"/><path d="M9.2 13.8a3.2 3.2 0 0 0 3 2.7"/></svg>`
+            } : {
+                accent: '#00e676',
+                bg: 'rgba(0, 230, 118, 0.13)',
+                border: 'rgba(0, 230, 118, 0.32)',
+                hoverBg: 'rgba(0, 230, 118, 0.10)',
+                glow: 'rgba(0, 230, 118, 0.22)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h11.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12.5h15.5a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 17h7.5a2 2 0 1 1-2 2"/></svg>`
+            },
+            clima: {
+                accent: '#38bdf8',
+                bg: 'rgba(56, 189, 248, 0.14)',
+                border: 'rgba(56, 189, 248, 0.34)',
+                hoverBg: 'rgba(56, 189, 248, 0.11)',
+                glow: 'rgba(56, 189, 248, 0.25)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3" fill="currentColor" fill-opacity="0.18"/><path d="M9 3v1.2M4.3 4.8l.9.9M3 8.5h1.2M13.7 4.8l-.9.9"/><path d="M7.5 19.5h8.8a3.2 3.2 0 0 0 .4-6.38A4.6 4.6 0 0 0 7.8 14.1a2.7 2.7 0 0 0-.3 5.4Z" fill="var(--bg-card)"/></svg>`
+            },
+            sensacion: {
+                accent: '#c084fc',
+                bg: 'rgba(192, 132, 252, 0.14)',
+                border: 'rgba(192, 132, 252, 0.34)',
+                hoverBg: 'rgba(192, 132, 252, 0.11)',
+                glow: 'rgba(192, 132, 252, 0.25)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 14.8V4a2 2 0 0 0-4 0v10.8a3.8 3.8 0 1 0 4 0Z"/><circle cx="7.5" cy="17.2" r="1.2" fill="currentColor" stroke="none"/><path d="M14.2 7.2a4.5 4.5 0 0 1 0 6.2M17.3 5a7.5 7.5 0 0 1 0 10.6"/></svg>`
+            },
+            err: {
+                accent: '#ff5252',
+                bg: 'rgba(255, 82, 82, 0.14)',
+                border: 'rgba(255, 82, 82, 0.34)',
+                hoverBg: 'rgba(255, 82, 82, 0.11)',
+                glow: 'rgba(255, 82, 82, 0.25)',
+                svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="currentColor" fill-opacity="0.14"/><line x1="12" y1="9" x2="12" y2="13.2"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg>`
+            }
+        };
+        return iconos[id] || {
+            accent: '#94a3b8',
+            bg: 'rgba(148, 163, 184, 0.14)',
+            border: 'rgba(148, 163, 184, 0.3)',
+            hoverBg: 'rgba(148, 163, 184, 0.1)',
+            glow: 'rgba(148, 163, 184, 0.2)',
+            svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>`
+        };
+    }
+
     function construirLeyendasPildora() {
         const cont = document.getElementById('customLegendsBar');
         if (!cont || !chartInstance) return;
@@ -2657,10 +2771,16 @@
         chartInstance.data.datasets.forEach((ds, index) => {
             const btn = document.createElement('div');
             const isHidden = !chartInstance.isDatasetVisible(index);
+            const meta = obtenerMetaPildoraTelemetria(ds.id);
             btn.className = 'legend-pill' + (isHidden ? ' off' : '');
+            btn.style.setProperty('--pill-accent', meta.accent);
+            btn.style.setProperty('--pill-icon-bg', meta.bg);
+            btn.style.setProperty('--pill-icon-border', meta.border);
+            btn.style.setProperty('--pill-hover-bg', meta.hoverBg);
+            btn.style.setProperty('--pill-glow', meta.glow);
 
             btn.innerHTML = `
-                <span class="legend-dot" style="background:${ds._origBorderColor || ds.borderColor};"></span>
+                <span class="legend-icon-badge">${meta.svg}</span>
                 <span class="legend-label-txt">${ds.label}</span>
                 <span class="legend-info-icon" data-info-btn="1">i</span>
             `;
@@ -3456,8 +3576,6 @@
         promedioHrOperativoGlobal = avgHrNum;
 
         let avgHr = avgHrNum.toFixed(2);
-        let maxHr = valoresHrOperativos.length > 0 ? Math.max(...valoresHrOperativos).toFixed(2) : "0.00";
-        let minHr = valoresHrOperativos.length > 0 ? Math.min(...valoresHrOperativos).toFixed(2) : "0.00";
         let maxT = valoresTempMax.length > 0 ? Math.max(...valoresTempMax) : 0;
         let secT = valoresTempMin.length > 0 ? (esMineroHydro ? Math.max(...valoresTempMin) : Math.min(...valoresTempMin)) : 0;
 
@@ -3467,8 +3585,6 @@
             : (maxTsValido > 0 ? 0 : 100);
 
         document.getElementById('statProm').innerText = `${avgHr} ${unidadMinero}`;
-        document.getElementById('statMax').innerText = `${maxHr} ${unidadMinero}`;
-        document.getElementById('statMin').innerText = `${minHr} ${unidadMinero}`;
         let elTp = document.getElementById('statTempPico');
         elTp.innerText = `${maxT}° / ${secT}°C`;
         elTp.style.color = maxT >= UMBRAL_CRIT_TEMP ? '#ff5252' : (maxT >= UMBRAL_ALERTA_TEMP ? '#ffb300' : '#00e676');
@@ -3514,21 +3630,21 @@
 
         let datasetsList = [
             {
-                id: 'hr', type: 'line', label: '⚡ Hashrate (' + unidadMinero + ')', data: ptsH,
+                id: 'hr', type: 'line', label: 'Hashrate (' + unidadMinero + ')', data: ptsH,
                 borderColor: '#3366ff', backgroundColor: gradBlue, fill: true,
                 tension: 0.15, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: '#3366ff', pointHoverBackgroundColor: '#3366ff',
                 borderWidth: 2, spanGaps: false,
                 hidden: visibilidadCurvas['hr'] === false
             },
             {
-                id: 'tmax', type: 'line', label: '🌡️ Temp Máx °C', data: ptsT,
+                id: 'tmax', type: 'line', label: 'Temp Máx °C', data: ptsT,
                 borderColor: '#ffb300',
                 tension: 0.15, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: '#ffb300', pointHoverBackgroundColor: '#ffb300',
                 borderWidth: 1.8, yAxisID: 'y1', spanGaps: false,
                 hidden: visibilidadCurvas['tmax'] === false
             },
             {
-                id: 'tmin', type: 'line', label: esMineroHydro ? '🔥 Agua Salida °C' : '❄️ Temp Mín (PCB) °C', data: ptsTMin,
+                id: 'tmin', type: 'line', label: esMineroHydro ? 'Agua Salida °C' : 'Temp Mín (PCB) °C', data: ptsTMin,
                 borderColor: 'rgba(251, 146, 60, 0.85)',
                 backgroundColor: 'rgba(255, 179, 0, 0.07)', fill: '-1',
                 tension: 0.15, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: '#fb923c', pointHoverBackgroundColor: '#fb923c',
@@ -3539,7 +3655,7 @@
 
         if (tieneTempAmbiente) {
             datasetsList.push({
-                id: 'tamb', type: 'line', label: esMineroHydro ? '💧 Agua Entrada °C' : '🍃 Entrada/Amb °C', data: ptsA,
+                id: 'tamb', type: 'line', label: esMineroHydro ? 'Agua Entrada °C' : 'Entrada/Amb °C', data: ptsA,
                 borderColor: '#00e676',
                 tension: 0.15, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: '#00e676', pointHoverBackgroundColor: '#00e676',
                 borderWidth: 1.6, yAxisID: 'y1', spanGaps: false,
@@ -3548,14 +3664,14 @@
         }
 
         datasetsList.push({
-            id: 'clima', type: 'line', label: '🌤️ Clima Granja °C', data: ptsClima,
+            id: 'clima', type: 'line', label: 'Clima Granja °C', data: ptsClima,
             borderColor: '#38bdf8',
             tension: 0.2, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: '#38bdf8', pointHoverBackgroundColor: '#38bdf8',
             borderWidth: 1.5, yAxisID: 'y1', spanGaps: true,
             hidden: visibilidadCurvas['clima'] === false
         });
         datasetsList.push({
-            id: 'sensacion', type: 'line', label: '🥵 Sensación Térmica °C', data: ptsSens,
+            id: 'sensacion', type: 'line', label: 'Sensación Térmica °C', data: ptsSens,
             borderColor: '#c084fc',
             tension: 0.2, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: '#c084fc', pointHoverBackgroundColor: '#c084fc',
             borderWidth: 1.5, yAxisID: 'y1', spanGaps: true,
@@ -3563,7 +3679,7 @@
         });
 
         datasetsList.push({
-            id: 'err', type: 'bar', label: '⚠️ Errores HW', data: ptsE,
+            id: 'err', type: 'bar', label: 'Errores HW', data: ptsE,
             borderColor: '#ff5252', backgroundColor: 'rgba(255, 82, 82, 0.5)',
             maxBarThickness: 5, categoryPercentage: 0.85, barPercentage: 0.9, yAxisID: 'y2',
             hidden: visibilidadCurvas['err'] === false
