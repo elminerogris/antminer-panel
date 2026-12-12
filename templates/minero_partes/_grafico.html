@@ -112,6 +112,9 @@
         border-radius: 6px;
         font-size: 0.75em;
     }
+    .stats-row-mob {
+        display: contents;
+    }
     .stat-item {
         display: flex;
         align-items: center;
@@ -829,17 +832,40 @@
             gap: 8px;
         }
         .chart-stats-bar {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 6px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
             padding: 8px 10px;
         }
+        .stats-row-mob {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            width: 100%;
+            gap: 8px;
+        }
         .chart-stats-bar .stat-item {
-            width: fit-content;
+            width: auto;
             max-width: 100%;
             min-width: 0;
-            flex-wrap: wrap;
-            font-size: clamp(10.5px, 2.75vw, 11.5px);
+            flex: 0 1 auto;
+            flex-wrap: nowrap;
+            white-space: nowrap;
+            font-size: clamp(9.5px, 2.55vw, 11.5px);
+            gap: 3px;
+        }
+        .chart-stats-bar .stat-item[data-stat-key="clima_hoy"] {
+            overflow: hidden;
+        }
+        .chart-stats-bar .stat-lbl-trunc {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .stat-info-icon {
+            display: none !important;
         }
         .chart-CustomLegends {
             display: grid;
@@ -911,6 +937,16 @@
         }
     }
     @media (max-width: 360px) {
+        .chart-stats-bar {
+            padding: 7px 8px;
+            gap: 5px;
+        }
+        .stats-row-mob {
+            gap: 5px;
+        }
+        .chart-stats-bar .stat-item {
+            font-size: 9px;
+        }
         .chart-CustomLegends {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 5px;
@@ -986,25 +1022,29 @@
 
     <!-- Barra de métricas dinámicas -->
     <div class="chart-stats-bar">
-        <div class="stat-item" data-stat-key="prom">
-            Prom: <b id="statProm" style="color:var(--accent-blue);" translate="no">0.00</b>
-            <span class="stat-info-icon">i</span>
+        <div class="stats-row-mob">
+            <div class="stat-item" data-stat-key="prom">
+                Prom: <b id="statProm" style="color:var(--accent-blue);" translate="no">0.00</b>
+                <span class="stat-info-icon">i</span>
+            </div>
+            <div class="stat-item" data-stat-key="temp_pico">
+                <span id="lblStatTempPico">Temp Máx/Mín:</span> <b id="statTempPico" style="color:#ffb300;" translate="no">0°/0°C</b>
+                <span class="stat-info-icon">i</span>
+            </div>
+            <div class="stat-item" data-stat-key="delta_t_agua" id="statItemDeltaTAgua" style="display:none;">
+                ΔT Agua: <b id="statDeltaTAgua" style="color:#00e676;" translate="no">--°C</b>
+                <span class="stat-info-icon">i</span>
+            </div>
         </div>
-        <div class="stat-item" data-stat-key="temp_pico">
-            <span id="lblStatTempPico">Temp Máx/Mín:</span> <b id="statTempPico" style="color:#ffb300;" translate="no">0°/0°C</b>
-            <span class="stat-info-icon">i</span>
-        </div>
-        <div class="stat-item" data-stat-key="clima_hoy">
-            Clima Granja / Sensación: <b id="statClimaHoy" style="color:#38bdf8;" translate="no">--° / --°C</b>
-            <span class="stat-info-icon">i</span>
-        </div>
-        <div class="stat-item" data-stat-key="uptime">
-            Estabilidad: <b id="statUptime" style="color:var(--accent-green);" translate="no">100%</b>
-            <span class="stat-info-icon">i</span>
-        </div>
-        <div class="stat-item" data-stat-key="delta_t_agua" id="statItemDeltaTAgua" style="display:none;">
-            ΔT Agua: <b id="statDeltaTAgua" style="color:#00e676;" translate="no">--°C</b>
-            <span class="stat-info-icon">i</span>
+        <div class="stats-row-mob">
+            <div class="stat-item" data-stat-key="clima_hoy">
+                <span class="stat-lbl-trunc">Clima Granja / Sensación:</span> <b id="statClimaHoy" style="color:#38bdf8;" translate="no">--° / --°C</b>
+                <span class="stat-info-icon">i</span>
+            </div>
+            <div class="stat-item" data-stat-key="uptime">
+                Estabilidad: <b id="statUptime" style="color:var(--accent-green);" translate="no">100%</b>
+                <span class="stat-info-icon">i</span>
+            </div>
         </div>
     </div>
 
@@ -2024,7 +2064,7 @@
                     if (statClima) {
                         statClima.innerHTML = `${tMostrar}°C / <span style="color:#c084fc;">${sMostrar}°C</span>`;
                         if (statClima.closest('.stat-item')) {
-                            statClima.closest('.stat-item').style.display = 'block';
+                            statClima.closest('.stat-item').style.display = 'flex';
                         }
                     }
                 }
