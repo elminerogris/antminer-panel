@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <link rel="apple-touch-icon" href="/static/logo.png">
+    <title>El Minero Gris — Acceso al Panel</title>
+    <script>
+        (function() {
+            try {
+                const t = localStorage.getItem('emg_theme');
+                if (t === 'light' || t === 'dark') {
+                    document.documentElement.setAttribute('data-theme', t);
+                }
+            } catch(e) {}
+        })();
+    </script>
+    <style>
+        :root, :root[data-theme="dark"] {
+            --bg-body: #0d0f17;
+            --bg-card: #151824;
+            --bg-input: #0a0c12;
+            --bg-well: rgba(10, 12, 18, 0.75);
+            --border-color: #262a3d;
+            --border-subtle: rgba(255, 255, 255, 0.07);
+            --text-main: #ffffff;
+            --text-muted: #9499b0;
+            --accent-blue: #3366ff;
+            --accent-blue-light: #60a5fa;
+            --accent-red: #ff5252;
+            --accent-green: #00e676;
+            --hover-bg: rgba(255, 255, 255, 0.06);
+        }
+        :root[data-theme="light"] {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --bg-well: #f1f5f9;
+            --border-color: #cbd5e1;
+            --border-subtle: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent-blue: #2563eb;
+            --accent-blue-light: #2563eb;
+            --accent-red: #dc2626;
+            --accent-green: #059669;
+            --hover-bg: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-body);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(51, 102, 255, 0.14) 0%, transparent 55%),
+                linear-gradient(var(--border-subtle) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+            background-size: 100% 100%, 36px 36px, 36px 36px;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            top: 0 !important;
+            position: static !important;
+        }
+
+        .login-card {
+            background: var(--bg-card);
+            padding: 34px 28px 28px 28px;
+            border-radius: 12px;
+            border: 1px solid rgba(59, 130, 246, 0.30);
+            width: 100%;
+            max-width: 390px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 28px rgba(51, 102, 255, 0.10);
+            backdrop-filter: blur(8px);
+        }
+        :root[data-theme="light"] .login-card {
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.10);
+        }
+
+        /* Logo */
+        .logo-container {
+            font-weight: bold;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+        .logo-img {
+            height: 44px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 0 8px rgba(51, 102, 255, 0.35));
+        }
+        .logo-text {
+            letter-spacing: 0.3px;
+        }
+        .logo-text span {
+            color: var(--text-muted);
+            font-weight: normal;
+        }
+        .login-subtitle {
+            text-align: center;
+            font-size: 0.80em;
+            color: var(--text-muted);
+            margin-bottom: 22px;
+        }
+
+        /* Pestañas estilo Segmented Pill */
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            background: var(--bg-well);
+            padding: 4px;
+            border-radius: 9px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 22px;
+        }
+        .tab {
+            text-align: center;
+            padding: 9px 10px;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.85em;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .tab:hover {
+            color: var(--text-main);
+            background: var(--hover-bg);
+        }
+        .tab.active {
+            background: linear-gradient(135deg, rgba(51, 102, 255, 0.24) 0%, rgba(37, 99, 235, 0.14) 100%);
+            color: var(--accent-blue-light);
+            border-color: #3b82f6;
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.25);
+        }
+        .tab.active.reg-tab {
+            background: linear-gradient(135deg, rgba(0, 230, 118, 0.18) 0%, rgba(0, 200, 100, 0.08) 100%);
+            color: var(--accent-green);
+            border-color: rgba(0, 230, 118, 0.55);
+            box-shadow: 0 0 12px rgba(0, 230, 118, 0.2);
+        }
+
+        /* Alertas */
+        .alert-box {
+            padding: 10px 12px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+            font-size: 0.84em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            line-height: 1.35;
+        }
+        .alert-error {
+            background: rgba(255, 82, 82, 0.12);
+            border: 1px solid rgba(255, 82, 82, 0.45);
+            color: var(--accent-red);
+        }
+        .alert-success {
+            background: rgba(0, 230, 118, 0.12);
+            border: 1px solid rgba(0, 230, 118, 0.45);
+            color: var(--accent-green);
+        }
+
+        /* Campos de Formulario */
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.78em;
+            color: var(--text-muted);
+            margin-bottom: 7px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-icon {
+            position: absolute;
+            left: 12px;
+            font-size: 0.95em;
+            opacity: 0.65;
+            pointer-events: none;
+        }
+        .form-group input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 11px 38px 11px 36px;
+            border-radius: 7px;
+            font-size: 0.95em;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .form-group input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
+        }
+        .btn-toggle-pass {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.15s ease, background 0.15s ease;
+            width: 32px;
+            height: 32px;
+            user-select: none;
+        }
+        .btn-toggle-pass:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .btn-toggle-pass svg {
+            width: 18px;
+            height: 18px;
+            stroke-width: 2;
+            display: block;
+        }
+
+        /* Barra de fortaleza de contraseña (solo en registro) */
+        .pass-strength-bar {
+            height: 4px;
+            width: 100%;
+            background: var(--border-subtle);
+            border-radius: 3px;
+            margin-top: 7px;
+            overflow: hidden;
+        }
+        .pass-strength-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.25s ease, background 0.25s ease;
+        }
+        .pass-strength-txt {
+            font-size: 0.72em;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-family: monospace;
+            min-height: 14px;
+        }
+
+        /* Botones Principales */
+        .btn-login {
+            width: 100%;
+            background: linear-gradient(135deg, #3366ff 0%, #2563eb 100%);
+            color: #fff;
+            border: 1px solid #60a5fa;
+            padding: 12px;
+            border-radius: 7px;
+            font-weight: bold;
+            font-size: 0.95em;
+            cursor: pointer;
+            transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+            margin-top: 6px;
+            box-shadow: 0 0 14px rgba(59, 130, 246, 0.35);
+        }
+        .btn-login:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            box-shadow: 0 0 22px rgba(59, 130, 246, 0.65);
+            transform: translateY(-1px);
+        }
+        .btn-register {
+            background: linear-gradient(135deg, #00e676 0%, #00c853 100%);
+            color: #07120c;
+            border: 1px solid #69f0ae;
+            box-shadow: 0 0 14px rgba(0, 230, 118, 0.35);
+        }
+        .btn-register:hover {
+            background: linear-gradient(135deg, #00f07c 0%, #00b84c 100%);
+            box-shadow: 0 0 22px rgba(0, 230, 118, 0.6);
+            transform: translateY(-1px);
+        }
+        .btn-login:disabled {
+            opacity: 0.65;
+            cursor: wait;
+            transform: none;
+        }
+
+        /* Pie de tarjeta */
+        .login-footer {
+            margin-top: 22px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+            text-align: center;
+            font-size: 0.74em;
+            color: var(--text-muted);
+            font-family: monospace;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .dot-live {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            box-shadow: 0 0 8px var(--accent-green);
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-bottom:12px;">
+            <button type="button" id="btnTemaStandalone" title="Cambiar tema claro/oscuro"
+                onclick="(function(b){var c=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',c);try{localStorage.setItem('emg_theme',c);}catch(e){}b.textContent=c==='light'?'🌙':'☀️';})(this)"
+                style="background:var(--bg-well); border:1px solid var(--border-color); color:var(--text-main); border-radius:6px; padding:4px 9px; cursor:pointer; font-size:0.85em;">☀️</button>
+            <select id="langSelectorStandalone" class="emg-mini-lang notranslate" translate="no" aria-label="Idioma" onchange="cambiarIdiomaStandalone(this.value)">
+                <option value="es" translate="no" data-short="🌐 ES" data-full="🌐 Español">🌐 Español</option>
+                <option value="en" translate="no" data-short="🌐 EN" data-full="🌐 English">🌐 English</option>
+                <option value="pt" translate="no" data-short="🌐 PT" data-full="🌐 Português">🌐 Português</option>
+                <option value="ru" translate="no" data-short="🌐 RU" data-full="🌐 Русский">🌐 Русский</option>
+                <option value="zh-CN" translate="no" data-short="🌐 ZH" data-full="🌐 中文">🌐 中文</option>
+                <option value="hi" translate="no" data-short="🌐 HI" data-full="🌐 हिन्दी">🌐 हिन्दी</option>
+                <option value="ar" translate="no" data-short="🌐 AR" data-full="🌐 العربية">🌐 العربية</option>
+                <option value="bn" translate="no" data-short="🌐 BN" data-full="🌐 বাংলা">🌐 বাংলা</option>
+                <option value="fr" translate="no" data-short="🌐 FR" data-full="🌐 Français">🌐 Français</option>
+                <option value="de" translate="no" data-short="🌐 DE" data-full="🌐 Deutsch">🌐 Deutsch</option>
+            </select>
+        </div>
+        <div class="logo-container">
+            <img src="/static/logo.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+            <div class="logo-text">El Minero <span>Gris</span></div>
+        </div>
+        <div class="login-subtitle">Plataforma de Telemetría y Control ASIC</div>
+
+        {% if mode == '2fa' %}
+            <div style="text-align:center; margin: 10px 0 20px 0;">
+                <div style="font-size:2.4em; margin-bottom:6px;">📱</div>
+                <b style="font-size:1.15em; color:var(--text-main);">Verificación en Dos Pasos (2FA)</b>
+                <div style="font-size:0.80em; color:var(--text-muted); margin-top:5px; line-height:1.4;">
+                    Ingresa el código temporal de 6 dígitos generado en tu aplicación <b>Google Authenticator</b> o <b>Authy</b>.
+                </div>
+            </div>
+
+            {% if error %}
+                <div class="alert-box alert-error"><span>⚠️</span><span>{{ error }}</span></div>
+            {% endif %}
+
+            <form method="POST" action="/login">
+                <input type="hidden" name="device_client_hint" class="input-device-hint" value="">
+                <div class="form-group">
+                    <label for="codigo_2fa" style="text-align:center;">Código de Seguridad</label>
+                    <div class="input-wrap">
+                        <span class="input-icon" style="left:14px;">🔑</span>
+                        <input type="text" id="codigo_2fa" name="codigo_2fa" placeholder="••••••" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" required autofocus style="text-align:center; font-size:1.45em; letter-spacing:6px; font-weight:bold; font-family:monospace; padding-left:36px; padding-right:12px;">
+                    </div>
+                </div>
+
+                <label style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.82em; color:var(--text-muted); margin:12px 0 16px 0; cursor:pointer; user-select:none;">
+                    <input type="checkbox" name="recordar_dispositivo" value="1" checked style="accent-color:#3366ff; width:16px; height:16px; cursor:pointer;">
+                    <span>🛡️ Recordar este dispositivo por 30 días</span>
+                </label>
+
+                <button type="submit" class="btn-login">🔓 Verificar e Ingresar</button>
+                <div style="text-align:center; margin-top:16px;">
+                    <a href="/login" style="font-size:0.80em; color:var(--text-muted); text-decoration:none;">← Cancelar y volver al inicio</a>
+                </div>
+            </form>
+        {% else %}
+        <!-- Pestañas de navegación -->
+        <div class="tabs">
+            <a href="/login" class="tab {{ 'active' if mode == 'login' else '' }}">Iniciar Sesión</a>
+            <a href="/register" class="tab {{ 'active reg-tab' if mode == 'register' else '' }}">Crear Cuenta</a>
+        </div>
+
+        {% if error %}
+            <div class="alert-box alert-error"><span>⚠️</span><span>{{ error }}</span></div>
+        {% endif %}
+        {% if success %}
+            <div class="alert-box alert-success"><span>✅</span><span>{{ success }}</span></div>
+        {% endif %}
+
+        <form method="POST" id="authForm" action="{{ '/register' if mode == 'register' else '/login' }}" onsubmit="alEnviarFormulario()">
+            <input type="hidden" name="device_client_hint" class="input-device-hint" value="">
+            <!-- Anti-Bot Honeypot: Campo señuelo invisible para humanos, pero completado por bots automatizados -->
+            <div style="position:absolute; left:-9999px; top:-9999px; opacity:0; pointer-events:none; width:0; height:0;" aria-hidden="true">
+                <input type="text" name="b_website" tabindex="-1" autocomplete="off" value="">
+            </div>
+
+            <div class="form-group">
+                <label for="username">{{ 'Nombre de Usuario' if mode == 'register' else 'Usuario o Correo Electrónico' }}</label>
+                <div class="input-wrap">
+                    <span class="input-icon">👤</span>
+                    <input type="text" id="username" name="username" placeholder="{{ 'Ej: carlos_minero' if mode == 'register' else 'Usuario o tu@correo.com' }}" autocomplete="username" required autofocus>
+                </div>
+            </div>
+
+            {% if mode == 'register' %}
+            <div class="form-group">
+                <label for="email">Correo Electrónico</label>
+                <div class="input-wrap">
+                    <span class="input-icon">📧</span>
+                    <input type="email" id="email" name="email" placeholder="tu@correo.com" autocomplete="email" required>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="password">Contraseña</label>
+                <div class="input-wrap">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" oninput="evaluarSeguridadClave(this.value)" required>
+                    <button type="button" class="btn-toggle-pass" onclick="alternarVisibilidadClave(this)" title="Mostrar contraseña" aria-label="Mostrar u ocultar contraseña" tabindex="-1">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </button>
+                </div>
+                {% if mode == 'register' %}
+                    <div class="pass-strength-bar"><div id="passStrengthFill" class="pass-strength-fill"></div></div>
+                    <div id="passStrengthTxt" class="pass-strength-txt"></div>
+                {% endif %}
+            </div>
+
+            {% if mode == 'register' %}
+                <button type="submit" id="btnSubmitAuth" class="btn-login btn-register">🚀 Registrar Nueva Cuenta</button>
+            {% else %}
+                <label style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.82em; color:var(--text-muted); margin:12px 0 16px 0; cursor:pointer; user-select:none;">
+                    <input type="checkbox" name="recordar_dispositivo" value="1" checked style="accent-color:#3366ff; width:16px; height:16px; cursor:pointer;">
+                    <span>🛡️ Recordar este dispositivo por 30 días</span>
+                </label>
+                <button type="submit" id="btnSubmitAuth" class="btn-login">⚡ Ingresar al Panel</button>
+            {% endif %}
+        </form>
+        {% endif %}
+
+        <div class="login-footer">
+            <span class="dot-live"></span>
+            <span>Conexión Cifrada · Nube Activa</span>
+        </div>
+    </div>
+
+    <script>
+        const SVG_EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+        const SVG_EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+
+        function alternarVisibilidadClave(btn) {
+            const inp = document.getElementById('password');
+            if (!inp) return;
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                btn.innerHTML = SVG_EYE_OFF;
+                btn.title = "Ocultar contraseña";
+                btn.setAttribute('aria-label', "Ocultar contraseña");
+            } else {
+                inp.type = 'password';
+                btn.innerHTML = SVG_EYE;
+                btn.title = "Mostrar contraseña";
+                btn.setAttribute('aria-label', "Mostrar contraseña");
+            }
+        }
+
+        function evaluarSeguridadClave(val) {
+            const fill = document.getElementById('passStrengthFill');
+            const txt = document.getElementById('passStrengthTxt');
+            if (!fill || !txt) return;
+            if (!val) {
+                fill.style.width = '0%';
+                txt.innerText = '';
+                return;
+            }
+            let score = 0;
+            if (val.length >= 6) score++;
+            if (val.length >= 10) score++;
+            if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
+
+            if (score <= 1) {
+                fill.style.width = '30%';
+                fill.style.background = '#ff5252';
+                txt.style.color = '#ff5252';
+                txt.innerText = 'Seguridad: Débil';
+            } else if (score === 2) {
+                fill.style.width = '65%';
+                fill.style.background = '#ffb300';
+                txt.style.color = '#ffb300';
+                txt.innerText = 'Seguridad: Media';
+            } else {
+                fill.style.width = '100%';
+                fill.style.background = '#00e676';
+                txt.style.color = '#00e676';
+                txt.innerText = 'Seguridad: Fuerte';
+            }
+        }
+
+        function detectarModeloHardware() {
+            try {
+                const ua = navigator.userAgent || '';
+                const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                if (isIOS) {
+                    const isIPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                    const w = Math.min(window.screen.width, window.screen.height);
+                    const h = Math.max(window.screen.width, window.screen.height);
+                    const r = Math.round(window.devicePixelRatio || 1);
+
+                    if (isIPad) {
+                        if (w >= 1024 && h >= 1366) return 'iPad Pro 12.9"';
+                        if (w >= 834 && h >= 1194) return 'iPad Pro 11"';
+                        if (w >= 820 && h >= 1180) return 'iPad Air / iPad 10ª Gen';
+                        if (w >= 810 && h >= 1080) return 'iPad 10.2"';
+                        if (w >= 744 && h >= 1133) return 'iPad mini';
+                        return 'iPad';
+                    } else {
+                        if (w === 440 && h === 956) return 'iPhone 16 Pro Max';
+                        if (w === 402 && h === 874) return 'iPhone 16 Pro';
+                        if (w === 430 && h === 932) return 'iPhone (16 Plus / 15 Pro Max)';
+                        if (w === 393 && h === 852) return 'iPhone (16 / 15 Pro / 14 Pro)';
+                        if (w === 428 && h === 926) return 'iPhone 14 Plus / 13 Pro Max';
+                        if (w === 390 && h === 844) return 'iPhone (14 / 13 / 12)';
+                        if (w === 375 && h === 812 && r >= 3) return 'iPhone (13 mini / 12 mini / 11 Pro)';
+                        if (w === 414 && h === 896 && r >= 3) return 'iPhone 11 Pro Max / XS Max';
+                        if (w === 414 && h === 896 && r === 2) return 'iPhone 11 / XR';
+                        if (w === 375 && h === 667 && r === 2) return 'iPhone SE';
+                        return 'iPhone';
+                    }
+                }
+                if (/Android/i.test(ua)) {
+                    const match = ua.match(/Android\s+[\d\.]+;\s*([^;\)]+)/i);
+                    if (match && match[1]) {
+                        let modelo = match[1].replace(/Build\/.*/i, '').trim();
+                        return modelo || 'Android';
+                    }
+                    return 'Android';
+                }
+            } catch(e) {}
+            return '';
+        }
+
+        function aplicarDeviceHint() {
+            try {
+                const hint = detectarModeloHardware();
+                if (hint) {
+                    document.querySelectorAll('.input-device-hint').forEach(el => { el.value = hint; });
+                }
+            } catch(e) {}
+        }
+        document.addEventListener('DOMContentLoaded', aplicarDeviceHint);
+        aplicarDeviceHint();
+
+        function alEnviarFormulario() {
+            aplicarDeviceHint();
+            const btn = document.getElementById('btnSubmitAuth');
+            if (btn) {
+                setTimeout(function() {
+                    btn.disabled = true;
+                    btn.innerText = "{{ '⏳ Creando cuenta...' if mode == 'register' else '⏳ Autenticando...' }}";
+                }, 10);
+            }
+        }
+        (function(){ try { var b = document.getElementById('btnTemaStandalone'); if (b) b.textContent = (localStorage.getItem('emg_theme') === 'light') ? '🌙' : '☀️'; } catch(e){} })();
+    </script>
+    {% include "_lang_sync.html" %}
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="30">
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <title>{{ titulo }} — Panel de Hosting | El Minero Gris</title>
+    <script>try{if(localStorage.getItem('emg_theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+    <style>
+        :root {
+            --bg-main: #0a0c12; --bg-card: #121521; --border: rgba(255,255,255,0.08);
+            --text-main: #f8fafc; --text-muted: #94a3b8;
+            --blue: #60a5fa; --green: #00e676; --amber: #ffb300; --red: #ff5252;
+            --purple: #c084fc;
+        }
+        :root[data-theme="light"] {
+            --bg-main: #f1f5f9; --bg-card: #ffffff; --border: #cbd5e1;
+            --text-main: #0f172a; --text-muted: #64748b;
+            --blue: #2563eb; --green: #059669; --amber: #b45309; --red: #dc2626;
+            --purple: #7e22ce;
+        }
+        :root[data-theme="light"] td { border-bottom-color: #e2e8f0; }
+        :root[data-theme="light"] .btn-action { background: #f8fafc; color: #0f172a; }
+        :root[data-theme="light"] .btn-action:hover { color: #2563eb; border-color: #2563eb; }
+        :root[data-theme="light"] .btn-logout { color: #dc2626; background: rgba(220,38,38,0.08); }
+        :root[data-theme="light"] .btn-logout:hover { color: #ffffff; background: #dc2626; }
+        :root[data-theme="light"] .perm-on { color: #047857; background: rgba(5,150,105,0.10); }
+        :root[data-theme="light"] .perm-off { color: #b91c1c; background: rgba(220,38,38,0.08); }
+        :root[data-theme="light"] .toast { background: #ffffff; color: #0f172a; box-shadow: 0 8px 24px rgba(15,23,42,0.18); }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-main); color: var(--text-main);
+            padding: 22px 16px 44px 16px;
+        }
+        .wrap { max-width: 1200px; margin: 0 auto; }
+
+        .top-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 16px 20px;
+        }
+        .top-bar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .top-bar-ico {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.28);
+            color: #38bdf8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .top-bar h1 { font-size: 1.3em; font-weight: 800; letter-spacing: -0.25px; }
+        .top-user {
+            display: flex; align-items: center; gap: 8px; flex-wrap:wrap;
+        }
+        .user-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(51,102,255,0.12); border: 1px solid rgba(59,130,246,0.35);
+            padding: 5px 13px; border-radius: 999px; font-weight: bold; font-size: 0.84em; color: var(--blue);
+        }
+        .live-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(0, 230, 118, 0.12); border: 1px solid rgba(0, 230, 118, 0.4);
+            color: var(--green); padding: 5px 12px; border-radius: 999px;
+            font-size: 0.78em; font-weight: bold; font-family: monospace;
+        }
+        .btn-logout {
+            padding: 5px 12px; border-radius: 999px; font-size: 0.8em; font-weight: bold;
+            cursor: pointer; border: 1px solid rgba(255,82,82,0.4); background: rgba(255,82,82,0.1);
+            color: #ff8a80; text-decoration:none; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-logout:hover { background: rgba(255,82,82,0.2); color:#fff; }
+
+        .kpis {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+            gap: 12px; margin-bottom: 18px;
+        }
+        .kpi {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 14px 16px;
+        }
+        .kpi small { display: block; font-size: 0.72em; color: var(--text-muted); text-transform: uppercase; font-weight: bold; }
+        .kpi strong { display: block; font-size: 1.42em; font-family: monospace; margin-top: 6px; }
+
+        .perms-bar {
+            display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;
+            padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 10px; font-size: 0.78em;
+        }
+        .perm-chip {
+            padding: 3px 10px; border-radius: 999px; font-weight: bold; border: 1px solid;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .perm-on { background: rgba(0,230,118,0.1); border-color: rgba(0,230,118,0.4); color: #69f0ae; }
+        .perm-off { background: rgba(255,82,82,0.08); border-color: rgba(255,82,82,0.3); color: #ff8a80; }
+
+        .hd-swipe-hint {
+            display: none; font-size: 0.72em; color: var(--text-muted); margin-bottom: 8px;
+            align-items: center; gap: 5px;
+        }
+        .table-wrap {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        }
+        @media (max-width: 768px) {
+            body { padding: 14px 10px 36px 10px; }
+            .top-bar { padding: 14px; }
+            .top-bar-ico { width: 30px; height: 30px; border-radius: 8px; }
+            .top-bar h1 { font-size: 1.12em; }
+            .hd-swipe-hint { display: inline-flex; }
+        }
+        @media (max-width: 480px) {
+            .kpis { grid-template-columns: repeat(2, 1fr); }
+        }
+        table { width: 100%; border-collapse: collapse; min-width: 780px; }
+        th {
+            text-align: left; padding: 12px 14px; font-size: 0.74em;
+            color: var(--text-muted); text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 10px 14px; font-size: 0.86em;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        tr:last-child td { border-bottom: none; }
+        .t-ok { color: var(--green); font-weight: bold; }
+        .t-warn { color: var(--amber); font-weight: bold; }
+        .t-crit { color: var(--red); font-weight: bold; }
+
+        .btn-action {
+            padding: 4px 8px; border-radius: 5px; font-size: 0.74em; font-weight: bold;
+            cursor: pointer; border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+            color: var(--text-main); margin-right: 4px;
+        }
+        .btn-action:hover { border-color: var(--blue); color: #fff; }
+        .btn-action:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .foot { text-align: center; margin-top: 22px; font-size: 0.8em; color: var(--text-muted); }
+        .foot a { color: var(--blue); text-decoration: none; font-weight: bold; }
+
+        .toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(10,12,18,0.96); border: 1px solid #3b82f6;
+            color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 0.85em;
+            font-weight: bold; box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+            z-index: 9999; display: none; align-items: center; gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div id="cmdToast" class="toast"></div>
+    <div class="wrap">
+        <div class="top-bar">
+            <div class="top-bar-left">
+                <span class="top-bar-ico" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </span>
+                <div>
+                    <h1>{{ titulo }}</h1>
+                    <div style="font-size:0.8em; color:var(--text-muted); margin-top:3px;">Panel de Hosting · Monitoreo en tiempo real</div>
+                </div>
+            </div>
+            <div class="top-user">
+                <button type="button" id="btnTemaStandalone" class="emg-theme-btn" title="Cambiar tema claro/oscuro" onclick="toggleTemaStandalone(this)">☀️</button>
+                <select id="langSelectorStandalone" class="emg-mini-lang notranslate" translate="no" aria-label="Idioma" onchange="cambiarIdiomaStandalone(this.value)">
+                    <option value="es" translate="no" data-short="🌐 ES" data-full="🌐 Español">🌐 Español</option>
+                    <option value="en" translate="no" data-short="🌐 EN" data-full="🌐 English">🌐 English</option>
+                    <option value="pt" translate="no" data-short="🌐 PT" data-full="🌐 Português">🌐 Português</option>
+                    <option value="ru" translate="no" data-short="🌐 RU" data-full="🌐 Русский">🌐 Русский</option>
+                    <option value="zh-CN" translate="no" data-short="🌐 ZH" data-full="🌐 中文">🌐 中文</option>
+                    <option value="hi" translate="no" data-short="🌐 HI" data-full="🌐 हिन्दी">🌐 हिन्दी</option>
+                    <option value="ar" translate="no" data-short="🌐 AR" data-full="🌐 العربية">🌐 العربية</option>
+                    <option value="bn" translate="no" data-short="🌐 BN" data-full="🌐 বাংলা">🌐 বাংলা</option>
+                    <option value="fr" translate="no" data-short="🌐 FR" data-full="🌐 Français">🌐 Français</option>
+                    <option value="de" translate="no" data-short="🌐 DE" data-full="🌐 Deutsch">🌐 Deutsch</option>
+                </select>
+                <span class="user-pill">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>{{ username }}</span>
+                </span>
+                <span class="live-pill">● EN VIVO</span>
+                <a href="/hosting/logout" class="btn-logout">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    <span>Salir</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="kpis">
+            <div class="kpi"><small>Equipos Activos</small><strong style="color:var(--green);">{{ online }} / {{ totales }}</strong></div>
+            <div class="kpi"><small>Hashrate Total (SHA-256)</small><strong style="color:var(--blue);">{{ hashrate_total }} TH/s</strong></div>
+            <div class="kpi"><small>Consumo Total</small><strong style="color:var(--purple);">{{ consumo_kw }} kW</strong></div>
+        </div>
+
+        <div class="perms-bar">
+            <span style="color:var(--text-muted); font-weight:bold;">Tus permisos:</span>
+            <span class="perm-chip perm-on">Ver Estado</span>
+            <span class="perm-chip {{ 'perm-on' if permisos.ver_logs else 'perm-off' }}">Logs</span>
+            <span class="perm-chip {{ 'perm-on' if permisos.reiniciar else 'perm-off' }}">Reiniciar</span>
+            <span class="perm-chip {{ 'perm-on' if permisos.blink_led else 'perm-off' }}">Blink</span>
+            <span class="perm-chip {{ 'perm-on' if permisos.cambiar_pools else 'perm-off' }}">Pools</span>
+        </div>
+
+        <div class="hd-swipe-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Desliza horizontalmente para ver la tabla completa</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Equipo</th>
+                        <th>Modelo</th>
+                        <th>Estado</th>
+                        <th>Hashrate</th>
+                        <th>Temp</th>
+                        <th>Consumo</th>
+                        <th>Firmware</th>
+                        <th>Uptime</th>
+                        {% if permisos.reiniciar or permisos.blink_led %}<th>Acciones</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in mineros %}
+                    {% set t_cls = 't-crit' if m.temp >= 85 else ('t-warn' if m.temp >= 75 else 't-ok') %}
+                    <tr>
+                        <td style="font-weight:bold;">{{ m.nombre }}</td>
+                        <td>{{ m.modelo }}</td>
+                        <td>
+                            {% if m.online %}
+                                <span class="t-ok">● En línea</span>
+                            {% else %}
+                                <span class="t-crit">● Sin conexión</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-family:monospace; color:var(--blue); font-weight:bold;">{{ m.hashrate }} {{ m.unidad }}</td>
+                        <td style="font-family:monospace;" class="{{ t_cls if m.online else '' }}">{{ m.temp }}°C</td>
+                        <td style="font-family:monospace;">{{ m.consumo_kw }} kW</td>
+                        <td style="font-size:0.78em;">
+                            {{ m.fw_tipo }}
+                            <span style="color:var(--text-muted);">{{ m.firmware[:20] }}</span>
+                        </td>
+                        <td style="font-family:monospace; color:var(--text-muted);">{{ m.uptime }}</td>
+                        {% if permisos.reiniciar or permisos.blink_led %}
+                        <td>
+                            {% if permisos.reiniciar %}
+                            <button class="btn-action" onclick="ejecutarCmd('{{ m.ip }}', 'restart')" title="Reiniciar">🔄</button>
+                            {% endif %}
+                            {% if permisos.blink_led %}
+                            <button class="btn-action" onclick="ejecutarCmd('{{ m.ip }}', 'blink')" title="Blink LED">💡</button>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="foot">
+            Panel de hosting · <a href="https://elminerogris.com" target="_blank" rel="noopener">El Minero Gris</a>
+        </div>
+    </div>
+
+    <script>
+    async function ejecutarCmd(ip, accion) {
+        const toast = document.getElementById('cmdToast');
+        try {
+            const r = await fetch(`/hosting/cmd/${ip}/${accion}`, {method: 'POST', headers: {'Content-Type': 'application/json'}});
+            const j = await r.json();
+            toast.style.display = 'flex';
+            toast.style.borderColor = r.ok ? '#3b82f6' : '#ff5252';
+            toast.innerText = j.msg || (r.ok ? '✅ Comando enviado' : '❌ Error');
+            setTimeout(() => { toast.style.display = 'none'; }, 3500);
+        } catch(e) {
+            toast.style.display = 'flex';
+            toast.style.borderColor = '#ff5252';
+            toast.innerText = '❌ Error de conexión';
+            setTimeout(() => { toast.style.display = 'none'; }, 3500);
+        }
+    }
+    </script>
+    {% include "_lang_sync.html" %}
+</body>
+</html>

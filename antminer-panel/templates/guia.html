@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía de Instalación — Cómo Monitorear tu Granja ASIC sin VPN | El Minero Gris</title>
+    <meta name="description" content="Aprende paso a paso a monitorear y controlar tus Antminer y WhatsMiner usando un celular Android viejo o una PC sin abrir puertos ni configurar VPN.">
+    <meta name="keywords" content="como monitorear antminer remoto, conectar antminer celular android, controlar asic sin vpn, guia el minero gris, alertas telegram antminer">
+    <link rel="canonical" href="https://elminerogris.com/guia">
+    <meta name="robots" content="index, follow">
+
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://elminerogris.com/guia">
+    <meta property="og:title" content="Guía: Conecta tu Granja ASIC en 2 Minutos sin VPN">
+    <meta property="og:description" content="Paso a paso para conectar tus Antminer y WhatsMiner usando un celular Android viejo o PC Windows/Linux.">
+    <meta property="og:image" content="https://elminerogris.com/static/og-preview.png">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      "name": "Cómo monitorear y controlar Antminer y WhatsMiner de forma remota sin VPN",
+      "description": "Guía paso a paso para conectar una granja ASIC a El Minero Gris usando un celular Android o una PC.",
+      "totalTime": "PT2M",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "name": "Crea tu cuenta gratuita",
+          "text": "Regístrate en elminerogris.com/register sin tarjeta de crédito."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Instala el Agente en tu red local",
+          "text": "Descarga el APK oficial en un celular Android conectado al Wi-Fi de tu granja, o descarga el Agente PC desde el panel."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Inicia sesión y monitorea en vivo",
+          "text": "Inicia sesión en el APK. En menos de 30 segundos tus mineros aparecerán automáticamente en tu panel."
+        }
+      ]
+    }
+    </script>
+
+    <script>try{if(localStorage.getItem('emg_theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+    <style>
+        :root {
+            --bg-main: #090b12;
+            --bg-card: #111420;
+            --border: rgba(255, 255, 255, 0.09);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --blue: #3366ff;
+            --blue-light: #60a5fa;
+            --green: #00e676;
+        }
+        :root[data-theme="light"] {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --border: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --blue: #2563eb;
+            --blue-light: #2563eb;
+            --green: #059669;
+        }
+        :root[data-theme="light"] .nav { background: rgba(255, 255, 255, 0.92); }
+        :root[data-theme="light"] .btn-outline { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+        :root[data-theme="light"] .guide-card ol, :root[data-theme="light"] .guide-card ul { color: #334155; }
+        :root[data-theme="light"] .tip-box { color: #065f46; background: rgba(5, 150, 105, 0.08); }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background: radial-gradient(circle at 20% 0%, rgba(51, 102, 255, 0.14), transparent 40%), var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.65;
+        }
+        a { text-decoration: none; color: inherit; }
+        .container { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+
+        .nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(9, 11, 18, 0.88);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 14px; }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1em; text-decoration: none; color: var(--text-main); }
+        .brand-logo-img {
+            width: 34px; height: 34px; border-radius: 8px;
+            object-fit: cover;
+            box-shadow: 0 0 14px rgba(51, 102, 255, 0.45);
+        }
+        .brand span b { color: var(--blue-light); }
+        .nav-links { display: flex; align-items: center; gap: 20px; font-size: 0.9em; color: var(--text-muted); }
+        .nav-links a:hover, .nav-links a.active { color: var(--text-main); }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 0.88em;
+            border: 1px solid transparent; transition: 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--blue), #2563eb);
+            color: #fff; border-color: var(--blue-light);
+        }
+        .btn-outline { background: rgba(255,255,255,0.03); color: #e2e8f0; border-color: var(--border); }
+
+        .hero-subpage { padding: 52px 0 30px 0; text-align: center; }
+        .pill {
+            display: inline-block; padding: 4px 12px; border-radius: 999px;
+            background: rgba(51, 102, 255, 0.14); border: 1px solid rgba(96, 165, 250, 0.35);
+            color: var(--blue-light); font-size: 0.76em; font-weight: 700; text-transform: uppercase; margin-bottom: 14px;
+        }
+        .hero-subpage h1 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); margin-bottom: 12px; letter-spacing: -0.6px; }
+        .hero-subpage p { color: var(--text-muted); max-width: 660px; margin: 0 auto; }
+
+        .guide-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 24px; margin-bottom: 20px;
+        }
+        .guide-card h2 { font-size: 1.2em; color: var(--blue-light); margin-bottom: 12px; }
+        .guide-card ol, .guide-card ul { padding-left: 20px; color: #cbd5e1; font-size: 0.94em; }
+        .guide-card li { margin-bottom: 9px; }
+        .tip-box {
+            margin-top: 14px; padding: 12px 15px; border-radius: 8px;
+            background: rgba(0, 230, 118, 0.08); border: 1px solid rgba(0, 230, 118, 0.3);
+            color: #d1fae5; font-size: 0.88em;
+        }
+
+        footer {
+            border-top: 1px solid var(--border); padding: 28px 0; margin-top: 36px;
+            color: var(--text-muted); font-size: 0.85em; text-align: center;
+        }
+        .footer-links { margin-top: 8px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+        .footer-links a:hover { color: var(--blue-light); text-decoration: underline; }
+
+        @media (max-width: 780px) { .nav-links { display: none; } }
+    </style>
+</head>
+<body>
+    <header class="nav">
+        <div class="container nav-inner">
+            <a href="/" class="brand">
+                <img src="/static/logo.png" alt="Logo" class="brand-logo-img" onerror="this.outerHTML='<span style=\'font-size:1.3em;\'>⛏️</span>'">
+                <span>El Minero <b>Gris</b></span>
+            </a>
+            <nav class="nav-links">
+                <a href="/">Inicio</a>
+                <a href="/compatibilidad">Compatibilidad</a>
+                <a href="/guia" class="active">Guía de Instalación</a>
+            </nav>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" id="btnTemaStandalone" class="emg-theme-btn" title="Cambiar tema claro/oscuro" onclick="toggleTemaStandalone(this)">☀️</button>
+                <select id="langSelectorStandalone" class="emg-mini-lang notranslate" translate="no" aria-label="Idioma" onchange="cambiarIdiomaStandalone(this.value)">
+                    <option value="es" translate="no" data-short="🌐 ES" data-full="🌐 Español">🌐 Español</option>
+                    <option value="en" translate="no" data-short="🌐 EN" data-full="🌐 English">🌐 English</option>
+                    <option value="pt" translate="no" data-short="🌐 PT" data-full="🌐 Português">🌐 Português</option>
+                    <option value="ru" translate="no" data-short="🌐 RU" data-full="🌐 Русский">🌐 Русский</option>
+                    <option value="zh-CN" translate="no" data-short="🌐 ZH" data-full="🌐 中文">🌐 中文</option>
+                    <option value="hi" translate="no" data-short="🌐 HI" data-full="🌐 हिन्दी">🌐 हिन्दी</option>
+                    <option value="ar" translate="no" data-short="🌐 AR" data-full="🌐 العربية">🌐 العربية</option>
+                    <option value="bn" translate="no" data-short="🌐 BN" data-full="🌐 বাংলা">🌐 বাংলা</option>
+                    <option value="fr" translate="no" data-short="🌐 FR" data-full="🌐 Français">🌐 Français</option>
+                    <option value="de" translate="no" data-short="🌐 DE" data-full="🌐 Deutsch">🌐 Deutsch</option>
+                </select>
+                <a href="/login" class="btn btn-outline">Entrar</a>
+                <a href="/register" class="btn btn-primary">Crear cuenta gratis</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero-subpage">
+            <div class="pill">Guía Paso a Paso</div>
+            <h1>Cómo conectar tu granja ASIC en 2 minutos</h1>
+            <p>No necesitas conocimientos de redes, ni IP fija, ni abrir puertos en el router. Elige la opción que mejor se adapte a tu granja.</p>
+        </section>
+
+        <div class="guide-card">
+            <h2>📱 Opción A (Recomendada): Usar un Celular Android viejo</h2>
+            <ol>
+                <li>Crea tu cuenta gratuita en <a href="/register" style="color:var(--blue-light); text-decoration:underline;">elminerogris.com/register</a>.</li>
+                <li>Conecta cualquier celular Android al mismo Wi-Fi donde están conectados tus Antminer o WhatsMiner y déjalo conectado al cargador.</li>
+                <li>Descarga e instala el <b>APK Oficial de El Minero Gris</b> desde tu panel de inicio o desde Ajustes.</li>
+                <li>Abre la app, inicia sesión con tu mismo usuario y contraseña, y presiona <b>Iniciar Servicio</b>.</li>
+                <li>Espera 30 segundos: el celular escaneará tu red local, creará tu sede automáticamente y mostrará todos tus equipos en tiempo real.</li>
+            </ol>
+            <div class="tip-box">
+                <b>💡 Ventaja extra:</b> El celular también reporta su porcentaje de batería y si está cargando. Si se corta la luz en la granja, te llega una alerta inmediata a Telegram.
+            </div>
+        </div>
+
+        <div class="guide-card">
+            <h2>💻 Opción B: Usar una PC con Windows o Laptop</h2>
+            <ol>
+                <li>Inicia sesión en tu cuenta y entra a tu panel de inicio o <b>Ajustes</b>.</li>
+                <li>Haz clic en <b>Descargar Agente Windows (.zip)</b>. El archivo ya viene preconfigurado con tu cuenta.</li>
+                <li>Descomprime la carpeta en una PC conectada a la red de tus mineros y haz doble clic en <code>START_AGENT.bat</code>.</li>
+                <li>El instalador configura Python automáticamente y deja el agente listo para arrancar solo si la PC se reinicia.</li>
+            </ol>
+        </div>
+
+        <div class="guide-card">
+            <h2>🍓 Opción C: Usar una Raspberry Pi o Linux (24/7 de Bajo Consumo)</h2>
+            <ol>
+                <li>Conecta tu <b>Raspberry Pi</b> (cualquier modelo 3, 4, 5 o Zero 2W con Raspberry Pi OS / Debian / Ubuntu) a la misma red local o router de tus mineros.</li>
+                <li>Abre la <b>Terminal</b> de tu Raspberry Pi (el icono de la pantalla negra) o conéctate mediante <b>SSH</b> desde tu computadora o celular.</li>
+                <li>Copia y pega este comando y presiona <b>Enter</b>:
+                    <div style="margin:10px 0; background:#080a12; border:1px solid var(--border); border-radius:8px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                        <code style="color:var(--green); font-family:monospace; font-size:0.95em;">curl -sSL https://elminerogris.com/instalar_pi | bash</code>
+                        <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:0.80em; cursor:pointer;" onclick="navigator.clipboard.writeText('curl -sSL https://elminerogris.com/instalar_pi | bash'); this.innerText='✅ Copiado';">📋 Copiar</button>
+                    </div>
+                </li>
+                <li>El instalador instalará las librerías necesarias, descargará el agente y configurará un <b>servicio automático 24/7 (systemd)</b>. Si se corta la luz y la Raspberry se reinicia, el agente arrancará solo.</li>
+                <li>Entra a tu panel en <a href="/resumen" style="color:var(--blue-light); text-decoration:underline;">elminerogris.com/resumen</a>: en menos de 30 segundos verás tus mineros en vivo.</li>
+            </ol>
+            <div class="tip-box">
+                <b>💡 ¿Por qué es la mejor opción para granjas?</b> Una Raspberry Pi consume menos de 3 Watts de electricidad, no hace ruido y puede quedarse enchufada al switch permanentemente como monitor dedicado 24/7.
+            </div>
+        </div>
+
+        <div class="guide-card">
+            <h2>🌐 Cómo entrar al sistema original de tus Antminer y Router desde datos móviles</h2>
+            <ul>
+                <li>Cuando tu agente esté conectado con el indicador <b>⚡ Túnel Activo</b>, entra a cualquier equipo en <b>Mineros</b> y presiona <b>🌐 Abrir Web Local</b>.</li>
+                <li>Para entrar al router de tu granja, ve a <b>Granjas</b> y haz clic en <b>🌐 Entrar al Router</b> (el sistema detecta automáticamente la IP real de tu puerta de enlace).</li>
+            </ul>
+        </div>
+
+        <div class="guide-card" style="text-align:center;">
+            <h2 style="justify-content:center;">¿Necesitas ayuda para conectar tu primera granja?</h2>
+            <p style="color:var(--text-muted); margin-bottom:18px; font-size:0.92em;">Nuestro soporte en español te ayuda paso a paso por WhatsApp.</p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                <a href="/register" class="btn btn-primary">Crear cuenta gratis →</a>
+                <a href="https://wa.me/59160805856?text=Hola%2C%20necesito%20ayuda%20para%20conectar%20mi%20granja%20en%20El%20Minero%20Gris" target="_blank" rel="noopener" class="btn btn-outline">💬 Escribir por WhatsApp</a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>© 2026 <b>El Minero Gris</b> — Monitoreo y Control Remoto de Granjas ASIC.</p>
+            <div class="footer-links">
+                <a href="/">Inicio</a>
+                <span>·</span>
+                <a href="/compatibilidad">Compatibilidad</a>
+                <span>·</span>
+                <a href="/privacidad">Privacidad</a>
+                <span>·</span>
+                <a href="/terminos">Términos</a>
+            </div>
+        </div>
+    </footer>
+    {% include "_lang_sync.html" %}
+</body>
+</html>

@@ -1,0 +1,1443 @@
+<style>
+    /* Cabecera Superior del Minero */
+    .top-miner-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+        padding: 14px 16px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+    }
+    .top-miner-left {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        width: 100%;
+    }
+    .btn-back-pro {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        text-decoration: none;
+        font-size: 1.15em;
+        font-weight: bold;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+    .btn-back-pro:hover {
+        border-color: var(--accent-blue);
+        background: rgba(51, 102, 255, 0.15);
+        color: var(--text-main);
+        box-shadow: 0 0 12px rgba(51, 102, 255, 0.35);
+        transform: translateX(-2px);
+    }
+    .miner-title-row,
+    .hdr-row-identity-status,
+    .hdr-right-ip-online,
+    .hdr-row-model-web,
+    .hdr-tunnel-web-wrap {
+        display: contents;
+    }
+    .miner-identity-pair {
+        order: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 0 1 auto;
+    }
+    .hdr-desktop-divider {
+        order: 5;
+        flex: 0 0 100%;
+        height: 1px;
+        background: var(--border-subtle);
+    }
+    .miner-name-h1 {
+        margin: 0;
+        font-size: 1.42em;
+        font-weight: bold;
+        color: var(--text-main);
+        letter-spacing: 0.2px;
+        line-height: 1.2;
+    }
+    .miner-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.75em;
+        font-weight: bold;
+        font-family: monospace;
+        cursor: help;
+    }
+    .miner-status-badge.online {
+        background: rgba(0, 230, 118, 0.12);
+        color: var(--accent-green);
+        border: 1px solid rgba(0, 230, 118, 0.35);
+        box-shadow: 0 0 10px rgba(0, 230, 118, 0.18);
+    }
+    .miner-status-badge.offline {
+        background: rgba(255, 82, 82, 0.14);
+        color: var(--accent-red);
+        border: 1px solid rgba(255, 82, 82, 0.4);
+    }
+    .ip-pill-top {
+        order: 2;
+        margin-right: auto;
+        font-family: monospace;
+        font-size: 0.82em;
+        padding: 4px 10px;
+        border-radius: 6px;
+    }
+    #badgeEstadoCabecera {
+        order: 3;
+    }
+    .tunnel-pill {
+        order: 4;
+    }
+    .btn-proxy-open {
+        order: 4;
+    }
+    .model-pill-top {
+        order: 6;
+        margin-right: auto;
+    }
+    .miner-header-actions {
+        order: 7;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .tunnel-pill {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.75em;
+        font-family: monospace;
+        font-weight: bold;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+    .tunnel-pill.on {
+        background: rgba(0, 230, 118, 0.12);
+        border: 1px solid rgba(0, 230, 118, 0.4);
+        color: var(--accent-green);
+    }
+    .tunnel-pill.off {
+        background: rgba(255, 179, 0, 0.12);
+        border: 1px solid rgba(255, 179, 0, 0.4);
+        color: var(--accent-gold);
+    }
+    .btn-proxy-open {
+        background: linear-gradient(135deg, rgba(51, 102, 255, 0.22) 0%, rgba(37, 99, 235, 0.12) 100%);
+        border: 1px solid rgba(96, 165, 250, 0.65);
+        color: var(--accent-blue-light);
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: 0.76em;
+        font-weight: bold;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        line-height: 1.25;
+        white-space: nowrap;
+        transition: all 0.18s ease;
+        text-decoration: none;
+    }
+    .btn-proxy-open:hover {
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);
+    }
+    .miner-pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .miner-status-badge.online .miner-pulse-dot {
+        background: var(--accent-green);
+        box-shadow: 0 0 8px var(--accent-green);
+    }
+    .miner-status-badge.offline .miner-pulse-dot {
+        background: var(--accent-red);
+    }
+
+    /* Acciones Rápidas en Cabecera (Reiniciar, Formatear, Switch LED, Switch Reposo) */
+    .miner-header-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .btn-hdr-reboot, .btn-hdr-reset {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.77em;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .btn-hdr-reboot {
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.32);
+        color: #38bdf8;
+    }
+    .btn-hdr-reboot:hover {
+        background: #0284c7;
+        color: #ffffff;
+        border-color: #38bdf8;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+        transform: translateY(-1px);
+    }
+    .btn-hdr-reboot:hover .hdr-btn-svg {
+        transform: rotate(180deg);
+    }
+    .btn-hdr-reset {
+        background: rgba(249, 115, 22, 0.08);
+        border: 1px solid rgba(249, 115, 22, 0.32);
+        color: #fb923c;
+    }
+    .btn-hdr-reset:hover {
+        background: #ea580c;
+        color: #ffffff;
+        border-color: #f97316;
+        box-shadow: 0 0 14px rgba(249, 115, 22, 0.45);
+        transform: translateY(-1px);
+    }
+    .btn-hdr-reset:hover .hdr-btn-svg {
+        transform: rotate(-45deg);
+    }
+    .hdr-btn-svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+        transition: transform 0.3s ease;
+    }
+    .hdr-switch-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        padding: 3px 9px;
+        border-radius: 16px;
+        font-size: 0.78em;
+        font-weight: 600;
+        color: var(--text-main);
+        transition: border-color 0.25s, background-color 0.25s, box-shadow 0.25s;
+    }
+    .hdr-switch-box:hover {
+        border-color: rgba(255, 255, 255, 0.22);
+    }
+    .hdr-switch-svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        color: var(--text-muted);
+        transition: color 0.25s, filter 0.25s, transform 0.25s;
+    }
+    .hdr-switch-box:hover .hdr-switch-svg {
+        color: var(--text-main);
+    }
+    /* Estilo activo interruptor LED */
+    .hdr-switch-box:has(#switchHdrLed:checked) {
+        border-color: rgba(250, 204, 21, 0.45);
+        background: rgba(250, 204, 21, 0.08);
+        box-shadow: 0 0 10px rgba(250, 204, 21, 0.15);
+    }
+    .hdr-switch-box:has(#switchHdrLed:checked) .hdr-switch-svg {
+        color: #facc15;
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.8));
+        animation: pulseBeaconLed 1.4s infinite ease-in-out;
+    }
+    /* Estilo activo interruptor Reposo (Sleep) */
+    .hdr-switch-box:has(#switchHdrReposo:checked) {
+        border-color: rgba(249, 115, 22, 0.45);
+        background: rgba(249, 115, 22, 0.08);
+        box-shadow: 0 0 10px rgba(249, 115, 22, 0.15);
+    }
+    .hdr-switch-box:has(#switchHdrReposo:checked) .hdr-switch-svg {
+        color: #f97316;
+        filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.8));
+    }
+    @keyframes pulseBeaconLed {
+        0%, 100% { opacity: 0.7; transform: scale(0.96); }
+        50% { opacity: 1; transform: scale(1.08); }
+    }
+    .hdr-switch-title {
+        user-select: none;
+    }
+    .hdr-toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 34px;
+        height: 18px;
+        margin: 0;
+        cursor: pointer;
+    }
+    .hdr-toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+        position: absolute;
+    }
+    .hdr-toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: var(--border-subtle);
+        border: 1px solid var(--border-color);
+        transition: 0.22s;
+        border-radius: 18px;
+    }
+    .hdr-toggle-slider:before {
+        position: absolute;
+        content: "";
+        height: 12px;
+        width: 12px;
+        left: 2px;
+        bottom: 2px;
+        background-color: var(--text-muted);
+        transition: 0.22s;
+        border-radius: 50%;
+    }
+    /* Slider LED */
+    .hdr-toggle-switch input:checked + .hdr-toggle-slider.led-slider {
+        background-color: rgba(250, 204, 21, 0.25);
+        border-color: #facc15;
+        box-shadow: 0 0 8px rgba(250, 204, 21, 0.4);
+    }
+    .hdr-toggle-switch input:checked + .hdr-toggle-slider.led-slider:before {
+        transform: translateX(16px);
+        background-color: #facc15;
+        box-shadow: 0 0 6px #facc15;
+    }
+    /* Slider Reposo */
+    .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider {
+        background-color: rgba(249, 115, 22, 0.25);
+        border-color: #f97316;
+        box-shadow: 0 0 8px rgba(249, 115, 22, 0.4);
+    }
+    .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before {
+        transform: translateX(16px);
+        background-color: #f97316;
+        box-shadow: 0 0 6px #f97316;
+    }
+    /* Estado badge reposo */
+    .miner-status-badge.sleep {
+        background: rgba(249, 115, 22, 0.16);
+        color: #fb923c;
+        border: 1px solid rgba(249, 115, 22, 0.45);
+    }
+    .miner-status-badge.sleep .miner-pulse-dot {
+        background: #f97316;
+        box-shadow: 0 0 8px #f97316;
+    }
+
+    .btn-edit-name-pro {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        padding: 5px 6px;
+        border-radius: 6px;
+        cursor: pointer;
+        line-height: 1;
+        transition: 0.15s;
+        flex-shrink: 0;
+    }
+    .btn-edit-name-pro svg {
+        width: 13px;
+        height: 13px;
+        display: block;
+    }
+    .btn-edit-name-pro:hover {
+        color: var(--text-main);
+        border-color: var(--accent-blue-light);
+        background: rgba(59, 130, 246, 0.16);
+    }
+
+    .miner-sub-meta {
+        display: contents;
+    }
+    .meta-pill-tag {
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-subtle);
+        padding: 4px 9px;
+        border-radius: 6px;
+        color: var(--text-secondary);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        line-height: 1.25;
+        font-family: monospace;
+        font-size: 0.82em;
+    }
+    .meta-pill-svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+        color: var(--accent-cyan);
+        opacity: 0.9;
+    }
+    .model-pill-txt {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Botón Profesional SVG de Copiar IP en Cabecera */
+    .btn-copy-ip-top {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(51, 102, 255, 0.14);
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        color: var(--accent-blue-light);
+        padding: 2px 7px;
+        border-radius: 5px;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        font-size: 0.84em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        user-select: none;
+    }
+    .btn-copy-ip-top svg {
+        width: 12px;
+        height: 12px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+    }
+    .btn-copy-ip-top:hover {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+    }
+    .btn-copy-ip-top.copied {
+        background: rgba(0, 230, 118, 0.16);
+        border-color: var(--accent-green);
+        color: var(--accent-green);
+    }
+
+    /* Edición de nombre In-Place */
+    .nombre-inline-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .input-name-inline {
+        background: var(--bg-card);
+        border: 1.5px solid #3b82f6;
+        color: var(--text-main);
+        padding: 0 10px;
+        height: 32px;
+        box-sizing: border-box;
+        border-radius: 6px;
+        font-family: inherit;
+        font-size: 1.05em;
+        font-weight: 600;
+        width: 175px;
+        max-width: 210px;
+        outline: none;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.25);
+        transition: all 0.18s ease;
+    }
+    .input-name-inline:focus {
+        border-color: #60a5fa;
+        box-shadow: 0 0 14px rgba(96, 165, 250, 0.5);
+    }
+    .btn-save-inline {
+        background: #2563eb;
+        color: #fff;
+        border: 1px solid #3b82f6;
+        padding: 0 10px;
+        height: 32px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 0.78em;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: all 0.18s ease;
+    }
+    .btn-save-inline:hover {
+        background: #1d4ed8;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
+    }
+    .btn-cancel-inline {
+        background: var(--bg-well-soft);
+        color: var(--text-muted);
+        border: 1px solid var(--border-color);
+        padding: 0 9px;
+        height: 32px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.8em;
+        font-weight: bold;
+        transition: all 0.18s ease;
+    }
+    .btn-cancel-inline:hover {
+        color: var(--accent-red);
+        border-color: var(--accent-red);
+        background: rgba(239, 68, 68, 0.12);
+    }
+    .ip-pill-top {
+        font-family: monospace;
+        font-size: 0.82em;
+        padding: 4px 10px;
+        border-radius: 6px;
+    }
+
+    /* Banner de Alerta cuando el equipo está Offline */
+    .offline-alert-pro {
+        background: linear-gradient(90deg, rgba(255, 82, 82, 0.14) 0%, rgba(255, 82, 82, 0.04) 100%);
+        border: 1px solid rgba(255, 82, 82, 0.45);
+        padding: 12px 16px;
+        border-radius: 8px;
+        color: var(--text-main);
+        font-size: 0.85em;
+        margin-bottom: 16px;
+        display: {{ 'flex' if offline else 'none' }};
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    /* Grilla de 6 Tarjetas KPI de Telemetría Superior (Estilo Profesional Compacto) */
+    .kpi-grid-pro {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+    @media (max-width: 1120px) and (min-width: 769px) {
+        .kpi-grid-pro {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    .kpi-card-pro {
+        background: var(--bg-card);
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+        cursor: help;
+        transition: all 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
+        user-select: none;
+    }
+    .kpi-card-pro:hover, .kpi-card-pro.tt-active {
+        border-color: rgba(82, 140, 255, 0.65);
+        box-shadow: var(--shadow-card);
+        transform: translateY(-1px);
+    }
+    .kpi-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .kpi-label {
+        margin: 0;
+        font-size: 0.68em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+    }
+    .kpi-mini-badge {
+        font-size: 0.66em;
+        font-family: monospace;
+        padding: 1px 5px;
+        border-radius: 8px;
+        font-weight: bold;
+    }
+    .kpi-val-main {
+        font-size: 1.15em;
+        font-weight: bold;
+        font-family: monospace;
+        margin-top: 3px;
+        color: var(--text-main);
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+        line-height: 1.2;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .kpi-unit {
+        font-size: 0.70em;
+        color: var(--text-muted);
+        font-weight: normal;
+    }
+    .kpi-sub-row {
+        margin-top: 3px;
+        font-size: 0.68em;
+        color: var(--text-muted);
+        font-family: monospace;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .kpi-progress-bg {
+        width: 100%;
+        height: 3px;
+        background: var(--border-subtle);
+        border-radius: 2px;
+        overflow: hidden;
+        margin-top: 5px;
+    }
+    .kpi-progress-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.3s ease;
+    }
+    .kpi-purple-txt { color: #c084fc; }
+    :root[data-theme="light"] .kpi-purple-txt { color: #7e22ce !important; }
+    .fans-val-mobile { display: none; }
+
+    @media (max-width: 768px) {
+        .kpi-grid-pro {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .kpi-card-pro {
+            padding: 8px 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .kpi-label {
+            font-size: clamp(9px, 2.4vw, 10.5px);
+            letter-spacing: 0.1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .kpi-mini-badge,
+        .kpi-progress-bg,
+        .kpi-sub-row {
+            display: none !important;
+        }
+        [data-top-tt="kpi_consumo"] .kpi-sub-row {
+            display: flex !important;
+            justify-content: flex-start;
+            margin-top: 2px;
+            font-size: clamp(9.5px, 2.55vw, 11px);
+        }
+        [data-top-tt="kpi_consumo"] .kpi-efi-lbl {
+            display: none;
+        }
+        .kpi-val-main {
+            font-size: clamp(12px, 3.3vw, 15px);
+            margin-top: 4px;
+            flex-wrap: wrap;
+            gap: 2px 3px;
+        }
+        [data-top-tt="kpi_cooling"] .kpi-val-main {
+            margin-top: 4px !important;
+            font-size: clamp(10px, 2.75vw, 12.5px) !important;
+            line-height: 1.25 !important;
+            word-break: break-word;
+        }
+        .fans-val-desktop { display: none; }
+        .fans-val-mobile { display: inline; }
+        .top-miner-header {
+            padding: 10px 11px;
+        }
+        .top-miner-left {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+        }
+        .hdr-desktop-divider {
+            display: none;
+        }
+        .miner-title-row,
+        .miner-sub-meta,
+        .hdr-tunnel-web-wrap {
+            display: contents;
+        }
+        .hdr-row-identity-status {
+            order: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            gap: 6px;
+            width: 100%;
+        }
+        .top-miner-header.is-editing-name .hdr-row-identity-status {
+            flex-wrap: wrap;
+        }
+        .miner-identity-pair {
+            order: initial;
+            flex: 1 1 0;
+            min-width: 0;
+            gap: 6px;
+            justify-content: flex-start;
+        }
+        .top-miner-header.is-editing-name .miner-identity-pair {
+            flex: 1 1 100%;
+        }
+        .btn-back-pro {
+            width: 29px;
+            height: 29px;
+            font-size: 1em;
+            border-radius: 7px;
+        }
+        #nombreVistaWrap {
+            min-width: 0;
+            flex: 0 1 auto;
+            max-width: 100%;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .miner-name-h1 {
+            font-size: clamp(0.95em, 3.6vw, 1.18em);
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .btn-edit-name-pro {
+            padding: 4px 5px;
+        }
+        #nombreEdicionWrap {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .input-name-inline {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: auto;
+            max-width: 100%;
+        }
+        .hdr-right-ip-online {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            flex: 0 0 auto;
+            margin-left: auto;
+        }
+        .ip-pill-top {
+            order: initial;
+            margin-right: 0;
+            font-size: clamp(9.5px, 2.5vw, 11px);
+            padding: 3px 6px;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .btn-copy-ip-top {
+            display: none !important;
+        }
+        #badgeEstadoCabecera {
+            order: initial;
+            font-size: clamp(9px, 2.4vw, 10.5px);
+            padding: 3px 7px;
+            gap: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .miner-pulse-dot {
+            width: 6px;
+            height: 6px;
+        }
+        .hdr-row-model-web {
+            order: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            gap: 6px;
+            width: 100%;
+        }
+        .model-pill-top {
+            order: initial;
+            margin-right: 0;
+            flex: 0 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            font-size: clamp(9.5px, 2.5vw, 11px);
+            padding: 4px 7px;
+            gap: 4px;
+        }
+        .tunnel-pill,
+        .btn-proxy-open {
+            order: initial;
+            flex: 0 0 auto;
+            justify-content: center;
+            font-size: clamp(9.2px, 2.45vw, 11px);
+            padding: 4px 7px;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .miner-header-actions {
+            order: 3;
+            flex: 0 0 auto;
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 5px;
+            width: 100%;
+        }
+        .miner-header-actions .btn-hdr-reboot,
+        .miner-header-actions .btn-hdr-reset,
+        .miner-header-actions .hdr-switch-box {
+            flex: 1 1 auto;
+            min-width: 0;
+            justify-content: center;
+            padding: 5px 5px;
+            gap: 4px;
+            font-size: clamp(9.8px, 2.65vw, 11.5px);
+            white-space: nowrap;
+        }
+        .miner-header-actions .hdr-btn-svg,
+        .miner-header-actions .hdr-switch-svg {
+            width: 12px;
+            height: 12px;
+        }
+        .miner-header-actions .hdr-toggle-switch {
+            width: 28px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+        .miner-header-actions .hdr-toggle-slider:before {
+            height: 10px;
+            width: 10px;
+            left: 2px;
+            bottom: 2px;
+        }
+        .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.led-slider:before,
+        .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before {
+            transform: translateX(12px);
+        }
+    }
+    @media (max-width: 390px) {
+        .kpi-grid-pro {
+            gap: 5px;
+        }
+        .kpi-card-pro {
+            padding: 7px 6px;
+        }
+        .kpi-val-main {
+            font-size: clamp(11px, 3.1vw, 13.5px);
+        }
+        [data-top-tt="kpi_cooling"] .kpi-val-main {
+            font-size: 9.8px !important;
+        }
+        .hdr-row-identity-status,
+        .hdr-row-model-web {
+            gap: 4px;
+        }
+        .btn-back-pro {
+            width: 26px;
+            height: 26px;
+            font-size: 0.92em;
+        }
+        .ip-pill-top .meta-pill-svg {
+            display: none;
+        }
+        .ip-pill-top,
+        #badgeEstadoCabecera,
+        .model-pill-top,
+        .tunnel-pill,
+        .btn-proxy-open {
+            font-size: 9px;
+            padding: 3px 5px;
+            gap: 3px;
+        }
+        .miner-header-actions {
+            gap: 3px;
+        }
+        .miner-header-actions .btn-hdr-reboot,
+        .miner-header-actions .btn-hdr-reset,
+        .miner-header-actions .hdr-switch-box {
+            padding: 4px 4px;
+            gap: 3px;
+            font-size: 9.5px;
+        }
+        .miner-header-actions .hdr-btn-svg,
+        .miner-header-actions .hdr-switch-svg {
+            width: 11px;
+            height: 11px;
+        }
+        .miner-header-actions .hdr-toggle-switch {
+            width: 24px;
+            height: 14px;
+        }
+        .miner-header-actions .hdr-toggle-slider:before {
+            height: 8px;
+            width: 8px;
+            left: 2px;
+            bottom: 2px;
+        }
+        .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.led-slider:before,
+        .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before {
+            transform: translateX(10px);
+        }
+    }
+</style>
+
+{% set hr_5s = ultimo.hashrate | default(0) | float %}
+{% set hr_30m = ultimo.hashrate_30m | default(hr_5s) | float %}
+{% set diff_hr_pct = (((hr_5s - hr_30m) / hr_30m) * 100) if hr_30m > 0 else 0.0 %}
+{% set t_max = ultimo.temp_max | default(0) | int %}
+{% set t_amb = ultimo.temp_amb | default(0) | int %}
+{% set err_hw = ultimo.errores | default(0) | int %}
+{% set efi_val = dispositivo.eficiencia | default(0) | float %}
+{% if efi_val <= 0 and hr_5s > 0 and (ultimo.consumo_w | default(0) | float) > 0 %}
+    {% set efi_val = (ultimo.consumo_w | float) / hr_5s %}
+{% endif %}
+{% if efi_val > 1000 %}{% set efi_val = efi_val / 1000.0 %}{% endif %}
+
+<!-- Cabecera del Dispositivo -->
+<div class="top-miner-header">
+    <div class="top-miner-left">
+        <div class="miner-title-row">
+            <div class="hdr-row-identity-status">
+                <div class="miner-identity-pair">
+                    <a href="/" class="btn-back-pro" data-top-tt="btn_volver">←</a>
+
+                    <!-- Modo Vista: Nombre y botón Editar -->
+                    <div id="nombreVistaWrap" class="nombre-inline-box">
+                        <h1 class="miner-name-h1" id="nombreTexto" translate="no" onclick="activarEdicionNombreInline()" style="cursor:pointer;" title="Clic para renombrar">{{ nombre }}</h1>
+                        <button type="button" class="btn-edit-name-pro" data-top-tt="btn_editar_nombre" onclick="activarEdicionNombreInline()" title="Editar nombre de este minero" aria-label="Editar nombre">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Modo Edición In-Place: Input moderado y compacto profesional -->
+                    <div id="nombreEdicionWrap" class="nombre-inline-box" style="display: none;">
+                        <input type="text" id="inputNombreInline" class="input-name-inline" maxlength="40" value="{{ nombre }}" placeholder="Nombre del minero..." onkeydown="manejarTeclaNombreInline(event)">
+                        <button type="button" id="btnGuardarNombreInline" class="btn-save-inline" onclick="guardarNombreInline()" title="Guardar (Enter)">✔ Guardar</button>
+                        <button type="button" class="btn-cancel-inline" onclick="cancelarEdicionNombreInline()" title="Cancelar (Esc)">✕</button>
+                        <span id="feedbackNombreInline" style="font-size:0.78em; font-family:monospace; font-weight:bold;"></span>
+                    </div>
+                </div>
+
+                <div class="hdr-right-ip-online">
+                    <!-- Dirección IP y botón copiar -->
+                    <span class="meta-pill-tag ip-pill-top">
+                        <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span translate="no">{{ ip }}</span>
+                        <button type="button" class="btn-copy-ip-top" onclick="copiarIpCabecera('{{ ip }}', this)" title="Copiar dirección IP">
+                            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            <span>Copiar</span>
+                        </button>
+                    </span>
+
+                    <span class="miner-status-badge {{ 'offline' if offline else ('sleep' if (es_sleep or ultimo.es_sleep) else 'online') }}" data-top-tt="badge_estado" id="badgeEstadoCabecera">
+                        <span class="miner-pulse-dot"></span>
+                        {{ 'SIN CONEXIÓN' if offline else ('EN REPOSO' if (es_sleep or ultimo.es_sleep) else 'EN LÍNEA') }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="hdr-row-model-web">
+                <span class="meta-pill-tag model-pill-top" translate="no" title="{{ modelo }}">
+                    <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+                    <span class="model-pill-txt">{{ modelo }}</span>
+                </span>
+
+                <div class="hdr-tunnel-web-wrap">
+                    {% if tunel_activo %}
+                        <span class="tunnel-pill on" data-no-live-patch="1" title="Túnel WebSocket conectado en tiempo real">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <span>Túnel Activo</span>
+                        </span>
+                    {% else %}
+                        <span class="tunnel-pill off" data-no-live-patch="1" title="El agente de esta sede no tiene túnel WebSocket conectado">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span>Sin Túnel</span>
+                        </span>
+                    {% endif %}
+                    <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open" data-no-live-patch="1">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span>Abrir Web Local ↗</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="hdr-desktop-divider" aria-hidden="true"></div>
+
+        <div class="miner-sub-meta">
+
+            <!-- Acciones Rápidas de Hardware: Reiniciar, Formatear, Interruptor LED, Interruptor Reposo (movidas a esta fila) -->
+            <div class="miner-header-actions">
+                <button type="button" class="btn-hdr-reboot" onclick="confirmarReinicioCabecera()" title="Reiniciar minero (Reboot)">
+                    <svg class="hdr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6"></path>
+                        <path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                    </svg>
+                    <span>Reiniciar</span>
+                </button>
+                <button type="button" class="btn-hdr-reset" onclick="confirmarFormateoCabecera()" title="Restablecer minero a valores de fábrica (Factory Reset)">
+                    <svg class="hdr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>Formatear</span>
+                </button>
+
+                <div class="hdr-switch-box" title="Localizar minero haciendo parpadear sus luces LED">
+                    <svg class="hdr-switch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
+                        <path d="M9 18h6"></path>
+                        <path d="M10 22h4"></path>
+                    </svg>
+                    <span class="hdr-switch-title">LED</span>
+                    <label class="hdr-toggle-switch">
+                        <input type="checkbox" id="switchHdrLed" onchange="toggleLedCabecera(this)">
+                        <span class="hdr-toggle-slider led-slider"></span>
+                    </label>
+                </div>
+
+                <div class="hdr-switch-box" title="Modo Reposo (Sleep): detiene el minado sin alertas de 0 TH">
+                    <svg class="hdr-switch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                    <span class="hdr-switch-title">Reposo</span>
+                    <label class="hdr-toggle-switch">
+                        <input type="checkbox" id="switchHdrReposo" {% if es_sleep or ultimo.es_sleep %}checked{% endif %} onchange="toggleReposoCabecera(this)">
+                        <span class="hdr-toggle-slider sleep-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Banner de Advertencia si está desconectado -->
+<div class="offline-alert-pro">
+    <div>
+        <b style="color:var(--accent-red);">⛔ Este minero no responde en la red local</b>
+        <span style="color:var(--text-muted); margin-left:6px;">Mostrando los últimos registros históricos almacenados en la base de datos.</span>
+    </div>
+    <span style="font-family:monospace; font-size:0.9em; color:var(--accent-gold);">Verifica alimentación o cable Ethernet</span>
+</div>
+
+<!-- Grilla de 6 Tarjetas KPI Superiores -->
+<div class="kpi-grid-pro">
+    <!-- 1. HASHRATE TIEMPO REAL (5s) -->
+    <div class="kpi-card-pro" data-top-tt="kpi_hr5s">
+        <div class="kpi-top-row">
+            <h4 class="kpi-label">⚡ Hashrate 5s</h4>
+            <span class="kpi-mini-badge" style="background:{{ 'rgba(0,230,118,0.12)' if diff_hr_pct >= -3 else 'rgba(255,179,0,0.15)' }}; color:{{ 'var(--accent-green)' if diff_hr_pct >= -3 else 'var(--accent-gold)' }};" translate="no">
+                {{ '+' if diff_hr_pct >= 0 else '' }}{{ "%.1f"|format(diff_hr_pct) }}%
+            </span>
+        </div>
+        <div class="kpi-val-main" style="color:#3b82f6;" translate="no">
+            {{ "%.2f"|format(hr_5s) }} <span class="kpi-unit">{{ ultimo.unidad | default('TH/s') }}</span>
+        </div>
+        <div class="kpi-progress-bg">
+            <div class="kpi-progress-fill" style="width:{{ '100' if hr_5s > 0 else '0' }}%; background:#3b82f6;"></div>
+        </div>
+    </div>
+
+    <!-- 2. HASHRATE PROMEDIO (30m) -->
+    <div class="kpi-card-pro" data-top-tt="kpi_hr30m">
+        <div class="kpi-top-row">
+            <h4 class="kpi-label">📊 Promedio 30m</h4>
+            <span class="kpi-mini-badge" style="background:rgba(56,189,248,0.12); color:var(--accent-cyan);">Estable</span>
+        </div>
+        <div class="kpi-val-main" style="color:var(--accent-cyan);" translate="no">
+            {{ "%.2f"|format(hr_30m) }} <span class="kpi-unit">{{ ultimo.unidad | default('TH/s') }}</span>
+        </div>
+        <div class="kpi-sub-row">
+            <span>Por placa:</span>
+            <b style="color:var(--text-main);" translate="no">{{ ultimo.hashrate_c0 }} {{ ultimo.unidad | default('TH/s') }}</b>
+        </div>
+    </div>
+
+    <!-- 3. TEMPERATURA MÁXIMA CHIPS -->
+    {% set col_t = 'var(--accent-red)' if t_max >= 85 else ('var(--accent-gold)' if t_max >= 75 else 'var(--accent-green)') %}
+    {% set col_t_bar = '#ff5252' if t_max >= 85 else ('#ffb300' if t_max >= 75 else '#00e676') %}
+    {% set txt_t = 'Crítica' if t_max >= 85 else ('Alerta' if t_max >= 75 else 'Óptima') %}
+    <div class="kpi-card-pro" data-top-tt="kpi_temp">
+        <div class="kpi-top-row">
+            <h4 class="kpi-label">🌡️ Temp Máx</h4>
+            <span class="kpi-mini-badge" style="background:var(--bg-well-soft); color:{{ col_t }};">{{ txt_t }}</span>
+        </div>
+        <div class="kpi-val-main" style="color:{{ col_t }};" translate="no">
+            {{ t_max }}°C
+            {% if t_amb > 0 %}
+            <span class="kpi-unit" style="color:var(--accent-green);">(Amb {{ t_amb }}°C)</span>
+            {% endif %}
+        </div>
+        <div class="kpi-progress-bg">
+            <div class="kpi-progress-fill" style="width:{{ t_max if t_max <= 100 else 100 }}%; background:{{ col_t_bar }};"></div>
+        </div>
+    </div>
+
+    <!-- 4. CONSUMO Y EFICIENCIA ENERGÉTICA -->
+    <div class="kpi-card-pro" data-top-tt="kpi_consumo">
+        <div class="kpi-top-row">
+            <h4 class="kpi-label">🔌 Consumo</h4>
+            {% if efi_val > 0 %}
+                {% if efi_val < 22 %}
+                    <span class="kpi-mini-badge" style="background:rgba(0,230,118,0.15); color:var(--accent-green); border:1px solid rgba(0,230,118,0.35);" title="Eficiencia de vanguardia (< 22 J/TH)" translate="no">🟢 {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span>
+                {% elif efi_val <= 31 %}
+                    <span class="kpi-mini-badge" style="background:rgba(56,189,248,0.15); color:#38bdf8; border:1px solid rgba(56,189,248,0.35);" title="Eficiencia óptima (22-31 J/TH)" translate="no">🔵 {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span>
+                {% elif efi_val <= 42 %}
+                    <span class="kpi-mini-badge" style="background:rgba(245,158,11,0.15); color:#f59e0b; border:1px solid rgba(245,158,11,0.35);" title="Eficiencia estándar (31-42 J/TH)" translate="no">🟡 {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span>
+                {% else %}
+                    <span class="kpi-mini-badge" style="background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.35);" title="Consumo alto (> 42 J/TH)" translate="no">🔴 {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span>
+                {% endif %}
+            {% else %}
+                <span class="kpi-mini-badge kpi-purple-txt" style="background:rgba(192,132,252,0.12);" translate="no">
+                    {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}
+                </span>
+            {% endif %}
+        </div>
+        <div class="kpi-val-main kpi-purple-txt" translate="no">
+            {{ ultimo.consumo }}
+        </div>
+        <div class="kpi-sub-row">
+            <span class="kpi-efi-lbl">Eficiencia:</span>
+            <b style="color:var(--text-main);" translate="no">{{ "%.2f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</b>
+        </div>
+    </div>
+
+    <!-- 5. ERRORES DE HARDWARE (HW) -->
+    {% set col_err = 'var(--accent-red)' if err_hw > 100 else ('var(--accent-gold)' if err_hw > 15 else 'var(--accent-green)') %}
+    <div class="kpi-card-pro" data-top-tt="kpi_errores">
+        <div class="kpi-top-row">
+            <h4 class="kpi-label">⚠️ Errores HW</h4>
+            <span class="kpi-mini-badge" style="background:var(--bg-well-soft); color:{{ col_err }};">
+                {{ 'Revisar' if err_hw > 100 else 'Normal' }}
+            </span>
+        </div>
+        <div class="kpi-val-main" style="color:{{ col_err }};" translate="no">
+            {{ "{:,}".format(err_hw) }}
+        </div>
+        <div class="kpi-sub-row">
+            <span>Desde arranque:</span>
+            <b translate="no">{{ ultimo.uptime }}</b>
+        </div>
+    </div>
+
+    <!-- 6. REFRIGERACIÓN (VENTILADORES / HYDRO) -->
+    <div class="kpi-card-pro" data-top-tt="kpi_cooling">
+        <div class="kpi-top-row">
+            <h4 class="kpi-label">🌀 Refrigeración</h4>
+            <span class="kpi-mini-badge" style="background:rgba(56,189,248,0.12); color:var(--accent-cyan);">Activa</span>
+        </div>
+        <div class="kpi-val-main" style="font-size:0.95em; margin-top:11px; color:var(--text-main); line-height:1.25;" translate="no">
+            <span class="fans-val-desktop">{{ ultimo.fans }}</span>
+            <span class="fans-val-mobile">{{ (ultimo.fans | default('') | string) | replace(' / ', '/') | replace(' RPM', 'RPM') }}</span>
+        </div>
+        <div class="kpi-sub-row" style="margin-top:8px;">
+            <span>Flujo Térmico:</span>
+            <b style="color:var(--accent-green);" translate="no">100% OK</b>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SVG_TOP_CHECK = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+    const INFO_TOOLTIPS_TOP = {
+        'btn_volver': {
+            titulo: '← Volver al Resumen General',
+            desc: 'Regresa al panel principal con la tabla completa de todos los mineros de la granja.',
+            rango: 'Atajo rápido de navegación'
+        },
+        'badge_estado': {
+            titulo: '🟢 Estado de Enlace en Tiempo Real',
+            desc: 'Indica si el agente local se comunicó con el puerto 4028/HTTP del minero en los últimos 5 minutos.',
+            rango: 'En línea = Transmisión activa cada 25s'
+        },
+        'btn_editar_nombre': {
+            titulo: '✏️ Personalizar Nombre o Ubicación',
+            desc: 'Permite asignar un alias personalizado al minero (ej: "Rack A-04" o "S19k Cliente Juan") para identificarlo rápido.',
+            rango: 'Se guarda en la base de datos de Render'
+        },
+        'kpi_hr5s': {
+            titulo: '⚡ Hashrate Instantáneo (Últimos 5 Segundos)',
+            desc: 'Velocidad de minado medida en tiempo real. La etiqueta superior muestra la variación porcentual respecto al promedio de 30 minutos.',
+            rango: 'Variación normal: ±3% respecto al promedio'
+        },
+        'kpi_hr30m': {
+            titulo: '📊 Hashrate Promedio (30 Minutos)',
+            desc: 'Media móvil oficial reportada por el firmware del equipo. Es el valor más fiable para comparar contra lo que acredita el Pool.',
+            rango: 'Debe coincidir con el hashrate nominal del modelo'
+        },
+        'kpi_temp': {
+            titulo: '🌡️ Temperatura Pico del Silicio',
+            desc: 'Lectura del chip más caliente entre todas las placas hash del equipo.',
+            rango: '🟢 < 75°C Óptima | 🟠 75-84°C Alerta | 🔴 ≥ 85°C Crítica'
+        },
+        'kpi_consumo': {
+            titulo: '🔌 Potencia Eléctrica y Eficiencia',
+            desc: 'Consumo estimado en Kilovatios (kW) de la fuente y eficiencia energética del equipo.',
+            rango: 'Menor J/TH = Mayor rentabilidad eléctrica'
+        },
+        'kpi_errores': {
+            titulo: '⚠️ Contador Acumulado de Errores HW',
+            desc: 'Total de nonces defectuosos desde que el minero se encendió. En el gráfico inferior puedes ver exactamente cuántos ocurrieron por minuto.',
+            rango: 'Se reinicia a 0 cuando el equipo hace Reboot'
+        },
+        'kpi_cooling': {
+            titulo: '🌀 Sistema de Enfriamiento (RPM / Hydro)',
+            desc: 'Velocidad en revoluciones por minuto (RPM) de los ventiladores o temperaturas de agua en modelos Hydro.',
+            rango: 'Rango normal fans: 3.500 a 6.200 RPM'
+        }
+    };
+
+    function activarEdicionNombreInline() {
+        const vWrap = document.getElementById('nombreVistaWrap');
+        const eWrap = document.getElementById('nombreEdicionWrap');
+        const input = document.getElementById('inputNombreInline');
+        const txt = document.getElementById('nombreTexto');
+        const hdr = document.querySelector('.top-miner-header');
+        if (!vWrap || !eWrap || !input) return;
+        input.value = txt ? txt.innerText.trim() : '{{ nombre }}';
+        if (hdr) hdr.classList.add('is-editing-name');
+        vWrap.style.display = 'none';
+        eWrap.style.display = 'inline-flex';
+        input.focus();
+        input.select();
+    }
+
+    function cancelarEdicionNombreInline() {
+        const vWrap = document.getElementById('nombreVistaWrap');
+        const eWrap = document.getElementById('nombreEdicionWrap');
+        const fb = document.getElementById('feedbackNombreInline');
+        const hdr = document.querySelector('.top-miner-header');
+        if (fb) fb.innerText = '';
+        if (eWrap) eWrap.style.display = 'none';
+        if (vWrap) vWrap.style.display = 'inline-flex';
+        if (hdr) hdr.classList.remove('is-editing-name');
+    }
+
+    function manejarTeclaNombreInline(ev) {
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            guardarNombreInline();
+        } else if (ev.key === 'Escape') {
+            ev.preventDefault();
+            cancelarEdicionNombreInline();
+        }
+    }
+
+    async function guardarNombreInline() {
+        const input = document.getElementById('inputNombreInline');
+        const txt = document.getElementById('nombreTexto');
+        const fb = document.getElementById('feedbackNombreInline');
+        const btnSave = document.getElementById('btnGuardarNombreInline');
+        if (!input) return;
+
+        const nuevoNombre = input.value.trim();
+        if (!nuevoNombre) {
+            input.focus();
+            return;
+        }
+
+        if (btnSave) btnSave.disabled = true;
+        if (fb) {
+            fb.style.color = 'var(--accent-cyan)';
+            fb.innerText = 'Guardando...';
+        }
+
+        try {
+            const resp = await fetch('/guardar_nombre', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ ip: '{{ ip }}', nombre: nuevoNombre })
+            });
+
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const res = await resp.json().catch(() => ({ status: 'ok' }));
+
+            if (txt) {
+                txt.innerText = (res.nombre || nuevoNombre);
+            }
+            if (fb) {
+                fb.style.color = 'var(--accent-green)';
+                fb.innerText = '✔ Guardado';
+            }
+            setTimeout(() => {
+                cancelarEdicionNombreInline();
+                if (btnSave) btnSave.disabled = false;
+            }, 300);
+        } catch (e) {
+            console.error('Error guardando nombre:', e);
+            if (fb) {
+                fb.style.color = 'var(--accent-red)';
+                fb.innerText = 'Error';
+            }
+            if (btnSave) btnSave.disabled = false;
+        }
+    }
+
+    function copiarIpCabecera(ipTxt, btnEl) {
+        if (!ipTxt) return;
+        navigator.clipboard.writeText(ipTxt).then(() => {
+            const origHtml = btnEl.innerHTML;
+            btnEl.classList.add('copied');
+            btnEl.innerHTML = `${SVG_TOP_CHECK}<span>Copiado</span>`;
+            setTimeout(() => {
+                btnEl.classList.remove('copied');
+                btnEl.innerHTML = origHtml;
+            }, 1500);
+        });
+    }
+
+    function confirmarReinicioCabecera() {
+        if (typeof ejecutarComandoPro === 'function') {
+            ejecutarComandoPro(
+                '🔄 Reiniciar Minero',
+                '¿Estás seguro de REINICIAR (Reboot) el minero {{ ip }}?',
+                '/cmd/{{ ip }}/restart',
+                'Orden de reinicio enviada',
+                true
+            );
+        } else if (confirm('¿Estás seguro de REINICIAR el minero {{ ip }}?')) {
+            fetch('/cmd/{{ ip }}/restart').then(() => {
+                alert('Orden de reinicio enviada.');
+                setTimeout(() => location.reload(), 2000);
+            });
+        }
+    }
+
+    function confirmarFormateoCabecera() {
+        if (typeof ejecutarComandoPro === 'function') {
+            ejecutarComandoPro(
+                '🧹 Formatear Minero (Factory Reset)',
+                '¿Estás seguro de RESTABLECER DE FÁBRICA este minero ({{ ip }})? Esto borrará las configuraciones y pools personalizadas regresándolo a sus valores originales.',
+                '/cmd/{{ ip }}/reset',
+                'Orden de formateo de fábrica enviada',
+                true
+            );
+        } else if (confirm('¿Estás seguro de FORMATEAR DE FÁBRICA el minero {{ ip }}? Borrará configuraciones personalizadas.')) {
+            fetch('/cmd/{{ ip }}/reset').then(() => {
+                alert('Orden de formateo enviada.');
+                setTimeout(() => location.reload(), 3000);
+            });
+        }
+    }
+
+    function toggleLedCabecera(chk) {
+        const encender = chk.checked;
+        try { sessionStorage.setItem('emg_led_{{ ip }}', encender ? '1' : '0'); } catch(e) {}
+        const agParam = "{{ agent_id | default(extra.agent_id | default('')) }}";
+        const url = (encender ? '/cmd/{{ ip }}/blink' : '/cmd/{{ ip }}/blink_off') + (agParam ? '?agent=' + encodeURIComponent(agParam) : '');
+        fetch(url)
+            .then(r => {
+                if (!r.ok) throw new Error('Error al enviar orden de LED');
+            })
+            .catch(() => {
+                chk.checked = !encender;
+                try { sessionStorage.setItem('emg_led_{{ ip }}', !encender ? '1' : '0'); } catch(e) {}
+                alert('No se pudo enviar la orden de LED.');
+            });
+    }
+
+    (function(){
+        try {
+            const sw = document.getElementById('switchHdrLed');
+            if (sw && sessionStorage.getItem('emg_led_{{ ip }}') === '1') {
+                sw.checked = true;
+            }
+        } catch(e) {}
+    })();
+
+    function toggleReposoCabecera(chk) {
+        const activarSleep = chk.checked;
+        const titulo = activarSleep ? '🌙 Activar Modo Reposo' : '▶ Reanudar Modo Normal';
+        const msg = activarSleep
+            ? '¿Poner en modo Reposo (Sleep) este minero? Las placas hash se apagarán reduciendo el consumo al mínimo y NO se enviarán alertas de 0 TH.'
+            : '¿Reanudar minado en Modo Normal? Las placas hash volverán a encenderse.';
+        const agParam = "{{ agent_id | default(extra.agent_id | default('')) }}";
+        const url = (activarSleep ? '/cmd/{{ ip }}/sleep' : '/cmd/{{ ip }}/normal') + (agParam ? '?agent=' + encodeURIComponent(agParam) : '');
+
+        if (typeof ejecutarComandoPro === 'function') {
+            ejecutarComandoPro(
+                titulo,
+                msg,
+                url,
+                activarSleep ? 'Modo Reposo activado' : 'Modo Normal activado',
+                true,
+                null,
+                function() { chk.checked = !activarSleep; }
+            );
+        } else {
+            if (confirm(msg)) {
+                fetch(url).then(() => setTimeout(() => location.reload(), 2000));
+            } else {
+                chk.checked = !activarSleep;
+            }
+        }
+    }
+
+    window.addEventListener('load', function() {
+        document.querySelectorAll('[data-top-tt]').forEach(el => {
+            const key = el.getAttribute('data-top-tt');
+            const info = INFO_TOOLTIPS_TOP[key];
+            if (!info) return;
+
+            el.addEventListener('mouseenter', function() {
+                if (typeof mostrarSmartTooltip === 'function') {
+                    mostrarSmartTooltip(el, info);
+                }
+            });
+            el.addEventListener('mouseleave', function() {
+                if (typeof ocultarSmartTooltip === 'function') {
+                    ocultarSmartTooltip();
+                }
+            });
+            el.addEventListener('click', function(e) {
+                if (el.tagName !== 'A' && el.tagName !== 'BUTTON' && typeof mostrarSmartTooltip === 'function') {
+                    e.stopPropagation();
+                    mostrarSmartTooltip(el, info);
+                }
+            });
+        });
+    });
+</script>

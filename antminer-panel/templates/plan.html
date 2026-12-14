@@ -1,0 +1,1139 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    .billing-container {
+        max-width: 1280px;
+        margin: 0 auto 30px auto;
+    }
+
+    .billing-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 18px;
+        padding: 16px 20px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    }
+    .billing-header-left {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+    }
+    .billing-header-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #38bdf8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .billing-header h1 {
+        margin: 0;
+        font-size: 1.42em;
+        font-weight: 800;
+        color: var(--text-main);
+        letter-spacing: -0.25px;
+        line-height: 1.2;
+    }
+    .billing-subtitle {
+        font-size: 0.85em;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+    .billing-subtitle b {
+        color: var(--accent-blue-light, #60a5fa);
+    }
+
+    .wallet-chip {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: var(--bg-well);
+        border: 1px solid var(--border-color);
+        padding: 8px 14px;
+        border-radius: 12px;
+    }
+    .wallet-chip-meta small {
+        display: block;
+        font-size: 0.68em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+    .wallet-chip-meta strong {
+        font-size: 1.2em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent-green, #10b981);
+    }
+    .btn-quick-recharge {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #fff;
+        border: 1px solid rgba(96, 165, 250, 0.45);
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 0.82em;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: transform 0.15s, opacity 0.15s;
+        white-space: nowrap;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-quick-recharge:hover { transform: translateY(-1px); opacity: 0.95; }
+    }
+    .btn-quick-recharge:active { transform: scale(0.97); }
+
+    /* Tarjeta Tu Uso */
+    .usage-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+    .usage-title {
+        font-size: 0.94em;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .usage-ico {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: rgba(59, 130, 246, 0.12);
+        color: var(--accent-blue-light, #60a5fa);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .usage-row {
+        margin-bottom: 14px;
+    }
+    .usage-row:last-child {
+        margin-bottom: 0;
+    }
+    .usage-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.82em;
+        margin-bottom: 6px;
+    }
+    .usage-label {
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+    .usage-val {
+        color: var(--text-main);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+    }
+    .progress-bar-bg {
+        background: var(--bg-well-deep);
+        border: 1px solid var(--border-subtle);
+        height: 8px;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+    .progress-bar-fill {
+        background: linear-gradient(90deg, #3b82f6, #06b6d4);
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.4s ease;
+    }
+
+    /* Grid de Planes (4 Columnas) */
+    .plans-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    @media (max-width: 1100px) {
+        .plans-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    @media (max-width: 640px) {
+        .plans-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .plan-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 22px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .plan-card:hover {
+            border-color: rgba(59, 130, 246, 0.45);
+            transform: translateY(-2px);
+        }
+    }
+    .plan-card.current {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 1px #2563eb, 0 8px 24px rgba(37, 99, 235, 0.16);
+    }
+    .plan-card.popular {
+        border-color: rgba(59, 130, 246, 0.42);
+    }
+    .plan-card.custom-card {
+        border-color: rgba(99, 102, 241, 0.45);
+        background: linear-gradient(180deg, rgba(99, 102, 241, 0.08) 0%, var(--bg-card) 48%);
+    }
+
+    .plan-card-tag {
+        position: absolute;
+        top: -10px;
+        right: 16px;
+        background: #2563eb;
+        color: #fff;
+        font-size: 0.68em;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .plan-name {
+        font-size: 1.15em;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+    .plan-price-row {
+        margin-bottom: 18px;
+    }
+    .plan-price-val {
+        font-size: 2.05em;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-main);
+        letter-spacing: -0.5px;
+        line-height: 1;
+    }
+    .plan-price-val small {
+        font-size: 0.42em;
+        font-weight: 600;
+        color: var(--text-muted);
+        letter-spacing: normal;
+    }
+
+    .plan-features {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 22px 0;
+        font-size: 0.84em;
+        color: var(--text-secondary);
+        flex: 1;
+    }
+    .plan-features li {
+        margin-bottom: 10px;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        line-height: 1.4;
+    }
+    .plan-features li .check-icon {
+        color: var(--accent-green, #10b981);
+        flex-shrink: 0;
+        margin-top: 2px;
+        display: inline-flex;
+    }
+
+    /* Stepper editable de 10 en 10 ASICs */
+    .stepper-wrap {
+        background: var(--bg-well);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 16px;
+        text-align: center;
+    }
+    .stepper-title {
+        font-size: 0.70em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+    .stepper-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+    }
+    .stepper-btn {
+        background: var(--bg-well-soft);
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        font-size: 1.2em;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .stepper-btn:hover { background: rgba(59, 130, 246, 0.18); border-color: rgba(59, 130, 246, 0.45); }
+    .stepper-btn:active { transform: scale(0.95); }
+    .stepper-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .stepper-count {
+        font-size: 1.25em;
+        font-weight: 800;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent-blue-light, #60a5fa);
+        min-width: 90px;
+    }
+    .stepper-hint {
+        font-size: 0.68em;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    /* Botones de Planes */
+    .btn-plan {
+        width: 100%;
+        padding: 11px 16px;
+        border-radius: 9px;
+        font-size: 0.88em;
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        border: 1px solid transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+    }
+    .btn-plan:active { transform: scale(0.98); }
+    .btn-plan-outline {
+        background: var(--bg-well);
+        color: var(--text-muted);
+        border-color: var(--border-color);
+    }
+    .btn-plan-outline.active {
+        background: rgba(37, 99, 235, 0.12);
+        color: var(--accent-blue-light, #60a5fa);
+        border-color: #2563eb;
+        cursor: default;
+    }
+    .btn-plan-action {
+        background: var(--bg-well-soft);
+        color: var(--text-main);
+        border-color: var(--border-color);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-plan-action:hover {
+            background: #2563eb;
+            border-color: #3b82f6;
+            color: #fff;
+        }
+    }
+    .btn-plan-primary {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #fff;
+        border-color: rgba(96, 165, 250, 0.4);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-plan-primary:hover {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+        }
+    }
+
+    /* Nota al pie */
+    .pricing-footer-note {
+        text-align: center;
+        font-size: 0.78em;
+        color: var(--text-muted);
+        margin: 18px 0 24px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    /* Sección de Cupón Promocional */
+    .coupon-bar {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 22px;
+    }
+    .coupon-info b {
+        color: var(--text-main);
+        font-size: 0.95em;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .coupon-info p {
+        margin: 4px 0 0 0;
+        font-size: 0.80em;
+        color: var(--text-muted);
+    }
+    .coupon-form {
+        display: flex;
+        gap: 8px;
+    }
+    .coupon-input {
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 700;
+        text-transform: uppercase;
+        width: 140px;
+        outline: none;
+    }
+    .coupon-input:focus { border-color: #10b981; }
+    .btn-coupon-apply {
+        background: #10b981;
+        color: #042f2e;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-weight: 800;
+        font-size: 0.84em;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .btn-coupon-apply:hover { background: #34d399; }
+
+    /* Modal / Caja de Pago USDT */
+    .pay-checkout-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 22px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+    .pay-checkout-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+    .pay-checkout-header h2 {
+        margin: 0;
+        font-size: 1.12em;
+        color: var(--text-main);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .preset-chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+    .preset-chip {
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 700;
+        font-size: 0.84em;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .preset-chip:hover, .preset-chip.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #fff;
+    }
+    .pay-input-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+    @media (max-width: 600px) {
+        .pay-input-row { grid-template-columns: 1fr; }
+    }
+    .pay-input, .pay-select {
+        width: 100%;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        outline: none;
+        box-sizing: border-box;
+    }
+    .pay-input:focus, .pay-select:focus { border-color: #3b82f6; }
+
+    .pay-qr-box {
+        display: none;
+        background: var(--bg-well);
+        border: 1px solid rgba(59, 130, 246, 0.4);
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        margin-top: 18px;
+    }
+    .pay-addr-text {
+        background: var(--bg-well-deep);
+        border: 1px solid var(--border-color);
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-family: monospace;
+        font-size: 0.82em;
+        color: var(--accent-green, #34d399);
+        word-break: break-all;
+        margin: 10px 0;
+    }
+    .pay-badge-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.78em;
+        font-weight: bold;
+        font-family: monospace;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #f59e0b;
+        margin-top: 10px;
+    }
+    .pay-badge-live.ok {
+        background: rgba(16, 185, 129, 0.14);
+        border-color: rgba(16, 185, 129, 0.45);
+        color: var(--accent-green, #10b981);
+    }
+
+    /* Tabla de Historial */
+    .hist-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+    }
+    .hist-table {
+        width: 100%;
+        min-width: 520px;
+        border-collapse: collapse;
+        font-size: 0.84em;
+    }
+    .hist-table th {
+        text-align: left;
+        padding: 10px 12px;
+        background: var(--bg-well-soft);
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border-subtle);
+        font-size: 0.75em;
+        text-transform: uppercase;
+    }
+    .hist-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--text-secondary);
+    }
+    .table-swipe-hint {
+        display: none;
+        font-size: 0.72em;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        align-items: center;
+        gap: 5px;
+    }
+
+    :root[data-theme="light"] .billing-header-ico {
+        background: rgba(2, 132, 199, 0.12);
+        border-color: rgba(2, 132, 199, 0.3);
+        color: #0284c7;
+    }
+    :root[data-theme="light"] .wallet-chip-meta strong { color: #047857; }
+    :root[data-theme="light"] .btn-plan-outline.active { color: #1d4ed8; }
+    :root[data-theme="light"] .stepper-count { color: #1d4ed8; }
+    :root[data-theme="light"] .billing-subtitle b { color: #1d4ed8; }
+
+    @media (max-width: 768px) {
+        .billing-header { padding: 14px; gap: 12px; }
+        .billing-header-ico { width: 30px; height: 30px; border-radius: 8px; }
+        .billing-header h1 { font-size: 1.2em; }
+        .wallet-chip { width: 100%; justify-content: space-between; box-sizing: border-box; }
+        .coupon-form { width: 100%; }
+        .coupon-input { flex: 1; min-width: 0; font-size: 16px; }
+        .pay-input, .pay-select { font-size: 16px; }
+        .table-swipe-hint { display: inline-flex; }
+    }
+</style>
+
+<div class="billing-container">
+    <!-- Header -->
+    <div class="billing-header">
+        <div class="billing-header-left">
+            <span class="billing-header-ico" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            </span>
+            <div>
+                <h1>Plan y facturación</h1>
+                <div class="billing-subtitle">
+                    Estás en el plan <b>{{ current_plan|default('Free', true) }}</b>
+                    {% if pro_dias_restantes %}
+                    · <span style="color:var(--accent-green, #10b981); font-weight:600;">{{ pro_dias_restantes }} días activos (hasta {{ pro_hasta|default('', true) }})</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="wallet-chip">
+            <div class="wallet-chip-meta">
+                <small>Saldo Disponible</small>
+                <strong translate="no">${{ "%.2f"|format(saldo|default(0.0, true)|float) }} USDT</strong>
+            </div>
+            <button type="button" class="btn-quick-recharge" onclick="abrirRecargaUsdt(6)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Recargar</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Tu Uso -->
+    <div class="usage-card">
+        <div class="usage-title">
+            <span class="usage-ico" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </span>
+            <span>Tu uso actual</span>
+        </div>
+        {% set g_usadas = granjas_usadas|default(0, true)|int %}
+        {% set g_max = granjas_max|default(1, true)|int %}
+        {% set m_usados = mineros_usados|default(0, true)|int %}
+        {% set m_max = limite_mineros_efectivo|default(3, true)|int %}
+        <div class="usage-row">
+            <div class="usage-meta">
+                <span class="usage-label">Granjas</span>
+                <span class="usage-val">{{ g_usadas }} / {{ g_max }}</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width: {{ [((g_usadas / g_max) * 100)|round, 100]|min if g_max > 0 else 100 }}%;"></div>
+            </div>
+        </div>
+        <div class="usage-row">
+            <div class="usage-meta">
+                <span class="usage-label">Mineros</span>
+                <span class="usage-val">{{ m_usados }} / {{ m_max }}</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width: {{ [((m_usados / m_max) * 100)|round, 100]|min if m_max > 0 else 100 }}%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grid de 4 Planes -->
+    <div class="plans-grid">
+        <!-- 1. GRATIS -->
+        <div class="plan-card {{ 'current' if current_plan == 'Free' else '' }}">
+            <div>
+                <div class="plan-name">Gratis</div>
+                <div class="plan-price-row">
+                    <div class="plan-price-val">Gratis</div>
+                </div>
+                <ul class="plan-features">
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>1 granja</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Hasta 3 mineros</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Monitorización en directo y control remoto</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Alertas en el panel de control y Telegram</span></li>
+                </ul>
+            </div>
+            <div>
+                <button type="button" class="btn-plan btn-plan-outline {{ 'active' if current_plan == 'Free' else '' }}" disabled>
+                    {{ '✓ Plan actual' if current_plan == 'Free' else 'Plan Base' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. INICIO (3 USD / 10 ASIC) -->
+        <div class="plan-card {{ 'current' if current_plan == 'Inicio' else '' }}">
+            <div>
+                <div class="plan-name">Inicio</div>
+                <div class="plan-price-row">
+                    <div class="plan-price-val">3 $ <small>/mes</small></div>
+                </div>
+                <ul class="plan-features">
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>2 granjas</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Hasta 10 mineros ASIC</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Gratis</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Watchdog automático de reinicio</span></li>
+                </ul>
+            </div>
+            <div>
+                <button type="button" class="btn-plan btn-plan-action" onclick="activarPlanConfirmado('inicio', 10, 3)">
+                    {{ '✓ Activo' if current_plan == 'Inicio' else 'Mejorar a Inicio' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. PRO (6 USD / 20 ASIC) -->
+        <div class="plan-card popular {{ 'current' if current_plan == 'Pro' else '' }}">
+            <span class="plan-card-tag">POPULAR</span>
+            <div>
+                <div class="plan-name">Pro</div>
+                <div class="plan-price-row">
+                    <div class="plan-price-val">6 $ <small>/mes</small></div>
+                </div>
+                <ul class="plan-features">
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>5 granjas</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Hasta 20 mineros ASIC</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Inicio</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Mapa de Racks y Enlaces de Hosting</span></li>
+                </ul>
+            </div>
+            <div>
+                <button type="button" class="btn-plan btn-plan-action" onclick="activarPlanConfirmado('pro', 20, 6)">
+                    {{ '✓ Activo' if current_plan == 'Pro' else 'Mejorar a Pro' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. PERSONALIZADO / A MEDIDA (DE 10 EN 10 ASIC) -->
+        <div class="plan-card custom-card {{ 'current' if 'Personalizado' in (current_plan|default('', true)) else '' }}">
+            <span class="plan-card-tag" style="background:#4f46e5;">★ A MEDIDA</span>
+            <div>
+                <div class="plan-name">Personalizado</div>
+                <div class="plan-price-row">
+                    <div class="plan-price-val"><span id="customPriceTxt">9</span> $ <small>/mes</small></div>
+                </div>
+
+                <!-- Stepper editable de 10 en 10 -->
+                <div class="stepper-wrap">
+                    <div class="stepper-title">Capacidad deseada</div>
+                    <div class="stepper-row">
+                        <button type="button" class="stepper-btn" onclick="modificarAsicsCustom(-10)">−</button>
+                        <div class="stepper-count"><span id="customAsicNum">30</span> ASICs</div>
+                        <button type="button" class="stepper-btn" onclick="modificarAsicsCustom(10)">+</button>
+                    </div>
+                    <div class="stepper-hint">$3 USD cada 10 equipos</div>
+                </div>
+
+                <ul class="plan-features">
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Granjas ilimitadas</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><span id="customAsicFeatTxt">Hasta 30 mineros</span> ASIC</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Alertas instantáneas por caída o temperatura</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Soporte prioritario dedicado</span></li>
+                </ul>
+            </div>
+            <div>
+                <button type="button" class="btn-plan btn-plan-primary" onclick="activarPlanCustom()">
+                    Mejorar a Medida
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="pricing-footer-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green, #10b981)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Pagos seguros con USDT Crypto (TRC20, BSC, Solana) · Sin contratos ni tarjeta · Precios en USD</span>
+    </div>
+
+    <!-- Barra de Cupón Promocional (PRO10 hasta 1-Feb-2027) -->
+    <div class="coupon-bar">
+        <div class="coupon-info">
+            <b>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                <span>¿Tienes un cupón promocional?</span>
+            </b>
+            <p>Usa el código <code style="color:var(--accent-green, #10b981); font-weight:bold;">PRO10</code> para activar 10 máquinas gratis hasta el 1 de febrero de 2027.</p>
+        </div>
+        <div class="coupon-form">
+            <input type="text" id="cuponCodigo" class="coupon-input" placeholder="PRO10" value="PRO10">
+            <button type="button" id="btnCanjearCupon" class="btn-coupon-apply" onclick="canjearCupon()">Aplicar Cupón</button>
+        </div>
+    </div>
+    <div id="cuponMsg" style="font-size:0.86em; font-weight:bold; margin:-14px 0 18px 0; text-align:right;"></div>
+
+    <!-- Módulo de Recarga USDT / Checkout -->
+    <div class="pay-checkout-card" id="payCheckoutSection">
+        <div class="pay-checkout-header">
+            <div>
+                <h2>
+                    <span class="usage-ico" style="background:rgba(16,185,129,0.12); color:var(--accent-green, #10b981);" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    </span>
+                    <span>Recargar Saldo con USDT</span>
+                </h2>
+                <div style="font-size:0.82em; color:var(--text-muted); margin-top:4px;">
+                    El saldo se acredita automáticamente al recibir 1 confirmación de la red blockchain (1 a 3 minutos).
+                </div>
+            </div>
+            <div id="checkoutNotice" style="font-size:0.84em; font-weight:700; color:#f59e0b;"></div>
+        </div>
+
+        <div class="preset-chips">
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(3)">$3 USDT</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(6)">$6 USDT</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(9)">$9 USDT</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(15)">$15 USDT</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(30)">$30 USDT</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(50)">$50 USDT</button>
+        </div>
+
+        <div class="pay-input-row">
+            <div>
+                <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Monto a recargar (USDT)</label>
+                <input type="number" id="usdtMonto" class="pay-input" value="6" min="3" max="5000" step="1">
+            </div>
+            <div>
+                <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Red de Depósito</label>
+                <select id="usdtRed" class="pay-select">
+                    <option value="usdttrc20">USDT — Red TRC20 (Tron)</option>
+                    <option value="usdtbsc">USDT — Red BEP20 (Binance Smart Chain)</option>
+                    <option value="usdtsol">USDT — Red Solana</option>
+                </select>
+            </div>
+        </div>
+
+        <button type="button" id="btnGenerarUsdt" class="btn-plan btn-plan-primary" onclick="generarPagoUsdt()" style="padding:13px; font-size:0.95em;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/><line x1="2" y1="8.5" x2="22" y2="8.5"/></svg>
+            <span>Generar Dirección de Pago USDT</span>
+        </button>
+        <div id="usdtErr" style="color:var(--accent-red, #f87171); font-size:0.84em; margin-top:8px; display:none;"></div>
+
+        <div id="usdtPayBox" class="pay-qr-box">
+            <div style="font-size:0.88em; color:var(--text-secondary);">Envía exactamente <b id="payExactAmount" style="color:var(--text-main); font-size:1.15em;"></b> en <span id="payRedLbl" style="color:var(--accent-blue-light, #60a5fa); font-weight:700;"></span>:</div>
+            <img id="payQrImg" src="" alt="QR USDT" style="width:160px; height:160px; border-radius:8px; margin:14px auto 6px auto; display:block; background:#fff; padding:6px;">
+            <div id="payAddressTxt" class="pay-addr-text" translate="no"></div>
+            <button type="button" class="preset-chip" onclick="copiarDireccionUsdt(this)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copiar Dirección</span>
+            </button>
+            <div>
+                <span id="payStatusBadge" class="pay-badge-live">Esperando depósito en la red...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historial de Pagos -->
+    <div class="usage-card" style="padding:18px 20px;">
+        <div class="usage-title" style="margin-bottom:12px;">
+            <span class="usage-ico" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+            <span>Historial de Recargas USDT</span>
+        </div>
+        <div class="table-swipe-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Desliza horizontalmente para ver todas las columnas</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="hist-scroll">
+            <table class="hist-table">
+                <thead>
+                    <tr>
+                        <th>Orden</th>
+                        <th>Monto</th>
+                        <th>Moneda / Red</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody id="histPagosBody">
+                    <tr><td colspan="5" style="color:var(--text-muted);">Cargando historial...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let saldoActual = {{ saldo|float }};
+    let asicsCustom = 30;
+    let currentOrderId = null;
+    let pollPagoTimer = null;
+
+    // Modificar cantidad de ASICs en el plan personalizado (de 10 en 10)
+    function modificarAsicsCustom(delta) {
+        asicsCustom += delta;
+        if (asicsCustom < 30) asicsCustom = 30;
+        if (asicsCustom > 1000) asicsCustom = 1000;
+
+        const costoMensual = Math.round((asicsCustom / 10) * 3);
+        document.getElementById('customAsicNum').innerText = asicsCustom;
+        document.getElementById('customPriceTxt').innerText = costoMensual;
+        document.getElementById('customAsicFeatTxt').innerText = `Hasta ${asicsCustom} mineros`;
+    }
+
+    function seleccionarPresetMonto(v) {
+        document.getElementById('usdtMonto').value = v;
+        document.querySelectorAll('.preset-chip').forEach(c => {
+            c.classList.remove('active');
+            if (c.innerText.includes('$' + v)) c.classList.add('active');
+        });
+    }
+
+    function abrirRecargaUsdt(montoSugerido) {
+        seleccionarPresetMonto(montoSugerido || 6);
+        const el = document.getElementById('payCheckoutSection');
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    // Activar plan Inicio ($3) o Pro ($6)
+    async function activarPlanConfirmado(planTipo, asics, costo) {
+        if (saldoActual < costo) {
+            const faltante = (costo - saldoActual).toFixed(2);
+            document.getElementById('checkoutNotice').innerText = `⚠️ Te faltan $${faltante} USDT para activar el Plan ${planTipo.toUpperCase()}.`;
+            abrirRecargaUsdt(Math.ceil(costo - saldoActual));
+            return;
+        }
+
+        if (!confirm(`¿Deseas activar el Plan ${planTipo.toUpperCase()} (${asics} ASICs) por $${costo} USDT por 30 días?`)) {
+            return;
+        }
+
+        ejecutarActivacionPlan(planTipo, asics, 1);
+    }
+
+    // Activar plan Personalizado
+    function activarPlanCustom() {
+        const costo = Math.round((asicsCustom / 10) * 3);
+        if (saldoActual < costo) {
+            const faltante = (costo - saldoActual).toFixed(2);
+            document.getElementById('checkoutNotice').innerText = `⚠️ Te faltan $${faltante} USDT para activar el Plan Personalizado (${asicsCustom} ASICs).`;
+            abrirRecargaUsdt(Math.ceil(costo - saldoActual));
+            return;
+        }
+
+        if (!confirm(`¿Deseas activar el Plan Personalizado (${asicsCustom} ASICs) por $${costo} USDT por 30 días?`)) {
+            return;
+        }
+
+        ejecutarActivacionPlan('custom', asicsCustom, 1);
+    }
+
+    async function ejecutarActivacionPlan(planTipo, asics, meses) {
+        try {
+            const r = await fetch('/api/plan/activar_plan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ plan: planTipo, asics: asics, meses: meses })
+            });
+            const j = await r.json();
+            if (j.ok) {
+                alert(j.msg || '¡Plan activado con éxito!');
+                window.location.reload();
+            } else {
+                alert('⚠️ ' + (j.msg || 'No se pudo activar el plan.'));
+                if (j.saldo_insuficiente) {
+                    abrirRecargaUsdt(Math.ceil(j.faltante || 6));
+                }
+            }
+        } catch (e) {
+            alert('⚠️ Error de conexión con el servidor.');
+        }
+    }
+
+    // Canje de Cupón
+    async function canjearCupon() {
+        const inp = document.getElementById('cuponCodigo');
+        const btn = document.getElementById('btnCanjearCupon');
+        const msg = document.getElementById('cuponMsg');
+        const codigo = (inp.value || '').trim();
+        if (!codigo) {
+            msg.style.color = '#f87171';
+            msg.innerText = '⚠️ Ingresa el código del cupón.';
+            inp.focus();
+            return;
+        }
+        btn.disabled = true;
+        btn.innerText = '⏳ Aplicando...';
+        msg.innerText = '';
+        try {
+            const r = await fetch('/api/plan/canjear_cupon', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ codigo })
+            });
+            const j = await r.json();
+            if (j.ok) {
+                msg.style.color = '#10b981';
+                msg.innerText = j.msg;
+                setTimeout(() => window.location.reload(), 2000);
+            } else {
+                msg.style.color = '#f87171';
+                msg.innerText = '⚠️ ' + (j.msg || 'Cupón inválido.');
+            }
+        } catch (e) {
+            msg.style.color = '#f87171';
+            msg.innerText = '⚠️ Error de conexión.';
+        } finally {
+            btn.disabled = false;
+            btn.innerText = 'Aplicar Cupón';
+        }
+    }
+
+    // Generar Pago USDT
+    async function generarPagoUsdt() {
+        const btn = document.getElementById('btnGenerarUsdt');
+        const err = document.getElementById('usdtErr');
+        const box = document.getElementById('usdtPayBox');
+        const monto = parseFloat(document.getElementById('usdtMonto').value) || 0;
+        const red = document.getElementById('usdtRed').value;
+
+        err.style.display = 'none';
+        btn.disabled = true;
+        btn.innerText = '⏳ Generando orden segura...';
+
+        try {
+            const r = await fetch('/api/pagos/crear_usdt', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ monto, red })
+            });
+            const j = await r.json();
+            if (!j.ok) {
+                err.innerText = '⚠️ ' + (j.msg || 'Error creando orden');
+                err.style.display = 'block';
+                return;
+            }
+            currentOrderId = j.order_id;
+            document.getElementById('payExactAmount').innerText = `${j.pay_amount} USDT`;
+            document.getElementById('payRedLbl').innerText = j.red_label;
+            document.getElementById('payAddressTxt').innerText = j.pay_address;
+            document.getElementById('payQrImg').src = j.qr_b64 || ('https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(j.pay_address));
+            const st = document.getElementById('payStatusBadge');
+            st.className = 'pay-badge-live';
+            st.innerText = 'Esperando depósito en la red...';
+            box.style.display = 'block';
+
+            cargarHistorialPagos();
+            if (pollPagoTimer) clearInterval(pollPagoTimer);
+            pollPagoTimer = setInterval(verificarEstadoPago, 10000);
+        } catch (e) {
+            err.innerText = 'Error de conexión con el servidor.';
+            err.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/><line x1="2" y1="8.5" x2="22" y2="8.5"/></svg><span>Generar Dirección de Pago USDT</span>';
+        }
+    }
+
+    async function verificarEstadoPago() {
+        if (!currentOrderId) return;
+        try {
+            const r = await fetch('/api/pagos/estado/' + encodeURIComponent(currentOrderId));
+            const j = await r.json();
+            const st = document.getElementById('payStatusBadge');
+            if (j.ok && j.estado === 'pagado') {
+                st.className = 'pay-badge-live ok';
+                st.innerText = '¡Depósito confirmado! Saldo acreditado.';
+                clearInterval(pollPagoTimer);
+                setTimeout(() => window.location.reload(), 2000);
+            } else if (j.ok && j.estado) {
+                st.innerText = 'Estado: ' + j.estado;
+            }
+        } catch (e) {}
+    }
+
+    function copiarDireccionUsdt(btn) {
+        const addr = (document.getElementById('payAddressTxt').innerText || '').trim();
+        if (!addr) return;
+        const marcarCopiada = () => {
+            const orig = btn.innerHTML;
+            btn.innerText = 'Copiada';
+            setTimeout(() => { btn.innerHTML = orig; }, 2000);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(addr).then(marcarCopiada).catch(() => {});
+        } else {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = addr;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                marcarCopiada();
+            } catch (e) {}
+        }
+    }
+
+    async function cargarHistorialPagos() {
+        const tb = document.getElementById('histPagosBody');
+        try {
+            const r = await fetch('/api/pagos/historial');
+            const j = await r.json();
+            const list = (j && j.pagos) ? j.pagos : [];
+            if (list.length === 0) {
+                tb.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Sin recargas USDT registradas aún.</td></tr>';
+                return;
+            }
+            tb.innerHTML = list.map(p => {
+                const color = p.estado === 'pagado' ? '#10b981' : '#fbbf24';
+                return `<tr>
+                    <td>${p.order_id}</td>
+                    <td>$${Number(p.monto_usd).toFixed(2)}</td>
+                    <td>${p.pay_currency}</td>
+                    <td style="color:${color}; font-weight:bold;">${p.estado}</td>
+                    <td>${p.fecha_creacion || '-'}</td>
+                </tr>`;
+            }).join('');
+        } catch (e) {
+            tb.innerHTML = '<tr><td colspan="5" style="color:#f87171;">Error cargando historial.</td></tr>';
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', cargarHistorialPagos);
+</script>
+{% endblock %}

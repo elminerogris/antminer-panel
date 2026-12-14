@@ -1,0 +1,337 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    /* Pull-to-refresh táctil en móvil */
+    .ptr-indicator {
+        position: fixed;
+        top: -60px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(18, 21, 28, 0.96);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: var(--text-main);
+        padding: 7px 16px;
+        border-radius: 20px;
+        font-size: 0.82em;
+        font-weight: 600;
+        z-index: 999999;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        pointer-events: none;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+        transition: top 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.2s ease;
+        opacity: 0;
+    }
+    .ptr-indicator.visible {
+        opacity: 1;
+    }
+    .ptr-indicator .ptr-spinner {
+        display: none;
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(56, 189, 248, 0.25);
+        border-top-color: #38bdf8;
+        border-radius: 50%;
+        animation: ptr-spin 0.65s linear infinite;
+    }
+    .ptr-indicator.loading .ptr-icon { display: none; }
+    .ptr-indicator.loading .ptr-spinner { display: inline-block; }
+    @keyframes ptr-spin { to { transform: rotate(360deg); } }
+
+    .miner-dashboard-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .miner-section-wrap {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Tarjeta Watchdog Individual */
+    .wd-card-pro {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        margin-bottom: 20px;
+        padding: 16px;
+    }
+    .wd-inner-box {
+        background: var(--bg-well);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+    .wd-minero-info { display: flex; flex-direction: column; gap: 4px; }
+    .wd-minero-title {
+        font-weight: bold;
+        font-size: 0.92em;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .wd-ip-badge { font-size: 0.82em; color: var(--text-muted); font-weight: normal; font-family: monospace; }
+    .wd-minero-sub { font-size: 0.78em; color: var(--text-muted); }
+    .wd-quarantine-tag {
+        background: rgba(255, 82, 82, 0.16);
+        border: 1px solid rgba(255, 82, 82, 0.45);
+        color: var(--accent-red);
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.75em;
+        font-family: monospace;
+        font-weight: bold;
+    }
+    .wd-toggle-wrap { display: flex; align-items: center; gap: 12px; }
+    .wd-status-txt { font-size: 0.82em; font-weight: bold; font-family: monospace; }
+    .wd-save-state { font-size: 0.76em; font-family: monospace; color: var(--accent-green); min-width: 72px; }
+
+    .wd-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+    .wd-switch input { opacity: 0; width: 0; height: 0; }
+    .wd-slider {
+        position: absolute; cursor: pointer; inset: 0;
+        background: var(--border-subtle);
+        border: 1px solid var(--border-color);
+        border-radius: 24px;
+        transition: all 0.22s ease;
+    }
+    .wd-slider:before {
+        position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+        background: var(--text-muted); border-radius: 50%; transition: all 0.22s ease;
+    }
+    .wd-switch input:checked + .wd-slider {
+        background: rgba(0, 230, 118, 0.22); border-color: var(--accent-green);
+        box-shadow: 0 0 12px rgba(0, 230, 118, 0.35);
+    }
+    .wd-switch input:checked + .wd-slider:before { transform: translateX(20px); background: var(--accent-green); }
+
+    .btn-scroll-top-pro {
+        position: fixed; bottom: 22px; right: 22px; width: 40px; height: 40px; border-radius: 50%;
+        background: var(--bg-card); border: 1px solid rgba(59, 130, 246, 0.55); color: var(--accent-blue-light);
+        font-size: 1.1em; font-weight: bold; cursor: pointer; display: none;
+        align-items: center; justify-content: center; z-index: 1800;
+        box-shadow: var(--shadow-card);
+        transition: all 0.2s ease; backdrop-filter: blur(4px);
+    }
+    .btn-scroll-top-pro:hover {
+        background: #2563eb; color: #fff; transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
+    }
+    @media (max-width: 768px) {
+        .btn-scroll-top-pro { bottom: 76px; right: 16px; }
+        .wd-card-pro { padding: 12px; margin-bottom: 16px; }
+        .wd-inner-box { padding: 12px; gap: 10px; }
+        .wd-toggle-wrap { width: 100%; justify-content: space-between; }
+        .wd-save-state { min-width: 0; }
+    }
+</style>
+
+<div id="ptrIndicator" class="ptr-indicator">
+    <span class="ptr-icon" id="ptrIcon">↓</span>
+    <span class="ptr-spinner" id="ptrSpinner"></span>
+    <span class="ptr-msg" id="ptrMsg">Desliza para actualizar</span>
+</div>
+
+<div class="miner-dashboard-stack">
+    <div class="miner-section-wrap">{% include "minero_partes/_tarjetas_top.html" %}</div>
+    <div class="miner-section-wrap">{% include "minero_partes/_grafico.html" %}</div>
+    <div class="miner-section-wrap">{% include "minero_partes/_placas_hash.html" %}</div>
+    <div class="miner-section-wrap">{% include "minero_partes/_pools.html" %}</div>
+    <div class="miner-section-wrap">{% include "minero_partes/_red_info.html" %}</div>
+
+    <!-- Watchdog Individual -->
+    <div class="miner-section-wrap">
+        <div class="wd-card-pro" data-no-live-patch="1">
+            <div class="wd-inner-box">
+                <div class="wd-minero-info">
+                    <div class="wd-minero-title">
+                        <span style="display:inline-flex; align-items:center; gap:6px;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            <span>Watchdog Individual</span>
+                        </span>
+                        <span class="wd-ip-badge" translate="no">IP: {{ ip }}</span>
+                        {% if ultimo.wd_cuarentena %}
+                        <span class="wd-quarantine-tag">EN CUARENTENA</span>
+                        {% endif %}
+                    </div>
+                    <div class="wd-minero-sub">
+                        Permite o excluye a este equipo del auto-reinicio configurado en <a href="/alertas" style="color:var(--accent-blue-light); text-decoration:none; font-weight:bold;">Alertas</a>.
+                    </div>
+                </div>
+
+                <div class="wd-toggle-wrap">
+                    <span id="wdMineroTexto" class="wd-status-txt" style="color:{{ 'var(--accent-green)' if ultimo.watchdog_activo else 'var(--text-muted)' }};">
+                        {{ '● Permitido (ON)' if ultimo.watchdog_activo else '○ Excluido (OFF)' }}
+                    </span>
+                    <label class="wd-switch" title="Activar o excluir del Watchdog">
+                        <input type="checkbox" id="wdMineroSwitch" {% if ultimo.watchdog_activo %}checked{% endif %} onchange="guardarWatchdogMinero(this)">
+                        <span class="wd-slider"></span>
+                    </label>
+                    <span id="wdMineroEstado" class="wd-save-state"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Consola de Diagnóstico (movida al final de la página) -->
+    <div class="miner-section-wrap">{% include "minero_partes/_panel_control.html" %}</div>
+</div>
+
+<button type="button" id="btnScrollTopPro" class="btn-scroll-top-pro" onclick="volverArribaSuave()" title="Volver arriba">↑</button>
+
+<script>
+    function guardarWatchdogMinero(checkboxEl) {
+        const activo = checkboxEl.checked ? 1 : 0;
+        const txt = document.getElementById('wdMineroTexto');
+        const st = document.getElementById('wdMineroEstado');
+        if (txt) {
+            txt.innerText = activo ? '● Permitido (ON)' : '○ Excluido (OFF)';
+            txt.style.color = activo ? 'var(--accent-green)' : 'var(--text-muted)';
+        }
+        if (st) { st.style.color = 'var(--accent-cyan)'; st.innerText = 'Guardando...'; }
+
+        fetch('/api/guardar_watchdog_minero', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ip: '{{ ip }}', activo: activo })
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (st && d.status === 'ok') {
+                st.style.color = 'var(--accent-green)';
+                st.innerText = '✔ Guardado';
+                setTimeout(() => { st.innerText = ''; }, 2200);
+            }
+        })
+        .catch(() => {
+            if (st) { st.style.color = 'var(--accent-red)'; st.innerText = 'Error'; }
+        });
+    }
+
+    function volverArribaSuave() {
+        const area = document.getElementById('mainScrollArea');
+        if (area) area.scrollTo({ top: 0, behavior: 'smooth' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+        const area = document.getElementById('mainScrollArea');
+        const btnTop = document.getElementById('btnScrollTopPro');
+        if (!area || !btnTop) return;
+        area.addEventListener('scroll', function() {
+            btnTop.style.display = (area.scrollTop > 420) ? 'inline-flex' : 'none';
+        }, { passive: true });
+    });
+
+    // Pull-to-refresh táctil en móvil
+    (function initMobilePullToRefresh() {
+        const ptr = document.getElementById('ptrIndicator');
+        const ptrMsg = document.getElementById('ptrMsg');
+        const ptrIcon = document.getElementById('ptrIcon');
+        if (!ptr) return;
+
+        let startY = 0;
+        let pullDist = 0;
+        let isPulling = false;
+        let isRefreshing = false;
+
+        function getScrollTop() {
+            const area = document.getElementById('mainScrollArea');
+            if (area) return area.scrollTop;
+            return window.scrollY || document.documentElement.scrollTop || 0;
+        }
+
+        window.addEventListener('touchstart', function(e) {
+            if (isRefreshing) return;
+            if (getScrollTop() <= 0 && e.touches && e.touches.length === 1) {
+                startY = e.touches[0].clientY;
+                isPulling = true;
+                pullDist = 0;
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', function(e) {
+            if (!isPulling || isRefreshing) return;
+            if (getScrollTop() > 0) {
+                isPulling = false;
+                ptr.classList.remove('visible');
+                ptr.style.top = '-60px';
+                return;
+            }
+
+            const currentY = e.touches[0].clientY;
+            const diff = currentY - startY;
+
+            if (diff > 0) {
+                pullDist = Math.pow(diff, 0.85);
+                if (pullDist > 15) {
+                    ptr.classList.add('visible');
+                    const targetTop = Math.min(65, 12 + pullDist * 0.45);
+                    ptr.style.top = targetTop + 'px';
+
+                    if (pullDist >= 65) {
+                        ptrMsg.innerText = 'Suelta para actualizar';
+                        ptrIcon.style.transform = 'rotate(180deg)';
+                    } else {
+                        ptrMsg.innerText = 'Desliza para actualizar';
+                        ptrIcon.style.transform = 'rotate(0deg)';
+                    }
+                }
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', async function() {
+            if (!isPulling || isRefreshing) return;
+            isPulling = false;
+
+            if (pullDist >= 65) {
+                isRefreshing = true;
+                ptr.classList.add('loading');
+                ptrMsg.innerText = '⚡ Actualizando telemetría...';
+                if (typeof navigator !== 'undefined' && navigator.vibrate) {
+                    try { navigator.vibrate(15); } catch(e) {}
+                }
+
+                try {
+                    if (typeof actualizacionSilenciosaEnVivo === 'function') {
+                        await actualizacionSilenciosaEnVivo();
+                    }
+                    if (typeof actualizarGraficoEnVivoJSON === 'function') {
+                        await actualizarGraficoEnVivoJSON();
+                    }
+                } catch(err) {
+                    console.log('Error en PTR:', err);
+                }
+
+                ptrMsg.innerText = '✔ Actualizado';
+                ptr.classList.remove('loading');
+                if (typeof navigator !== 'undefined' && navigator.vibrate) {
+                    try { navigator.vibrate(10); } catch(e) {}
+                }
+
+                setTimeout(() => {
+                    ptr.classList.remove('visible');
+                    ptr.style.top = '-60px';
+                    setTimeout(() => { isRefreshing = false; pullDist = 0; }, 300);
+                }, 600);
+            } else {
+                ptr.classList.remove('visible');
+                ptr.style.top = '-60px';
+                pullDist = 0;
+            }
+        }, { passive: true });
+    })();
+</script>
+{% endblock %}

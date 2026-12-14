@@ -1,0 +1,1912 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    /* Topbar Profesional unificado con Granjas */
+    .min-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding: 13px 18px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+        box-sizing: border-box;
+    }
+    .min-topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+    .min-topbar-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.20) 0%, rgba(14, 165, 233, 0.14) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.40);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #38bdf8;
+        flex-shrink: 0;
+    }
+    .min-topbar-ico svg { width: 20px; height: 20px; }
+    .min-topbar-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+    .min-topbar-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+    .min-topbar-title {
+        font-size: 1.24em;
+        font-weight: 800;
+        color: var(--text-main);
+        margin: 0;
+        letter-spacing: -0.25px;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .min-topbar-sub {
+        font-size: 0.78em;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .min-topbar-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.72em;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        background: rgba(16, 185, 129, 0.12);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .min-topbar-badge.warn {
+        background: rgba(245, 158, 11, 0.14);
+        color: #fbbf24;
+        border-color: rgba(245, 158, 11, 0.38);
+    }
+    .min-topbar-badge.empty {
+        background: var(--bg-well-soft);
+        color: var(--text-muted);
+        border-color: var(--border-color);
+    }
+    .min-dot-live {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 8px currentColor;
+        flex-shrink: 0;
+    }
+    .min-topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+    .btn-min-scan-top {
+        position: relative;
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.18) 0%, rgba(37, 99, 235, 0.26) 100%);
+        color: #f8fafc;
+        border: 1px solid rgba(56, 189, 248, 0.44);
+        padding: 8px 13px;
+        border-radius: 9px;
+        font-weight: 700;
+        font-size: 0.80em;
+        letter-spacing: 0.15px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22), 0 0 12px rgba(14, 165, 233, 0.14);
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        white-space: nowrap;
+        min-height: 36px;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .btn-min-scan-top:active { transform: scale(0.97); }
+    .btn-min-scan-badge {
+        font-size: 0.72em;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(0, 230, 118, 0.16);
+        color: #34d399;
+        border: 1px solid rgba(0, 230, 118, 0.35);
+        letter-spacing: 0.35px;
+    }
+    .btn-min-top-sec {
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 8px 12px;
+        border-radius: 9px;
+        font-size: 0.80em;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        box-sizing: border-box;
+        white-space: nowrap;
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .btn-min-top-sec:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-min-scan-top:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 4px 16px rgba(14, 165, 233, 0.30);
+            transform: translateY(-1px);
+        }
+        .btn-min-top-sec:hover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.14);
+            transform: translateY(-1px);
+        }
+    }
+
+    @media (max-width: 640px) {
+        .min-topbar {
+            padding: 10px 12px;
+            gap: 8px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            flex-wrap: nowrap;
+        }
+        .min-topbar-left { gap: 9px; }
+        .min-topbar-ico { width: 30px; height: 30px; border-radius: 8px; }
+        .min-topbar-ico svg { width: 16px; height: 16px; }
+        .min-topbar-title { font-size: 1.02em; }
+        .min-topbar-sub { display: none; }
+        .min-topbar-badge { font-size: 0.66em; padding: 2px 7px; }
+        .btn-min-top-sec { display: none; }
+        .min-topbar .btn-scanner-pro { padding: 6px 10px; font-size: 0.74em; min-height: 32px; border-radius: 8px; }
+        .min-topbar .btn-scanner-pro .btn-scan-badge { display: none; }
+    }
+
+    /* Tarjetas KPI Superiores */
+    .filter-pills {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 11px;
+        margin-bottom: 16px;
+    }
+    .pill-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        padding: 13px 15px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        user-select: none;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10);
+        min-width: 0;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .pill-card:active { transform: scale(0.98); }
+    @media (hover: hover) and (pointer: fine) {
+        .pill-card:hover {
+            border-color: rgba(56, 189, 248, 0.58);
+            box-shadow: var(--shadow-card), 0 0 12px rgba(51, 102, 255, 0.20);
+            transform: translateY(-2px);
+        }
+    }
+    .pill-card.active {
+        background: linear-gradient(135deg, rgba(51, 102, 255, 0.18) 0%, rgba(37, 99, 235, 0.08) 100%);
+        border-color: #3b82f6;
+        box-shadow: 0 0 14px rgba(59, 130, 246, 0.28);
+    }
+    .pill-left { min-width: 0; flex: 1 1 auto; }
+    .pill-title-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+    }
+    .kpi-ico-chip {
+        width: 23px;
+        height: 23px;
+        border-radius: 7px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border: 1px solid transparent;
+    }
+    .kpi-ico-chip svg { width: 13px; height: 13px; }
+    .kpi-ico-blue { background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.35); color: #60a5fa; }
+    .kpi-ico-cyan { background: rgba(14, 165, 233, 0.15); border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; }
+    .kpi-ico-green { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.35); color: #34d399; }
+    .kpi-ico-purple { background: rgba(168, 85, 247, 0.15); border-color: rgba(192, 132, 252, 0.35); color: #c084fc; }
+    .kpi-ico-amber { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.35); color: #fbbf24; }
+    .pill-title {
+        font-size: 0.70em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.42px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .pill-sub { font-size: 0.72em; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .pill-offline-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.38);
+        color: #f87171;
+        font-size: 0.92em;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .pill-count {
+        font-size: 1.18em;
+        font-weight: 800;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.2px;
+        color: var(--text-main);
+        text-align: right;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+        .filter-pills {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .pill-card {
+            padding: 10px 11px;
+            border-radius: 10px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 5px;
+        }
+        .pill-card.span-mobile { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+        .pill-title { font-size: 0.65em; letter-spacing: 0.3px; }
+        .kpi-ico-chip { width: 20px; height: 20px; border-radius: 6px; }
+        .kpi-ico-chip svg { width: 11px; height: 11px; }
+        .pill-count { font-size: 1.08em; text-align: left; }
+        .pill-sub { font-size: 0.68em; margin-top: 2px; }
+    }
+
+    /* Pills y Badges unificados con Granjas */
+    .badge-t-ok,
+    .badge-t-warn,
+    .badge-t-crit,
+    .badge-kw,
+    .badge-efi-ok,
+    .badge-efi-mid,
+    .badge-efi-high {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.82em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.2px;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+    .badge-t-ok { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.34); }
+    .badge-t-warn { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
+    .badge-t-crit { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.42); }
+    .badge-kw { background: rgba(56, 189, 248, 0.11); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.30); }
+    .badge-kw svg { width: 12px; height: 12px; flex-shrink: 0; }
+    .badge-efi-ok { background: rgba(16, 185, 129, 0.11); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.30); }
+    .badge-efi-mid { background: rgba(59, 130, 246, 0.13); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.32); }
+    .badge-efi-high { background: rgba(245, 158, 11, 0.13); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.34); }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.80em;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+        line-height: 1.25;
+    }
+    .status-pill.online { background: rgba(16, 185, 129, 0.13); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.36); }
+    .status-pill.warn { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
+    .status-pill.offline { background: rgba(239, 68, 68, 0.13); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.36); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .status-pill.online .status-dot { box-shadow: 0 0 6px currentColor; }
+
+    .farm-tag-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: var(--bg-well);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-size: 0.82em;
+        font-weight: 600;
+    }
+
+    .gain-usd { color: var(--accent-green); font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; font-size: 1.02em; }
+    .gain-crypto { font-size: 0.75em; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; margin-top: 2px; }
+
+    /* Barra de búsqueda, Pills Rápidas y Comando Masivo */
+    .fleet-toolbar {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        padding: 12px 15px;
+        border-radius: 12px;
+        margin-bottom: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10);
+    }
+    .toolbar-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .search-box { position: relative; flex: 1 1 250px; min-width: 0; }
+    .search-input {
+        width: 100%;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 9px 14px 9px 35px;
+        border-radius: 8px;
+        font-size: 0.86em;
+        min-height: 36px;
+        outline: none;
+        box-sizing: border-box;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search-input:focus { border-color: #3b82f6; box-shadow: 0 0 10px rgba(59, 130, 246, 0.30); }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); display: inline-flex; pointer-events: none; }
+
+    .fleet-status-pills {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .fleet-qpill {
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 0.76em;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 32px;
+        box-sizing: border-box;
+        transition: all 0.16s ease;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .fleet-qpill .qpill-n { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; opacity: 0.85; }
+    .fleet-qpill.active { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.60); color: var(--accent-blue-light); }
+    .fleet-qpill.p-ok.active { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.50); color: #34d399; }
+    .fleet-qpill.p-off.active { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.50); color: #f87171; }
+    .fleet-qpill.p-warn.active { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.50); color: #fbbf24; }
+
+    .bulk-bar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+        padding-top: 9px;
+        border-top: 1px solid var(--border-subtle);
+    }
+    .sel-badge {
+        background: rgba(51, 102, 255, 0.12);
+        color: var(--accent-blue-light);
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 0.77em;
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: 0.2px;
+        transition: 0.2s;
+    }
+    .sel-badge.has-sel { background: #2563eb; border-color: #60a5fa; color: #fff; box-shadow: 0 0 12px rgba(59, 130, 246, 0.45); }
+
+    .btn-fleet {
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 6px 11px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.79em;
+        font-weight: 700;
+        letter-spacing: 0.15px;
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 34px;
+        box-sizing: border-box;
+        text-decoration: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .btn-fleet svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .btn-fleet:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-fleet:hover { color: var(--text-main); border-color: #3b82f6; background: rgba(51, 102, 255, 0.14); box-shadow: 0 0 12px rgba(59, 130, 246, 0.28); transform: translateY(-1px); }
+    }
+    .btn-fleet.primary { background: linear-gradient(135deg, rgba(51, 102, 255, 0.24) 0%, rgba(37, 99, 235, 0.16) 100%); border-color: #3b82f6; color: var(--accent-blue-light); }
+    .btn-fleet.primary:hover { background: #2563eb; color: #fff; }
+    .btn-fleet.glow-cyan { color: var(--accent-cyan); border-color: rgba(56, 189, 248, 0.42); }
+    .btn-fleet.glow-cyan:hover { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .btn-fleet.glow-green { color: var(--accent-green); border-color: rgba(0, 230, 118, 0.42); }
+    .btn-fleet.glow-green:hover { background: #059669; border-color: #059669; color: #fff; }
+    .btn-fleet.glow-purple { color: #c084fc; border-color: rgba(192, 132, 252, 0.42); }
+    .btn-fleet.glow-purple:hover { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .btn-fleet.glow-gold { color: var(--accent-gold); border-color: rgba(250, 204, 21, 0.42); }
+    .btn-fleet.glow-gold:hover { background: #d97706; border-color: #d97706; color: #fff; }
+    .btn-fleet.glow-danger { color: var(--accent-red); border-color: rgba(255, 82, 82, 0.36); }
+    .btn-fleet.glow-danger:hover { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .btn-fleet.dimmed { opacity: 0.45; }
+
+    @media (max-width: 768px) {
+        .fleet-toolbar { padding: 11px 12px; border-radius: 10px; }
+        .search-box { flex: 1 1 100%; }
+        .search-input { font-size: 16px; min-height: 40px; }
+        .fleet-status-pills { width: 100%; }
+        .fleet-qpill { flex: 1 1 auto; justify-content: center; }
+        .bulk-bar { gap: 6px; }
+        .btn-fleet { flex: 1 1 auto; justify-content: center; padding: 7px 9px; font-size: 0.77em; }
+    }
+
+    /* Botones rápidos por fila (LED y Quitar SVG) */
+    .row-act-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .row-act-btn {
+        width: 31px;
+        height: 31px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .row-act-btn svg { width: 14px; height: 14px; }
+    .row-act-btn:active { transform: scale(0.94); }
+    .row-act-btn.led { color: #fbbf24; border-color: rgba(245, 158, 11, 0.32); background: rgba(245, 158, 11, 0.08); }
+    .row-act-btn.led:hover {
+        border-color: #f59e0b;
+        color: #f59e0b;
+        background: rgba(250, 204, 21, 0.20);
+        box-shadow: 0 0 10px rgba(250, 204, 21, 0.30);
+    }
+    .row-act-btn.remove-x {
+        color: var(--accent-red);
+        border-color: rgba(255, 82, 82, 0.30);
+        background: rgba(255, 82, 82, 0.08);
+    }
+    .row-act-btn.remove-x:hover {
+        border-color: #dc2626;
+        color: #ffffff;
+        background: #dc2626;
+        box-shadow: 0 0 12px rgba(255, 82, 82, 0.42);
+    }
+
+    /* Tabla avanzada de Flota */
+    .fleet-swipe-hint {
+        display: none;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 5px;
+        padding: 6px 12px;
+        font-size: 0.72em;
+        font-weight: 600;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-well);
+    }
+    @media (max-width: 768px) { .fleet-swipe-hint { display: flex; } }
+
+    .table-container {
+        background: var(--bg-card);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    }
+    table { width: 100%; min-width: 860px; border-collapse: collapse; white-space: nowrap; }
+    th { text-align: left; padding: 12px 14px; color: var(--text-muted); font-size: 0.71em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.45px; border-bottom: 1px solid var(--border-color); background: var(--bg-well-soft); user-select: none; transition: 0.15s; }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--text-main); background: rgba(59, 130, 246, 0.08); }
+    th.sort-active { color: var(--accent-blue-light) !important; }
+    .sort-arrow { display: inline-block; margin-left: 4px; font-size: 0.95em; opacity: 0.65; }
+    th.sort-active .sort-arrow { opacity: 1; color: var(--accent-cyan); }
+
+    td { padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-size: 0.85em; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.15s ease; cursor: pointer; }
+    tbody tr:hover { background: var(--hover-bg); }
+    tbody tr.selected-row { background: rgba(51, 102, 255, 0.11) !important; }
+
+    .miner-link { color: var(--accent-blue-light); font-weight: 700; text-decoration: none; font-size: 1.02em; letter-spacing: -0.1px; }
+    .miner-link:hover { color: var(--text-main); text-decoration: underline; }
+    .sub-txt { font-size: 0.77em; color: var(--text-muted); margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .uptime-hover, .temp-hover-cell { cursor: help; }
+    .uptime-hover { display: inline-block; border-bottom: 1px dotted rgba(148, 163, 184, 0.45); }
+
+    /* Modales */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.80); z-index: 2147483635; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; backdrop-filter: blur(4px); }
+    .modal-box { background: var(--bg-card); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; padding: 20px; max-width: 650px; width: 100%; max-height: 92vh; overflow-y: auto; box-shadow: 0 22px 55px rgba(0, 0, 0, 0.70); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 14px; gap: 10px; }
+    .modal-title { font-size: 1.08em; font-weight: 800; letter-spacing: -0.15px; color: var(--text-main); display: inline-flex; align-items: center; gap: 8px; }
+    .pool-grid-form { display: grid; grid-template-columns: 35px 1.6fr 1.1fr 75px; gap: 8px; align-items: center; margin-bottom: 10px; }
+    @media (max-width: 640px) { .pool-grid-form { grid-template-columns: 1fr; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; } }
+    .input-modal { background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 10px; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; width: 100%; box-sizing: border-box; outline: none; transition: 0.18s; }
+    .input-modal:focus { border-color: #3b82f6; box-shadow: 0 0 8px rgba(59, 130, 246, 0.35); }
+    @media (max-width: 768px) { .input-modal { font-size: 16px; min-height: 40px; } }
+    .suffix-box { background: rgba(51, 102, 255, 0.08); border: 1px solid rgba(51, 102, 255, 0.3); padding: 12px; border-radius: 9px; margin: 12px 0; font-size: 0.84em; }
+    .preview-worker { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--accent-green); font-weight: 700; margin-top: 6px; }
+
+    /* Aviso de Límite de Plan */
+    .plan-limit-toast {
+        position: fixed; bottom: 22px; right: 22px; max-width: 340px;
+        background: var(--bg-tooltip); border: 1px solid rgba(245, 158, 11, 0.65);
+        border-radius: 12px; padding: 14px 16px; color: var(--accent-gold);
+        font-size: 0.85em; line-height: 1.45; box-shadow: var(--shadow-card);
+        z-index: 2147483645; display: none; flex-direction: column; gap: 10px;
+    }
+
+    /* Estilos del Comparador de 2 Mineros */
+    .cmp-select-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 520px) { .cmp-select-grid { grid-template-columns: 1fr; } }
+    .cmp-table { width: 100%; min-width: 0 !important; border-collapse: collapse; font-size: 0.84em; }
+    .cmp-table th, .cmp-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); text-align: center; }
+    .cmp-table th:first-child, .cmp-table td:first-child { text-align: left; color: var(--text-muted); font-weight: 700; width: 34%; }
+    .cmp-win { color: var(--accent-green) !important; font-weight: 700; background: rgba(16, 185, 129, 0.08); }
+    .cmp-warn { color: var(--accent-red) !important; font-weight: 700; background: rgba(239, 68, 68, 0.08); }
+    .cmp-diag-box { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.30); font-size: 0.82em; color: var(--text-secondary); line-height: 1.45; }
+
+    .modal-presets-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; font-size: 0.76em; }
+    .modal-preset-pill { background: var(--bg-well-soft); border: 1px solid var(--border-color); color: var(--text-muted); padding: 4px 10px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: 0.18s; }
+    .modal-preset-pill:hover { color: var(--text-main); border-color: #3b82f6; background: rgba(51,102,255,0.14); }
+
+    /* Portal Tooltip Inteligente estilo Telemetría */
+    .fleet-smart-tooltip {
+        position: fixed; display: none; width: 280px; max-width: calc(100vw - 20px);
+        background: var(--bg-tooltip); border: 1px solid rgba(56, 189, 248, 0.50);
+        border-radius: 9px; padding: 10px 12px; color: var(--text-tooltip);
+        font-family: sans-serif; font-size: 11.5px; line-height: 1.45;
+        box-shadow: var(--shadow-card); z-index: 99999; pointer-events: none;
+    }
+    .fleet-tt-title { color: var(--text-main); font-weight: 700; font-size: 12px; margin-bottom: 5px; padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle); }
+    .fleet-tt-range { margin-top: 6px; padding: 5px 8px; background: rgba(56, 189, 248, 0.08); border-left: 2px solid var(--accent-cyan); border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: var(--accent-cyan); }
+    .fleet-tt-arrow { position: absolute; width: 10px; height: 10px; background: var(--bg-tooltip); transform: rotate(45deg); }
+    .fleet-tt-arrow.bottom { bottom: -6px; border-right: 1px solid rgba(56, 189, 248, 0.50); border-bottom: 1px solid rgba(56, 189, 248, 0.50); }
+    .fleet-tt-arrow.top { top: -6px; border-left: 1px solid rgba(56, 189, 248, 0.50); border-top: 1px solid rgba(56, 189, 248, 0.50); }
+
+    .fleet-toast { position: fixed; bottom: 22px; right: 22px; max-width: calc(100vw - 32px); background: var(--bg-tooltip); border: 1px solid var(--accent-green); color: var(--text-main); padding: 11px 16px; border-radius: 10px; font-size: 0.85em; font-weight: 700; box-shadow: var(--shadow-card); z-index: 2147483645; display: none; align-items: center; gap: 8px; }
+    @media (max-width: 640px) { .fleet-toast { right: 16px; left: 16px; bottom: 16px; justify-content: center; } }
+
+    :root[data-theme="light"] .min-topbar,
+    :root[data-theme="light"] .pill-card,
+    :root[data-theme="light"] .fleet-toolbar,
+    :root[data-theme="light"] .table-container { box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+    :root[data-theme="light"] .min-topbar-ico { color: #0284c7; background: rgba(14, 165, 233, 0.12); border-color: rgba(14, 165, 233, 0.35); }
+    :root[data-theme="light"] .min-topbar .btn-scanner-pro { color: #0f172a; background: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(59, 130, 246, 0.16) 100%); border-color: rgba(2, 132, 199, 0.42); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08); }
+    :root[data-theme="light"] .btn-min-scan-badge { color: #047857; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.38); }
+    :root[data-theme="light"] .min-topbar-badge { color: #047857; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); }
+    :root[data-theme="light"] .min-topbar-badge.warn { color: #b45309; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); }
+    :root[data-theme="light"] .status-pill.online { color: #047857; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); }
+    :root[data-theme="light"] .status-pill.warn { color: #b45309; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.38); }
+    :root[data-theme="light"] .status-pill.offline { color: #dc2626; background: rgba(239, 68, 68, 0.11); border-color: rgba(239, 68, 68, 0.35); }
+    :root[data-theme="light"] .fleet-qpill.p-ok.active { color: #047857; }
+    :root[data-theme="light"] .fleet-qpill.p-off.active { color: #dc2626; }
+    :root[data-theme="light"] .fleet-qpill.p-warn.active { color: #b45309; }
+    :root[data-theme="light"] .badge-t-ok,
+    :root[data-theme="light"] .badge-efi-ok { color: #047857; }
+    :root[data-theme="light"] .badge-t-warn,
+    :root[data-theme="light"] .badge-efi-high { color: #b45309; }
+    :root[data-theme="light"] .badge-t-crit { color: #dc2626; }
+    :root[data-theme="light"] .badge-kw { color: #0369a1; }
+    :root[data-theme="light"] .badge-efi-mid { color: #1d4ed8; }
+    :root[data-theme="light"] .btn-fleet.glow-purple { color: #7e22ce; border-color: rgba(126, 34, 206, 0.4); }
+    :root[data-theme="light"] .btn-fleet.glow-purple:hover { color: #fff; }
+</style>
+
+<!-- Portal de Tooltip, Toast Normal y Toast de Límite de Plan -->
+<div id="fleetSmartTooltip" class="fleet-smart-tooltip"></div>
+<div id="fleetToast" class="fleet-toast"></div>
+<div id="planLimitToast" class="plan-limit-toast">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+        <div id="planLimitToastTxt">Tu plan actual permite {{ limite_efectivo }} mineros. Amplía tu capacidad para añadir más.</div>
+        <button type="button" onclick="document.getElementById('planLimitToast').style.display='none'" style="background:none; border:none; color:var(--accent-gold); cursor:pointer; font-size:1.1em; line-height:1;">✕</button>
+    </div>
+    <div style="display:flex; justify-content:flex-end;">
+        <a href="/plan" class="btn-fleet primary" style="text-decoration:none; padding:6px 12px;">Ampliar Capacidad de Mineros</a>
+    </div>
+</div>
+
+<!-- Escáner Inteligente Unificado (idéntico al de Granjas) -->
+{% set scanner_sin_banner = true %}
+{% include "granjas_partes/_escaner_red.html" %}
+
+<!-- Modal de Comparación Rápida de 2 Mineros -->
+<div class="modal-overlay" id="compareMinersModal" onclick="if(event.target===this) cerrarComparadorMineros()">
+    <div class="modal-box" style="max-width: 680px;">
+        <div class="modal-header">
+            <span class="modal-title">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M3 7h18"></path><path d="M5 7l-2 7h4l-2-7z"></path><path d="M19 7l-2 7h4l-2-7z"></path></svg>
+                <span>Comparador de Equipos (Lado a Lado)</span>
+            </span>
+            <button type="button" class="btn-fleet" onclick="cerrarComparadorMineros()" aria-label="Cerrar comparador">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+        <div class="cmp-select-grid">
+            <div>
+                <div style="font-size:0.72em; color:var(--text-muted); margin-bottom:4px; font-weight:700; letter-spacing:0.3px;">EQUIPO A</div>
+                <select id="cmpSelectA" class="input-modal" onchange="renderizarComparacionMineros()"></select>
+            </div>
+            <div>
+                <div style="font-size:0.72em; color:var(--text-muted); margin-bottom:4px; font-weight:700; letter-spacing:0.3px;">EQUIPO B</div>
+                <select id="cmpSelectB" class="input-modal" onchange="renderizarComparacionMineros()"></select>
+            </div>
+        </div>
+        <div id="cmpTableWrap"></div>
+        <div id="cmpDiagBox" class="cmp-diag-box" style="display:none;"></div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación Universal -->
+<div class="modal-overlay" id="confirmBulkModal" onclick="if(event.target===this) cerrarModalConfirm()">
+    <div class="modal-box" style="max-width: 390px; text-align: center;">
+        <div class="modal-title" id="confirmBulkTitle" style="margin-bottom: 10px; justify-content:center; width:100%;">Confirmar acción</div>
+        <div id="confirmBulkText" style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 22px; line-height: 1.45;"></div>
+        <div style="display: flex; gap: 10px;">
+            <button type="button" class="btn-fleet" style="flex: 1; justify-content: center;" onclick="cerrarModalConfirm()">Cancelar</button>
+            <button type="button" class="btn-fleet primary" style="flex: 1; justify-content: center;" id="btnConfirmBulkExec">Confirmar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Inteligente de Configuración Masiva de Pools -->
+<div class="modal-overlay" id="bulkPoolModal" onclick="if(event.target===this) cerrarModalPools()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span class="modal-title">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"></path></svg>
+                <span>Configuración Masiva de Pools (<span id="countModalPools">0</span> mineros)</span>
+            </span>
+            <button type="button" class="btn-fleet" onclick="cerrarModalPools()" aria-label="Cerrar pools">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+
+        <div class="modal-presets-row">
+            <span style="color:var(--text-muted); font-weight:700;">Plantillas BTC:</span>
+            <span class="modal-preset-pill" onclick="aplicarPresetMasivo('viabtc')">ViaBTC</span>
+            <span class="modal-preset-pill" onclick="aplicarPresetMasivo('f2pool')">F2Pool</span>
+            <span class="modal-preset-pill" onclick="aplicarPresetMasivo('braiins')">Braiins</span>
+            <span class="modal-preset-pill" onclick="aplicarPresetMasivo('antpool')">AntPool</span>
+            <span class="modal-preset-pill" onclick="aplicarPresetMasivo('luxor')">Luxor</span>
+        </div>
+
+        <div class="suffix-box">
+            <div style="font-weight: 700; margin-bottom: 6px; color: var(--text-main);">Auto-identificador inteligente de Worker:</div>
+            <select id="workerSuffixMode" class="input-modal" onchange="actualizarPreviewWorker()">
+                <option value="ip_last">Agregar último número de IP (Ej: cuenta.12, cuenta.13) — Recomendado</option>
+                <option value="miner_name">Agregar nombre asignado al minero (Ej: cuenta.S21_Norte)</option>
+                <option value="ip_full">Agregar IP completa (Ej: cuenta.192x168x0x12)</option>
+                <option value="exact">No agregar sufijo (Usar exactamente el mismo texto en todos)</option>
+            </select>
+            <div class="preview-worker" id="workerPreviewTxt" translate="no">Vista previa: usuario.12</div>
+        </div>
+
+        <div class="pool-grid-form" style="font-size: 0.72em; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.35px;">
+            <div>#</div><div>Pool Stratum URL</div><div>Cuenta / Worker Base</div><div>Pass</div>
+        </div>
+
+        <div class="pool-grid-form">
+            <div style="font-weight:700; color:#60a5fa;">P1</div>
+            <input type="text" id="bp_u1" class="input-modal" placeholder="stratum+tcp://btc.viabtc.io:3333" translate="no">
+            <input type="text" id="bp_w1" class="input-modal" placeholder="tu_cuenta" oninput="sincronizarBulkWorkers(this.value)" translate="no">
+            <input type="text" id="bp_p1" class="input-modal" value="123" oninput="sincronizarBulkPass(this.value)" translate="no">
+        </div>
+        <div class="pool-grid-form">
+            <div style="font-weight:700; color:var(--text-muted);">P2</div>
+            <input type="text" id="bp_u2" class="input-modal" placeholder="stratum+tcp://btc.viabtc.io:443" translate="no">
+            <input type="text" id="bp_w2" class="input-modal" placeholder="tu_cuenta" translate="no">
+            <input type="text" id="bp_p2" class="input-modal" value="123" translate="no">
+        </div>
+        <div class="pool-grid-form">
+            <div style="font-weight:700; color:var(--text-muted);">P3</div>
+            <input type="text" id="bp_u3" class="input-modal" placeholder="stratum+tcp://btc.viabtc.io:25" translate="no">
+            <input type="text" id="bp_w3" class="input-modal" placeholder="tu_cuenta" translate="no">
+            <input type="text" id="bp_p3" class="input-modal" value="123" translate="no">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+            <button type="button" class="btn-fleet" onclick="cerrarModalPools()">Cancelar</button>
+            <button type="button" class="btn-emg-save" onclick="enviarPoolsMasivo()"
+                    data-save-title="Guardar y Aplicar Pools en Lote"
+                    data-save-desc="Envía estas 3 direcciones Stratum y workers a todos los mineros seleccionados al mismo tiempo."
+                    data-save-note="Tiempo de aplicación: 15 a 30 segundos por equipo">Aplicar Pools a Seleccionados</button>
+        </div>
+    </div>
+</div>
+
+<!-- Topbar Unificado con Granjas -->
+<div class="min-topbar" id="minTopbar" data-no-live-patch="1">
+    <div class="min-topbar-left">
+        <span class="min-topbar-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="7" rx="1.5"></rect><rect x="2" y="13" width="20" height="7" rx="1.5"></rect><circle cx="6" cy="7.5" r="1"></circle><circle cx="6" cy="16.5" r="1"></circle><line x1="12" y1="7.5" x2="18" y2="7.5"></line><line x1="12" y1="16.5" x2="18" y2="16.5"></line></svg>
+        </span>
+        <div class="min-topbar-text">
+            <div class="min-topbar-title-row">
+                <h1 class="min-topbar-title">Flota de Mineros</h1>
+                <span id="minTopbarBadge" class="min-topbar-badge {{ 'empty' if stats.total == 0 else ('warn' if stats.offline > 0 else '') }}" translate="no">
+                    <span class="min-dot-live"></span>
+                    <span>{{ stats.online }}/{{ stats.total }} online</span>
+                </span>
+            </div>
+            <div class="min-topbar-sub">Control masivo, telemetría térmica, comparador y escáner ASIC</div>
+        </div>
+    </div>
+    <div class="min-topbar-actions">
+        <button type="button" class="btn-min-top-sec" data-ftt="btn_compare" onclick="abrirComparadorMineros()">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M3 7h18"></path><path d="M5 7l-2 7h4l-2-7z"></path><path d="M19 7l-2 7h4l-2-7z"></path></svg>
+            <span>Comparar</span>
+        </button>
+        <button type="button" class="btn-scanner-pro" data-ftt="btn_scan" onclick="abrirSmartScanner()">
+            <span class="btn-radar-wrap">
+                <span class="radar-ping"></span>
+                <svg class="radar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="8.5"></circle>
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <line x1="12" y1="3.5" x2="12" y2="6.5"></line>
+                    <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
+                </svg>
+            </span>
+            <span class="btn-scan-label" data-default-label="Escanear Red">Escanear Red</span>
+            <span class="btn-scan-badge">Radar</span>
+        </button>
+    </div>
+</div>
+
+<!-- 1. Tarjetas KPI Principales de la Flota -->
+<div class="filter-pills" id="fleetFilterPills" data-no-live-patch="1">
+    <div class="pill-card active" id="pill-all" data-ftt="kpi_hashrate" onclick="filtrarEstado('all')">
+        <div class="pill-left">
+            <div class="pill-title-row">
+                <span class="kpi-ico-chip kpi-ico-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                </span>
+                <div class="pill-title" style="color:#60a5fa;">Hashrate flota</div>
+            </div>
+            <div class="pill-sub">Ver todos ({{ stats.total }})</div>
+        </div>
+        <div class="pill-count" id="kpiTotalHr" style="color:#60a5fa;" translate="no">0 TH/s</div>
+    </div>
+
+    <div class="pill-card" id="pill-consumo" data-ftt="kpi_consumo" onclick="ordenarTabla(5, false)">
+        <div class="pill-left">
+            <div class="pill-title-row">
+                <span class="kpi-ico-chip kpi-ico-cyan" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6"></path><path d="M8 2v6"></path><path d="M16 2v6"></path><path d="M5 8h14v4a7 7 0 0 1-14 0V8z"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+                </span>
+                <div class="pill-title" style="color:#38bdf8;">Consumo total</div>
+            </div>
+            <div class="pill-sub">Potencia en kW</div>
+        </div>
+        <div class="pill-count" id="kpiTotalKw" style="color:#38bdf8;" translate="no">0.00 kW</div>
+    </div>
+
+    <div class="pill-card" id="pill-online" data-ftt="kpi_online" onclick="filtrarEstado('online')">
+        <div class="pill-left">
+            <div class="pill-title-row">
+                <span class="kpi-ico-chip kpi-ico-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                </span>
+                <div class="pill-title" style="color:var(--accent-green);">En Línea</div>
+            </div>
+            <div class="pill-sub">
+                {% if stats.offline > 0 %}
+                    <span class="pill-offline-chip" onclick="event.stopPropagation(); filtrarEstado('offline');" title="Clic para filtrar solo los desconectados">{{ stats.offline }} Offline</span>
+                {% else %}
+                    Minando normal
+                {% endif %}
+            </div>
+        </div>
+        <div class="pill-count" style="color:var(--accent-green);" translate="no">{{ stats.online }} / {{ stats.total }}</div>
+    </div>
+
+    <div class="pill-card" id="pill-eficiencia" data-ftt="kpi_eficiencia" onclick="ordenarTabla(6, true)">
+        <div class="pill-left">
+            <div class="pill-title-row">
+                <span class="kpi-ico-chip kpi-ico-purple" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line><line x1="6" y1="11" x2="6" y2="13"></line><line x1="10" y1="11" x2="10" y2="13"></line></svg>
+                </span>
+                <div class="pill-title" style="color:#c084fc;">Eficiencia media</div>
+            </div>
+            <div class="pill-sub">Promedio flota</div>
+        </div>
+        <div class="pill-count" id="kpiAvgEfi" style="color:#c084fc;" translate="no">0 J/TH</div>
+    </div>
+
+    <div class="pill-card span-mobile" id="pill-ganancia" data-ftt="kpi_ganancia" onclick="ordenarTabla(7, false)">
+        <div class="pill-left">
+            <div class="pill-title-row">
+                <span class="kpi-ico-chip kpi-ico-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                </span>
+                <div class="pill-title" style="color:var(--accent-green);">Ganancia / Día</div>
+            </div>
+            <div class="pill-sub">Estimado 24h</div>
+        </div>
+        <div class="pill-count" id="kpiTotalUsd" style="color:var(--accent-green);" translate="no">$0.00</div>
+    </div>
+</div>
+
+<!-- 2. Barra de Herramientas, Pills de Filtro y Acciones Masivas -->
+<div class="fleet-toolbar">
+    <div class="toolbar-top-row">
+        <div class="search-box">
+            <span class="search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </span>
+            <input type="text" id="buscadorFlota" class="search-input" placeholder="Buscar por nombre, granja, IP, modelo, moneda..." oninput="aplicarFiltrosTabla()">
+        </div>
+        <div class="fleet-status-pills" id="fleetStatusPills">
+            <button type="button" class="fleet-qpill active" data-qpill="all" onclick="filtrarEstado('all')">Todos <span class="qpill-n" id="qCntAll">{{ stats.total }}</span></button>
+            <button type="button" class="fleet-qpill p-ok" data-qpill="online" onclick="filtrarEstado('online')">Online <span class="qpill-n" id="qCntOnline">{{ stats.online }}</span></button>
+            <button type="button" class="fleet-qpill p-off" data-qpill="offline" onclick="filtrarEstado('offline')">Offline <span class="qpill-n" id="qCntOffline">{{ stats.offline }}</span></button>
+            <button type="button" class="fleet-qpill p-warn" data-qpill="alerta" onclick="filtrarEstado('alerta')">Alertas <span class="qpill-n" id="qCntAlert">0</span></button>
+        </div>
+    </div>
+
+    <div class="bulk-bar">
+        <span class="sel-badge" id="selBadgeWrap"><span id="contadorSeleccionados">0</span> sel.</span>
+        <button type="button" class="btn-fleet primary bulk-action-btn dimmed" data-ftt="btn_pools" onclick="abrirModalPoolsMasivo()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9"></path></svg>
+            <span>Pools</span>
+        </button>
+        <button type="button" class="btn-fleet bulk-action-btn dimmed" data-ftt="btn_restart" onclick="confirmarAccionMasiva('restart', 'Reiniciar Mineros', '¿Reiniciar todos los mineros seleccionados?')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            <span>Reiniciar</span>
+        </button>
+        <button type="button" class="btn-fleet bulk-action-btn dimmed" data-ftt="btn_sleep" onclick="confirmarAccionMasiva('sleep', 'Modo Reposo', '¿Poner en modo Reposo (Sleep) los mineros seleccionados?')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <span>Reposo</span>
+        </button>
+        <button type="button" class="btn-fleet bulk-action-btn dimmed" data-ftt="btn_normal" onclick="confirmarAccionMasiva('normal', 'Modo Normal', '¿Reanudar en modo Normal los mineros seleccionados?')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <span>Normal</span>
+        </button>
+        <button type="button" class="btn-fleet glow-gold bulk-action-btn dimmed" data-ftt="btn_led" onclick="confirmarAccionMasiva('blink', 'Localizar con LED', '¿Hacer parpadear el LED en los mineros seleccionados?')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path></svg>
+            <span>LED</span>
+        </button>
+        <button type="button" class="btn-fleet glow-danger bulk-action-btn dimmed" data-ftt="btn_reset" onclick="confirmarAccionMasiva('reset', 'Formatear de Fábrica', '¿Estás seguro de formatear a valores de fábrica los mineros seleccionados?')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span>Reset</span>
+        </button>
+        <button type="button" class="btn-fleet glow-danger bulk-action-btn dimmed" data-ftt="btn_delete" onclick="confirmarAccionMasiva('eliminar', 'Quitar del Panel', '¿Quitar los mineros seleccionados del panel? Esto libera cupo si cambiaron de IP o fueron desconectados.')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <span>Quitar</span>
+        </button>
+        <button type="button" class="btn-fleet glow-purple" data-ftt="btn_compare" onclick="abrirComparadorMineros()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"></line><path d="M3 7h18"></path><path d="M5 7l-2 7h4l-2-7z"></path><path d="M19 7l-2 7h4l-2-7z"></path></svg>
+            <span>Comparar</span>
+        </button>
+        <button type="button" class="btn-fleet glow-cyan" data-ftt="btn_scan" onclick="abrirSmartScanner()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+            <span>Buscar Mineros</span>
+        </button>
+        <a href="/exportar_reporte_mensual" class="btn-fleet glow-green" data-ftt="btn_mensual">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            <span>Reporte Mes</span>
+        </a>
+        <a href="/exportar_csv" class="btn-fleet" data-ftt="btn_csv">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>CSV</span>
+        </a>
+    </div>
+</div>
+
+<!-- 3. Tabla Limpia e Intuitiva de Gestión de Flota -->
+<div class="table-container">
+    <div class="fleet-swipe-hint">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Desliza horizontalmente para ver todas las columnas</span>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </div>
+    <table id="tablaMineros" data-no-live-patch="1">
+        <thead>
+            <tr>
+                <th style="width:32px;"><input type="checkbox" id="checkAllFleet" onclick="seleccionarTodosVisibles(this)"></th>
+                <th class="sortable" data-col="1" data-ftt="col_nombre" onclick="ordenarTabla(1)">Nombre <span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-col="2" data-ftt="col_estado" onclick="ordenarTabla(2)">Estado <span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-col="3" data-ftt="col_hashrate" onclick="ordenarTabla(3)">Hashrate <span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-col="4" data-ftt="col_temp" onclick="ordenarTabla(4)">Temperatura <span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-col="5" data-ftt="col_consumo" onclick="ordenarTabla(5)">Consumo <span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-col="6" data-ftt="col_eficiencia" onclick="ordenarTabla(6)">Eficiencia <span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-col="7" data-ftt="col_ganancia" onclick="ordenarTabla(7)">Ganancia / Día <span class="sort-arrow">↕</span></th>
+                <th style="text-align:center;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in mineros %}
+            {% set tm = m.temp_max | int %}
+            {% set m_t_cls = 'badge-t-crit' if tm >= 85 else ('badge-t-warn' if tm >= 75 else 'badge-t-ok') %}
+            {% set efi_val = m.eficiencia | float %}
+            {% set efi_cls = 'badge-efi-ok' if (efi_val > 0 and efi_val <= 24) else ('badge-efi-mid' if (efi_val > 0 and efi_val <= 34) else 'badge-efi-high') %}
+            {% set n_placas = m.placas_activas | int %}
+            {% set granja_lbl = m.granja_nombre or m.farm_nombre or m.farm_id or 'Granja 001' %}
+            {% set gan_usd = (m.ganancia_dia_usd if m.ganancia_dia_usd is defined else (m.ingreso_dia_usd if m.ingreso_dia_usd is defined else (m.ganancia_usd if m.ganancia_usd is defined else 0))) | float %}
+            {% set gan_cripto = (m.ganancia_dia_cripto if m.ganancia_dia_cripto is defined else (m.cripto_dia if m.cripto_dia is defined else 0)) | float %}
+            {% set moneda_m = m.moneda or 'BTC' %}
+            <tr class="fila-minero"
+                onclick="toggleFilaClick(event, this)"
+                data-ip="{{ m.ip }}"
+                data-octeto="{{ m.ultimo_octeto }}"
+                data-nombre="{{ m.nombre }}"
+                data-modelo="{{ m.modelo }}"
+                data-online="{{ '1' if m.online else '0' }}"
+                data-sleep="{{ '1' if (m.online and m.es_sleep) else '0' }}"
+                data-uptime="{{ m.uptime }}"
+                data-hr="{{ m.hashrate }}"
+                data-hr30="{{ m.hashrate_30m }}"
+                data-unidad="{{ m.unidad }}"
+                data-kw="{{ m.consumo_kw }}"
+                data-efi="{{ m.eficiencia }}"
+                data-uefi="{{ m.unidad_efi }}"
+                data-ganusd="{{ gan_usd }}"
+                data-moneda="{{ moneda_m }}"
+                data-temp="{{ tm }}"
+                data-tamb="{{ m.temp_amb }}"
+                data-placas="{{ n_placas }}"
+                data-chips="{{ m.chips_totales }}"
+                data-err="{{ m.errores }}"
+                data-rej="{{ m.pct_rej }}"
+                data-fans="{{ m.fans }}"
+                data-hw="{{ '1' if (m.errores > 50 or m.pct_rej > 1.5) else '0' }}"
+                data-pool1="{{ m.pool1 }}"
+                data-worker1="{{ m.worker1 }}"
+                data-pool2="{{ m.pool2 }}"
+                data-pool3="{{ m.pool3 }}"
+                data-search="{{ (m.ip ~ ' ' ~ m.nombre ~ ' ' ~ granja_lbl ~ ' ' ~ m.modelo ~ ' ' ~ moneda_m ~ ' ' ~ m.mac ~ ' ' ~ m.worker1 ~ ' ' ~ m.pool1 ~ (' online reposo' if (m.online and m.es_sleep) else (' online' if m.online else ' offline')))|lower }}">
+                
+                <td><input type="checkbox" class="cb-minero" value="{{ m.ip }}" onchange="actualizarContadorSeleccion()"></td>
+                
+                <!-- 1. Nombre + IP + Nombre de su Granja -->
+                <td data-sort-str="{{ m.nombre }}" translate="no">
+                    <a href="/minero/{{ m.ip }}{% if m.farm_id %}?farm={{ m.farm_id }}{% elif m.agent_id %}?agent={{ m.agent_id }}{% endif %}" class="miner-link" title="IP: {{ m.ip }} · {{ m.modelo }}">{{ m.nombre }}</a>
+                    <div class="sub-txt" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:3px;">
+                        <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#3b82f6; font-weight:700; font-size:0.86em;">{{ m.ip }}</span>
+                        <span class="farm-tag-pill">
+                            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path></svg>
+                            <span>{{ granja_lbl }}</span>
+                        </span>
+                    </div>
+                </td>
+
+                <!-- 2. Estado (en medio de Nombre y Hashrate) -->
+                <td data-sort-num="{{ 3 if (m.online and m.hashrate > 0 and not m.es_sleep) else (2 if m.online else 0) }}">
+                    {% if m.online and m.es_sleep %}
+                        <span class="status-pill warn">
+                            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                            <span>Reposo</span>
+                        </span>
+                    {% elif m.online and m.hashrate > 0 %}
+                        <span class="status-pill online"><span class="status-dot"></span><span>Online</span></span>
+                    {% elif m.online %}
+                        <span class="status-pill warn"><span class="status-dot"></span><span>0 {{ m.unidad }}</span></span>
+                    {% else %}
+                        <span class="status-pill offline"><span class="status-dot"></span><span>Offline</span></span>
+                    {% endif %}
+                    <div class="sub-txt" translate="no" style="margin-top:3px;">
+                        <span class="uptime-hover" data-ftt="uptime_info">{{ m.uptime }}</span>
+                    </div>
+                </td>
+                
+                <!-- 3. Hashrate -->
+                <td data-sort-num="{{ m.hashrate }}" translate="no">
+                    {% if m.online and m.hashrate > 0 %}
+                        <b style="color:#3b82f6;font-size:1.05em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;">{{ m.hashrate }}</b>
+                        <span style="color:var(--text-muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">{{ m.unidad }}</span>
+                        <div class="sub-txt">30m: {{ m.hashrate_30m }} {{ m.unidad }}</div>
+                    {% else %}
+                        <span style="color:var(--text-muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">0 {{ m.unidad }}</span>
+                    {% endif %}
+                </td>
+
+                <!-- 4. Temperatura (con tooltip dinámico por ASIC) -->
+                <td class="temp-hover-cell"
+                    data-sort-num="{{ tm }}"
+                    data-t="{{ tm }}"
+                    data-amb="{{ m.temp_amb }}"
+                    data-on="{{ '1' if m.online else '0' }}"
+                    onmouseenter="mostrarTooltipTempAsic(this)"
+                    onmouseleave="ocultarTooltipFlota()"
+                    translate="no">
+                    {% if m.online %}
+                        <span class="{{ m_t_cls }}">{{ tm }}°C</span>
+                        {% if m.temp_amb > 0 %}
+                            <div class="sub-txt">Amb: {{ m.temp_amb }}°C</div>
+                        {% endif %}
+                    {% else %}
+                        <span style="color:var(--text-muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">0°C</span>
+                    {% endif %}
+                </td>
+
+                <!-- 5. Consumo en kW -->
+                <td data-sort-num="{{ m.consumo_kw }}" translate="no">
+                    {% if m.online and m.consumo_kw > 0 %}
+                        <span class="badge-kw">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                            <span>{{ m.consumo_kw }} kW</span>
+                        </span>
+                    {% else %}
+                        <span style="color:var(--text-muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">0.00 kW</span>
+                    {% endif %}
+                </td>
+
+                <!-- 6. Eficiencia -->
+                <td data-sort-num="{{ efi_val if (m.online and efi_val > 0) else 999999 }}" translate="no">
+                    {% if m.online and efi_val > 0 %}
+                        <span class="{{ efi_cls }}">{{ m.eficiencia }} {{ m.unidad_efi }}</span>
+                    {% else %}
+                        <span style="color:var(--text-muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">-</span>
+                    {% endif %}
+                </td>
+
+                <!-- 7. Ganancia por día (USD + Cripto) -->
+                <td data-sort-num="{{ gan_usd if m.online else 0 }}" translate="no">
+                    {% if m.online and gan_usd > 0 %}
+                        <div class="gain-usd">${{ "%.2f"|format(gan_usd) }}</div>
+                        <div class="gain-crypto">
+                            {% if gan_cripto > 0 %}
+                                {{ "%.6f"|format(gan_cripto) if moneda_m == 'BTC' else "%.4f"|format(gan_cripto) }} {{ moneda_m }}
+                            {% else %}
+                                {{ moneda_m }}
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div style="color:var(--text-muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">$0.00</div>
+                        <div class="gain-crypto">0 {{ moneda_m }}</div>
+                    {% endif %}
+                </td>
+
+                <!-- 8. Acciones -->
+                <td style="text-align:center;" onclick="event.stopPropagation();">
+                    <div class="row-act-wrap">
+                        <button type="button" class="row-act-btn led" data-ftt="row_led" onclick="blinkIndividual('{{ m.ip }}', this)" aria-label="Encender LED">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path></svg>
+                        </button>
+                        <button type="button" class="row-act-btn remove-x" data-ftt="row_remove" onclick="confirmarEliminarIndividual('{{ m.ip }}', '{{ m.nombre }}')" aria-label="Quitar del panel">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    let filtroEstadoActual = 'all';
+    let accionMasivaPendiente = null;
+    let ipIndividualEliminar = null;
+    let planLimitTimer = null;
+
+    let sortColActual = 1;
+    let sortAscActual = true;
+
+    const PLANTILLAS_MASIVAS_BTC = {
+        'viabtc': ['stratum+tcp://btc.viabtc.io:3333', 'stratum+tcp://btc.viabtc.io:443', 'stratum+tcp://btc.viabtc.io:25'],
+        'f2pool': ['stratum+tcp://btc.f2pool.com:1314', 'stratum+tcp://btc.f2pool.com:3333', 'stratum+tcp://btc.f2pool.com:25'],
+        'braiins': ['stratum+tcp://stratum.braiins.com:3333', 'stratum+tcp://us-east.stratum.braiins.com:3333', 'stratum+tcp://stratum.braiins.com:443'],
+        'antpool': ['stratum+tcp://ss.antpool.com:3333', 'stratum+tcp://ss.antpool.com:443', 'stratum+tcp://ss.antpool.com:25'],
+        'luxor': ['stratum+tcp://btc.global.luxor.tech:700', 'stratum+tcp://btc.global.luxor.tech:443', 'stratum+tcp://btc.global.luxor.tech:3333']
+    };
+
+    const FLEET_TOOLTIPS = {
+        'kpi_hashrate': { t: 'Hashrate de la Flota', d: 'Potencia total combinada de todos tus mineros que están trabajando ahora mismo.', r: 'Clic para mostrar todos los equipos sin filtro' },
+        'kpi_consumo': { t: 'Consumo de la Flota (kW)', d: 'Suma total de electricidad que están consumiendo tus equipos activos por hora.', r: 'Clic para ordenar del que más consume al que menos' },
+        'kpi_online': { t: 'Mineros En Línea', d: 'Cantidad de equipos conectados y minando normalmente respecto al total de tu flota.', r: 'Clic para filtrar solo los equipos en línea' },
+        'kpi_eficiencia': { t: 'Eficiencia Media', d: 'Promedio de cuánta electricidad (Joules) gasta tu flota por cada unidad de potencia.', r: 'Menor número = equipos más modernos y menos gasto de luz' },
+        'kpi_ganancia': { t: 'Ganancia Estimada por Día', d: 'Ingreso diario aproximado en dólares (USD) sumando todos tus equipos activos.', r: 'Clic para ordenar del que más dinero genera al que menos' },
+        'col_nombre': { t: 'Nombre del Minero', d: 'Nombre de cada equipo y, justo debajo, la granja a la que pertenece.', r: 'Clic para ordenar por número (001, 002...) o A–Z' },
+        'col_estado': { t: 'Estado de Conexión', d: 'Muestra si el minero está activo en línea o desconectado, junto a su tiempo encendido.', r: 'Clic para agrupar Online / Offline' },
+        'col_hashrate': { t: 'Hashrate (Potencia)', d: 'Velocidad real de minado actual y promedio de los últimos 30 minutos.', r: 'Clic para ordenar de mayor a menor potencia' },
+        'col_temp': { t: 'Temperatura (Chip y Amb)', d: 'Muestra el calor de los chips internos del minero y <b>Amb</b> (Temperatura Ambiente), que es el calor del aire que entra por los ventiladores.', r: '< 75°C Normal · 75–84°C Calor · >= 85°C Crítica' },
+        'col_consumo': { t: 'Consumo Eléctrico (kW)', d: 'Energía aproximada que consume cada minero por hora en kilovatios (kW).', r: 'Clic para ordenar por consumo' },
+        'col_eficiencia': { t: 'Eficiencia Energética', d: 'Cuánta electricidad (Joules) gasta el equipo para producir cada unidad de potencia.', r: 'Menor número = más eficiente y menor factura eléctrica' },
+        'col_ganancia': { t: 'Ganancia Estimada por Día', d: 'Producción diaria estimada en dólares (USD) y su equivalente en la criptomoneda que está minando (BTC, LTC, KAS, etc.).', r: 'Clic para ordenar por mayor ganancia' },
+        'uptime_info': { t: 'Tiempo Activo (Uptime)', d: 'Tiempo continuo que lleva encendido y minando este equipo desde su último reinicio.' },
+        'row_led': { t: 'Ubicar con Luz LED', d: 'Hace parpadear la luz LED física de este minero para encontrarlo rápido en tu rack.' },
+        'row_remove': { t: 'Quitar Minero del Panel', d: 'Quita este equipo de tu lista y libera 1 cupo en tu plan al instante. No apaga ni borra el minero físico.', r: 'Puedes volver a agregarlo luego desde el Escáner' },
+        'btn_pools': { t: 'Cambio Masivo de Pools', d: 'Configura las 3 URLs Stratum y asigna automáticamente el sufijo de cada Worker.' },
+        'btn_restart': { t: 'Reinicio Masivo', d: 'Envía orden de Reboot a todos los mineros marcados.' },
+        'btn_sleep': { t: 'Reposo Masivo (Sleep)', d: 'Detiene el minado manteniendo la placa de control encendida (~40W).' },
+        'btn_normal': { t: 'Reanudar Minado', d: 'Devuelve los mineros seleccionados a operación normal.' },
+        'btn_led': { t: 'Localizador LED', d: 'Hace parpadear el LED físico de los equipos marcados para ubicarlos en el rack.' },
+        'btn_reset': { t: 'Factory Reset', d: 'Restaura los valores de fábrica de los equipos seleccionados.' },
+        'btn_delete': { t: 'Quitar Seleccionados', d: 'Quita del panel todos los mineros marcados y libera sus cupos en tu plan.', r: 'No afecta la configuración física del minero' },
+        'btn_compare': { t: 'Comparar 2 Mineros', d: 'Compara hashrate, temperatura, eficiencia y errores de 2 equipos lado a lado.' },
+        'btn_scan': { t: 'Escáner Inteligente de Red', d: 'Escanea tus redes conectadas para detectar ASIC nuevos y agregarlos en 1 clic.' },
+        'btn_mensual': { t: 'Reporte Mensual (Excel)', d: 'Descarga el cierre mensual con kWh consumidos, costo eléctrico y ganancia neta estimada por equipo.' },
+        'btn_csv': { t: 'Exportar Reporte CSV', d: 'Descarga una hoja de cálculo Excel/CSV con el estado actual de toda tu flota.' }
+    };
+
+    function calcularKPIsFlota() {
+        let totalHr = 0;
+        let totalKw = 0;
+        let totalUsd = 0;
+        let sumaEfi = 0;
+        let cuentaEfi = 0;
+        let unidadRef = 'TH/s';
+        let unidadEfiRef = 'J/TH';
+
+        document.querySelectorAll('.fila-minero').forEach(fila => {
+            if (fila.getAttribute('data-online') !== '1') return;
+            const hr = parseFloat(fila.getAttribute('data-hr') || '0');
+            const kw = parseFloat(fila.getAttribute('data-kw') || '0');
+            const efi = parseFloat(fila.getAttribute('data-efi') || '0');
+            const usd = parseFloat(fila.getAttribute('data-ganusd') || '0');
+            if (hr > 0) {
+                totalHr += hr;
+                unidadRef = fila.getAttribute('data-unidad') || unidadRef;
+            }
+            if (kw > 0) totalKw += kw;
+            if (usd > 0) totalUsd += usd;
+            if (efi > 0) {
+                sumaEfi += efi;
+                cuentaEfi++;
+                unidadEfiRef = fila.getAttribute('data-uefi') || unidadEfiRef;
+            }
+        });
+
+        const avgEfi = cuentaEfi > 0 ? (sumaEfi / cuentaEfi) : 0;
+        const elHr = document.getElementById('kpiTotalHr');
+        const elKw = document.getElementById('kpiTotalKw');
+        const elEfi = document.getElementById('kpiAvgEfi');
+        const elUsd = document.getElementById('kpiTotalUsd');
+
+        if (elHr) elHr.innerText = `${totalHr.toFixed(1)} ${unidadRef}`;
+        if (elKw) elKw.innerText = `${totalKw.toFixed(2)} kW`;
+        if (elEfi) elEfi.innerText = `${avgEfi.toFixed(1)} ${unidadEfiRef}`;
+        if (elUsd) elUsd.innerText = `$${totalUsd.toFixed(2)}`;
+    }
+
+    function mostrarTooltipTempAsic(el) {
+        const online = el.getAttribute('data-on') === '1';
+        const t = parseInt(el.getAttribute('data-t') || '0', 10);
+        const amb = parseInt(el.getAttribute('data-amb') || '0', 10);
+
+        let estadoTxt = '';
+        if (!online || t <= 0) {
+            estadoTxt = '<b>Sin lectura:</b> este equipo está apagado o desconectado.';
+        } else if (t < 75) {
+            estadoTxt = `<b style="color:#34d399;">Temperatura saludable (${t}°C):</b> el minero trabaja fresco y protegido.`;
+        } else if (t < 85) {
+            estadoTxt = `<b style="color:#fbbf24;">Un poco caliente (${t}°C):</b> sigue minando bien, pero conviene revisar ventilación o limpiar polvo pronto.`;
+        } else {
+            estadoTxt = `<b style="color:#f87171;">Temperatura crítica (${t}°C):</b> demasiado calor. Revisa ventiladores y flujo de aire para evitar daños.`;
+        }
+
+        const ambTxt = amb > 0
+            ? `<br><br><b>Temp. Ambiente (${amb}°C):</b> es el calor del aire que entra por los ventiladores. Sirve para saber si el equipo se calienta por el clima de la sala o por suciedad interna.`
+            : `<br><br><b>Temp. Ambiente (Amb):</b> mide el aire que entra al minero para saber si el calor viene de la sala o del propio equipo.`;
+
+        mostrarTooltipFlota(el, {
+            t: 'Diagnóstico Térmico de este Minero',
+            d: estadoTxt + ambTxt,
+            r: 'Ideal: Chips < 75°C | Aire de entrada < 35°C'
+        });
+    }
+
+    function mostrarToastFlota(mensaje, esError = false) {
+        const el = document.getElementById('fleetToast');
+        if (!el) return;
+        el.style.borderColor = esError ? '#ef4444' : '#10b981';
+        const svgIco = esError
+            ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+            : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+        el.innerHTML = svgIco + '<span></span>';
+        el.querySelector('span').textContent = mensaje;
+        el.style.display = 'flex';
+        setTimeout(() => { el.style.display = 'none'; }, 3600);
+    }
+
+    function mostrarAvisoLimitePlan(msg) {
+        const box = document.getElementById('planLimitToast');
+        const txt = document.getElementById('planLimitToastTxt');
+        if (!box || !txt) return;
+        txt.innerText = msg || `Tu plan Gratis permite ${scanState.limite} mineros. Mejora tu plan para añadir más.`;
+        box.style.display = 'flex';
+        if (planLimitTimer) clearTimeout(planLimitTimer);
+        planLimitTimer = setTimeout(() => { box.style.display = 'none'; }, 6500);
+    }
+
+    function toggleFilaClick(event, fila) {
+        if (event.target.tagName === 'INPUT' || event.target.tagName === 'BUTTON' || event.target.closest('button') || event.target.closest('.row-act-wrap')) return;
+        const td = event.target.closest('td');
+        if (!td) return;
+        const colIdx = td.cellIndex;
+        // Columna 0: Checkbox de selección individual
+        if (colIdx === 0) {
+            const cb = fila.querySelector('.cb-minero');
+            if (cb && event.target !== cb) {
+                cb.checked = !cb.checked;
+                actualizarContadorSeleccion();
+            }
+            return;
+        }
+        // Columnas 1 a 7 (Nombre, Estado, Hashrate, Temperatura, Consumo, Eficiencia, Ganancia)
+        if (colIdx >= 1 && colIdx <= 7) {
+            const link = fila.querySelector('.miner-link');
+            if (link && link.href) {
+                window.location.href = link.href;
+            }
+        }
+    }
+
+    // ==================== ORDENAMIENTO NATURAL E INTUITIVO ====================
+    function ordenarTabla(colIdx, forzarAsc = null) {
+        const tbody = document.querySelector('#tablaMineros tbody');
+        if (!tbody) return;
+        const filas = Array.from(tbody.querySelectorAll('tr'));
+
+        if (forzarAsc !== null) {
+            sortColActual = colIdx;
+            sortAscActual = forzarAsc;
+        } else if (sortColActual === colIdx) {
+            sortAscActual = !sortAscActual;
+        } else {
+            sortColActual = colIdx;
+            // Nombre (1) y Eficiencia (6 - menor es mejor) empiezan ascendente; el resto de mayor a menor
+            sortAscActual = (colIdx === 1 || colIdx === 6);
+        }
+
+        filas.sort((a, b) => {
+            const tdA = a.children[colIdx];
+            const tdB = b.children[colIdx];
+            if (!tdA || !tdB) return 0;
+
+            const numAttrA = tdA.getAttribute('data-sort-num');
+            const numAttrB = tdB.getAttribute('data-sort-num');
+            if (numAttrA !== null && numAttrB !== null) {
+                const nA = parseFloat(numAttrA) || 0;
+                const nB = parseFloat(numAttrB) || 0;
+                return sortAscActual ? (nA - nB) : (nB - nA);
+            }
+
+            const strA = (tdA.getAttribute('data-sort-str') || tdA.innerText || '').trim();
+            const strB = (tdB.getAttribute('data-sort-str') || tdB.innerText || '').trim();
+            const cmp = strA.localeCompare(strB, 'es', { numeric: true, sensitivity: 'base' });
+            return sortAscActual ? cmp : -cmp;
+        });
+
+        filas.forEach(f => tbody.appendChild(f));
+
+        document.querySelectorAll('#tablaMineros thead th.sortable').forEach(th => {
+            const c = parseInt(th.getAttribute('data-col'), 10);
+            const arrow = th.querySelector('.sort-arrow');
+            if (c === sortColActual) {
+                th.classList.add('sort-active');
+                if (arrow) arrow.innerText = sortAscActual ? '▲' : '▼';
+            } else {
+                th.classList.remove('sort-active');
+                if (arrow) arrow.innerText = '↕';
+            }
+        });
+    }
+
+    // ==================== ACCIONES INDIVIDUALES POR FILA ====================
+    async function blinkIndividual(ip, btn) {
+        const origHtml = btn.innerHTML;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>';
+        btn.disabled = true;
+        try {
+            const r = await fetch('/api/escaner/blink', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip: ip })
+            });
+            const j = await r.json();
+            if (j.ok) mostrarToastFlota(`Señal LED enviada a ${ip}.`);
+        } catch (e) {
+            mostrarToastFlota('Error enviando señal LED.', true);
+        }
+        setTimeout(() => { btn.innerHTML = origHtml; btn.disabled = false; }, 2200);
+    }
+
+    function confirmarEliminarIndividual(ip, nombre) {
+        ipIndividualEliminar = ip;
+        accionMasivaPendiente = 'eliminar_individual';
+        document.getElementById('confirmBulkTitle').innerText = `Quitar ${nombre}`;
+        document.getElementById('confirmBulkText').innerText = `¿Quitar el minero ${ip} de tu panel? Esto liberará 1 cupo en tu plan de inmediato.`;
+        document.getElementById('confirmBulkModal').style.display = 'flex';
+    }
+
+    // ==================== FILTROS Y SELECCIÓN ====================
+    function filtrarEstado(estado) {
+        if (filtroEstadoActual === estado && estado !== 'all') {
+            estado = 'all';
+        }
+        filtroEstadoActual = estado;
+        document.querySelectorAll('.pill-card').forEach(p => p.classList.remove('active'));
+        const pillEl = document.getElementById('pill-' + ((estado === 'offline' || estado === 'alerta') ? (estado === 'offline' ? 'online' : 'all') : estado));
+        if (pillEl) pillEl.classList.add('active');
+        document.querySelectorAll('#fleetStatusPills .fleet-qpill').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-qpill') === estado);
+        });
+        aplicarFiltrosTabla();
+    }
+
+    function aplicarFiltrosTabla() {
+        const busq = document.getElementById('buscadorFlota');
+        const q = (busq ? busq.value : '').toLowerCase().trim();
+        let tot = 0, on = 0, off = 0, alrt = 0;
+
+        document.querySelectorAll('.fila-minero').forEach(fila => {
+            const txt = fila.getAttribute('data-search') || '';
+            const online = fila.getAttribute('data-online') === '1';
+            const temp = parseInt(fila.getAttribute('data-temp') || '0', 10);
+            const hw = fila.getAttribute('data-hw') === '1';
+            const esAlerta = (online && (temp >= 80 || hw));
+
+            tot++;
+            if (online) on++; else off++;
+            if (esAlerta) alrt++;
+
+            let pasaEstado = true;
+            if (filtroEstadoActual === 'online') pasaEstado = online;
+            else if (filtroEstadoActual === 'offline') pasaEstado = !online;
+            else if (filtroEstadoActual === 'alerta') pasaEstado = esAlerta;
+
+            const pasaBusqueda = !q || txt.includes(q);
+            fila.style.display = (pasaEstado && pasaBusqueda) ? '' : 'none';
+        });
+
+        const eAll = document.getElementById('qCntAll');
+        const eOn = document.getElementById('qCntOnline');
+        const eOff = document.getElementById('qCntOffline');
+        const eAlt = document.getElementById('qCntAlert');
+        if (eAll) eAll.innerText = tot;
+        if (eOn) eOn.innerText = on;
+        if (eOff) eOff.innerText = off;
+        if (eAlt) eAlt.innerText = alrt;
+
+        actualizarContadorSeleccion();
+    }
+
+    function seleccionarTodosVisibles(master) {
+        document.querySelectorAll('.fila-minero').forEach(fila => {
+            if (fila.style.display !== 'none') {
+                let cb = fila.querySelector('.cb-minero');
+                cb.checked = master.checked;
+            }
+        });
+        actualizarContadorSeleccion();
+    }
+
+    function obtenerFilasSeleccionadas() {
+        let filas = [];
+        document.querySelectorAll('.fila-minero').forEach(fila => {
+            let cb = fila.querySelector('.cb-minero');
+            if (cb && cb.checked) {
+                fila.classList.add('selected-row');
+                filas.push(fila);
+            } else {
+                fila.classList.remove('selected-row');
+            }
+        });
+        return filas;
+    }
+
+    function actualizarContadorSeleccion() {
+        let sel = obtenerFilasSeleccionadas();
+        document.getElementById('contadorSeleccionados').innerText = sel.length;
+        const badge = document.getElementById('selBadgeWrap');
+        if (badge) badge.classList.toggle('has-sel', sel.length > 0);
+        document.querySelectorAll('.bulk-action-btn').forEach(btn => {
+            btn.classList.toggle('dimmed', sel.length === 0);
+        });
+    }
+
+    // ==================== COMPARADOR DE 2 MINEROS ====================
+    function leerDatosFilaMinero(fila) {
+        return {
+            ip: fila.getAttribute('data-ip') || '',
+            nombre: fila.getAttribute('data-nombre') || '',
+            modelo: fila.getAttribute('data-modelo') || '',
+            online: fila.getAttribute('data-online') === '1',
+            uptime: fila.getAttribute('data-uptime') || '-',
+            hr: parseFloat(fila.getAttribute('data-hr') || '0'),
+            hr30: parseFloat(fila.getAttribute('data-hr30') || '0'),
+            unidad: fila.getAttribute('data-unidad') || 'TH/s',
+            kw: parseFloat(fila.getAttribute('data-kw') || '0'),
+            efi: parseFloat(fila.getAttribute('data-efi') || '0'),
+            uefi: fila.getAttribute('data-uefi') || 'J/TH',
+            temp: parseInt(fila.getAttribute('data-temp') || '0', 10),
+            tamb: parseInt(fila.getAttribute('data-tamb') || '0', 10),
+            placas: parseInt(fila.getAttribute('data-placas') || '0', 10),
+            chips: parseInt(fila.getAttribute('data-chips') || '0', 10),
+            err: parseInt(fila.getAttribute('data-err') || '0', 10),
+            rej: parseFloat(fila.getAttribute('data-rej') || '0'),
+            fans: fila.getAttribute('data-fans') || '-'
+        };
+    }
+
+    function abrirComparadorMineros() {
+        const todas = Array.from(document.querySelectorAll('.fila-minero'));
+        if (todas.length < 2) {
+            mostrarToastFlota('Necesitas al menos 2 mineros registrados para comparar.', true);
+            return;
+        }
+        const selA = document.getElementById('cmpSelectA');
+        const selB = document.getElementById('cmpSelectB');
+        const opciones = todas.map(f => {
+            const ip = f.getAttribute('data-ip');
+            const nom = f.getAttribute('data-nombre');
+            const mod = f.getAttribute('data-modelo');
+            return `<option value="${ip}">${nom} (${ip}) · ${mod}</option>`;
+        }).join('');
+        selA.innerHTML = opciones;
+        selB.innerHTML = opciones;
+
+        const marcadas = obtenerFilasSeleccionadas();
+        if (marcadas.length >= 2) {
+            selA.value = marcadas[0].getAttribute('data-ip');
+            selB.value = marcadas[1].getAttribute('data-ip');
+        } else if (marcadas.length === 1) {
+            const ip1 = marcadas[0].getAttribute('data-ip');
+            selA.value = ip1;
+            const otra = todas.find(f => f.getAttribute('data-ip') !== ip1);
+            if (otra) selB.value = otra.getAttribute('data-ip');
+        } else {
+            selA.value = todas[0].getAttribute('data-ip');
+            selB.value = todas[1].getAttribute('data-ip');
+        }
+
+        renderizarComparacionMineros();
+        document.getElementById('compareMinersModal').style.display = 'flex';
+    }
+
+    function cerrarComparadorMineros() {
+        document.getElementById('compareMinersModal').style.display = 'none';
+    }
+
+    function escapeHTML(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renderizarComparacionMineros() {
+        const ipA = document.getElementById('cmpSelectA').value;
+        const ipB = document.getElementById('cmpSelectB').value;
+        const fA = document.querySelector(`.fila-minero[data-ip="${ipA}"]`);
+        const fB = document.querySelector(`.fila-minero[data-ip="${ipB}"]`);
+        if (!fA || !fB) return;
+
+        const a = leerDatosFilaMinero(fA);
+        const b = leerDatosFilaMinero(fB);
+
+        function clsMejor(va, vb, mayorMejor) {
+            if (!a.online || !b.online || va === vb) return ['', ''];
+            const aGana = mayorMejor ? (va > vb) : (va < vb);
+            return aGana ? ['cmp-win', ''] : ['', 'cmp-win'];
+        }
+
+        const [cHrA, cHrB] = clsMejor(a.hr, b.hr, true);
+        const [cTA, cTB] = (a.temp > 0 && b.temp > 0) ? clsMejor(a.temp, b.temp, false) : ['', ''];
+        const [cEfiA, cEfiB] = (a.efi > 0 && b.efi > 0) ? clsMejor(a.efi, b.efi, false) : ['', ''];
+        const [cErrA, cErrB] = clsMejor(a.err, b.err, false);
+        const [cRejA, cRejB] = clsMejor(a.rej, b.rej, false);
+
+        const html = `
+            <table class="cmp-table" translate="no">
+                <thead>
+                    <tr>
+                        <th>Métrica</th>
+                        <th><a href="/minero/${encodeURIComponent(a.ip)}" class="miner-link">${escapeHTML(a.nombre)}</a><div class="sub-txt">${escapeHTML(a.ip)}</div></th>
+                        <th><a href="/minero/${encodeURIComponent(b.ip)}" class="miner-link">${escapeHTML(b.nombre)}</a><div class="sub-txt">${escapeHTML(b.ip)}</div></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Estado</td><td style="color:${a.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${a.online ? '● Online' : '● Offline'}</td><td style="color:${b.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${b.online ? '● Online' : '● Offline'}</td></tr>
+                    <tr><td>Modelo</td><td>${escapeHTML(a.modelo)}</td><td>${escapeHTML(b.modelo)}</td></tr>
+                    <tr><td>Hashrate (5s / 30m)</td><td class="${cHrA}">${a.hr} / ${a.hr30} ${escapeHTML(a.unidad)}</td><td class="${cHrB}">${b.hr} / ${b.hr30} ${escapeHTML(b.unidad)}</td></tr>
+                    <tr><td>Temp. Máx Chips</td><td class="${a.temp >= 85 ? 'cmp-warn' : cTA}">${a.temp}°C</td><td class="${b.temp >= 85 ? 'cmp-warn' : cTB}">${b.temp}°C</td></tr>
+                    <tr><td>Temp. Ambiente</td><td>${a.tamb > 0 ? a.tamb + '°C' : '-'}</td><td>${b.tamb > 0 ? b.tamb + '°C' : '-'}</td></tr>
+                    <tr><td>Consumo</td><td>${a.kw} kW</td><td>${b.kw} kW</td></tr>
+                    <tr><td>Eficiencia</td><td class="${cEfiA}">${a.efi} ${escapeHTML(a.uefi)}</td><td class="${cEfiB}">${b.efi} ${escapeHTML(b.uefi)}</td></tr>
+                    <tr><td>Placas / Chips</td><td>${a.placas} pl. · ${a.chips} ch.</td><td>${b.placas} pl. · ${b.chips} ch.</td></tr>
+                    <tr><td>Errores HW</td><td class="${a.err > 50 ? 'cmp-warn' : cErrA}">${a.err}</td><td class="${b.err > 50 ? 'cmp-warn' : cErrB}">${b.err}</td></tr>
+                    <tr><td>Rechazos (%)</td><td class="${a.rej > 1.5 ? 'cmp-warn' : cRejA}">${a.rej.toFixed(2)}%</td><td class="${b.rej > 1.5 ? 'cmp-warn' : cRejB}">${b.rej.toFixed(2)}%</td></tr>
+                    <tr><td>Refrigeración</td><td style="font-size:0.88em;">${escapeHTML(a.fans)}</td><td style="font-size:0.88em;">${escapeHTML(b.fans)}</td></tr>
+                    <tr><td>Tiempo Activo</td><td>${escapeHTML(a.uptime)}</td><td>${escapeHTML(b.uptime)}</td></tr>
+                </tbody>
+            </table>
+        `;
+        document.getElementById('cmpTableWrap').innerHTML = html;
+
+        const tips = [];
+        if (a.online && b.online) {
+            const diffT = Math.abs(a.temp - b.temp);
+            if (diffT >= 5) {
+                const masCaliente = a.temp > b.temp ? a : b;
+                tips.push(`<b>${escapeHTML(masCaliente.nombre)}</b> está <b>${diffT}°C más caliente</b> — revisa limpieza de disipadores, ventilación o pasta térmica.`);
+            }
+            if (a.err > 50 || b.err > 50) {
+                const masErr = a.err >= b.err ? a : b;
+                tips.push(`<b>${escapeHTML(masErr.nombre)}</b> acumula <b>${masErr.err} errores HW</b> — conviene vigilar sus placas hash.`);
+            }
+        }
+        const diagBox = document.getElementById('cmpDiagBox');
+        if (tips.length > 0) {
+            diagBox.innerHTML = tips.join('<br>');
+            diagBox.style.display = 'block';
+        } else {
+            diagBox.style.display = 'none';
+        }
+    }
+
+    function confirmarAccionMasiva(accion, titulo, texto) {
+        let filas = obtenerFilasSeleccionadas();
+        if (filas.length === 0) {
+            mostrarToastFlota('Selecciona al menos un minero en la tabla.', true);
+            return;
+        }
+        ipIndividualEliminar = null;
+        accionMasivaPendiente = accion;
+        document.getElementById('confirmBulkTitle').innerText = `${titulo} (${filas.length})`;
+        document.getElementById('confirmBulkText').innerText = texto;
+        document.getElementById('confirmBulkModal').style.display = 'flex';
+    }
+
+    function cerrarModalConfirm() {
+        accionMasivaPendiente = null;
+        ipIndividualEliminar = null;
+        document.getElementById('confirmBulkModal').style.display = 'none';
+    }
+
+    document.getElementById('btnConfirmBulkExec').addEventListener('click', function() {
+        if (!accionMasivaPendiente) return;
+        let acc = accionMasivaPendiente;
+        let ips = (acc === 'eliminar_individual' && ipIndividualEliminar)
+            ? [ipIndividualEliminar]
+            : obtenerFilasSeleccionadas().map(f => f.getAttribute('data-ip'));
+        cerrarModalConfirm();
+
+        if (acc === 'eliminar' || acc === 'eliminar_individual') {
+            fetch('/api/eliminar_mineros', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ips: ips})
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'ok') {
+                    mostrarToastFlota(`${d.eliminados} minero(s) quitado(s) del panel.`);
+                    if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('minero');
+                    if (typeof actualizacionSilenciosaEnVivo === 'function') {
+                        setTimeout(() => actualizacionSilenciosaEnVivo(), 250);
+                    } else {
+                        setTimeout(() => location.reload(), 900);
+                    }
+                } else {
+                    mostrarToastFlota('No se pudieron quitar los mineros.', true);
+                }
+            })
+            .catch(() => mostrarToastFlota('Error de conexión al quitar.', true));
+            return;
+        }
+
+        fetch('/cmd_bulk', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({accion: acc, ips: ips})
+        }).then(r => {
+            if (r.status === 403) {
+                mostrarToastFlota('Las acciones masivas requieren Plan Pro.', true);
+            } else {
+                mostrarToastFlota(`Orden "${acc}" enviada a ${ips.length} minero(s).`);
+                if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('comando');
+                if (typeof actualizacionSilenciosaEnVivo === 'function') {
+                    setTimeout(() => actualizacionSilenciosaEnVivo(), 450);
+                }
+            }
+        });
+    });
+
+    function abrirModalPoolsMasivo() {
+        let filas = obtenerFilasSeleccionadas();
+        if (filas.length === 0) {
+            mostrarToastFlota('Selecciona al menos un minero para cambiar sus Pools.', true);
+            return;
+        }
+        document.getElementById('countModalPools').innerText = filas.length;
+        
+        let p0 = filas[0];
+        document.getElementById('bp_u1').value = p0.getAttribute('data-pool1') !== '-' ? p0.getAttribute('data-pool1') : '';
+        let w1Raw = p0.getAttribute('data-worker1') !== '-' ? p0.getAttribute('data-worker1') : '';
+        let baseAccount = w1Raw.includes('.') ? w1Raw.split('.')[0] : w1Raw;
+        document.getElementById('bp_w1').value = baseAccount;
+        document.getElementById('bp_w2').value = baseAccount;
+        document.getElementById('bp_w3').value = baseAccount;
+        document.getElementById('bp_u2').value = p0.getAttribute('data-pool2') || '';
+        document.getElementById('bp_u3').value = p0.getAttribute('data-pool3') || '';
+
+        actualizarPreviewWorker();
+        document.getElementById('bulkPoolModal').style.display = 'flex';
+    }
+
+    function aplicarPresetMasivo(nombre) {
+        const urls = PLANTILLAS_MASIVAS_BTC[nombre];
+        if (!urls) return;
+        document.getElementById('bp_u1').value = urls[0];
+        document.getElementById('bp_u2').value = urls[1];
+        document.getElementById('bp_u3').value = urls[2];
+    }
+
+    function cerrarModalPools() {
+        document.getElementById('bulkPoolModal').style.display = 'none';
+    }
+
+    function sincronizarBulkWorkers(val) {
+        document.getElementById('bp_w2').value = val;
+        document.getElementById('bp_w3').value = val;
+        actualizarPreviewWorker();
+    }
+
+    function sincronizarBulkPass(val) {
+        document.getElementById('bp_p2').value = val;
+        document.getElementById('bp_p3').value = val;
+    }
+
+    function armarWorkerParaFila(baseWorker, fila) {
+        if (!baseWorker) return '';
+        let modo = document.getElementById('workerSuffixMode').value;
+        let limpio = baseWorker.replace(/\.$/, '').trim();
+        if (modo === 'exact') return limpio;
+        if (modo === 'ip_last') return `${limpio}.${fila.getAttribute('data-octeto')}`;
+        if (modo === 'miner_name') {
+            let nom = (fila.getAttribute('data-nombre') || '').replace(/\s+/g, '_');
+            return `${limpio}.${nom}`;
+        }
+        if (modo === 'ip_full') {
+            let ipStr = (fila.getAttribute('data-ip') || '').replace(/\./g, 'x');
+            return `${limpio}.${ipStr}`;
+        }
+        return limpio;
+    }
+
+    function actualizarPreviewWorker() {
+        let filas = obtenerFilasSeleccionadas();
+        let base = document.getElementById('bp_w1').value.trim() || 'cuenta';
+        if (filas.length > 0) {
+            let ej1 = armarWorkerParaFila(base, filas[0]);
+            let ej2 = filas.length > 1 ? ', ' + armarWorkerParaFila(base, filas[1]) : '';
+            document.getElementById('workerPreviewTxt').innerText = `Vista previa de Workers: ${ej1}${ej2}`;
+        }
+    }
+
+    function normalizarStratumMasivo(u) {
+        let s = (u || '').trim();
+        if (s && !s.includes('://')) s = 'stratum+tcp://' + s;
+        return s;
+    }
+
+    function enviarPoolsMasivo() {
+        let filas = obtenerFilasSeleccionadas();
+        if (filas.length === 0) return;
+
+        let u1 = normalizarStratumMasivo(document.getElementById('bp_u1').value);
+        let b1 = document.getElementById('bp_w1').value.trim();
+        let p1 = document.getElementById('bp_p1').value.trim() || '123';
+
+        let u2 = normalizarStratumMasivo(document.getElementById('bp_u2').value);
+        let b2 = document.getElementById('bp_w2').value.trim();
+        let p2 = document.getElementById('bp_p2').value.trim() || '123';
+
+        let u3 = normalizarStratumMasivo(document.getElementById('bp_u3').value);
+        let b3 = document.getElementById('bp_w3').value.trim();
+        let p3 = document.getElementById('bp_p3').value.trim() || '123';
+
+        if (!u1) {
+            mostrarToastFlota('El Pool #1 no puede estar vacío.', true);
+            return;
+        }
+
+        let ordenes_custom = filas.map(fila => {
+            let w1 = armarWorkerParaFila(b1, fila);
+            let w2 = armarWorkerParaFila(b2, fila);
+            let w3 = armarWorkerParaFila(b3, fila);
+            return {
+                ip: fila.getAttribute('data-ip'),
+                comando: `guardar_pools|${u1}|${w1}|${p1}|${u2}|${w2}|${p2}|${u3}|${w3}|${p3}`
+            };
+        });
+
+        cerrarModalPools();
+        fetch('/cmd_bulk', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ordenes_custom: ordenes_custom})
+        }).then(r => {
+            if (r.status === 403) {
+                mostrarToastFlota('Las acciones masivas requieren Plan Pro.', true);
+            } else {
+                mostrarToastFlota(`Pools personalizados enviados a ${ordenes_custom.length} minero(s).`);
+            }
+        });
+    }
+
+    // ==================== TOOLTIP FLOTANTE ESTILO TELEMETRÍA ====================
+    function mostrarTooltipFlota(el, info) {
+        const box = document.getElementById('fleetSmartTooltip');
+        if (!box || !el || !info) return;
+        if (box.parentNode !== document.body) document.body.appendChild(box);
+
+        let html = `<div class="fleet-tt-title">${info.t}</div><div>${info.d}</div>`;
+        if (info.r) html += `<div class="fleet-tt-range">${info.r}</div>`;
+        html += `<div id="fleetTtArrow" class="fleet-tt-arrow bottom"></div>`;
+
+        box.innerHTML = html;
+        box.style.display = 'block';
+
+        const r = el.getBoundingClientRect();
+        const bw = box.offsetWidth || 280;
+        const bh = box.offsetHeight || 85;
+        const centroX = r.left + (r.width / 2);
+
+        let left = Math.max(10, Math.min(window.innerWidth - bw - 10, centroX - (bw / 2)));
+        let top = r.top - bh - 10;
+        const arrow = document.getElementById('fleetTtArrow');
+
+        if (top < 10) {
+            top = r.bottom + 10;
+            if (arrow) arrow.className = 'fleet-tt-arrow top';
+        } else {
+            if (arrow) arrow.className = 'fleet-tt-arrow bottom';
+        }
+
+        if (arrow) {
+            const arrowLeft = Math.max(12, Math.min(bw - 22, centroX - left - 5));
+            arrow.style.left = arrowLeft + 'px';
+        }
+
+        box.style.left = left + 'px';
+        box.style.top = top + 'px';
+    }
+
+    function ocultarTooltipFlota() {
+        const box = document.getElementById('fleetSmartTooltip');
+        if (box) box.style.display = 'none';
+    }
+
+    window.addEventListener('emg:live-update', function(ev) {
+        const doc = ev.detail && ev.detail.doc;
+        if (!doc) return;
+
+        const topBadgeAct = document.getElementById('minTopbarBadge');
+        const topBadgeNue = doc.getElementById('minTopbarBadge');
+        if (topBadgeAct && topBadgeNue) {
+            topBadgeAct.className = topBadgeNue.className;
+            topBadgeAct.innerHTML = topBadgeNue.innerHTML;
+        }
+
+        const pillsAct = document.getElementById('fleetFilterPills');
+        const pillsNue = doc.getElementById('fleetFilterPills');
+        if (pillsAct && pillsNue) {
+            pillsAct.innerHTML = pillsNue.innerHTML;
+            pillsAct.querySelectorAll('.pill-card').forEach(p => p.classList.remove('active'));
+            const pillEl = document.getElementById('pill-' + ((filtroEstadoActual === 'offline') ? 'online' : ((filtroEstadoActual === 'alerta') ? 'all' : filtroEstadoActual)));
+            if (pillEl) pillEl.classList.add('active');
+        }
+
+        const tbodyAct = document.querySelector('#tablaMineros tbody');
+        const tbodyNue = doc.querySelector('#tablaMineros tbody');
+        if (tbodyAct && tbodyNue) {
+            const selSet = new Set(
+                Array.from(tbodyAct.querySelectorAll('.cb-minero:checked')).map(cb => cb.value)
+            );
+            const nuevasFilas = Array.from(tbodyNue.querySelectorAll('tr')).map(tr => document.importNode(tr, true));
+            tbodyAct.replaceChildren(...nuevasFilas);
+            if (selSet.size > 0) {
+                tbodyAct.querySelectorAll('.cb-minero').forEach(cb => {
+                    if (selSet.has(cb.value)) cb.checked = true;
+                });
+            }
+            if (typeof actualizarContadorSeleccion === 'function') actualizarContadorSeleccion();
+        }
+
+        calcularKPIsFlota();
+        ordenarTabla(sortColActual, sortAscActual);
+        aplicarFiltrosTabla();
+    });
+
+    document.addEventListener('mouseover', function(e) {
+        const el = e.target.closest('[data-ftt]');
+        if (!el) return;
+        const info = FLEET_TOOLTIPS[el.getAttribute('data-ftt')];
+        if (info) mostrarTooltipFlota(el, info);
+    });
+    document.addEventListener('mouseout', function(e) {
+        const el = e.target.closest('[data-ftt]');
+        if (!el) return;
+        if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+        ocultarTooltipFlota();
+    });
+
+    window.addEventListener('load', function() {
+        calcularKPIsFlota();
+        ordenarTabla(1, true);
+        aplicarFiltrosTabla();
+        window.addEventListener('scroll', ocultarTooltipFlota, { passive: true });
+    });
+</script>
+{% endblock %}

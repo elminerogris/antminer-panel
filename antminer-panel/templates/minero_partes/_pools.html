@@ -1,0 +1,1369 @@
+<style>
+    /* Contenedor y Cabecera de Pools */
+    .pools-card-pro {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        margin-bottom: 20px;
+        overflow: hidden;
+        position: relative;
+    }
+    .pools-header-pro {
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-well-soft);
+    }
+    .pools-title-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .pools-title-txt {
+        font-weight: bold;
+        font-size: 1.08em;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .pools-active-badge {
+        font-size: 0.72em;
+        color: var(--accent-green);
+        background: rgba(0, 230, 118, 0.1);
+        border: 1px solid rgba(0, 230, 118, 0.3);
+        padding: 2px 9px;
+        border-radius: 12px;
+        font-family: monospace;
+        cursor: help;
+    }
+    .btn-guia-pools {
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: var(--accent-cyan);
+        padding: 3px 9px;
+        border-radius: 12px;
+        font-size: 0.72em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.18s;
+    }
+    .btn-guia-pools:hover {
+        background: #0284c7;
+        color: #fff;
+    }
+
+    /* Mini Guía desplegable para Principiantes */
+    .pools-beginner-guide {
+        display: none;
+        padding: 12px 16px;
+        background: linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, rgba(51, 102, 255, 0.04) 100%);
+        border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+        font-size: 0.80em;
+        color: var(--text-secondary);
+        line-height: 1.5;
+    }
+    .pools-beginner-guide b { color: var(--text-main); }
+
+    /* Botón Guardar con efecto Neon Glow */
+    .btn-guardar-pools {
+        background: linear-gradient(135deg, rgba(51, 102, 255, 0.22) 0%, rgba(37, 99, 235, 0.12) 100%);
+        border: 1px solid rgba(82, 140, 255, 0.65);
+        color: var(--accent-blue-light);
+        padding: 7px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+        font-size: 0.82em;
+        font-weight: bold;
+        letter-spacing: 0.2px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+        box-shadow: 0 0 10px rgba(51, 102, 255, 0.2);
+        user-select: none;
+    }
+    .btn-guardar-pools:hover {
+        color: #ffffff;
+        background: #2563eb;
+        border-color: #2563eb;
+        box-shadow: 0 0 16px rgba(59, 130, 246, 0.55);
+        transform: translateY(-1px);
+    }
+    .btn-guardar-pools.unsaved-pulse {
+        background: #2563eb;
+        color: #fff;
+        border-color: #38bdf8;
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+    }
+
+    /* Contenedor del botón Guardar debajo de la 3ra pool (solo celular) */
+    .pools-mobile-footer {
+        display: none;
+        padding: 12px 14px;
+        border-top: 1px solid var(--border-subtle);
+        background: var(--bg-well);
+    }
+
+    /* Barra de estadísticas rápidas y plantillas de Pools */
+    .pools-subbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 14px;
+        flex-wrap: wrap;
+        padding: 10px 16px;
+        background: var(--bg-well);
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.75em;
+    }
+    .pools-stats-list {
+        display: flex;
+        align-items: center;
+        gap: 8px 14px;
+        flex-wrap: wrap;
+    }
+    .pool-stat-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--text-muted);
+        cursor: help;
+        border-bottom: 1px dotted var(--border-color);
+        padding-bottom: 1px;
+        user-select: none;
+        transition: 0.18s;
+    }
+    .pool-stat-item:hover {
+        color: var(--text-main);
+        border-bottom-color: var(--accent-blue);
+    }
+    .pool-stat-item b {
+        color: var(--text-main);
+        font-family: monospace;
+        font-size: 1.05em;
+    }
+
+    /* Envoltorio con sombra derecha para Plantillas en celular */
+    .pools-presets-outer {
+        position: relative;
+        max-width: 100%;
+    }
+    .pools-presets-outer::after {
+        content: "";
+        display: none;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 34px;
+        pointer-events: none;
+        background: linear-gradient(to right, rgba(0, 0, 0, 0) 0%, var(--bg-card) 92%);
+        transition: opacity 0.25s ease;
+        z-index: 3;
+    }
+    .pools-presets-outer.scrolled-end::after {
+        opacity: 0;
+    }
+
+    /* Píldoras de plantillas rápidas (Presets) */
+    .pools-presets-bar {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .preset-label {
+        color: var(--text-muted);
+        font-size: 0.92em;
+        margin-right: 2px;
+        cursor: help;
+        flex-shrink: 0;
+    }
+    .preset-pill {
+        background: var(--bg-well-soft);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        padding: 4px 10px;
+        border-radius: 14px;
+        font-size: 0.90em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        user-select: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .preset-pill:hover {
+        color: var(--text-main);
+        border-color: var(--accent-blue);
+        background: rgba(51, 102, 255, 0.14);
+        box-shadow: 0 0 10px rgba(51, 102, 255, 0.25);
+    }
+    .sync-toggle-pill {
+        background: rgba(51, 102, 255, 0.12);
+        border: 1px solid rgba(51, 102, 255, 0.45);
+        color: var(--accent-blue-light);
+        padding: 3px 9px;
+        border-radius: 14px;
+        font-size: 0.92em;
+        font-weight: bold;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: 0.18s;
+        user-select: none;
+    }
+    .sync-toggle-pill.off {
+        background: var(--bg-well-soft);
+        border-color: var(--border-color);
+        color: var(--text-muted);
+        opacity: 0.65;
+    }
+
+    /* Aviso discreto de scroll lateral solo en móvil (se oculta al deslizar) */
+    .mobile-scroll-hint {
+        display: none;
+        padding: 5px 14px;
+        font-size: 0.72em;
+        color: var(--accent-blue-light);
+        background: rgba(51, 102, 255, 0.06);
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: right;
+        transition: opacity 0.3s ease, max-height 0.3s ease, padding 0.3s ease;
+        max-height: 36px;
+        overflow: hidden;
+    }
+    .mobile-scroll-hint.hint-hidden {
+        opacity: 0;
+        max-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-bottom-color: transparent;
+    }
+
+    /* Envoltorio para sombra lateral derecha (Fade-out) en móvil */
+    .pools-table-outer {
+        position: relative;
+        width: 100%;
+    }
+    .pools-table-outer::after {
+        content: "";
+        display: none;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 38px;
+        pointer-events: none;
+        background: linear-gradient(to right, rgba(0, 0, 0, 0) 0%, var(--bg-card) 92%);
+        transition: opacity 0.25s ease;
+        z-index: 4;
+    }
+    .pools-table-outer.scrolled-end::after {
+        opacity: 0;
+    }
+
+    /* Contenedor con Scroll Horizontal Suave */
+    .pools-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Tabla Profesional de Pools */
+    .pools-table-pro {
+        width: 100%;
+        min-width: 980px;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .pools-table-pro th {
+        padding: 9px 10px;
+        font-size: 0.72em;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--text-muted);
+        background: var(--bg-well-soft);
+        border-bottom: 1px solid var(--border-color);
+        cursor: help;
+        user-select: none;
+        white-space: nowrap;
+    }
+    .pools-table-pro th:hover { color: var(--text-main); }
+    .pools-table-pro td {
+        padding: 9px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 0.84em;
+        vertical-align: middle;
+    }
+    .pools-table-pro tr:last-child td { border-bottom: none; }
+    .pools-table-pro tbody tr { transition: background 0.15s ease; }
+    .pools-table-pro tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+    /* Prioridad compacta */
+    .pool-rank-wrap {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: flex-start;
+        cursor: help;
+        padding: 3px 5px;
+        border-radius: 6px;
+        transition: background 0.18s ease;
+        user-select: none;
+        white-space: nowrap;
+    }
+    .pool-rank-wrap:hover { background: rgba(51, 102, 255, 0.12); }
+    .pool-rank-top { display: flex; align-items: center; gap: 4px; }
+    .pool-rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        font-weight: bold;
+        font-family: monospace;
+        font-size: 0.88em;
+        background: rgba(51, 102, 255, 0.14);
+        color: var(--accent-blue-light);
+        border: 1px solid rgba(51, 102, 255, 0.35);
+    }
+    .pool-rank-help-dot { font-size: 0.70em; color: var(--text-muted); opacity: 0.8; }
+    .pool-rank-sub {
+        display: block;
+        font-size: 0.72em;
+        color: var(--text-muted);
+        margin-top: 2px;
+        font-weight: 600;
+        border-bottom: 1px dotted var(--border-color);
+    }
+    .pool-rank-wrap:hover .pool-rank-sub { color: var(--text-main); border-bottom-color: var(--accent-blue-light); }
+
+    /* Inputs con botón SVG de copiar integrado */
+    .input-pool-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+    }
+    .input-pool-pro {
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 7px 30px 7px 9px;
+        width: 100%;
+        font-family: monospace;
+        font-size: 12.5px;
+        outline: none;
+        border-radius: 6px;
+        box-sizing: border-box;
+        transition: all 0.18s ease;
+    }
+    .input-pool-pro.pass-field {
+        padding-right: 8px;
+        width: 64px;
+        text-align: center;
+    }
+    .input-pool-pro:focus {
+        border-color: #3b82f6;
+        background: var(--bg-input);
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+    }
+    .input-pool-pro.edited {
+        border-color: var(--accent-cyan);
+        background: rgba(56, 189, 248, 0.06);
+    }
+    .input-pool-pro.invalid-url {
+        border-color: var(--accent-red);
+        box-shadow: 0 0 8px rgba(255, 82, 82, 0.4);
+    }
+    .btn-copy-inline {
+        position: absolute;
+        right: 4px;
+        background: rgba(51, 102, 255, 0.12);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        color: var(--accent-blue-light);
+        cursor: pointer;
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.15s;
+        padding: 0;
+    }
+    .btn-copy-inline svg {
+        width: 11px;
+        height: 11px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .btn-copy-inline:hover {
+        color: #fff;
+        background: #2563eb;
+        border-color: #2563eb;
+    }
+    .btn-copy-inline.copied {
+        color: var(--accent-green);
+        background: rgba(0, 230, 118, 0.18);
+        border-color: var(--accent-green);
+    }
+
+    /* Píldora de estado Alive / Dead */
+    .pool-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-size: 0.80em;
+        font-weight: bold;
+        font-family: monospace;
+        cursor: help;
+        white-space: nowrap;
+    }
+    .pool-status-pill.alive {
+        background: rgba(0, 230, 118, 0.12);
+        color: var(--accent-green);
+        border: 1px solid rgba(0, 230, 118, 0.35);
+    }
+    .pool-status-pill.dead {
+        background: rgba(255, 82, 82, 0.12);
+        color: var(--accent-red);
+        border: 1px solid rgba(255, 82, 82, 0.35);
+    }
+    .pool-status-pill.unconfigured {
+        background: rgba(148, 163, 184, 0.08);
+        color: var(--text-muted);
+        border: 1px dashed rgba(148, 163, 184, 0.35);
+        font-weight: normal;
+    }
+    .status-dot-pulse {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .pool-status-pill.alive .status-dot-pulse { background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green); }
+    .pool-status-pill.dead .status-dot-pulse { background: var(--accent-red); }
+
+    /* Popover flotante inteligente de sugerencia de workers de granja */
+    .worker-sugg-popover {
+        position: absolute;
+        z-index: 9999;
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(59, 130, 246, 0.55);
+        border-radius: 9px;
+        padding: 9px 12px;
+        box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.75), 0 0 16px rgba(59, 130, 246, 0.30);
+        backdrop-filter: blur(12px);
+        min-width: 250px;
+        max-width: 420px;
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: auto;
+        animation: suggFadeIn 0.15s ease-out;
+    }
+    .worker-sugg-popover::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 20px;
+        border-width: 6px;
+        border-style: solid;
+        border-color: rgba(15, 23, 42, 0.96) transparent transparent transparent;
+    }
+    .worker-sugg-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.72em;
+        font-weight: 700;
+        color: #93c5fd;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        border-bottom: 1px solid rgba(59, 130, 246, 0.20);
+        padding-bottom: 4px;
+    }
+    .worker-sugg-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 140px;
+        overflow-y: auto;
+        padding-top: 2px;
+    }
+    .worker-sugg-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(30, 41, 59, 0.85);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        color: #f8fafc;
+        padding: 4px 9px;
+        border-radius: 6px;
+        font-family: monospace;
+        font-size: 0.80em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        user-select: none;
+    }
+    .worker-sugg-chip:hover {
+        background: #2563eb;
+        border-color: #60a5fa;
+        color: #ffffff;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.55);
+        transform: translateY(-1px);
+    }
+    @keyframes suggFadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Contenedores alineados de Aceptados y Rechazados */
+    .shares-cell-wrap {
+        min-width: 90px;
+        display: flex;
+        flex-direction: column;
+    }
+    .shares-bar-bg {
+        width: 100%;
+        height: 4px;
+        background: var(--border-subtle);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 4px;
+        display: flex;
+    }
+    .shares-bar-acc { height: 100%; background: #00e676; }
+    .shares-bar-rej { height: 100%; background: #ff5252; }
+    .rej-val-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: monospace;
+        white-space: nowrap;
+    }
+
+    /* Ajustes específicos para Celular */
+    @media (max-width: 768px) {
+        .pools-active-badge {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .mobile-scroll-hint {
+            display: block;
+        }
+        .pools-table-outer::after,
+        .pools-presets-outer::after {
+            display: block;
+        }
+        .pools-presets-outer {
+            width: 100%;
+        }
+        .pools-presets-bar {
+            width: 100%;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            padding: 2px 24px 4px 0;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        .pools-presets-bar::-webkit-scrollbar {
+            display: none;
+        }
+        .btn-guardar-pools-desktop {
+            display: none !important;
+        }
+        .pools-mobile-footer {
+            display: block;
+        }
+        .pools-mobile-footer .btn-guardar-pools {
+            width: 100%;
+            justify-content: center;
+            padding: 10px 14px;
+        }
+        .pools-table-pro th,
+        .pools-table-pro td {
+            padding: 7px 6px;
+        }
+        .input-pool-pro {
+            font-size: 11.5px;
+            padding: 6px 28px 6px 7px;
+        }
+    }
+</style>
+
+{% set tot1 = extra.acc1 + extra.rej1 %}
+{% set pct1 = (extra.rej1 / tot1 * 100) if tot1 > 0 else 0.0 %}
+{% set tot2 = extra.acc2 + extra.rej2 %}
+{% set pct2 = (extra.rej2 / tot2 * 100) if tot2 > 0 else 0.0 %}
+{% set tot3 = extra.acc3 + extra.rej3 %}
+{% set pct3 = (extra.rej3 / tot3 * 100) if tot3 > 0 else 0.0 %}
+
+{% set total_acc_global = extra.acc1 + extra.acc2 + extra.acc3 %}
+{% set total_rej_global = extra.rej1 + extra.rej2 + extra.rej3 %}
+{% set total_shares_global = total_acc_global + total_rej_global %}
+{% set pct_rej_global = (total_rej_global / total_shares_global * 100) if total_shares_global > 0 else 0.0 %}
+{% set pct_acc_global = (100.0 - pct_rej_global) if total_shares_global > 0 else 100.0 %}
+
+<div class="pools-card-pro">
+    <!-- Cabecera principal -->
+    <div class="pools-header-pro">
+        <div class="pools-title-group">
+            <span class="pools-title-txt">⛏ Pools de Minería (Stratum)</span>
+            <span class="pools-active-badge" data-pool-tt="pool_activo" translate="no">
+                ● Activo: {{ extra.pool1.split('//')[-1].split(':')[0] if extra.pool1 else 'Sin configurar' }}
+            </span>
+            <button type="button" class="btn-guia-pools" onclick="toggleGuiaPools()">💡 ¿Cómo configurar?</button>
+        </div>
+        <button class="btn-guardar-pools btn-guardar-pools-desktop" id="btnGuardarPoolsPro" data-pool-tt="btn_guardar" onclick="guardarTodasPools()">
+            <span class="icono-guardar-pools" id="iconoGuardarPools">💾</span>
+            <span class="texto-guardar-pools" id="textoGuardarPools">Guardar Todos los Pools</span>
+        </button>
+    </div>
+
+    <!-- Mini Guía Rápida para Principiantes -->
+    <div id="poolsBeginnerGuide" class="pools-beginner-guide">
+        <b>👋 Guía rápida en 3 pasos:</b><br>
+1. Toca una <b>Plantilla BTC</b> abajo (ej. <i>ViaBTC</i>, <i>NiceHash</i> o <i>F2Pool</i>) para rellenar automáticamente los 3 servidores oficiales.<br>
+2. En la fila <b>1 (Primario)</b>, escribe tu <b>Worker (Usuario)</b> con el formato <code>TuUsuario.001</code> (en NiceHash usa tu <code>MiningAddress.001</code>).<br>
+3. Presiona <b>💾 Guardar Todos los Pools</b>. Si el servidor #1 falla alguna vez, tu minero cambiará automáticamente al #2 o #3 sin dejar de minar.
+    </div>
+
+    <!-- Barra de métricas globales de Shares + Plantillas Rápidas 1-Clic -->
+    <div class="pools-subbar" translate="no">
+        <div class="pools-stats-list">
+            <div class="pool-stat-item" data-pool-tt="stat_acc">
+                Aceptados: <b style="color:var(--accent-green);">{{ "{:,}".format(total_acc_global) }}</b>
+            </div>
+            <div class="pool-stat-item" data-pool-tt="stat_rej">
+                Rechazados: <b style="color:{{ 'var(--accent-red)' if pct_rej_global > 1.5 else ('var(--accent-gold)' if pct_rej_global > 0.8 else 'var(--text-main)') }};">{{ "{:,}".format(total_rej_global) }} ({{ "%.2f"|format(pct_rej_global) }}%)</b>
+            </div>
+            <div class="pool-stat-item" data-pool-tt="stat_eficiencia">
+                Calidad Stratum: <b style="color:{{ 'var(--accent-green)' if pct_acc_global >= 98.5 else 'var(--accent-gold)' }};">{{ "%.2f"|format(pct_acc_global) }}%</b>
+            </div>
+            <div class="sync-toggle-pill" id="btnSyncWorkerToggle" data-pool-tt="sync_toggle" onclick="alternarAutoSyncWorker()">
+                🔗 Auto-copiar Worker: <span id="txtSyncEstado">ON</span>
+            </div>
+        </div>
+
+        <div class="pools-presets-outer" id="poolsPresetsOuter">
+            <div class="pools-presets-bar" id="poolsPresetsBar">
+                <span class="preset-label" data-pool-tt="presets_info">⚡ Plantillas:</span>
+                <span class="preset-pill" onclick="aplicarPlantillaPool('viabtc')">ViaBTC</span>
+                <span class="preset-pill" onclick="aplicarPlantillaPool('nicehash')">NiceHash</span>
+                <span class="preset-pill" onclick="aplicarPlantillaPool('f2pool')">F2Pool</span>
+                <span class="preset-pill" onclick="aplicarPlantillaPool('antpool')">AntPool</span>
+                <span class="preset-pill" onclick="aplicarPlantillaPool('braiins')">Braiins</span>
+                <span class="preset-pill" onclick="aplicarPlantillaPool('luxor')">Luxor</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Indicador de deslizamiento horizontal en celular -->
+    <div class="mobile-scroll-hint" id="poolsMobileHint">↔ Desliza la tabla hacia la derecha para ver Worker, Pass y Estado</div>
+
+    <!-- Envoltorio con sombra lateral derecha (Fade-out) + Scroll Horizontal -->
+    <div class="pools-table-outer" id="poolsTableOuter">
+        <div class="pools-table-scroll" id="poolsTableScroll">
+            <table class="pools-table-pro">
+                <thead>
+                    <tr>
+                        <th style="width:74px;" data-pool-tt="col_prio">#</th>
+                        <th style="min-width:340px;" data-pool-tt="col_url">Dirección Stratum (Pool URL)</th>
+                        <th style="min-width:210px;" data-pool-tt="col_worker">Worker (Usuario)</th>
+                        <th style="width:72px;" data-pool-tt="col_pass">Pass</th>
+                        <th style="width:86px;" data-pool-tt="col_estado">Estado</th>
+                        <th style="width:100px;" data-pool-tt="col_acc">Aceptados</th>
+                        <th style="width:115px;" data-pool-tt="col_rej">Rechazados</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- POOL 1 (PRIMARIO) -->
+                    <tr>
+                        <td>
+                            <div class="pool-rank-wrap" data-pool-tt="prio_1">
+                                <div class="pool-rank-top">
+                                    <span class="pool-rank-badge">1</span>
+                                    <span class="pool-rank-help-dot">ⓘ</span>
+                                </div>
+                                <span class="pool-rank-sub">Primario</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="input-pool-wrap">
+                                <input type="text" id="url_1" value="{{ extra.pool1 }}" class="input-pool-pro" placeholder="stratum+tcp://btc.viabtc.io:3333" oninput="marcarPoolEditado(this)" translate="no">
+                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('url_1', this)" title="Copiar URL del Pool 1">
+                                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="input-pool-wrap">
+                                <input type="text" id="user_1" value="{{ extra.worker1 }}" class="input-pool-pro" placeholder="Cuenta.001" oninput="sincronizarWorker(this.value); marcarPoolEditado(this)" translate="no">
+                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('user_1', this)" title="Copiar Worker">
+                                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="text" id="pass_1" value="{{ extra.pass1 }}" class="input-pool-pro pass-field" placeholder="123" oninput="sincronizarPass(this.value); marcarPoolEditado(this)" translate="no">
+                        </td>
+                        <td translate="no">
+                            <span class="pool-status-pill {{ 'alive' if extra.status1 == 'Alive' else 'dead' }}" data-pool-tt="{{ 'status_alive' if extra.status1 == 'Alive' else 'status_dead' }}">
+                                <span class="status-dot-pulse"></span>
+                                {{ extra.status1 }}
+                            </span>
+                        </td>
+                        <td translate="no">
+                            <div class="shares-cell-wrap">
+                                <span style="color:var(--accent-green); font-weight:bold; font-family:monospace;">{{ "{:,}".format(extra.acc1) }}</span>
+                                <div class="shares-bar-bg">
+                                    <div class="shares-bar-acc" style="width:{{ (100 - pct1) if tot1 > 0 else 0 }}%;"></div>
+                                    <div class="shares-bar-rej" style="width:{{ pct1 if tot1 > 0 else 0 }}%;"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td translate="no">
+                            <div class="rej-val-group">
+                                <span style="color:{{ '#ff5252' if extra.rej1 > 0 else 'var(--text-muted)' }}; font-weight:bold;">{{ "{:,}".format(extra.rej1) }}</span>
+                                <span style="font-size:0.86em; color:{{ '#ff5252' if pct1 > 1.5 else ('#ffb300' if pct1 > 0.8 else 'var(--text-muted)') }};">({{ "%.2f"|format(pct1) }}%)</span>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- POOL 2 (RESPALDO 1) -->
+                    <tr>
+                        <td>
+                            <div class="pool-rank-wrap" data-pool-tt="prio_2">
+                                <div class="pool-rank-top">
+                                    <span class="pool-rank-badge" style="opacity:0.85;">2</span>
+                                    <span class="pool-rank-help-dot">ⓘ</span>
+                                </div>
+                                <span class="pool-rank-sub">Respaldo 1</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="input-pool-wrap">
+                                <input type="text" id="url_2" value="{{ extra.pool2 }}" class="input-pool-pro" placeholder="stratum+tcp://btc.viabtc.io:443" oninput="marcarPoolEditado(this)" translate="no">
+                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('url_2', this)" title="Copiar URL del Pool 2">
+                                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="input-pool-wrap">
+                                <input type="text" id="user_2" value="{{ extra.worker2 }}" class="input-pool-pro" placeholder="Cuenta.001" oninput="marcarPoolEditado(this)" translate="no">
+                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('user_2', this)" title="Copiar Worker">
+                                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="text" id="pass_2" value="{{ extra.pass2 }}" class="input-pool-pro pass-field" placeholder="123" oninput="marcarPoolEditado(this)" translate="no">
+                        </td>
+                        <td translate="no">
+                            <span class="pool-status-pill {{ 'alive' if extra.status2 == 'Alive' else 'dead' }}" data-pool-tt="{{ 'status_alive' if extra.status2 == 'Alive' else 'status_dead' }}">
+                                <span class="status-dot-pulse"></span>
+                                {{ extra.status2 }}
+                            </span>
+                        </td>
+                        <td translate="no">
+                            <div class="shares-cell-wrap">
+                                <span style="color:var(--accent-green); font-weight:bold; font-family:monospace;">{{ "{:,}".format(extra.acc2) }}</span>
+                                <div class="shares-bar-bg">
+                                    <div class="shares-bar-acc" style="width:{{ (100 - pct2) if tot2 > 0 else 0 }}%;"></div>
+                                    <div class="shares-bar-rej" style="width:{{ pct2 if tot2 > 0 else 0 }}%;"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td translate="no">
+                            <div class="rej-val-group">
+                                <span style="color:{{ '#ff5252' if extra.rej2 > 0 else 'var(--text-muted)' }}; font-weight:bold;">{{ "{:,}".format(extra.rej2) }}</span>
+                                <span style="font-size:0.86em; color:{{ '#ff5252' if pct2 > 1.5 else ('#ffb300' if pct2 > 0.8 else 'var(--text-muted)') }};">({{ "%.2f"|format(pct2) }}%)</span>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- POOL 3 (RESPALDO 2) -->
+                    {% set has_p3 = extra.pool3 and extra.pool3 != '-' and extra.pool3 != '' and extra.pool3.lower() != 'none' %}
+                    <tr>
+                        <td>
+                            <div class="pool-rank-wrap" data-pool-tt="prio_3">
+                                <div class="pool-rank-top">
+                                    <span class="pool-rank-badge" style="opacity:0.7;">3</span>
+                                    <span class="pool-rank-help-dot">ⓘ</span>
+                                </div>
+                                <span class="pool-rank-sub">Respaldo 2</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="input-pool-wrap">
+                                <input type="text" id="url_3" value="{{ extra.pool3 if has_p3 else '' }}" class="input-pool-pro" placeholder="Opcional (stratum+tcp://...)" oninput="marcarPoolEditado(this)" translate="no">
+                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('url_3', this)" title="Copiar URL del Pool 3">
+                                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="input-pool-wrap">
+                                <input type="text" id="user_3" value="{{ extra.worker3 if has_p3 else '' }}" class="input-pool-pro" placeholder="Opcional" oninput="marcarPoolEditado(this)" translate="no">
+                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('user_3', this)" title="Copiar Worker">
+                                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="text" id="pass_3" value="{{ extra.pass3 if has_p3 else '' }}" class="input-pool-pro pass-field" placeholder="123" oninput="marcarPoolEditado(this)" translate="no">
+                        </td>
+                        <td translate="no">
+                            {% if has_p3 %}
+                                <span class="pool-status-pill {{ 'alive' if extra.status3 == 'Alive' else 'dead' }}" data-pool-tt="{{ 'status_alive' if extra.status3 == 'Alive' else 'status_dead' }}">
+                                    <span class="status-dot-pulse"></span>
+                                    {{ extra.status3 }}
+                                </span>
+                            {% else %}
+                                <span class="pool-status-pill unconfigured" title="Pool no configurado (opcional)">
+                                    <span style="opacity:0.6; margin-right:2px;">—</span> Vacío
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td translate="no">
+                            <div class="shares-cell-wrap">
+                                <span style="color:{{ 'var(--accent-green)' if (has_p3 and extra.acc3 > 0) else 'var(--text-muted)' }}; font-weight:bold; font-family:monospace;">{{ "{:,}".format(extra.acc3) if has_p3 else "0" }}</span>
+                                <div class="shares-bar-bg">
+                                    <div class="shares-bar-acc" style="width:{{ (100 - pct3) if (has_p3 and tot3 > 0) else 0 }}%;"></div>
+                                    <div class="shares-bar-rej" style="width:{{ pct3 if (has_p3 and tot3 > 0) else 0 }}%;"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td translate="no">
+                            <div class="rej-val-group">
+                                <span style="color:{{ '#ff5252' if (has_p3 and extra.rej3 > 0) else 'var(--text-muted)' }}; font-weight:bold;">{{ "{:,}".format(extra.rej3) if has_p3 else "0" }}</span>
+                                <span style="font-size:0.86em; color:{{ '#ff5252' if (has_p3 and pct3 > 1.5) else ('#ffb300' if (has_p3 and pct3 > 0.8) else 'var(--text-muted)') }};">({{ "%.2f"|format(pct3) if has_p3 else "0.00" }}%)</span>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Botón Guardar debajo de la 3ra Pool (visible solo en celular) -->
+    <div class="pools-mobile-footer">
+        <button class="btn-guardar-pools" id="btnGuardarPoolsMobile" data-pool-tt="btn_guardar" onclick="guardarTodasPools()">
+            <span class="icono-guardar-pools">💾</span>
+            <span class="texto-guardar-pools">Guardar Todos los Pools</span>
+        </button>
+    </div>
+</div>
+
+<script>
+    let autoSyncWorkersActivo = true;
+    const SVG_POOL_CHECK = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+    const INFO_TOOLTIPS_POOLS = {
+        'prio_1': {
+            titulo: '🥇 Pool #1 — Primario (Principal)',
+            desc: 'Es el servidor principal donde trabaja tu minero todo el día y donde se envían tus ganancias. Si este pool se cae o pierde conexión, el minero pasará automáticamente al Pool #2 (Respaldo 1) para no detenerse ni perder dinero.',
+            rango: '🔄 Al recuperarse el #1, el minero vuelve solo aquí'
+        },
+        'prio_2': {
+            titulo: '🥈 Pool #2 — Respaldo 1 (Plan B)',
+            desc: 'Queda en espera y solo se activa de forma automática si el Pool #1 deja de funcionar. Te recomendamos poner el mismo pool pero en otro puerto (ej: puerto 443) por si tu internet bloquea el puerto principal.',
+            rango: '🛡️ Si también falla el #2, saltará al Pool #3'
+        },
+        'prio_3': {
+            titulo: '🥉 Pool #3 — Respaldo 2 (Emergencia)',
+            desc: 'Es tu última línea de defensa. Solo entra en acción si fallan tanto el Pool #1 como el #2. Puedes usar un tercer puerto (ej: 25) o incluso otro pool distinto para asegurar minería 24/7.',
+            rango: '✅ Garantiza que el equipo nunca quede parado'
+        },
+        'status_alive': {
+            titulo: '🟢 Estado: Alive (Conectado)',
+            desc: 'Significa que el minero logró comunicarse correctamente con este servidor y está listo para enviar trabajo o ya se encuentra minando en él.',
+            rango: 'Conexión saludable con el pool'
+        },
+        'status_dead': {
+            titulo: '🔴 Estado: Dead (Sin conexión)',
+            desc: 'El minero no recibe respuesta de este servidor. Es totalmente normal si dejaste esta fila vacía; si es tu Pool #1, revisa que la URL esté bien escrita o que tengas internet.',
+            rango: 'Verifica la dirección Stratum y el puerto'
+        },
+        'pool_activo': {
+            titulo: '⛏ Servidor Stratum Primario',
+            desc: 'Dominio del pool principal al que el Antminer está enviando su potencia de minado actualmente.',
+            rango: 'Failover automático si el Pool 1 cae'
+        },
+        'btn_guardar': {
+            titulo: '💾 Aplicar Pools en el Minero',
+            desc: 'Envía las 3 direcciones, Workers y contraseñas al agente local para guardarlas dentro del minero.',
+            rango: 'Tiempo de aplicación: 15 a 30 segundos'
+        },
+        'stat_acc': {
+            titulo: '✅ Shares Aceptados Totales',
+            desc: 'Trabajos válidos que resolvió tu minero y que el pool ya acreditó para tu pago desde el último reinicio.',
+            rango: 'A mayor cantidad, mayor pago acumulado'
+        },
+        'stat_rej': {
+            titulo: '⚠️ Shares Rechazados (Tarde / Duplicados)',
+            desc: 'Trabajos que llegaron tarde por lentitud de internet. Si supera el 2%, revisa tu conexión o prueba cambiar al puerto 443.',
+            rango: '🟢 < 1.0% Óptimo | 🟠 1-2% Latencia | 🔴 > 2% Revisar Red'
+        },
+        'stat_eficiencia': {
+            titulo: '📡 Calidad de Enlace Stratum',
+            desc: 'Porcentaje de efectividad entre tu granja y el servidor del pool de minería.',
+            rango: 'Estándar profesional: ≥ 99.0%'
+        },
+        'sync_toggle': {
+            titulo: '🔗 Auto-Sincronización de Worker',
+            desc: 'Cuando está en ON, al escribir tu usuario en el Pool 1 se copia automáticamente en los Pools 2 y 3 para ahorrarte trabajo y evitar errores.',
+            rango: 'Toca para desactivar si usas cuentas distintas'
+        },
+        'presets_info': {
+            titulo: '⚡ Plantillas Oficiales Anti-Caídas',
+            desc: 'Rellena con 1 clic los 3 servidores/puertos oficiales del pool elegido (ViaBTC, NiceHash, F2Pool, AntPool, Braiins o Luxor) sin borrar tu Worker.',
+            rango: 'Elige tu pool y luego presiona Guardar'
+        },
+        'col_prio': {
+            titulo: '🔢 Orden de Prioridad (Failover)',
+            desc: 'El minero trabaja siempre en el #1. Solo pasa al #2 o #3 si el principal se desconecta.',
+            rango: '#1 Primario → #2 Respaldo 1 → #3 Respaldo 2'
+        },
+        'col_url': {
+            titulo: '🌐 Dirección del Servidor (Pool URL)',
+            desc: 'Dirección y puerto del pool donde quieres minar. Ejemplo: stratum+tcp://btc.viabtc.io:3333',
+            rango: 'Usa distintos puertos (3333, 443, 25) en cada fila'
+        },
+        'col_worker': {
+            titulo: '👷 Worker (Usuario del Pool)',
+            desc: 'Es el nombre de tu cuenta en el pool seguido de un punto y un número para identificar esta máquina (ej: MiCuenta.001).',
+            rango: 'En NiceHash usa tu MiningAddress.001'
+        },
+        'col_pass': {
+            titulo: '🔑 Contraseña del Pool',
+            desc: 'Por estándar casi todos los pools usan "123" o "x". NO pongas aquí la contraseña real de tu cuenta web ni de tu correo.',
+            rango: 'Estándar: 123 o x'
+        },
+        'col_estado': {
+            titulo: '📶 Estado de Conexión',
+            desc: 'Alive indica que el servidor responde bien; Dead indica que está vacío o no logra conectarse.',
+            rango: '🟢 Alive = Conectado | 🔴 Dead = Sin enlace'
+        },
+        'col_acc': {
+            titulo: '📈 Trabajos Aceptados por Pool',
+            desc: 'Cantidad de trabajos válidos acreditados en esa fila y barra verde de efectividad.',
+            rango: 'En operación normal casi todos están en el Pool #1'
+        },
+        'col_rej': {
+            titulo: '📉 Trabajos Rechazados por Pool',
+            desc: 'Cantidad y porcentaje de trabajos rechazados en ese pool específico.',
+            rango: 'Ideal: 0.00% a 0.80%'
+        }
+    };
+
+    const PLANTILLAS_STRATUM_BTC = {
+        'viabtc': [
+            'stratum+tcp://btc.viabtc.io:3333',
+            'stratum+tcp://btc.viabtc.io:443',
+            'stratum+tcp://btc.viabtc.io:25'
+        ],
+        'nicehash': [
+            'stratum+tcp://sha256asicboost.auto.nicehash.com:9200',
+            'stratum+tcp://sha256asicboost.usa-east.nicehash.com:3368',
+            'stratum+tcp://sha256asicboost.eu-west.nicehash.com:3368'
+        ],
+        'f2pool': [
+            'stratum+tcp://btc.f2pool.com:1314',
+            'stratum+tcp://btc.f2pool.com:3333',
+            'stratum+tcp://btc.f2pool.com:25'
+        ],
+        'antpool': [
+            'stratum+tcp://ss.antpool.com:3333',
+            'stratum+tcp://ss.antpool.com:443',
+            'stratum+tcp://ss.antpool.com:25'
+        ],
+        'braiins': [
+            'stratum+tcp://stratum.braiins.com:3333',
+            'stratum+tcp://us-east.stratum.braiins.com:3333',
+            'stratum+tcp://stratum.braiins.com:443'
+        ],
+        'luxor': [
+            'stratum+tcp://btc.global.luxor.tech:700',
+            'stratum+tcp://btc.global.luxor.tech:443',
+            'stratum+tcp://btc.global.luxor.tech:3333'
+        ]
+    };
+
+    function toggleGuiaPools() {
+        const g = document.getElementById('poolsBeginnerGuide');
+        if (!g) return;
+        g.style.display = (g.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function alternarAutoSyncWorker() {
+        autoSyncWorkersActivo = !autoSyncWorkersActivo;
+        const btn = document.getElementById('btnSyncWorkerToggle');
+        const txt = document.getElementById('txtSyncEstado');
+        if (btn && txt) {
+            btn.className = 'sync-toggle-pill' + (autoSyncWorkersActivo ? '' : ' off');
+            txt.innerText = autoSyncWorkersActivo ? 'ON' : 'OFF';
+        }
+    }
+
+    function sincronizarWorker(valor) {
+        if (!autoSyncWorkersActivo) return;
+        let u2 = document.getElementById('user_2');
+        let u3 = document.getElementById('user_3');
+        if (u2) { u2.value = valor; u2.classList.add('edited'); }
+        if (u3) { u3.value = valor; u3.classList.add('edited'); }
+    }
+
+    function sincronizarPass(valor) {
+        if (!autoSyncWorkersActivo) return;
+        let p2 = document.getElementById('pass_2');
+        let p3 = document.getElementById('pass_3');
+        if (p2) { p2.value = valor; p2.classList.add('edited'); }
+        if (p3) { p3.value = valor; p3.classList.add('edited'); }
+    }
+
+    function marcarPoolEditado(inputEl) {
+        if (inputEl) {
+            inputEl.classList.add('edited');
+            inputEl.classList.remove('invalid-url');
+        }
+        document.querySelectorAll('.btn-guardar-pools').forEach(b => b.classList.add('unsaved-pulse'));
+        document.querySelectorAll('.texto-guardar-pools').forEach(t => t.innerText = 'Guardar Cambios Pendientes');
+    }
+
+    function aplicarPlantillaPool(nombrePreset) {
+        const urls = PLANTILLAS_STRATUM_BTC[nombrePreset];
+        if (!urls) return;
+        for (let i = 1; i <= 3; i++) {
+            const el = document.getElementById('url_' + i);
+            if (el) {
+                el.value = urls[i - 1];
+                marcarPoolEditado(el);
+            }
+        }
+        const w1 = document.getElementById('user_1');
+        if (w1 && w1.value) {
+            sincronizarWorker(w1.value);
+        }
+    }
+
+    function copiarValorInput(idInput, btnEl) {
+        const el = document.getElementById(idInput);
+        if (!el || !el.value) return;
+        navigator.clipboard.writeText(el.value).then(() => {
+            const origHtml = btnEl.innerHTML;
+            btnEl.classList.add('copied');
+            btnEl.innerHTML = SVG_POOL_CHECK;
+            setTimeout(() => {
+                btnEl.classList.remove('copied');
+                btnEl.innerHTML = origHtml;
+            }, 1300);
+        });
+    }
+
+    function normalizarUrlStratum(urlRaw) {
+        let u = (urlRaw || '').replace(/\s+/g, '').trim();
+        if (!u) return '';
+        if (!u.includes('://')) {
+            u = 'stratum+tcp://' + u;
+        }
+        return u;
+    }
+
+    function guardarTodasPools() {
+        const elU1 = document.getElementById('url_1');
+        const elU2 = document.getElementById('url_2');
+        const elU3 = document.getElementById('url_3');
+
+        elU1.value = normalizarUrlStratum(elU1.value);
+        elU2.value = normalizarUrlStratum(elU2.value);
+        elU3.value = normalizarUrlStratum(elU3.value);
+
+        if (!elU1.value) {
+            elU1.classList.add('invalid-url');
+            elU1.focus();
+            alert('⚠️ El Pool #1 (Primario) no puede estar vacío.');
+            return;
+        }
+
+        let u1 = encodeURIComponent(elU1.value);
+        let w1 = encodeURIComponent(document.getElementById('user_1').value.replace(/\s+/g, '').trim());
+        let p1 = encodeURIComponent(document.getElementById('pass_1').value.trim() || '123');
+        let u2 = encodeURIComponent(elU2.value);
+        let w2 = encodeURIComponent(document.getElementById('user_2').value.replace(/\s+/g, '').trim());
+        let p2 = encodeURIComponent(document.getElementById('pass_2').value.trim() || '123');
+        let u3 = encodeURIComponent(elU3.value);
+        let w3 = encodeURIComponent(document.getElementById('user_3').value.replace(/\s+/g, '').trim());
+        let p3 = encodeURIComponent(document.getElementById('pass_3').value.trim() || '123');
+
+        if (confirm('¿Guardar y aplicar la configuración de Pools en el minero?')) {
+            const btns = document.querySelectorAll('.btn-guardar-pools');
+            const txts = document.querySelectorAll('.texto-guardar-pools');
+            const icos = document.querySelectorAll('.icono-guardar-pools');
+            txts.forEach(t => t.innerText = 'Enviando al Agente...');
+            icos.forEach(i => i.innerText = '⏳');
+
+            fetch(`/cmd/{{ ip }}/guardar_pools?u1=${u1}&w1=${w1}&p1=${p1}&u2=${u2}&w2=${w2}&p2=${p2}&u3=${u3}&w3=${w3}&p3=${p3}`)
+            .then(() => {
+                document.querySelectorAll('.input-pool-pro.edited').forEach(inp => inp.classList.remove('edited'));
+                btns.forEach(b => b.classList.remove('unsaved-pulse'));
+                icos.forEach(i => i.innerText = '✅');
+                txts.forEach(t => t.innerText = '¡Pools en Cola (15-30s)!');
+                setTimeout(() => {
+                    icos.forEach(i => i.innerText = '💾');
+                    txts.forEach(t => t.innerText = 'Guardar Todos los Pools');
+                }, 4000);
+            });
+        }
+    }
+
+    // Helper reutilizable para Animación Peek (1 sola vez al bajar en celular) + Sombra derecha
+    function configurarPeekYSombra(scrollerId, outerId, hintId, distanciaPx, retrasoMs) {
+        const scroller = document.getElementById(scrollerId);
+        const outer = document.getElementById(outerId);
+        const hint = hintId ? document.getElementById(hintId) : null;
+        if (!scroller || !outer || scroller.dataset.peekInit === '1') return;
+        scroller.dataset.peekInit = '1';
+
+        let peekEjecutado = false;
+        let animandoPeek = false;
+        let usuarioToco = false;
+        let timerIda = null;
+        let timerVuelta = null;
+
+        function actualizarEstadoSombra() {
+            const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+            if (maxScroll <= 4 || scroller.scrollLeft >= maxScroll - 8) {
+                outer.classList.add('scrolled-end');
+            } else {
+                outer.classList.remove('scrolled-end');
+            }
+
+            if (hint && !animandoPeek && scroller.scrollLeft > 22) {
+                hint.classList.add('hint-hidden');
+            }
+        }
+
+        function cancelarPeek() {
+            usuarioToco = true;
+            animandoPeek = false;
+            if (timerIda) clearTimeout(timerIda);
+            if (timerVuelta) clearTimeout(timerVuelta);
+        }
+
+        scroller.addEventListener('touchstart', cancelarPeek, { passive: true });
+        scroller.addEventListener('pointerdown', cancelarPeek, { passive: true });
+        scroller.addEventListener('scroll', actualizarEstadoSombra, { passive: true });
+        window.addEventListener('resize', actualizarEstadoSombra, { passive: true });
+        actualizarEstadoSombra();
+
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (
+                        entry.isIntersecting &&
+                        !peekEjecutado &&
+                        !usuarioToco &&
+                        window.innerWidth <= 768 &&
+                        (scroller.scrollWidth - scroller.clientWidth) > 28 &&
+                        scroller.scrollLeft === 0
+                    ) {
+                        peekEjecutado = true;
+                        observer.disconnect();
+
+                        timerIda = setTimeout(() => {
+                            if (usuarioToco) return;
+                            animandoPeek = true;
+                            scroller.scrollTo({ left: distanciaPx, behavior: 'smooth' });
+
+                            timerVuelta = setTimeout(() => {
+                                if (!usuarioToco) {
+                                    scroller.scrollTo({ left: 0, behavior: 'smooth' });
+                                }
+                                setTimeout(() => { animandoPeek = false; }, 450);
+                            }, 620);
+                        }, retrasoMs);
+                    }
+                });
+            }, { threshold: 0.35 });
+
+            observer.observe(scroller);
+        }
+    }
+
+    // ==================== AUTOCOMPLETADO INTELIGENTE DE WORKERS DE LA GRANJA ====================
+    var WORKERS_GRANJA = {{ workers_granja_json|safe if workers_granja_json is defined else '[]' }};
+    var IP_ACTUAL_MINERO = "{{ ip }}";
+    var activeWorkerInput = null;
+
+    function obtenerSugerenciasWorkers() {
+        const res = [];
+        const octeto = IP_ACTUAL_MINERO.split('.').pop() || '';
+
+        if (Array.isArray(WORKERS_GRANJA) && WORKERS_GRANJA.length > 0) {
+            WORKERS_GRANJA.forEach(w => {
+                const wTrim = String(w).trim();
+                if (wTrim && !res.includes(wTrim)) res.push(wTrim);
+            });
+
+            // Si hay un patrón de usuario base (ej: Giovanni.001), sugerir con el octeto de este ASIC
+            const primerWorker = res[0] || '';
+            let baseUsuario = '';
+            if (primerWorker.includes('.')) {
+                baseUsuario = primerWorker.split('.')[0];
+            } else if (primerWorker.includes('_')) {
+                baseUsuario = primerWorker.split('_')[0];
+            }
+
+            if (baseUsuario && octeto) {
+                const sugOcteto3 = `${baseUsuario}.${octeto.padStart(3, '0')}`;
+                const sugOctetoDirecta = `${baseUsuario}.${octeto}`;
+                if (!res.includes(sugOcteto3)) res.unshift(sugOcteto3);
+                else if (!res.includes(sugOctetoDirecta)) res.unshift(sugOctetoDirecta);
+            }
+        }
+        return res;
+    }
+
+    function inicializarSugerenciasWorkers() {
+        const inputs = [document.getElementById('user_1'), document.getElementById('user_2'), document.getElementById('user_3')].filter(Boolean);
+        if (inputs.length === 0) return;
+
+        let popover = document.getElementById('workerSuggPopover');
+        if (!popover) {
+            popover = document.createElement('div');
+            popover.id = 'workerSuggPopover';
+            popover.className = 'worker-sugg-popover';
+            document.body.appendChild(popover);
+        }
+
+        function ocultarPopover() {
+            if (popover) popover.style.display = 'none';
+            activeWorkerInput = null;
+        }
+
+        function mostrarPopover(inputEl) {
+            if (!inputEl) return;
+            const val = inputEl.value.trim();
+            if (val !== '') {
+                ocultarPopover();
+                return;
+            }
+
+            const sugerencias = obtenerSugerenciasWorkers();
+            if (!sugerencias || sugerencias.length === 0) {
+                ocultarPopover();
+                return;
+            }
+
+            activeWorkerInput = inputEl;
+            let htmlChips = '';
+            sugerencias.slice(0, 10).forEach(sug => {
+                htmlChips += `<button type="button" class="worker-sugg-chip" data-worker="${sug}">👤 ${sug}</button>`;
+            });
+
+            popover.innerHTML = `
+                <div class="worker-sugg-header">
+                    <span>💡 Cuentas de tu granja (toca para autocompletar)</span>
+                    <span style="font-size:1.1em; opacity:0.7; cursor:pointer; padding:0 4px;" onclick="document.getElementById('workerSuggPopover').style.display='none'">✕</span>
+                </div>
+                <div class="worker-sugg-chips">${htmlChips}</div>
+            `;
+
+            popover.style.display = 'flex';
+
+            const rect = inputEl.getBoundingClientRect();
+            const popHeight = popover.offsetHeight || 80;
+            const topPos = window.scrollY + rect.top - popHeight - 8;
+            const leftPos = window.scrollX + rect.left;
+
+            popover.style.top = Math.max(10, topPos) + 'px';
+            popover.style.left = Math.max(10, leftPos) + 'px';
+
+            popover.querySelectorAll('.worker-sugg-chip').forEach(btn => {
+                btn.addEventListener('mousedown', function(e) {
+                    e.preventDefault();
+                });
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const workerElegido = this.getAttribute('data-worker');
+                    if (activeWorkerInput && workerElegido) {
+                        activeWorkerInput.value = workerElegido;
+                        marcarPoolEditado(activeWorkerInput);
+                        if (activeWorkerInput.id === 'user_1' && typeof sincronizarWorker === 'function') {
+                            sincronizarWorker(workerElegido);
+                        }
+                    }
+                    ocultarPopover();
+                });
+            });
+        }
+
+        inputs.forEach(inp => {
+            inp.addEventListener('focus', function() { mostrarPopover(this); });
+            inp.addEventListener('click', function() { mostrarPopover(this); });
+            inp.addEventListener('input', function() {
+                if (this.value.trim() === '') {
+                    mostrarPopover(this);
+                } else {
+                    ocultarPopover();
+                }
+            });
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!popover.contains(e.target) && !inputs.includes(e.target)) {
+                ocultarPopover();
+            }
+        });
+
+        window.addEventListener('resize', ocultarPopover);
+        window.addEventListener('scroll', ocultarPopover, { passive: true });
+    }
+
+    window.addEventListener('load', function() {
+        configurarPeekYSombra('poolsPresetsBar', 'poolsPresetsOuter', null, 52, 260);
+        configurarPeekYSombra('poolsTableScroll', 'poolsTableOuter', 'poolsMobileHint', 58, 420);
+        inicializarSugerenciasWorkers();
+
+        document.querySelectorAll('[data-pool-tt]').forEach(el => {
+            const key = el.getAttribute('data-pool-tt');
+            const info = INFO_TOOLTIPS_POOLS[key];
+            if (!info) return;
+
+            el.addEventListener('mouseenter', function() {
+                if (typeof mostrarSmartTooltip === 'function') mostrarSmartTooltip(el, info);
+            });
+            el.addEventListener('mouseleave', function() {
+                if (typeof ocultarSmartTooltip === 'function') ocultarSmartTooltip();
+            });
+            el.addEventListener('click', function(e) {
+                if (el.tagName !== 'BUTTON' && el.id !== 'btnSyncWorkerToggle' && typeof mostrarSmartTooltip === 'function') {
+                    e.stopPropagation();
+                    mostrarSmartTooltip(el, info);
+                }
+            });
+        });
+    });
+</script>
