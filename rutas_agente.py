@@ -1,0 +1,3293 @@
+from flask import Blueprint, redirect, request, session, jsonify, Response
+import psycopg2.extras, json, time, io, hashlib, zipfile, re, urllib.request, threading, base64, os, uuid, concurrent.futures
+from datetime import datetime, timedelta
+
+from db import get_db
+from tunel import enviar_orden_tunel, enviar_peticion_proxy, tunel_esta_activo, segundos_desde_desconexion_ws, limpiar_desconexion_ws
+from utils import (
+    APK_VERSION_CODE, APK_VERSION_NAME, login_required, generar_api_key,
+    verificar_password, a_int_seguro, a_float_seguro, evaluar_plan_usuario,
+    clave_granja_minero, calcular_segundos_desconectado, alerta_en_enfriamiento,
+    obtener_ubicacion_ip_agente, obtener_clima_coordenadas, ventilador_en_cero,
+    enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto,
+    sanitizar_nombre_minero, normalizar_mac, formatear_mac, normalizar_sn,
+    migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos,
+    obtener_header_ci, construir_auth_header_asic
+)
+
+agente_bp = Blueprint('agente_bp', __name__)
+ultima_limpieza_bd = 0
+_cache_apk_version = {}
+_ag_rate_lock = threading.Lock()
+_ag_rate_buckets = {}
+_col_app_ver_ok = False
+_col_pub_ip_ok = False
+_tbl_excluidos_ok = False
+_cols_cred_asic_ok = False
+_col_ag_desc_ok = False
+_cols_ag_tel_ok = False
+
+def _asegurar_cols_agentes_telemetria(cur):
+    global _cols_ag_tel_ok, _col_ag_desc_ok
+    if _cols_ag_tel_ok:
+        return
+    try:
+        for col_sql in (
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS has_battery INTEGER DEFAULT 0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS battery_pct INTEGER DEFAULT -1",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS charging INTEGER DEFAULT 0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS battery_temp_c REAL DEFAULT 0.0",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS os_info TEXT DEFAULT ''",
+            "ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0",
+        ):
+            cur.execute(col_sql)
+        _cols_ag_tel_ok = True
+        _col_ag_desc_ok = True
+    except Exception as e:
+        print(f"Error asegurando telemetria en agentes_conectados: {e}")
+
+def _asegurar_columnas_cred_asic(cur):
+    global _cols_cred_asic_ok
+    if _cols_cred_asic_ok:
+        return
+    try:
+        for tbl in ('mineros_activos', 'mineros_descubiertos'):
+            cur.execute(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS asic_user TEXT DEFAULT ''")
+            cur.execute(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS asic_pass TEXT DEFAULT ''")
+        _cols_cred_asic_ok = True
+    except Exception as e:
+        print(f"Error asegurando columnas asic_user/asic_pass: {e}")
+
+def _guardar_credenciales_asic(cur, owner, ip_c, usr, pwd, farm_id='', agent_id=''):
+    _asegurar_columnas_cred_asic(cur)
+    u_clean = str(usr or 'root').strip()[:40] or 'root'
+    p_clean = str(pwd or '').strip()[:80]
+    if not ip_c or not p_clean:
+        return
+    try:
+        cur.execute(
+            "UPDATE mineros_descubiertos SET asic_user=%s, asic_pass=%s WHERE owner=%s AND ip=%s",
+            (u_clean, p_clean, owner, ip_c)
+        )
+        cur.execute(
+            "UPDATE mineros_activos SET asic_user=%s, asic_pass=%s WHERE owner=%s AND ip=%s",
+            (u_clean, p_clean, owner, ip_c)
+        )
+    except Exception as e:
+        print(f"Error guardando credenciales ASIC {ip_c}: {e}")
+
+def _asegurar_tabla_excluidos(cur):
+    global _tbl_excluidos_ok
+    if _tbl_excluidos_ok:
+        return
+    try:
+        cur.execute('''CREATE TABLE IF NOT EXISTS mineros_excluidos (
+            id SERIAL PRIMARY KEY,
+            owner TEXT NOT NULL,
+            farm_id TEXT DEFAULT '',
+            ip TEXT NOT NULL,
+            mac TEXT DEFAULT '',
+            fecha TEXT DEFAULT ''
+        )''')
+        cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_excluidos_owner_farm_ip ON mineros_excluidos (owner, farm_id, ip)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_excluidos_owner_mac ON mineros_excluidos (owner, mac)")
+        _tbl_excluidos_ok = True
+    except Exception as e:
+        print(f"Error asegurando mineros_excluidos: {e}")
+
+def _marcar_minero_excluido(cur, owner, ip_c, farm_id='', mac=''):
+    _asegurar_tabla_excluidos(cur)
+    ip_clean = str(ip_c or '').strip()
+    if not ip_clean:
+        return
+    fid_clean = str(farm_id or '').strip()
+    mac_clean = normalizar_mac(mac)
+    ahora_ex = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        cur.execute("""
+            INSERT INTO mineros_excluidos (owner, farm_id, ip, mac, fecha)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (owner, farm_id, ip) DO UPDATE SET
+                mac=CASE WHEN EXCLUDED.mac != '' THEN EXCLUDED.mac ELSE mineros_excluidos.mac END,
+                fecha=EXCLUDED.fecha
+        """, (owner, fid_clean, ip_clean, mac_clean, ahora_ex))
+    except Exception as e:
+        print(f"Error marcando excluido {ip_clean}: {e}")
+
+def _quitar_minero_excluido(cur, owner, ip_c, farm_id='', mac=''):
+    _asegurar_tabla_excluidos(cur)
+    ip_clean = str(ip_c or '').strip()
+    fid_clean = str(farm_id or '').strip()
+    mac_clean = normalizar_mac(mac)
+    try:
+        if ip_clean:
+            if fid_clean:
+                cur.execute(
+                    "DELETE FROM mineros_excluidos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND (farm_id=%s OR farm_id='')",
+                    (owner, ip_clean, fid_clean)
+                )
+            else:
+                cur.execute(
+                    "DELETE FROM mineros_excluidos WHERE LOWER(owner)=LOWER(%s) AND ip=%s",
+                    (owner, ip_clean)
+                )
+        if mac_clean:
+            cur.execute(
+                "DELETE FROM mineros_excluidos WHERE LOWER(owner)=LOWER(%s) AND mac=%s",
+                (owner, mac_clean)
+            )
+    except Exception as e:
+        print(f"Error quitando excluido {ip_clean}: {e}")
+
+def _ip_sort_tuple(ip_s):
+    try:
+        parts = str(ip_s or '').split('.')
+        if len(parts) == 4:
+            return tuple(int(p) for p in parts)
+    except Exception:
+        pass
+    return (999, 999, 999, 999)
+
+def _verificar_rate_limit_agente(clave, max_intentos=10, ventana_seg=300):
+    ahora = time.time()
+    with _ag_rate_lock:
+        hist = [ts for ts in _ag_rate_buckets.get(clave, []) if ahora - ts < ventana_seg]
+        if len(hist) >= max_intentos:
+            _ag_rate_buckets[clave] = hist
+            return True
+        hist.append(ahora)
+        _ag_rate_buckets[clave] = hist
+        return False
+
+def _extraer_nombre_desde_worker(worker_str, ip_str):
+    octeto = str(ip_str).split('.')[-1] if '.' in str(ip_str or '') else str(ip_str or 'ASIC')
+    w = str(worker_str or '').strip()
+    if w and w not in ('-', 'None', 'null'):
+        sufijo = w.split('.')[-1].strip() if '.' in w else w
+        if sufijo and sufijo not in ('-', 'None'):
+            if sufijo.isdigit() and octeto.isdigit() and int(sufijo) == int(octeto):
+                return sufijo[:40]
+            if sufijo.lower() in ('001', '01', '1', 'default', 'worker', 'miner', 'asic', 'antminer', 'root'):
+                return f"Minero .{octeto}"
+            return f"{sufijo} (.{octeto})"[:40]
+    return f"Minero .{octeto}"
+
+def _siguiente_nombre_granja(cur, owner):
+    cur.execute("SELECT nombre FROM granjas_sedes WHERE owner=%s", (owner,))
+    rows = cur.fetchall() or []
+    max_num = len(rows)
+    for r in rows:
+        nom = str(r.get('nombre') or '').strip()
+        m = re.match(r'^granja\s+(\d+)$', nom, re.IGNORECASE)
+        if m:
+            n = int(m.group(1))
+            if n > max_num:
+                max_num = n
+    return f"Granja {max_num + 1:03d}"
+
+def _formatear_nombre_agente(row):
+    brand = str(row.get('brand') or '').strip()
+    model = str(row.get('model') or '').strip()
+    if model and brand and model.lower().startswith(brand.lower()):
+        nombre = model
+    else:
+        nombre = f"{brand} {model}".strip()
+    if not nombre:
+        nombre = str(row.get('device_type') or '').strip() or str(row.get('agent_id') or 'Agente')
+    return nombre
+
+def _formatear_hace_tiempo(segs):
+    if segs < 60:
+        return "hace unos segundos"
+    mins = int(segs // 60)
+    if mins < 60:
+        return f"hace {mins}m"
+    hrs = int(mins // 60)
+    if hrs < 24:
+        return f"hace {hrs}h"
+    dias = int(hrs // 24)
+    return f"hace {dias}d"
+
+@agente_bp.route('/api/agente/apk_version')
+def api_agente_apk_version():
+    ahora = time.time()
+    if isinstance(_cache_apk_version.get("prod"), dict):
+        entry = _cache_apk_version["prod"]
+        if (ahora - entry.get("ts", 0)) < 300:
+            return jsonify(entry.get("data")), 200
+
+    version_code = APK_VERSION_CODE
+    version_name = APK_VERSION_NAME
+    apk_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/ElMineroGris.apk"
+    version_json_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/version.json"
+
+    try:
+        req = urllib.request.Request(
+            version_json_url,
+            headers={"User-Agent": "ElMineroGris-Server/1.0"}
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            if resp.status == 200:
+                info = json.loads(resp.read().decode('utf-8'))
+                if info.get("version_code"):
+                    version_code = int(info["version_code"])
+                if info.get("version_name"):
+                    version_name = str(info["version_name"])
+    except Exception:
+        pass
+
+    resultado = {
+        "version_code": version_code,
+        "version_name": version_name,
+        "apk_url": apk_url
+    }
+    _cache_apk_version["prod"] = {"ts": ahora, "data": resultado}
+    return jsonify(resultado), 200
+
+@agente_bp.route('/api/agente/mi_sesion')
+def api_agente_mi_sesion():
+    usr_actual = session.get('usuario')
+    if not usr_actual:
+        return jsonify({"ok": False, "msg": "No autenticado"}), 401
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
+    usr = cur.fetchone()
+    if not usr:
+        return jsonify({"ok": False, "msg": "Usuario no encontrado"}), 404
+    api_k = usr.get('api_key')
+    if not api_k:
+        api_k = generar_api_key()
+        cur.execute("UPDATE usuarios SET api_key=%s WHERE id=%s", (api_k, usr['id']))
+        con.commit()
+    return jsonify({
+        "ok": True,
+        "username": usr['username'],
+        "api_key": api_k,
+        "subnet": usr.get('subnet') or '192.168.0',
+        "miner_user": usr.get('miner_user') or 'root',
+        "miner_pass": usr.get('miner_pass') or ''
+    }), 200
+
+@agente_bp.route('/api/agente/mis_mineros')
+def api_agente_mis_mineros():
+    usr_actual = session.get('usuario')
+    api_k = (request.args.get('api_key') or request.headers.get('X-API-KEY') or '').strip()
+    owner = None
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
+
+    if usr_actual:
+        owner = usr_actual
+    elif api_k:
+        cur.execute("SELECT username FROM usuarios WHERE api_key=%s", (api_k,))
+        u = cur.fetchone()
+        if u:
+            owner = u['username']
+
+    if not owner:
+        usr_param = (request.args.get('username') or '').strip()
+        if usr_param:
+            cur.execute("SELECT username FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_param,))
+            u = cur.fetchone()
+            if u:
+                owner = u['username']
+        if not owner:
+            cur.execute("SELECT DISTINCT owner FROM mineros_activos ORDER BY owner ASC LIMIT 1")
+            u = cur.fetchone()
+            if u:
+                owner = u['owner']
+
+    if owner:
+        cur.execute("SELECT DISTINCT ON (ip) ip, modelo, algoritmo, moneda, unidad, hashrate, temp_max, consumo_w, estado, ultima_act, fans, cadenas, worker1, serial, pool1, pass1, pool2, worker2, pass2, pool3, worker3, pass3 FROM mineros_activos WHERE owner=%s ORDER BY ip, ultima_act DESC", (owner,))
+    else:
+        cur.execute("SELECT DISTINCT ON (ip) ip, modelo, algoritmo, moneda, unidad, hashrate, temp_max, consumo_w, estado, ultima_act, fans, cadenas, worker1, serial, pool1, pass1, pool2, worker2, pass2, pool3, worker3, pass3 FROM mineros_activos ORDER BY ip, ultima_act DESC")
+    rows = cur.fetchall()
+    mineros = []
+    for r in rows:
+        mineros.append({
+            "ip": r['ip'],
+            "modelo": r['modelo'] or 'Antminer',
+            "algoritmo": r.get('algoritmo') or 'SHA-256d',
+            "moneda": r.get('moneda') or 'BTC',
+            "unidad": r.get('unidad') or 'TH/s',
+            "hashrate": float(r['hashrate'] or 0.0),
+            "temp_max": int(r['temp_max'] or 0),
+            "consumo_w": float(r['consumo_w'] or 0.0),
+            "estado": r['estado'] or 'En línea',
+            "fans": r.get('fans') or '',
+            "worker": r.get('worker1') or '',
+            "serial": r.get('serial') or '',
+            "pool1": r.get('pool1') or '',
+            "worker1": r.get('worker1') or '',
+            "pass1": r.get('pass1') or '',
+            "pool2": r.get('pool2') or '',
+            "worker2": r.get('worker2') or '',
+            "pass2": r.get('pass2') or '',
+            "pool3": r.get('pool3') or '',
+            "worker3": r.get('worker3') or '',
+            "pass3": r.get('pass3') or '',
+            "ultima_act": str(r.get('ultima_act') or '')
+        })
+    return jsonify({"ok": True, "count": len(mineros), "mineros": mineros}), 200
+
+@agente_bp.route('/api/agente/comando', methods=['POST'])
+def api_agente_comando():
+    """Ejecuta o encola comandos (restart, sleep, normal, guardar_pools) desde la App Android o web."""
+    data = request.get_json(silent=True) or {}
+    api_k = (data.get('api_key') or request.args.get('api_key') or '').strip()
+    cmd_raw = (data.get('comando') or data.get('accion') or '').strip()
+    ip_raw = (data.get('ip') or 'all').strip()
+    username_p = (data.get('username') or request.args.get('username') or '').strip()
+
+    if not cmd_raw:
+        return jsonify({"ok": False, "msg": "Comando no especificado"}), 400
+
+    owner = session.get('usuario')
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    if not owner and api_k:
+        cur.execute("SELECT username FROM usuarios WHERE api_key=%s LIMIT 1", (api_k,))
+        u = cur.fetchone()
+        if u:
+            owner = u['username']
+
+    if not owner and username_p:
+        cur.execute("SELECT username FROM usuarios WHERE LOWER(username)=%s LIMIT 1", (username_p.lower(),))
+        u = cur.fetchone()
+        if u:
+            owner = u['username']
+
+    if not owner:
+        cur.execute("SELECT DISTINCT owner FROM mineros_activos ORDER BY owner ASC LIMIT 1")
+        u = cur.fetchone()
+        if u:
+            owner = u['owner']
+
+    if not owner:
+        owner = 'Admin'
+
+    cmd_str = cmd_raw
+    if cmd_raw in ['restart', 'reboot']:
+        cmd_str = 'restart'
+    elif cmd_raw in ['sleep', 'dormir', 'reposo']:
+        cmd_str = 'sleep'
+    elif cmd_raw in ['normal', 'wake', 'reanudar']:
+        cmd_str = 'normal'
+    elif cmd_raw in ['delete', 'eliminar', 'quitar']:
+        if ip_raw == 'all':
+            cur.execute("SELECT ip, farm_id, mac FROM mineros_activos WHERE owner=%s", (owner,))
+            for r_del in (cur.fetchall() or []):
+                _marcar_minero_excluido(cur, owner, r_del.get('ip'), r_del.get('farm_id') or '', r_del.get('mac') or '')
+            cur.execute("DELETE FROM mineros_activos WHERE owner=%s", (owner,))
+        else:
+            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_raw))
+            filas_del = cur.fetchall() or []
+            if filas_del:
+                for r_del in filas_del:
+                    _marcar_minero_excluido(cur, owner, ip_raw, r_del.get('farm_id') or '', r_del.get('mac') or '')
+            else:
+                _marcar_minero_excluido(cur, owner, ip_raw, '', '')
+            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_raw))
+            cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_raw))
+        return jsonify({"ok": True, "msg": f"Minero {ip_raw} quitado correctamente", "enviados": 1}), 200
+    elif cmd_raw.startswith('guardar_pools'):
+        cmd_str = cmd_raw
+    elif 'pools' in data and isinstance(data['pools'], list):
+        pools = data['pools']
+        u1 = str(pools[0].get('url', '') if len(pools) > 0 else '').replace('|', '').strip()
+        w1 = str(pools[0].get('user', '') if len(pools) > 0 else '').replace('|', '').strip()
+        p1 = str(pools[0].get('pass', '123') if len(pools) > 0 else '123').replace('|', '').strip()
+        u2 = str(pools[1].get('url', '') if len(pools) > 1 else '').replace('|', '').strip()
+        w2 = str(pools[1].get('user', '') if len(pools) > 1 else '').replace('|', '').strip()
+        p2 = str(pools[1].get('pass', '123') if len(pools) > 1 else '123').replace('|', '').strip()
+        u3 = str(pools[2].get('url', '') if len(pools) > 2 else '').replace('|', '').strip()
+        w3 = str(pools[2].get('user', '') if len(pools) > 2 else '').replace('|', '').strip()
+        p3 = str(pools[2].get('pass', '123') if len(pools) > 2 else '123').replace('|', '').strip()
+        cmd_str = f"guardar_pools|{u1}|{w1}|{p1}|{u2}|{w2}|{p2}|{u3}|{w3}|{p3}"
+
+    if cmd_str.startswith('guardar_pools|'):
+        partes = cmd_str.split('|')
+        if len(partes) >= 10:
+            u1, w1, p1 = partes[1], partes[2], partes[3]
+            u2, w2, p2 = partes[4], partes[5], partes[6]
+            u3, w3, p3 = partes[7], partes[8], partes[9]
+            try:
+                if ip_raw == 'all':
+                    cur.execute(
+                        "UPDATE mineros_activos SET pool1=%s, worker1=%s, pass1=%s, pool2=%s, worker2=%s, pass2=%s, pool3=%s, worker3=%s, pass3=%s WHERE owner=%s",
+                        (u1, w1, p1, u2, w2, p2, u3, w3, p3, owner)
+                    )
+                else:
+                    cur.execute(
+                        "UPDATE mineros_activos SET pool1=%s, worker1=%s, pass1=%s, pool2=%s, worker2=%s, pass2=%s, pool3=%s, worker3=%s, pass3=%s WHERE owner=%s AND ip=%s",
+                        (u1, w1, p1, u2, w2, p2, u3, w3, p3, owner, ip_raw)
+                    )
+            except Exception:
+                pass
+
+    if ip_raw == 'all':
+        cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE owner=%s", (owner,))
+        filas = cur.fetchall() or []
+    else:
+        cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_raw))
+        filas = cur.fetchall() or []
+        if not filas:
+            filas = [{'ip': ip_raw, 'agent_id': 'default'}]
+
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    enviados = 0
+    for r_m in filas:
+        m_ip = r_m['ip']
+        ag_id = str(r_m.get('agent_id') or 'default').strip()
+        ok_ws = enviar_orden_tunel(owner, m_ip, cmd_str, agent_id=ag_id)
+        estado = 'enviado' if ok_ws else 'pendiente'
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, %s, %s, %s)",
+            (owner, ag_id, m_ip, cmd_str, estado, ahora)
+        )
+        enviados += 1
+
+    cmd_lower = cmd_str.lower()
+    tipo_ev = 'CMD_RESTART' if 'restart' in cmd_lower else ('CMD_SLEEP' if 'sleep' in cmd_lower else ('CMD_NORMAL' if 'normal' in cmd_lower else ('CMD_POOLS' if 'guardar_pools' in cmd_lower else None)))
+    if tipo_ev:
+        try:
+            msg_ev = f"Comando [{cmd_str.split('|')[0]}] enviado a {enviados} minero(s)"
+            cur.execute(
+                "INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, %s, %s, %s)",
+                (owner, ip_raw, tipo_ev, msg_ev, ahora)
+            )
+        except Exception:
+            pass
+
+    return jsonify({"ok": True, "enviados": enviados, "comando": cmd_str.split('|')[0], "msg": f"Orden enviada a {enviados} minero(s)"}), 200
+
+@agente_bp.route('/api/agente/login', methods=['POST'])
+def api_agente_login():
+    cf = request.headers.get('CF-Connecting-IP', '')
+    xff = request.headers.get('X-Forwarded-For', '')
+    ip_cli = cf.strip() if cf else (xff.split(',')[0].strip() if xff else (request.remote_addr or 'unknown'))
+    if _verificar_rate_limit_agente(f"ag_login:{ip_cli}", max_intentos=10, ventana_seg=300):
+        return jsonify({"ok": False, "msg": "Demasiados intentos. Espera 5 minutos."}), 429
+
+    data = request.get_json(silent=True) or {}
+    u = (data.get('username') or '').strip()
+    p = data.get('password') or ''
+    if not u or not p:
+        return jsonify({"ok": False, "msg": "Usuario y contraseña requeridos"}), 400
+
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s) OR (email != '' AND LOWER(email)=LOWER(%s))", (u, u))
+    usr = cur.fetchone()
+    if not usr or not verificar_password(usr.get('password'), p):
+        return jsonify({"ok": False, "msg": "Credenciales incorrectas"}), 401
+    if a_int_seguro(usr.get('suspendido'), 0) == 1:
+        return jsonify({"ok": False, "msg": "Cuenta suspendida. Contacta soporte."}), 403
+
+    ahora_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("UPDATE usuarios SET ultima_conexion=%s WHERE id=%s", (ahora_str, usr['id']))
+
+    api_k = usr.get('api_key')
+    if not api_k:
+        api_k = generar_api_key()
+        cur.execute("UPDATE usuarios SET api_key=%s WHERE id=%s", (api_k, usr['id']))
+
+    return jsonify({
+        "ok": True,
+        "username": usr['username'],
+        "api_key": api_k,
+        "subnet": usr.get('subnet') or '192.168.0',
+        "miner_user": usr.get('miner_user') or 'root',
+        "miner_pass": usr.get('miner_pass') or ''
+    }), 200
+
+@agente_bp.route('/api/agente/version')
+def api_agente_version():
+    try:
+        with open('agente.py', 'r', encoding='utf-8') as f:
+            version_hash = hashlib.sha256(f.read().encode('utf-8')).hexdigest()[:12]
+        return jsonify({"version": version_hash}), 200
+    except:
+        return jsonify({"version": "error"}), 500
+
+@agente_bp.route('/api/agente/descargar_update')
+def api_agente_update():
+    api_k = (request.args.get('api_key') or '').strip()
+    sub = (request.args.get('subnet') or '192.168.0').strip()
+    if not api_k or api_k == "TU_API_KEY_AQUI":
+        return "API Key requerida", 401
+
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
+    cur.execute("SELECT username, subnet FROM usuarios WHERE api_key=%s", (api_k,))
+    u = cur.fetchone()
+    if not u:
+        return "API Key invalida", 401
+
+    sub_final = u.get('subnet') or sub
+    try:
+        codigo, _ = obtener_codigo_agente_configurado(api_k, sub_final)
+        return Response(codigo, mimetype="text/x-python")
+    except:
+        return "Error leyendo agente", 500
+
+@agente_bp.route('/instalar_pi')
+@agente_bp.route('/instalar.sh')
+@agente_bp.route('/install.sh')
+def script_instalador_pi():
+    api_k = (request.args.get('key') or request.args.get('api_key') or '').strip()
+    if not api_k and 'usuario' in session:
+        usr_actual = session.get('usuario')
+        try:
+            con = get_db()
+            cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cur.execute("SELECT api_key FROM usuarios WHERE username=%s", (usr_actual,))
+            row = cur.fetchone()
+            if row and row.get('api_key'):
+                api_k = row.get('api_key')
+        except Exception:
+            pass
+
+    base_url = request.url_root.rstrip('/')
+    if base_url.startswith('http://') and not ('localhost' in base_url or '127.0.0.1' in base_url):
+        base_url = 'https://' + base_url[7:]
+
+    script_sh = f"""#!/bin/bash
+# ====================================================================
+#   ⛏️  EL MINERO GRIS - INSTALADOR OFICIAL PARA RASPBERRY PI Y LINUX
+# ====================================================================
+#   Monitoreo y control 24/7 sin abrir puertos ni configurar VPNs.
+# ====================================================================
+
+set -e
+
+VERDE='\\033[0;32m'
+AZUL='\\033[0;34m'
+AMARILLO='\\033[1;33m'
+ROJO='\\033[0;31m'
+NC='\\033[0m'
+
+echo ""
+echo -e "${{AZUL}}==========================================================${{NC}}"
+echo -e "${{VERDE}}   ⛏️   EL MINERO GRIS - AGENTE RASPBERRY PI / LINUX 24/7  ${{NC}}"
+echo -e "${{AZUL}}==========================================================${{NC}}"
+echo ""
+
+if [ "$EUID" -ne 0 ]; then
+    SUDO="sudo"
+else
+    SUDO=""
+fi
+
+API_KEY="{api_k}"
+if [ -z "$API_KEY" ] || [ "$API_KEY" = "TU_API_KEY_AQUI" ]; then
+    echo -e "${{AMARILLO}}🔑 No se detectó API Key en el comando.${{NC}}"
+    read -p "👉 Ingresa tu API Key de El Minero Gris: " API_KEY
+    API_KEY=$(echo "$API_KEY" | tr -d '[:space:]')
+fi
+
+if [ -z "$API_KEY" ]; then
+    echo -e "${{ROJO}}❌ Error: Se requiere una API Key para conectar con tu cuenta.${{NC}}"
+    echo "Puedes verla ingresando en tu panel: {base_url}/resumen"
+    exit 1
+fi
+
+echo -e "[1/4] 📦 Instalando dependencias necesarias (Python 3, requests, curl)..."
+$SUDO apt-get update -y >/dev/null 2>&1 || true
+$SUDO apt-get install -y python3 python3-requests curl >/dev/null 2>&1 || {{
+    $SUDO apt-get install -y python3 python3-pip curl >/dev/null 2>&1 || true
+    python3 -m pip install requests --break-system-packages >/dev/null 2>&1 || python3 -m pip install requests >/dev/null 2>&1 || true
+}}
+
+PYTHON_BIN=$(which python3 || echo "/usr/bin/python3")
+
+echo -e "[2/4] 📥 Descargando agente configurado para tu cuenta..."
+INSTALL_DIR="/opt/elminerogris"
+$SUDO mkdir -p "$INSTALL_DIR"
+
+$SUDO curl -sSL "{base_url}/api/agente/descargar_update?api_key=$API_KEY" -o "$INSTALL_DIR/agente.py"
+
+if [ ! -s "$INSTALL_DIR/agente.py" ]; then
+    echo -e "${{ROJO}}❌ Error al descargar el agente. Verifica tu conexión a internet o tu API Key.${{NC}}"
+    exit 1
+fi
+
+echo -e "[3/4] ⚙️  Configurando servicio automático 24/7 (systemd)..."
+cat << EOF | $SUDO tee /etc/systemd/system/elminerogris.service > /dev/null
+[Unit]
+Description=El Minero Gris - Agente de Mineria 24/7
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=$INSTALL_DIR
+ExecStart=$PYTHON_BIN $INSTALL_DIR/agente.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+echo -e "[4/4] 🚀 Iniciando servicio El Minero Gris..."
+$SUDO systemctl daemon-reload
+$SUDO systemctl enable elminerogris.service
+$SUDO systemctl restart elminerogris.service
+
+echo ""
+echo -e "${{VERDE}}==========================================================${{NC}}"
+echo -e "${{VERDE}}  ✅ ¡INSTALACIÓN COMPLETADA CON ÉXITO!${{NC}}"
+echo -e "${{VERDE}}==========================================================${{NC}}"
+echo -e "  • Tu Raspberry Pi ya está buscando mineros en tu red local."
+echo -e "  • El agente corre 24/7 en segundo plano."
+echo -e "  • Si la Raspberry Pi se reinicia o se corta la luz, arrancará sola."
+echo ""
+echo -e "  Comandos útiles de mantenimiento:"
+echo -e "    ${{AZUL}}Ver estado:${{NC}}   sudo systemctl status elminerogris"
+echo -e "    ${{AZUL}}Ver en vivo:${{NC}}  sudo journalctl -u elminerogris -f"
+echo -e "    ${{AZUL}}Reiniciar:${{NC}}    sudo systemctl restart elminerogris"
+echo ""
+echo -e "  👉 ${{VERDE}}Entra a tu panel para ver tus mineros aparecer en vivo:${{NC}}"
+echo -e "     ${{AZUL}}{base_url}/resumen${{NC}}"
+echo -e "${{VERDE}}==========================================================${{NC}}"
+echo ""
+"""
+    return Response(script_sh, mimetype="text/x-shellscript")
+
+@agente_bp.route('/descargar_agente')
+@login_required
+def descargar_agente():
+    usr_actual = session.get('usuario', 'Admin')
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
+    cur.execute("SELECT api_key, subnet FROM usuarios WHERE username=%s", (usr_actual,))
+    u = cur.fetchone() or {}
+    api_k = u.get('api_key') or generar_api_key()
+    sub = u.get('subnet') or '192.168.0'
+
+    try:
+        codigo_agente, _ = obtener_codigo_agente_configurado(api_k, sub)
+        bat_script = f"""@echo off
+title El Minero Gris - Agente Local ({usr_actual})
+cd /d "%~dp0"
+set EMG_MANAGED=1
+
+echo ==================================================
+echo   EL MINERO GRIS - INSTALADOR Y MONITOR 24/7
+echo ==================================================
+
+python --version >nul 2>&1
+if errorlevel 1 (
+    echo [!] Python no encontrado. Intentando instalar automaticamente...
+    winget install -e --id Python.Python.3.11 --silent --accept-package-agreements --accept-source-agreements
+    echo [!] Si termino de instalar, cierra esta ventana y abre START_AGENT.bat de nuevo.
+    pause
+    exit /b
+)
+
+echo [*] Verificando librerias necesarias...
+python -m pip install --quiet --upgrade requests
+
+:: Crear acceso directo en Inicio de Windows para arrancar solo al encender la PC
+set "STARTUP_LNK=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\ElMineroGris_Agente.lnk"
+if not exist "%STARTUP_LNK%" (
+    echo [*] Configurando arranque automatico con Windows...
+    powershell -NoProfile -Command "$s=(New-Object -COM WScript.Shell).CreateShortcut('%STARTUP_LNK%');$s.TargetPath='%~f0';$s.WorkingDirectory='%~dp0';$s.Save()"
+)
+
+:LOOP
+echo.
+echo [OK] Iniciando Agente Universal El Minero Gris...
+python agente.py
+echo [!] El agente se reiniciara en 4 segundos (actualizacion o reconexion)...
+timeout /t 4 /nobreak >nul
+goto LOOP
+"""
+        mem_zip = io.BytesIO()
+        with zipfile.ZipFile(mem_zip, mode='w', compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr('agente.py', codigo_agente)
+            zf.writestr('START_AGENT.bat', bat_script.replace('\n', '\r\n'))
+        mem_zip.seek(0)
+        return Response(
+            mem_zip.getvalue(),
+            mimetype="application/zip",
+            headers={"Content-Disposition": f"attachment;filename=ElMineroGris_Agente_{usr_actual}.zip"}
+        )
+    except Exception as e:
+        print(f"Error generando zip agente: {e}")
+        return redirect('/ajustes')
+
+@agente_bp.route('/api/recibir_logs', methods=['POST'])
+def recibir_logs():
+    data = request.get_json(silent=True)
+    if not data or 'ip' not in data or 'log' not in data:
+        return jsonify({"status": "error", "msg": "Datos incompletos"}), 400
+    api_key_recibida = str(data.get('api_key') or '').strip()
+    if not api_key_recibida or api_key_recibida == "TU_API_KEY_AQUI":
+        return jsonify({"status": "error", "msg": "API Key requerida"}), 401
+
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT username FROM usuarios WHERE api_key=%s", (api_key_recibida,))
+    u_row = cur.fetchone()
+    if not u_row:
+        return jsonify({"status": "error", "msg": "API Key inválida"}), 401
+
+    cur.execute(
+        "INSERT INTO logs_mineros (owner, ip, contenido, fecha) VALUES (%s, %s, %s, %s) ON CONFLICT(owner, ip) DO UPDATE SET contenido=EXCLUDED.contenido, fecha=EXCLUDED.fecha",
+        (u_row['username'], data['ip'], data['log'], datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"))
+    )
+    return "OK", 200
+
+@agente_bp.route('/api/granjas/zerotouch', methods=['POST'])
+@login_required
+def api_guardar_zerotouch():
+    owner = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+    farm_id = str(data.get('farm_id') or '').strip()
+    if not farm_id:
+        return jsonify({"status": "error", "msg": "farm_id requerido"}), 400
+
+    zt_activo = 1 if a_int_seguro(data.get('zt_activo'), 0) == 1 else 0
+    zt_pool1 = str(data.get('zt_pool1') or '').strip()
+    zt_worker_prefix = str(data.get('zt_worker_prefix') or '').strip()
+    zt_pass1 = str(data.get('zt_pass1') or '123').strip()
+    zt_pool2 = str(data.get('zt_pool2') or '').strip()
+    zt_pool3 = str(data.get('zt_pool3') or '').strip()
+
+    con = get_db(); con.autocommit = True; cur = con.cursor()
+    cur.execute("""
+        UPDATE granjas_sedes
+        SET zt_activo=%s, zt_pool1=%s, zt_worker_prefix=%s, zt_pass1=%s, zt_pool2=%s, zt_pool3=%s
+        WHERE owner=%s AND farm_id=%s
+    """, (zt_activo, zt_pool1, zt_worker_prefix, zt_pass1, zt_pool2, zt_pool3, owner, farm_id))
+    return jsonify({"status": "ok", "zt_activo": zt_activo})
+
+@agente_bp.route('/api/mineros/cambiar_clave_masiva', methods=['POST'])
+@login_required
+def api_cambiar_clave_masiva():
+    if str(session.get('rol') or 'owner').lower() == 'tecnico':
+        return jsonify({"status": "error", "msg": "Permiso denegado para el rol Técnico."}), 403
+
+    owner = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+    ips = data.get('ips', [])
+    old_pass = str(data.get('old_pass') or 'root').strip()
+    new_pass = str(data.get('new_pass') or '').strip()
+
+    if not ips or not isinstance(ips, list):
+        return jsonify({"status": "error", "msg": "Selecciona al menos un minero"}), 400
+    if len(new_pass) < 4 or '|' in new_pass:
+        return jsonify({"status": "error", "msg": "La nueva contraseña debe tener al menos 4 caracteres y no usar '|'"}), 400
+
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    cmd_str = f"change_pass|{old_pass}|{new_pass}"
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    enviados = 0
+    for ip in ips:
+        ip_c = str(ip or '').strip()
+        if not ip_c:
+            continue
+        cur.execute("SELECT agent_id FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (owner, ip_c))
+        row_ag = cur.fetchone()
+        ag_id = str((row_ag or {}).get('agent_id') or 'default').strip()
+        ok_ws = enviar_orden_tunel(owner, ip_c, cmd_str, agent_id=ag_id)
+        estado = 'enviado' if ok_ws else 'pendiente'
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, %s, %s, %s)",
+            (owner, ag_id, ip_c, cmd_str, estado, ahora)
+        )
+        enviados += 1
+
+    cur.execute("UPDATE usuarios SET miner_pass=%s WHERE username=%s", (new_pass, owner))
+    return jsonify({"status": "ok", "enviados": enviados})
+
+@agente_bp.route('/api/recibir_datos', methods=['POST'])
+def recibir_datos():
+    global ultima_limpieza_bd, _col_app_ver_ok, _col_pub_ip_ok, _col_ag_desc_ok
+    datos = request.get_json(silent=True)
+    if not datos: return jsonify({"status": "error", "msg": "JSON invalido"}), 400
+
+    api_key_recibida = str(datos.get('api_key') or '').strip()
+    if not api_key_recibida or api_key_recibida == "TU_API_KEY_AQUI":
+        return jsonify({"status": "error", "msg": "API Key requerida. Configura tu API Key en agente.py"}), 401
+
+    agent_id = str(datos.get('agent_id') or 'default').strip()[:40] or 'default'
+
+    cf = request.headers.get('CF-Connecting-IP', '')
+    xff = request.headers.get('X-Forwarded-For', '')
+    ip_publica_agente = cf.strip() if cf else (xff.split(',')[0].strip() if xff else (request.remote_addr or ''))
+    geo_granja = obtener_ubicacion_ip_agente(ip_publica_agente)
+
+    lat_agente = a_float_seguro(datos.get('lat') if datos.get('lat') is not None else datos.get('farm_lat'), 0.0)
+    lon_agente = a_float_seguro(datos.get('lon') if datos.get('lon') is not None else datos.get('farm_lon'), 0.0)
+    if (-90.0 <= lat_agente <= 90.0) and (-180.0 <= lon_agente <= 180.0) and (abs(lat_agente) > 0.001 or abs(lon_agente) > 0.001):
+        f_lat = round(lat_agente, 6)
+        f_lon = round(lon_agente, 6)
+        f_source = str(datos.get('geo_source') or 'GPS Agente').strip()[:30]
+    else:
+        f_lat = geo_granja['lat']
+        f_lon = geo_granja['lon']
+        f_source = 'IP Pública'
+
+    f_city = str(datos.get('ciudad') or geo_granja['ciudad'] or 'Santa Cruz de la Sierra').strip()
+    f_country = str(datos.get('pais') or geo_granja.get('pais') or 'Bolivia').strip()
+
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    if not _col_app_ver_ok:
+        try:
+            cur.execute("ALTER TABLE granjas_sedes ADD COLUMN IF NOT EXISTS app_version TEXT DEFAULT ''")
+            _col_app_ver_ok = True
+        except Exception:
+            pass
+    if not _col_pub_ip_ok:
+        try:
+            cur.execute("ALTER TABLE granjas_sedes ADD COLUMN IF NOT EXISTS public_ip TEXT DEFAULT ''")
+            _col_pub_ip_ok = True
+        except Exception:
+            pass
+    if not _col_ag_desc_ok:
+        try:
+            cur.execute("ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0")
+            _col_ag_desc_ok = True
+        except Exception:
+            pass
+
+    cur.execute("SELECT * FROM usuarios WHERE api_key=%s", (api_key_recibida,))
+    u_cfg = cur.fetchone()
+    if not u_cfg:
+        return jsonify({"status": "error", "msg": "API Key inválida"}), 401
+    if a_int_seguro(u_cfg.get('suspendido'), 0) == 1:
+        return jsonify({"status": "error", "msg": "Cuenta suspendida"}), 403
+
+    owner_user = u_cfg['username']
+    es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
+
+    excluidos_farm_ip = set()
+    excluidos_global_ip = set()
+    excluidos_mac = set()
+    try:
+        _asegurar_tabla_excluidos(cur)
+        cur.execute("SELECT farm_id, ip, mac FROM mineros_excluidos WHERE LOWER(owner)=LOWER(%s)", (owner_user,))
+        for ex_r in (cur.fetchall() or []):
+            ex_ip = str(ex_r.get('ip') or '').strip()
+            ex_fid = str(ex_r.get('farm_id') or '').strip()
+            ex_mac = normalizar_mac(ex_r.get('mac'))
+            if ex_ip:
+                if ex_fid:
+                    excluidos_farm_ip.add((ex_fid, ex_ip))
+                else:
+                    excluidos_global_ip.add(ex_ip)
+            if ex_mac:
+                excluidos_mac.add(ex_mac)
+    except Exception as err_ex:
+        print(f"Error cargando mineros_excluidos: {err_ex}")
+
+    def _esta_excluido(ip_v, mac_v, fid_v):
+        if ip_v in excluidos_global_ip:
+            return True
+        if fid_v and (fid_v, ip_v) in excluidos_farm_ip:
+            return True
+        if mac_v and mac_v in excluidos_mac:
+            return True
+        return False
+
+    ahora_dt = datetime.utcnow()
+    ahora = ahora_dt.strftime("%Y-%m-%d %H:%M:%S")
+    ahora_minuto = ahora_dt.strftime("%Y-%m-%d %H:%M:00")
+    ahora_ts = time.time()
+
+    dev_info = datos.get('device') if isinstance(datos.get('device'), dict) else {}
+    phone_info = datos.get('phone') if isinstance(datos.get('phone'), dict) else {}
+    src_dev = dev_info if dev_info else phone_info
+
+    dev_type = str(src_dev.get('device_type') or '').strip()
+    run_mode = str(src_dev.get('run_mode') or '').strip()
+    if not dev_type:
+        dev_type = 'Celular' if (agent_id.startswith('AND-') or agent_id.startswith('TERMUX-')) else 'PC / Servidor'
+    if not run_mode:
+        run_mode = 'APK Directo' if agent_id.startswith('AND-') else ('Termux' if agent_id.startswith('TERMUX-') else 'Python PC')
+
+    dev_brand = str(src_dev.get('brand') or '').strip()[:40]
+    dev_model = str(src_dev.get('model') or '').strip()[:80]
+    dev_local_ip = str(src_dev.get('local_ip') or '').strip()[:45]
+    dev_os = str(src_dev.get('os_info') or (f"Android {src_dev.get('android')}" if src_dev.get('android') else '')).strip()[:60]
+    dev_app_ver = str(
+        datos.get('app_version')
+        or src_dev.get('app_version')
+        or src_dev.get('version')
+        or ''
+    ).strip()[:30]
+    batt_pct = a_int_seguro(src_dev.get('battery_pct'), -1)
+    has_batt = 1 if (src_dev.get('has_battery') is True or batt_pct >= 0) else 0
+    batt_charging = 1 if bool(src_dev.get('charging')) else 0
+    batt_temp = a_float_seguro(src_dev.get('battery_temp_c'), 0.0)
+
+    router_mac_raw = (
+        datos.get('router_mac')
+        or src_dev.get('router_mac')
+        or src_dev.get('bssid')
+        or ''
+    )
+    router_mac_norm = normalizar_mac(router_mac_raw)
+    router_mac_fmt = formatear_mac(router_mac_norm)
+
+    mineros_payload = datos.get('mineros', [])
+    if not isinstance(mineros_payload, list):
+        mineros_payload = []
+
+    subred_detectada = ""
+    gw_detectado = ""
+    macs_payload = []
+    for mp in mineros_payload:
+        if not isinstance(mp, dict):
+            continue
+        ip_p = str(mp.get('ip') or '').strip()
+        if '.' in ip_p and not subred_detectada:
+            subred_detectada = ".".join(ip_p.split('.')[:3]) + ".x"
+        gw_p = str(mp.get('gateway') or '').strip()
+        if gw_p and gw_p != ip_p and not gw_detectado:
+            gw_detectado = gw_p
+        m_norm_p = normalizar_mac(mp.get('mac'))
+        if m_norm_p:
+            macs_payload.append(m_norm_p)
+
+    if not subred_detectada and '.' in dev_local_ip:
+        subred_detectada = ".".join(dev_local_ip.split('.')[:3]) + ".x"
+    if not subred_detectada:
+        subred_detectada = (u_cfg.get('subnet') or '192.168.0') + ".x"
+    if not gw_detectado:
+        gw_detectado = str(datos.get('gateway') or src_dev.get('gateway') or '').strip()
+    if not gw_detectado:
+        gw_detectado = subred_detectada.replace('.x', '.1') if subred_detectada.endswith('.x') else '192.168.0.1'
+
+    farm_id_efectivo = None
+    try:
+        if router_mac_fmt:
+            mac_prefijo_5 = router_mac_fmt[:14]
+            cur.execute("""
+                SELECT farm_id FROM granjas_sedes
+                WHERE owner=%s
+                  AND (router_mac=%s OR (router_mac LIKE %s AND gateway=%s))
+                ORDER BY id ASC LIMIT 1
+            """, (owner_user, router_mac_fmt, mac_prefijo_5 + '%', gw_detectado))
+            row_rtr = cur.fetchone()
+            if row_rtr and row_rtr.get('farm_id'):
+                farm_id_efectivo = str(row_rtr['farm_id']).strip()
+
+        if not farm_id_efectivo and ip_publica_agente and subred_detectada and gw_detectado:
+            cur.execute("""
+                SELECT farm_id, router_mac FROM granjas_sedes
+                WHERE owner=%s AND public_ip=%s AND subred=%s AND gateway=%s
+                ORDER BY id ASC
+            """, (owner_user, ip_publica_agente, subred_detectada, gw_detectado))
+            for row_pub in (cur.fetchall() or []):
+                rm_pub = normalizar_mac(row_pub.get('router_mac'))
+                if not rm_pub or not router_mac_norm or rm_pub[:10] == router_mac_norm[:10]:
+                    farm_id_efectivo = str(row_pub['farm_id']).strip()
+                    break
+
+        if not farm_id_efectivo and macs_payload:
+            cur.execute("""
+                SELECT farm_id FROM mineros_activos
+                WHERE owner=%s AND farm_id != '' AND UPPER(REPLACE(mac, ':', '')) = ANY(%s)
+                LIMIT 1
+            """, (owner_user, macs_payload))
+            row_mm = cur.fetchone()
+            if row_mm and row_mm.get('farm_id'):
+                farm_id_efectivo = str(row_mm['farm_id']).strip()
+
+        if not farm_id_efectivo:
+            cur.execute(
+                "SELECT farm_id, router_mac, public_ip, subred, gateway FROM granjas_sedes WHERE owner=%s AND (farm_id=%s OR agent_id=%s) ORDER BY id ASC LIMIT 1",
+                (owner_user, agent_id, agent_id)
+            )
+            row_ag_exist = cur.fetchone()
+            if row_ag_exist and row_ag_exist.get('farm_id'):
+                cand_fid_ag = str(row_ag_exist['farm_id']).strip()
+                prev_rm_norm = normalizar_mac(row_ag_exist.get('router_mac'))
+                conflicto_rtr = bool(prev_rm_norm and router_mac_norm and prev_rm_norm[:10] != router_mac_norm[:10])
+                conflicto_red_con_asics = False
+                if not conflicto_rtr:
+                    cur.execute(
+                        "SELECT 1 FROM mineros_activos WHERE owner=%s AND farm_id=%s LIMIT 1",
+                        (owner_user, cand_fid_ag)
+                    )
+                    if cur.fetchone():
+                        pub_distinta = bool(ip_publica_agente and row_ag_exist.get('public_ip') and row_ag_exist.get('public_ip') != ip_publica_agente)
+                        lan_distinta = (
+                            str(row_ag_exist.get('subred') or '') != subred_detectada
+                            or str(row_ag_exist.get('gateway') or '') != gw_detectado
+                        )
+                        if (router_mac_norm and not prev_rm_norm and (pub_distinta or lan_distinta)) or (pub_distinta and lan_distinta):
+                            conflicto_red_con_asics = True
+                if not conflicto_rtr and not conflicto_red_con_asics:
+                    farm_id_efectivo = cand_fid_ag
+
+        if not farm_id_efectivo:
+            if router_mac_norm:
+                farm_id_efectivo = f"RTR-{router_mac_norm[-6:]}"
+            else:
+                cur.execute(
+                    "SELECT 1 FROM granjas_sedes WHERE owner=%s AND farm_id=%s LIMIT 1",
+                    (owner_user, agent_id)
+                )
+                farm_id_efectivo = f"SEDE-{uuid.uuid4().hex[:8].upper()}" if cur.fetchone() else agent_id
+    except Exception as err_rtr:
+        print(f"Error resolviendo granja ({agent_id}): {err_rtr}")
+        farm_id_efectivo = agent_id
+
+    nombre_defecto_granja = _siguiente_nombre_granja(cur, owner_user)
+    tarifa_defecto = a_float_seguro(u_cfg.get('tarifa_kwh'), 0.06)
+
+    try:
+        cur.execute("""
+            INSERT INTO granjas_sedes (
+                owner, farm_id, agent_id, nombre, ciudad, subred, gateway, router_mac, public_ip, cap_kw, tarifa_kwh,
+                device_type, run_mode, brand, model, local_ip, has_battery, battery_pct, charging,
+                battery_temp_c, os_info, app_version, ultima_act
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 50.0, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (owner, farm_id) DO UPDATE SET
+                agent_id=EXCLUDED.agent_id,
+                ciudad=CASE WHEN granjas_sedes.ciudad IS NULL OR granjas_sedes.ciudad='' THEN EXCLUDED.ciudad ELSE granjas_sedes.ciudad END,
+                subred=EXCLUDED.subred,
+                gateway=CASE WHEN EXCLUDED.gateway != '' THEN EXCLUDED.gateway ELSE granjas_sedes.gateway END,
+                router_mac=CASE WHEN EXCLUDED.router_mac != '' THEN EXCLUDED.router_mac ELSE granjas_sedes.router_mac END,
+                public_ip=CASE WHEN EXCLUDED.public_ip != '' THEN EXCLUDED.public_ip ELSE granjas_sedes.public_ip END,
+                device_type=EXCLUDED.device_type,
+                run_mode=EXCLUDED.run_mode,
+                brand=CASE WHEN EXCLUDED.brand != '' THEN EXCLUDED.brand ELSE granjas_sedes.brand END,
+                model=CASE WHEN EXCLUDED.model != '' THEN EXCLUDED.model ELSE granjas_sedes.model END,
+                local_ip=CASE WHEN EXCLUDED.local_ip != '' THEN EXCLUDED.local_ip ELSE granjas_sedes.local_ip END,
+                has_battery=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.has_battery ELSE CASE WHEN COALESCE(EXCLUDED.device_type, '') ILIKE '%%PC%%' THEN 0 ELSE granjas_sedes.has_battery END END,
+                battery_pct=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.battery_pct ELSE CASE WHEN COALESCE(EXCLUDED.device_type, '') ILIKE '%%PC%%' THEN -1 ELSE granjas_sedes.battery_pct END END,
+                charging=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.charging ELSE granjas_sedes.charging END,
+                battery_temp_c=CASE WHEN EXCLUDED.battery_pct >= 0 AND EXCLUDED.battery_temp_c > 0 THEN EXCLUDED.battery_temp_c ELSE granjas_sedes.battery_temp_c END,
+                os_info=CASE WHEN EXCLUDED.os_info != '' THEN EXCLUDED.os_info ELSE granjas_sedes.os_info END,
+                app_version=CASE WHEN EXCLUDED.app_version != '' THEN EXCLUDED.app_version ELSE granjas_sedes.app_version END,
+                ultima_act=EXCLUDED.ultima_act
+        """, (
+            owner_user, farm_id_efectivo, agent_id, nombre_defecto_granja, f_city, subred_detectada, gw_detectado,
+            router_mac_fmt, ip_publica_agente, tarifa_defecto, dev_type, run_mode, dev_brand, dev_model, dev_local_ip, has_batt,
+            batt_pct, batt_charging, batt_temp, dev_os, dev_app_ver, ahora
+        ))
+    except Exception as err_gs:
+        print(f"Error actualizando granjas_sedes ({farm_id_efectivo}): {err_gs}")
+
+    ws_activo_ahora = tunel_esta_activo(owner_user, agent_id=agent_id, estricto=True)
+    segs_desc_ws = segundos_desde_desconexion_ws(owner_user, agent_id)
+    ignorar_revivir_ws = (not ws_activo_ahora) and (segs_desc_ws is not None) and (segs_desc_ws < 15.0)
+    desconectado_val = 1 if ignorar_revivir_ws else 0
+    if not ignorar_revivir_ws:
+        limpiar_desconexion_ws(owner_user, agent_id)
+
+    try:
+        _asegurar_cols_agentes_telemetria(cur)
+        cur.execute("""
+            INSERT INTO agentes_conectados (
+                owner, agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version,
+                has_battery, battery_pct, charging, battery_temp_c, os_info, ultima_act, desconectado
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (owner, agent_id) DO UPDATE SET
+                farm_id=EXCLUDED.farm_id,
+                device_type=EXCLUDED.device_type,
+                run_mode=EXCLUDED.run_mode,
+                brand=CASE WHEN EXCLUDED.brand != '' THEN EXCLUDED.brand ELSE agentes_conectados.brand END,
+                model=CASE WHEN EXCLUDED.model != '' THEN EXCLUDED.model ELSE agentes_conectados.model END,
+                local_ip=CASE WHEN EXCLUDED.local_ip != '' THEN EXCLUDED.local_ip ELSE agentes_conectados.local_ip END,
+                subred=CASE WHEN EXCLUDED.subred != '' THEN EXCLUDED.subred ELSE agentes_conectados.subred END,
+                app_version=CASE WHEN EXCLUDED.app_version != '' THEN EXCLUDED.app_version ELSE agentes_conectados.app_version END,
+                has_battery=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.has_battery ELSE CASE WHEN COALESCE(EXCLUDED.device_type, '') ILIKE '%%PC%%' THEN 0 ELSE agentes_conectados.has_battery END END,
+                battery_pct=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.battery_pct ELSE CASE WHEN COALESCE(EXCLUDED.device_type, '') ILIKE '%%PC%%' THEN -1 ELSE agentes_conectados.battery_pct END END,
+                charging=CASE WHEN EXCLUDED.battery_pct >= 0 THEN EXCLUDED.charging ELSE agentes_conectados.charging END,
+                battery_temp_c=CASE WHEN EXCLUDED.battery_pct >= 0 AND EXCLUDED.battery_temp_c > 0 THEN EXCLUDED.battery_temp_c ELSE agentes_conectados.battery_temp_c END,
+                os_info=CASE WHEN EXCLUDED.os_info != '' THEN EXCLUDED.os_info ELSE agentes_conectados.os_info END,
+                ultima_act=EXCLUDED.ultima_act,
+                desconectado=EXCLUDED.desconectado
+        """, (
+            owner_user, agent_id, farm_id_efectivo, dev_type, run_mode, dev_brand, dev_model,
+            dev_local_ip, subred_detectada, dev_app_ver, has_batt, batt_pct, batt_charging, batt_temp, dev_os,
+            ahora, desconectado_val
+        ))
+    except Exception as err_ag_reg:
+        print(f"Error actualizando agentes_conectados ({agent_id}): {err_ag_reg}")
+
+    # Si este agente se movió desde otra granja, desvincularlo de la granja anterior para que no aparezca conectado allá
+    try:
+        cur.execute(
+            "SELECT farm_id FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND farm_id != %s",
+            (owner_user, agent_id, farm_id_efectivo)
+        )
+        sedes_previas = cur.fetchall() or []
+        for sp in sedes_previas:
+            old_fid = str(sp.get('farm_id') or '').strip()
+            if not old_fid:
+                continue
+            cur.execute("""
+                SELECT agent_id, device_type, run_mode, brand, model, local_ip, app_version,
+                       has_battery, battery_pct, charging, battery_temp_c, os_info, ultima_act
+                FROM agentes_conectados
+                WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id != %s
+                ORDER BY ultima_act DESC
+                LIMIT 1
+            """, (owner_user, old_fid, agent_id))
+            reempl = cur.fetchone()
+            if reempl and reempl.get('agent_id'):
+                cur.execute("""
+                    UPDATE granjas_sedes
+                    SET agent_id=%s, device_type=%s, run_mode=%s, brand=%s, model=%s, local_ip=%s,
+                        app_version=%s, has_battery=%s, battery_pct=%s, charging=%s, battery_temp_c=%s,
+                        os_info=%s, ultima_act=%s
+                    WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id=%s
+                """, (
+                    str(reempl.get('agent_id') or '').strip(),
+                    reempl.get('device_type') or 'Desconocido',
+                    reempl.get('run_mode') or 'Agente',
+                    reempl.get('brand') or '',
+                    reempl.get('model') or '',
+                    reempl.get('local_ip') or '',
+                    reempl.get('app_version') or '',
+                    a_int_seguro(reempl.get('has_battery'), 0),
+                    a_int_seguro(reempl.get('battery_pct'), -1),
+                    a_int_seguro(reempl.get('charging'), 0),
+                    a_float_seguro(reempl.get('battery_temp_c'), 0.0),
+                    reempl.get('os_info') or '',
+                    reempl.get('ultima_act') or '',
+                    owner_user, old_fid, agent_id
+                ))
+            else:
+                cur.execute(
+                    "UPDATE granjas_sedes SET agent_id='' WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id=%s",
+                    (owner_user, old_fid, agent_id)
+                )
+    except Exception as err_mv:
+        print(f"Error desvinculando agente de sede anterior ({agent_id}): {err_mv}")
+
+    cur.execute(
+        "SELECT nombre, ciudad, zt_activo, zt_pool1, zt_worker_prefix, zt_pass1, zt_pool2, zt_pool3 FROM granjas_sedes WHERE owner=%s AND farm_id=%s LIMIT 1",
+        (owner_user, farm_id_efectivo)
+    )
+    row_sede_info = cur.fetchone() or {}
+    nombre_sede_act = str(row_sede_info.get('nombre') or farm_id_efectivo).strip() or farm_id_efectivo
+    ciudad_sede_act = str(row_sede_info.get('ciudad') or f_city).strip() or f_city
+    zt_cfg = row_sede_info
+    zt_on = (a_int_seguro(zt_cfg.get('zt_activo'), 0) == 1) and bool(str(zt_cfg.get('zt_pool1') or '').strip())
+
+    cur.execute("""
+        SELECT agent_id, farm_id, ip, miner_uid, mac, serial, corte_activo, corte_temp, watchdog_activo,
+               wd_fallo_desde, wd_motivo_fallo, wd_ultimo_reinicio, wd_reinicios_seguidos,
+               wd_cuarentena, placas_normales, prot_sleep_desde, prot_motivo, estado,
+               farm_lat, farm_lon, farm_city, gps_manual, ultima_act,
+               asic_user, asic_pass,
+               COALESCE(alerta_hr_disparada, 0) AS alerta_hr_disparada,
+               COALESCE(alerta_temp_disparada, 0) AS alerta_temp_disparada
+        FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)
+    """, (owner_user,))
+    rows_exist = deduplicar_mineros_activos(cur, owner_user, cur.fetchall(), limpiar_db=True)
+
+    cur.execute("SELECT COUNT(DISTINCT farm_id) AS cnt FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s)", (owner_user,))
+    _cnt_gr_row = cur.fetchone() or {}
+    es_granja_unica = a_int_seguro(_cnt_gr_row.get('cnt'), 0) <= 1
+
+    # Prefetch de historial del minuto actual en 1 sola consulta (acelera cargas de 100-500+ ASICs)
+    hist_minuto_map = {}
+    try:
+        cur.execute("""
+            SELECT id, ip, agent_id, farm_id, hashrate, temp_max
+            FROM historial_nube
+            WHERE LOWER(owner)=LOWER(%s) AND fecha=%s
+        """, (owner_user, ahora_minuto))
+        for hr_row in (cur.fetchall() or []):
+            h_ip = str(hr_row.get('ip') or '').strip()
+            h_ag = str(hr_row.get('agent_id') or '').strip()
+            h_fid = str(hr_row.get('farm_id') or '').strip()
+            if h_ip:
+                if h_ag:
+                    hist_minuto_map[(h_ip, 'ag', h_ag)] = hr_row
+                if h_fid:
+                    hist_minuto_map[(h_ip, 'fid', h_fid)] = hr_row
+                hist_minuto_map.setdefault((h_ip, 'any', ''), hr_row)
+    except Exception:
+        pass
+
+    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner_user,))
+    nombres_map = {r['ip']: str(r['nombre']).strip() for r in (cur.fetchall() or []) if r and r.get('nombre')}
+
+    por_mac = {}
+    por_sn = {}
+    por_ip_agent = {}
+    por_ip_solo = {}
+    for row in rows_exist:
+        r_mac = normalizar_mac(row.get('mac'))
+        r_sn = normalizar_sn(row.get('serial'))
+        r_ip = row['ip']
+        r_ag = str(row.get('agent_id') or 'default')
+        if r_mac:
+            if r_mac not in por_mac or str(row.get('ultima_act') or '') > str(por_mac[r_mac].get('ultima_act') or ''):
+                por_mac[r_mac] = row
+        if r_sn:
+            if r_sn not in por_sn or str(row.get('ultima_act') or '') > str(por_sn[r_sn].get('ultima_act') or ''):
+                por_sn[r_sn] = row
+        por_ip_agent[(r_ag, r_ip)] = row
+        if r_ip not in por_ip_solo:
+            por_ip_solo[r_ip] = row
+
+    total_existentes = len(rows_exist)
+
+    if owner_user.lower() == 'admin':
+        cur.execute("""
+            SELECT id, ip, comando FROM cola_comandos
+            WHERE estado='pendiente'
+              AND (LOWER(owner)='admin' OR owner IS NULL)
+              AND (agent_id=%s OR agent_id='default' OR agent_id IS NULL)
+        """, (agent_id,))
+    else:
+        cur.execute("""
+            SELECT id, ip, comando FROM cola_comandos
+            WHERE estado='pendiente'
+              AND owner=%s
+              AND (agent_id=%s OR agent_id='default' OR agent_id IS NULL)
+        """, (owner_user, agent_id))
+    pend = cur.fetchall()
+    ordenes = [{"ip": c['ip'], "comando": c['comando']} for c in pend]
+    for c in pend: cur.execute("UPDATE cola_comandos SET estado='enviado' WHERE id=%s", (c['id'],))
+
+    if not pend:
+        mineros_agente_cnt = sum(1 for r in rows_exist if str(r.get('agent_id') or 'default') == agent_id or str(r.get('farm_id') or '') == farm_id_efectivo)
+        if mineros_agente_cnt == 0:
+            cur.execute("""
+                SELECT id FROM cola_comandos 
+                WHERE owner=%s AND (agent_id=%s OR agent_id='default') AND comando IN ('scan', 'scan_now') AND estado='pendiente'
+            """, (owner_user, agent_id))
+            if not cur.fetchone():
+                cur.execute("""
+                    INSERT INTO cola_comandos (owner, ip, comando, estado, agent_id, fecha)
+                    VALUES (%s, '0.0.0.0', 'scan', 'enviado', %s, %s)
+                """, (owner_user, agent_id, ahora))
+                ordenes.append({"ip": "0.0.0.0", "comando": "scan"})
+
+    umbral_t = a_int_seguro(u_cfg.get('umbral_temp'), 80)
+    umbral_h = a_float_seguro(u_cfg.get('umbral_hr'), 50.0)
+    alertas_on = bool(a_int_seguro(u_cfg.get('alertas_activas'), 0) == 1)
+    tg_tok = (u_cfg.get('tg_token') or '')
+    tg_cid = (u_cfg.get('tg_chat_id') or '')
+
+    if has_batt == 1:
+        try:
+            nombre_dev = f"{dev_brand} {dev_model}".strip() or dev_type
+            if 0 <= batt_pct < 20 and batt_charging == 0:
+                if not alerta_en_enfriamiento(cur, owner_user, agent_id, 'CELULAR_BATERIA', 1800):
+                    msg_bat = f"🔋 Batería baja en {nombre_dev} ({agent_id}): {batt_pct}% y NO está cargando."
+                    cur.execute(
+                        "INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'CELULAR_BATERIA', %s, %s)",
+                        (owner_user, agent_id, msg_bat, ahora)
+                    )
+                    if alertas_on:
+                        enviar_telegram(
+                            tg_tok, tg_cid,
+                            f"🔋 <b>ALERTA: BATERÍA BAJA EN AGENTE ({dev_type.upper()})</b>\nSede: <b>{agent_id}</b> ({nombre_dev})\nBatería: <b>{batt_pct}%</b> (Desconectado del cargador)\nRevisa el cargador o posible corte de energía."
+                        )
+
+            if batt_temp >= 45.0:
+                if not alerta_en_enfriamiento(cur, owner_user, agent_id, 'CELULAR_TEMP', 1800):
+                    msg_pt = f"🌡️ Sobrecalentamiento en {nombre_dev} ({agent_id}): batería a {batt_temp:.1f}°C ({batt_pct}%)."
+                    cur.execute(
+                        "INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'CELULAR_TEMP', %s, %s)",
+                        (owner_user, agent_id, msg_pt, ahora)
+                    )
+                    if alertas_on:
+                        enviar_telegram(
+                            tg_tok, tg_cid,
+                            f"🌡️ <b>ALERTA: DISPOSITIVO AGENTE SOBRECALENTADO</b>\nSede: <b>{agent_id}</b> ({nombre_dev})\nTemperatura batería: <b>{batt_temp:.1f}°C</b>\nBatería: {batt_pct}% ({'Cargando' if batt_charging else 'Sin cargar'})"
+                        )
+        except Exception as err_ph:
+            print(f"Error procesando telemetría agente {agent_id}: {err_ph}")
+
+    wd_activo = bool(a_int_seguro(u_cfg.get('wd_activo'), 0) == 1)
+    wd_alcance = (u_cfg.get('wd_alcance') or 'all')
+    try: wd_granjas_list = json.loads((u_cfg.get('wd_granjas') or '[]'))
+    except: wd_granjas_list = []
+    try: wd_mineros_list = json.loads((u_cfg.get('wd_mineros') or '[]'))
+    except: wd_mineros_list = []
+
+    wd_zero_hr = bool(a_int_seguro(u_cfg.get('wd_zero_hr'), 0) == 1)
+    wd_cold_on = bool(a_int_seguro(u_cfg.get('wd_cold_on'), 0) == 1)
+    wd_cold_temp = a_int_seguro(u_cfg.get('wd_cold_temp'), 31)
+    wd_amb_cold_on = bool(a_int_seguro(u_cfg.get('wd_amb_cold_on'), 0) == 1)
+    wd_amb_cold_temp = a_int_seguro(u_cfg.get('wd_amb_cold_temp'), 18)
+    wd_dead_board = bool(a_int_seguro(u_cfg.get('wd_dead_board'), 0) == 1)
+    wd_gracia_seg = max(60, a_int_seguro(u_cfg.get('wd_gracia_min'), 5) * 60)
+    wd_cooldown_seg = max(300, a_int_seguro(u_cfg.get('wd_cooldown_min'), 30) * 60)
+    wd_cuarentena_on = bool(a_int_seguro(u_cfg.get('wd_cuarentena_on'), 0) == 1)
+    wd_max_reinicios = max(1, a_int_seguro(u_cfg.get('wd_max_reinicios'), 3))
+
+    prot_activo = bool(a_int_seguro(u_cfg.get('prot_activo'), 0) == 1)
+    prot_temp_on = bool(a_int_seguro(u_cfg.get('prot_temp_on'), 0) == 1)
+    prot_temp_val = a_int_seguro(u_cfg.get('prot_temp_val'), 85)
+    prot_temp_accion = (u_cfg.get('prot_temp_accion') or 'sleep')
+    prot_clima_on = bool(a_int_seguro(u_cfg.get('prot_clima_on'), 0) == 1)
+    prot_clima_val = a_int_seguro(u_cfg.get('prot_clima_val'), 38)
+    prot_clima_accion = (u_cfg.get('prot_clima_accion') or 'sleep')
+    prot_net_on = bool(a_int_seguro(u_cfg.get('prot_net_on'), 0) == 1)
+    prot_net_rej_pct = a_float_seguro(u_cfg.get('prot_net_rej_pct'), 5.0)
+    prot_net_accion = (u_cfg.get('prot_net_accion') or 'sleep')
+    prot_fan_on = bool(a_int_seguro(u_cfg.get('prot_fan_on'), 0) == 1)
+    prot_fan_accion = (u_cfg.get('prot_fan_accion') or 'sleep')
+    prot_wakeup_on = bool(a_int_seguro(u_cfg.get('prot_wakeup_on'), 0) == 1)
+    prot_wakeup_seg = max(300, a_int_seguro(u_cfg.get('prot_wakeup_min'), 30) * 60)
+
+    guardados_ok = 0
+    omitidos_por_plan = 0
+
+    batch_caida_hr = []
+    batch_recup_hr = []
+    batch_temp_alta = []
+    batch_temp_ok = []
+    batch_watchdog = []
+
+    if not mineros_payload:
+        mineros_sede_previos = [
+            r for r in rows_exist
+            if (r.get('farm_id') == farm_id_efectivo or r.get('agent_id') == agent_id)
+            and calcular_segundos_desconectado(r.get('ultima_act')) < 240
+        ]
+        if len(mineros_sede_previos) >= 2:
+            if not alerta_en_enfriamiento(cur, owner_user, farm_id_efectivo, 'APAGON_SEDE', 300):
+                cant = len(mineros_sede_previos)
+                if alertas_on and tg_tok and tg_cid:
+                    msg_tg = (
+                        f"⚡ <b>ALERTA: CORTE DE LUZ / APAGÓN DETECTADO ({cant} equipos)</b>\n"
+                        f"🏭 Sede: <b>{nombre_sede_act}</b> ({ciudad_sede_act})\n"
+                        f"Estado: Los <b>{cant} equipos</b> de la granja dejaron de responder simultáneamente.\n"
+                        f"💡 <i>Diagnóstico: Corte de suministro eléctrico o breaker principal disparado en la sede.</i>"
+                    )
+                    enviar_telegram(tg_tok, tg_cid, msg_tg)
+                cur.execute(
+                    "INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'APAGON_SEDE', %s, %s)",
+                    (owner_user, farm_id_efectivo, f"Corte de energía detectado: {cant} equipos apagados en {nombre_sede_act}.", ahora)
+                )
+
+    for m in mineros_payload:
+        try:
+            ip_m = str(m.get('ip') or '').strip()
+            if not ip_m: continue
+
+            es_asic_raw = not (m.get('es_asic') is False or m.get('tipo') == 'no_asic')
+            if es_asic_raw and es_fila_fantasma_sin_telemetria(m):
+                continue
+
+            mc = str(m.get('mac') or '-').strip()
+            sr = str(m.get('serial') or '-').strip()
+            mac_norm = normalizar_mac(mc)
+            sn_norm = normalizar_sn(sr)
+
+            prev_m = None
+            if mac_norm and mac_norm in por_mac:
+                prev_m = por_mac[mac_norm]
+            elif sn_norm and sn_norm in por_sn:
+                cand_sn = por_sn[sn_norm]
+                cand_sn_mac = normalizar_mac(cand_sn.get('mac'))
+                if not mac_norm or not cand_sn_mac or mac_norm == cand_sn_mac:
+                    prev_m = cand_sn
+            elif (agent_id, ip_m) in por_ip_agent:
+                cand_ag_ip = por_ip_agent[(agent_id, ip_m)]
+                cand_ag_fid = str(cand_ag_ip.get('farm_id') or '').strip()
+                if es_granja_unica or not cand_ag_fid or cand_ag_fid == farm_id_efectivo:
+                    cand_mac = normalizar_mac(cand_ag_ip.get('mac'))
+                    cand_sn = normalizar_sn(cand_ag_ip.get('serial'))
+                    if (not mac_norm or not cand_mac or mac_norm == cand_mac) and (not sn_norm or not cand_sn or sn_norm == cand_sn):
+                        prev_m = cand_ag_ip
+            elif ip_m in por_ip_solo:
+                cand = por_ip_solo[ip_m]
+                cand_ag = str(cand.get('agent_id') or 'default')
+                cand_fid = str(cand.get('farm_id') or '').strip()
+                if es_granja_unica or not cand_fid or (farm_id_efectivo and cand_fid == farm_id_efectivo) or (not farm_id_efectivo and cand_ag == agent_id):
+                    cand_mac = normalizar_mac(cand.get('mac'))
+                    cand_sn = normalizar_sn(cand.get('serial'))
+                    if (not mac_norm or not cand_mac or mac_norm == cand_mac) and (not sn_norm or not cand_sn or sn_norm == cand_sn):
+                        prev_m = cand
+
+            es_minero_nuevo = (prev_m is None)
+
+            if es_minero_nuevo and (mac_norm or sn_norm):
+                cand_a1 = por_ip_agent.get((agent_id, ip_m))
+                cand_a2 = por_ip_solo.get(ip_m)
+                antiguo_en_ip = None
+                for c_ant in (cand_a1, cand_a2):
+                    if not c_ant:
+                        continue
+                    c_fid_ant = str(c_ant.get('farm_id') or '').strip()
+                    if es_granja_unica or not c_fid_ant or c_fid_ant == farm_id_efectivo:
+                        antiguo_en_ip = c_ant
+                        break
+                antiguo_mac = normalizar_mac(antiguo_en_ip.get('mac')) if antiguo_en_ip else None
+                antiguo_sn = normalizar_sn(antiguo_en_ip.get('serial')) if antiguo_en_ip else None
+
+                es_cambio_hw = False
+                if mac_norm and antiguo_mac and mac_norm != antiguo_mac:
+                    es_cambio_hw = True
+                elif sn_norm and antiguo_sn and sn_norm != antiguo_sn:
+                    es_cambio_hw = True
+
+                if not es_cambio_hw:
+                    try:
+                        cur.execute(
+                            "SELECT mac, serial FROM mineros_descubiertos WHERE owner=%s AND agent_id=%s AND ip=%s",
+                            (owner_user, agent_id, ip_m)
+                        )
+                        r_desc = cur.fetchone()
+                        if r_desc:
+                            d_mac = normalizar_mac(r_desc.get('mac'))
+                            d_sn = normalizar_sn(r_desc.get('serial'))
+                            if mac_norm and d_mac and mac_norm != d_mac:
+                                es_cambio_hw = True
+                            elif sn_norm and d_sn and sn_norm != d_sn:
+                                es_cambio_hw = True
+                    except Exception as e_check:
+                        print(f"Error comprobando cambio hw en descubiertos {ip_m}: {e_check}")
+
+                if es_cambio_hw:
+                    try:
+                        print(f"🔄 [CAMBIO_HARDWARE] Detectado nuevo ASIC en IP {ip_m} (MAC anterior: {antiguo_mac or 'N/A'} -> nueva: {mac_norm}). Reiniciando historial y logs para el nuevo equipo.")
+                        cur.execute(
+                            "DELETE FROM historial_nube WHERE owner=%s AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))",
+                            (owner_user, ip_m, farm_id_efectivo, agent_id)
+                        )
+                        cur.execute("DELETE FROM logs_mineros WHERE owner=%s AND ip=%s", (owner_user, ip_m))
+                        cur.execute("DELETE FROM registro_alertas WHERE owner=%s AND ip=%s", (owner_user, ip_m))
+                        cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner_user, ip_m))
+                        if es_granja_unica or not farm_id_efectivo:
+                            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner_user, agent_id, ip_m))
+                        else:
+                            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND farm_id=%s AND ip=%s", (owner_user, farm_id_efectivo, ip_m))
+                        if ip_m in nombres_map:
+                            del nombres_map[ip_m]
+                        if (agent_id, ip_m) in por_ip_agent:
+                            del por_ip_agent[(agent_id, ip_m)]
+                        if ip_m in por_ip_solo:
+                            del por_ip_solo[ip_m]
+                    except Exception as err_reset:
+                        print(f"Error reiniciando historial por cambio hw en {ip_m}: {err_reset}")
+
+            marca_m = str(m.get('marca') or '').strip()
+            mod_m_desc = str(m.get('modelo') or 'Antminer').strip()
+            es_asic_item = not (m.get('es_asic') is False or m.get('tipo') == 'no_asic' or 'no asic' in mod_m_desc.lower() or 'dispositivo de red' in mod_m_desc.lower())
+            es_asic_int = 1 if es_asic_item else 0
+            cred_calc = determinar_credenciales_defecto(marca_m, mod_m_desc)
+            if not marca_m:
+                marca_m = cred_calc['marca']
+            cred_def_m = str(m.get('cred_defecto') or f"{cred_calc['user']} / {cred_calc['pass']}").strip()
+
+            try:
+                cur.execute("""
+                    INSERT INTO mineros_descubiertos (
+                        owner, agent_id, farm_id, ip, mac, serial, marca, modelo, algoritmo, moneda,
+                        unidad, hashrate, temp_max, consumo_w, worker1, pool1, cred_defecto, es_asic, ultima_act
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (owner, agent_id, ip) DO UPDATE SET
+                        farm_id=CASE WHEN EXCLUDED.farm_id != '' THEN EXCLUDED.farm_id ELSE mineros_descubiertos.farm_id END,
+                        mac=CASE WHEN EXCLUDED.mac != '-' AND EXCLUDED.mac != '' THEN EXCLUDED.mac ELSE mineros_descubiertos.mac END,
+                        serial=CASE WHEN EXCLUDED.serial != '-' AND EXCLUDED.serial != '' THEN EXCLUDED.serial ELSE mineros_descubiertos.serial END,
+                        marca=CASE WHEN EXCLUDED.es_asic = 1 OR mineros_descubiertos.es_asic = 0 THEN EXCLUDED.marca ELSE mineros_descubiertos.marca END,
+                        modelo=CASE WHEN EXCLUDED.es_asic = 1 OR mineros_descubiertos.es_asic = 0 THEN EXCLUDED.modelo ELSE mineros_descubiertos.modelo END,
+                        algoritmo=EXCLUDED.algoritmo, moneda=EXCLUDED.moneda,
+                        unidad=EXCLUDED.unidad,
+                        hashrate=CASE WHEN EXCLUDED.es_asic = 1 OR mineros_descubiertos.es_asic = 0 THEN EXCLUDED.hashrate ELSE mineros_descubiertos.hashrate END,
+                        temp_max=CASE WHEN EXCLUDED.es_asic = 1 OR mineros_descubiertos.es_asic = 0 THEN EXCLUDED.temp_max ELSE mineros_descubiertos.temp_max END,
+                        consumo_w=EXCLUDED.consumo_w, worker1=EXCLUDED.worker1, pool1=EXCLUDED.pool1,
+                        cred_defecto=EXCLUDED.cred_defecto,
+                        es_asic=CASE WHEN EXCLUDED.es_asic = 1 THEN 1 ELSE mineros_descubiertos.es_asic END,
+                        ultima_act=EXCLUDED.ultima_act
+                """, (
+                    owner_user, agent_id, farm_id_efectivo, ip_m, mc, sr,
+                    marca_m, mod_m_desc, str(m.get('algoritmo') or 'SHA-256'),
+                    str(m.get('moneda') or 'BTC'), str(m.get('unidad') or 'TH/s'),
+                    a_float_seguro(m.get('hashrate'), 0.0), a_int_seguro(m.get('temp'), 0),
+                    a_float_seguro(m.get('consumo'), 0.0), str(m.get('worker1') or ''),
+                    str(m.get('pool1') or ''), cred_def_m, es_asic_int, ahora
+                ))
+            except Exception as err_desc:
+                print(f"Error guardando descubierto {ip_m}: {err_desc}")
+
+            if not es_asic_item:
+                continue
+
+            if es_minero_nuevo and _esta_excluido(ip_m, mac_norm, farm_id_efectivo):
+                continue
+
+            # Solo auto-incorporar en onboarding inicial: si el usuario ya excluyó algún equipo
+            # o tiene omitidos previos por límite de plan, NO robar cupos liberados automáticamente.
+            tiene_restriccion_manual = bool(excluidos_global_ip or excluidos_farm_ip or excluidos_mac) or (a_int_seguro(u_cfg.get('mineros_omitidos'), 0) > 0)
+
+            if es_minero_nuevo:
+                if tiene_restriccion_manual:
+                    continue
+                if limite_efectivo > 0 and total_existentes >= limite_efectivo:
+                    omitidos_por_plan += 1
+                    continue
+
+            if mac_norm:
+                miner_uid = f"MAC:{mac_norm}"
+            elif sn_norm:
+                miner_uid = f"SN:{sn_norm}"
+            else:
+                miner_uid = (prev_m.get('miner_uid') if prev_m else '') or f"IP:{agent_id}:{ip_m}"
+
+            farm_id_asignada = (prev_m.get('farm_id') if prev_m and prev_m.get('farm_id') else '') or farm_id_efectivo
+
+            if prev_m is not None:
+                old_ip = prev_m['ip']
+                old_ag = str(prev_m.get('agent_id') or 'default')
+                if (old_ip != ip_m or old_ag != agent_id) and (mac_norm or sn_norm):
+                    print(f"🔀 [MIGRACION_HW] ASIC migrado {old_ag}:{old_ip} -> {agent_id}:{ip_m} (MAC={mac_norm or '-'}, SN={sn_norm or '-'})")
+                    cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner_user, agent_id, ip_m))
+                    cur.execute(
+                        "UPDATE mineros_activos SET ip=%s, agent_id=%s, miner_uid=%s WHERE owner=%s AND agent_id=%s AND ip=%s",
+                        (ip_m, agent_id, miner_uid, owner_user, old_ag, old_ip)
+                    )
+                    if old_ip != ip_m:
+                        migrar_ip_en_tablas(cur, owner_user, old_ip, ip_m)
+                        if old_ip in nombres_map:
+                            nombres_map[ip_m] = nombres_map.pop(old_ip)
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND (agent_id=%s OR (farm_id != '' AND farm_id=%s))",
+                            (owner_user, old_ip, old_ag, farm_id_efectivo)
+                        )
+                        if farm_id_efectivo:
+                            cur.execute(
+                                "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s AND (mac='-' OR mac='') AND NOT (agent_id=%s AND ip=%s)",
+                                (owner_user, old_ip, farm_id_efectivo, agent_id, ip_m)
+                            )
+                    por_ip_agent.pop((old_ag, old_ip), None)
+                    if por_ip_solo.get(old_ip) is prev_m:
+                        por_ip_solo.pop(old_ip, None)
+                    prev_act = dict(prev_m)
+                    prev_act['ip'] = ip_m
+                    prev_act['agent_id'] = agent_id
+                    prev_act['miner_uid'] = miner_uid
+                    prev_m = prev_act
+                    por_ip_agent[(agent_id, ip_m)] = prev_m
+                    por_ip_solo[ip_m] = prev_m
+                    if mac_norm:
+                        por_mac[mac_norm] = prev_m
+                    if sn_norm:
+                        por_sn[sn_norm] = prev_m
+                if mac_norm:
+                    cur.execute(
+                        "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, mac_norm, agent_id, ip_m)
+                    )
+                    cur.execute(
+                        "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, mac_norm, agent_id, ip_m)
+                    )
+                if sn_norm:
+                    if mac_norm:
+                        cur.execute(
+                            "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND COALESCE(UPPER(REPLACE(mac, ':', '')), '') IN ('', '-', %s) AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, mac_norm, agent_id, ip_m)
+                        )
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND COALESCE(UPPER(REPLACE(mac, ':', '')), '') IN ('', '-', %s) AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, mac_norm, agent_id, ip_m)
+                        )
+                    else:
+                        cur.execute(
+                            "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, agent_id, ip_m)
+                        )
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, agent_id, ip_m)
+                        )
+            else:
+                total_existentes += 1
+                por_ip_agent[(agent_id, ip_m)] = {"ip": ip_m, "agent_id": agent_id, "farm_id": farm_id_asignada, "mac": mc, "serial": sr}
+                if ip_m not in por_ip_solo:
+                    por_ip_solo[ip_m] = por_ip_agent[(agent_id, ip_m)]
+                if mac_norm:
+                    por_mac[mac_norm] = por_ip_agent[(agent_id, ip_m)]
+                    cur.execute(
+                        "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, mac_norm, agent_id, ip_m)
+                    )
+                    cur.execute(
+                        "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(REPLACE(mac, ':', ''))=%s AND NOT (agent_id=%s AND ip=%s)",
+                        (owner_user, mac_norm, agent_id, ip_m)
+                    )
+                if sn_norm:
+                    por_sn[sn_n if False else sn_norm] = por_ip_agent[(agent_id, ip_m)]
+                    if mac_norm:
+                        cur.execute(
+                            "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(serial)=%s AND COALESCE(UPPER(REPLACE(mac, ':', '')), '') IN ('', '-', %s) AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, mac_norm, agent_id, ip_m)
+                        )
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND COALESCE(UPPER(REPLACE(mac, ':', '')), '') IN ('', '-', %s) AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, mac_norm, agent_id, ip_m)
+                        )
+                    else:
+                        cur.execute(
+                            "DELETE FROM mineros_activos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, agent_id, ip_m)
+                        )
+                        cur.execute(
+                            "DELETE FROM mineros_descubiertos WHERE owner=%s AND UPPER(serial)=%s AND NOT (agent_id=%s AND ip=%s)",
+                            (owner_user, sn_norm, agent_id, ip_m)
+                        )
+
+            mod_m = str(m.get('modelo') or 'Antminer')
+            nom_m = nombres_map.get(ip_m) or f"Minero {ip_m.split('.')[-1]}"
+            algo_m = str(m.get('algoritmo') or 'SHA-256')
+            mon_m = str(m.get('moneda') or 'BTC')
+            hr_m = a_float_seguro(m.get('hashrate'), 0.0)
+            hr_30 = a_float_seguro(m.get('hashrate_30m'), hr_m)
+            temp_m = a_int_seguro(m.get('temp'), 0)
+            if temp_m >= 150 or temp_m < 0:
+                temp_m = 0
+            t_amb = a_int_seguro(m.get('temp_amb'), 0)
+            if t_amb >= 120 or t_amb < -40:
+                t_amb = 0
+            cons_m = a_float_seguro(m.get('consumo'), 0.0)
+            err = a_int_seguro(m.get('errores'), 0)
+            unid = str(m.get('unidad') or 'TH/s')
+
+            fw = str(m.get('firmware') or 'Desconocido')
+            fw_tipo = str(m.get('fw_tipo') or 'Stock')[:30]
+            perfil_oc = str(m.get('perfil_oc') or '')[:50]
+            fs = str(m.get('fans') or '0 / 0 RPM')
+            up = str(m.get('uptime') or 'En línea')
+
+            p1 = str(m.get('pool1') or ''); w1 = str(m.get('worker1') or ''); pa1 = str(m.get('pass1') or '123')
+            st1 = str(m.get('status1') or 'Alive'); ac1 = a_int_seguro(m.get('acc1'), 0); rj1 = a_int_seguro(m.get('rej1'), 0)
+            p2 = str(m.get('pool2') or ''); w2 = str(m.get('worker2') or ''); pa2 = str(m.get('pass2') or '123')
+            st2 = str(m.get('status2') or 'Alive'); ac2 = a_int_seguro(m.get('acc2'), 0); rj2 = a_int_seguro(m.get('rej2'), 0)
+            p3 = str(m.get('pool3') or ''); w3 = str(m.get('worker3') or ''); pa3 = str(m.get('pass3') or '123')
+            st3 = str(m.get('status3') or 'Dead'); ac3 = a_int_seguro(m.get('acc3'), 0); rj3 = a_int_seguro(m.get('rej3'), 0)
+
+            host = str(m.get('hostname') or f"Antminer{ip_m.split('.')[-1]}")
+            nproto = str(m.get('net_proto') or 'Static')
+            nmask = str(m.get('netmask') or '255.255.255.0')
+            ngw = str(m.get('gateway') or '192.168.0.1')
+            ndns = str(m.get('dns') or '8.8.8.8')
+
+            cadenas_list = m.get('cadenas', [])
+            if not isinstance(cadenas_list, list):
+                cadenas_list = []
+            for ch in cadenas_list:
+                if isinstance(ch, dict):
+                    tc = a_int_seguro(ch.get('temp_c'), 0)
+                    tp = a_int_seguro(ch.get('temp_p'), 0)
+                    if tc >= 150 or tc < 0: ch['temp_c'] = 0
+                    if tp >= 150 or tp < 0: ch['temp_p'] = 0
+            cadenas_json = json.dumps(cadenas_list)
+
+            cur.execute('''INSERT INTO mineros_activos (ip, owner, agent_id, farm_id, miner_uid, marca, modelo, algoritmo, moneda, unidad, hashrate, hashrate_30m, temp_max, temp_amb, consumo_w, estado, ultima_act, errores, pool1, worker1, pass1, pool2, worker2, pass2, pool3, worker3, pass3, mac, serial, firmware, fw_tipo, perfil_oc, fans, cadenas, uptime, status1, acc1, rej1, status2, acc2, rej2, status3, acc3, rej3, hostname, net_proto, netmask, gateway, dns, cred_defecto, farm_lat, farm_lon, farm_city, farm_country, real_lat, real_lon, real_source) 
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'online', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT(owner, agent_id, ip) DO UPDATE SET 
+                            farm_id=CASE WHEN mineros_activos.farm_id IS NOT NULL AND mineros_activos.farm_id != '' THEN mineros_activos.farm_id ELSE EXCLUDED.farm_id END,
+                            miner_uid=EXCLUDED.miner_uid, marca=EXCLUDED.marca, modelo=EXCLUDED.modelo, algoritmo=EXCLUDED.algoritmo, moneda=EXCLUDED.moneda, unidad=EXCLUDED.unidad, hashrate=EXCLUDED.hashrate, hashrate_30m=EXCLUDED.hashrate_30m, temp_max=EXCLUDED.temp_max, temp_amb=EXCLUDED.temp_amb, consumo_w=EXCLUDED.consumo_w,
+                            estado=CASE WHEN mineros_activos.estado = 'sleep' OR (mineros_activos.prot_sleep_desde IS NOT NULL AND mineros_activos.prot_sleep_desde != '') OR mineros_activos.prot_motivo = 'sleep' THEN 'sleep' ELSE 'online' END,
+                            prot_sleep_desde=CASE WHEN mineros_activos.estado = 'sleep' OR (mineros_activos.prot_sleep_desde IS NOT NULL AND mineros_activos.prot_sleep_desde != '') THEN mineros_activos.prot_sleep_desde ELSE '' END,
+                            prot_motivo=CASE WHEN mineros_activos.estado = 'sleep' OR mineros_activos.prot_motivo = 'sleep' THEN 'sleep' ELSE mineros_activos.prot_motivo END,
+                            ultima_act=EXCLUDED.ultima_act, errores=EXCLUDED.errores, pool1=EXCLUDED.pool1, worker1=EXCLUDED.worker1, pass1=EXCLUDED.pass1, pool2=EXCLUDED.pool2, worker2=EXCLUDED.worker2, pass2=EXCLUDED.pass2, pool3=EXCLUDED.pool3, worker3=EXCLUDED.worker3, pass3=EXCLUDED.pass3, mac=CASE WHEN EXCLUDED.mac != '-' AND EXCLUDED.mac != '' THEN EXCLUDED.mac ELSE mineros_activos.mac END, serial=CASE WHEN EXCLUDED.serial != '-' AND EXCLUDED.serial != '' THEN EXCLUDED.serial ELSE mineros_activos.serial END, firmware=EXCLUDED.firmware, fw_tipo=EXCLUDED.fw_tipo, perfil_oc=EXCLUDED.perfil_oc, fans=EXCLUDED.fans, cadenas=EXCLUDED.cadenas, uptime=EXCLUDED.uptime, status1=EXCLUDED.status1, acc1=EXCLUDED.acc1, rej1=EXCLUDED.rej1, status2=EXCLUDED.status2, acc2=EXCLUDED.acc2, rej2=EXCLUDED.rej2, status3=EXCLUDED.status3, acc3=EXCLUDED.acc3, rej3=EXCLUDED.rej3, hostname=EXCLUDED.hostname, net_proto=EXCLUDED.net_proto, netmask=EXCLUDED.netmask, gateway=EXCLUDED.gateway, dns=EXCLUDED.dns, cred_defecto=EXCLUDED.cred_defecto,
+                            farm_lat=CASE WHEN mineros_activos.gps_manual = 1 THEN mineros_activos.farm_lat ELSE EXCLUDED.farm_lat END,
+                            farm_lon=CASE WHEN mineros_activos.gps_manual = 1 THEN mineros_activos.farm_lon ELSE EXCLUDED.farm_lon END,
+                            farm_city=CASE WHEN mineros_activos.gps_manual = 1 THEN mineros_activos.farm_city ELSE EXCLUDED.farm_city END,
+                            farm_country=CASE WHEN mineros_activos.gps_manual = 1 THEN mineros_activos.farm_country ELSE EXCLUDED.farm_country END,
+                            real_lat=EXCLUDED.real_lat,
+                            real_lon=EXCLUDED.real_lon,
+                            real_source=EXCLUDED.real_source''',
+                        (ip_m, owner_user, agent_id, farm_id_asignada, miner_uid, marca_m, mod_m, algo_m, mon_m, unid, hr_m, hr_30, temp_m, t_amb, cons_m, ahora, err, p1, w1, pa1, p2, w2, pa2, p3, w3, pa3, mc, sr, fw, fw_tipo, perfil_oc, fs, cadenas_json, up, st1, ac1, rj1, st2, ac2, rj2, st3, ac3, rj3, host, nproto, nmask, ngw, ndns, cred_def_m, f_lat, f_lon, f_city, f_country, f_lat, f_lon, f_source))
+
+            if es_minero_nuevo and zt_on:
+                zt_p1 = str(zt_cfg.get('zt_pool1') or '').strip()
+                zt_p2 = str(zt_cfg.get('zt_pool2') or '').strip()
+                zt_p3 = str(zt_cfg.get('zt_pool3') or '').strip()
+                zt_pref = str(zt_cfg.get('zt_worker_prefix') or owner_user).strip().rstrip('.')
+                zt_pas = str(zt_cfg.get('zt_pass1') or '123').strip()
+                octeto = ip_m.split('.')[-1] if '.' in ip_m else '1'
+                worker_auto = f"{zt_pref}.{octeto}"
+                cmd_zt = f"guardar_pools|{zt_p1}|{worker_auto}|{zt_pas}|{zt_p2}|{worker_auto}|{zt_pas}|{zt_p3}|{worker_auto}|{zt_pas}"
+                ordenes.append({"ip": ip_m, "comando": cmd_zt})
+                msg_zt = f"🤖 ZERO-TOUCH: Nuevo ASIC {mod_m} ({ip_m}) auto-configurado con worker {worker_auto}."
+                cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'ZERO_TOUCH', %s, %s)", (owner_user, ip_m, msg_zt, ahora))
+                if alertas_on:
+                    enviar_telegram(tg_tok, tg_cid, f"🤖 <b>ZERO-TOUCH ONBOARDING</b>\nNuevo equipo: <b>{mod_m}</b> ({ip_m})\nWorker asignado: <code>{worker_auto}</code>\nPool 1: <code>{zt_p1}</code>")
+
+            row_min = (
+                hist_minuto_map.get((ip_m, 'ag', agent_id))
+                or hist_minuto_map.get((ip_m, 'fid', farm_id_efectivo))
+                or hist_minuto_map.get((ip_m, 'any', ''))
+            )
+            if not row_min:
+                cur.execute("""
+                    INSERT INTO historial_nube (owner, ip, agent_id, farm_id, hashrate, temp_max, temp_amb, errores, cadenas, fecha)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """, (owner_user, ip_m, agent_id, farm_id_efectivo, hr_m, temp_m, t_amb, err, cadenas_json, ahora_minuto))
+            else:
+                hr_prev = a_float_seguro(row_min.get('hashrate'), hr_m)
+                hr_prom = round((hr_prev + hr_m) / 2.0, 2) if (hr_prev > 0 and hr_m > 0) else max(hr_prev, hr_m)
+                t_max_min = max(a_int_seguro(row_min.get('temp_max'), 0), temp_m)
+                cur.execute("UPDATE historial_nube SET hashrate=%s, temp_max=%s, temp_amb=%s, errores=%s, cadenas=%s WHERE id=%s",
+                            (hr_prom, t_max_min, t_amb, err, cadenas_json, row_min['id']))
+
+            guardados_ok += 1
+
+            prev_m = prev_m or {}
+            es_manual_gps = a_int_seguro(prev_m.get('gps_manual'), 0) == 1
+            ciudad_efectiva = prev_m.get('farm_city') if es_manual_gps else f_city
+            lat_efectiva = prev_m.get('farm_lat') if es_manual_gps else f_lat
+            lon_efectiva = prev_m.get('farm_lon') if es_manual_gps else f_lon
+            clave_g_m = clave_granja_minero(ip_m, ciudad_efectiva)
+
+            aplica_alcance = (
+                wd_alcance == 'all'
+                or (wd_alcance == 'farms' and clave_g_m in wd_granjas_list)
+                or (wd_alcance == 'miners' and ip_m in wd_mineros_list)
+            )
+            wd_permitido_minero = a_int_seguro(prev_m.get('watchdog_activo'), 1) == 1
+
+            corte_on_m = a_int_seguro(prev_m.get('corte_activo'), 0)
+            corte_temp_m = a_int_seguro(prev_m.get('corte_temp'), 85)
+            prot_sleep_desde = str(prev_m.get('prot_sleep_desde') or '').strip()
+            prot_motivo = str(prev_m.get('prot_motivo') or '').strip().lower()
+            estado_prev = str(prev_m.get('estado') or '').strip().lower()
+            es_modo_sleep = bool(prot_sleep_desde or 'sleep' in prot_motivo or estado_prev == 'sleep')
+            accion_proteccion = None
+            motivo_proteccion = ""
+
+            if prot_activo and aplica_alcance:
+                if prot_temp_on and temp_m >= prot_temp_val and hr_m > 0:
+                    accion_proteccion = prot_temp_accion
+                    motivo_proteccion = f"Temp. ASIC {temp_m}°C ≥ {prot_temp_val}°C"
+                elif prot_clima_on and hr_m > 0:
+                    t_ext_actual = obtener_clima_coordenadas(lat_efectiva, lon_efectiva)
+                    if t_ext_actual is not None and t_ext_actual >= prot_clima_val:
+                        accion_proteccion = prot_clima_accion
+                        motivo_proteccion = f"Clima exterior {t_ext_actual}°C ≥ {prot_clima_val}°C ({ciudad_efectiva})"
+                if not accion_proteccion and prot_fan_on and hr_m > 0 and ventilador_en_cero(fs, mod_m):
+                    accion_proteccion = prot_fan_accion
+                    motivo_proteccion = f"Ventilador en 0 RPM ({fs})"
+                if not accion_proteccion and prot_net_on and hr_m > 0:
+                    tot_sh = ac1 + rj1
+                    pct_r = (rj1 / tot_sh * 100.0) if tot_sh > 0 else 0.0
+                    todos_dead = (st1.lower() != 'alive' and st2.lower() != 'alive' and st3.lower() != 'alive')
+                    if pct_r >= prot_net_rej_pct:
+                        accion_proteccion = prot_net_accion
+                        motivo_proteccion = f"Rechazados {pct_r:.2f}% ≥ {prot_net_rej_pct:.1f}%"
+                    elif todos_dead:
+                        accion_proteccion = prot_net_accion
+                        motivo_proteccion = "Todos los pools en estado Dead"
+
+            if not accion_proteccion and corte_on_m == 1 and temp_m >= corte_temp_m and hr_m > 0:
+                accion_proteccion = "sleep"
+                motivo_proteccion = f"Corte térmico {temp_m}°C ≥ {corte_temp_m}°C"
+
+            corte_disparado = False
+            if accion_proteccion and not alerta_en_enfriamiento(cur, owner_user, ip_m, 'CORTE_TERMICO', 1800):
+                corte_disparado = True
+                ordenes.append({"ip": ip_m, "comando": accion_proteccion})
+                nuevo_sleep_ts = prot_sleep_desde if (accion_proteccion == 'sleep' and prot_sleep_desde) else (ahora if accion_proteccion == 'sleep' else '')
+                cur.execute("UPDATE mineros_activos SET prot_sleep_desde=%s, prot_motivo=%s WHERE owner=%s AND agent_id=%s AND ip=%s",
+                            (nuevo_sleep_ts, motivo_proteccion, owner_user, agent_id, ip_m))
+                msg_em = f"🛡️ PROTECCIÓN ({accion_proteccion.upper()}): {mod_m} ({ip_m}) — {motivo_proteccion}."
+                cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'CORTE_TERMICO', %s, %s)", (owner_user, ip_m, msg_em, ahora))
+                if alertas_on:
+                    enviar_telegram(tg_tok, tg_cid, f"🛡️ <b>PROTECCIÓN ACTIVADA ({accion_proteccion.upper()})</b>\nMinero: <b>{ip_m}</b> ({mod_m})\nMotivo: <b>{motivo_proteccion}</b>")
+
+            if prot_activo and prot_wakeup_on and prot_sleep_desde and hr_m <= 0.01:
+                if prot_motivo != 'sleep' and estado_prev != 'sleep':
+                    segs_dormido = calcular_segundos_desconectado(prot_sleep_desde)
+                    clima_ok = True
+                    if prot_clima_on:
+                        t_ext_chk = obtener_clima_coordenadas(lat_efectiva, lon_efectiva)
+                        if t_ext_chk is not None and t_ext_chk >= prot_clima_val:
+                            clima_ok = False
+                    if segs_dormido >= prot_wakeup_seg and clima_ok:
+                        if not alerta_en_enfriamiento(cur, owner_user, ip_m, 'CORTE_TERMICO', 900):
+                            ordenes.append({"ip": ip_m, "comando": "normal"})
+                            cur.execute("UPDATE mineros_activos SET prot_sleep_desde='', prot_motivo='' WHERE owner=%s AND agent_id=%s AND ip=%s",
+                                        (owner_user, agent_id, ip_m))
+                            msg_wk = f"🌅 AUTO-DESPERTAR: {mod_m} ({ip_m}) vuelto a NORMAL tras {int(segs_dormido // 60)}m de reposo."
+                            cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'CORTE_TERMICO', %s, %s)", (owner_user, ip_m, msg_wk, ahora))
+                            if alertas_on:
+                                enviar_telegram(tg_tok, tg_cid, f"🌅 <b>AUTO-DESPERTAR TÉRMICO</b>\nMinero: <b>{ip_m}</b> ({mod_m}) vuelto a <b>NORMAL</b> tras enfriar.")
+
+            placas_con_hr = sum(1 for ch in cadenas_list if isinstance(ch, dict) and a_float_seguro(ch.get('hr'), 0.0) > 0.0)
+            placas_normales = a_int_seguro(prev_m.get('placas_normales'), 0)
+            if hr_m > 0 and placas_con_hr > placas_normales:
+                placas_normales = placas_con_hr
+                cur.execute("UPDATE mineros_activos SET placas_normales=%s WHERE owner=%s AND agent_id=%s AND ip=%s", (placas_normales, owner_user, agent_id, ip_m))
+
+            fallo_wd = None
+            if wd_zero_hr and hr_m <= 0.01 and not es_modo_sleep:
+                fallo_wd = f"0 {unid} (Hashrate en cero)"
+            elif wd_cold_on and temp_m > 0 and temp_m <= wd_cold_temp and not es_modo_sleep:
+                fallo_wd = f"Minero frío ({temp_m}°C ≤ {wd_cold_temp}°C)"
+            elif wd_amb_cold_on and t_amb > 0 and t_amb <= wd_amb_cold_temp and not es_modo_sleep:
+                fallo_wd = f"Temp. Ambiente baja ({t_amb}°C ≤ {wd_amb_cold_temp}°C)"
+            elif wd_dead_board and not es_modo_sleep and placas_normales >= 2 and hr_m > 0 and placas_con_hr < placas_normales:
+                fallo_wd = f"Placa caída ({placas_con_hr}/{placas_normales} placas activas)"
+
+            wd_fallo_desde = str(prev_m.get('wd_fallo_desde') or '').strip()
+            wd_ultimo_reinicio = str(prev_m.get('wd_ultimo_reinicio') or '').strip()
+            wd_reinicios = a_int_seguro(prev_m.get('wd_reinicios_seguidos'), 0)
+            wd_cuarentena = a_int_seguro(prev_m.get('wd_cuarentena'), 0)
+
+            if fallo_wd is None:
+                if wd_fallo_desde or wd_reinicios > 0 or wd_cuarentena == 1:
+                    cur.execute("""
+                        UPDATE mineros_activos
+                        SET wd_fallo_desde='', wd_motivo_fallo='', wd_reinicios_seguidos=0, wd_cuarentena=0
+                        WHERE owner=%s AND agent_id=%s AND ip=%s
+                    """, (owner_user, agent_id, ip_m))
+                elif prot_sleep_desde and hr_m > 0 and prot_motivo != 'sleep' and estado_prev != 'sleep':
+                    cur.execute("""
+                        UPDATE mineros_activos
+                        SET prot_sleep_desde='', prot_motivo=''
+                        WHERE owner=%s AND agent_id=%s AND ip=%s
+                    """, (owner_user, agent_id, ip_m))
+            elif wd_activo and wd_permitido_minero and aplica_alcance and not corte_disparado and wd_cuarentena == 0 and not es_modo_sleep:
+                if not wd_fallo_desde:
+                    cur.execute("UPDATE mineros_activos SET wd_fallo_desde=%s, wd_motivo_fallo=%s WHERE owner=%s AND agent_id=%s AND ip=%s",
+                                (ahora, fallo_wd, owner_user, agent_id, ip_m))
+                else:
+                    segs_fallo = calcular_segundos_desconectado(wd_fallo_desde)
+                    if segs_fallo >= wd_gracia_seg:
+                        segs_desde_reb = calcular_segundos_desconectado(wd_ultimo_reinicio) if wd_ultimo_reinicio else 999999
+                        if segs_desde_reb >= wd_cooldown_seg:
+                            if wd_cuarentena_on and wd_reinicios >= wd_max_reinicios:
+                                ordenes.append({"ip": ip_m, "comando": "sleep"})
+                                cur.execute("""
+                                    UPDATE mineros_activos
+                                    SET wd_cuarentena=1, wd_ultimo_reinicio=%s, wd_motivo_fallo=%s
+                                    WHERE owner=%s AND agent_id=%s AND ip=%s
+                                """, (ahora, fallo_wd, owner_user, agent_id, ip_m))
+                                msg_q = f"🔒 CUARENTENA: {nom_m} ({ip_m}) falló tras {wd_reinicios} reinicios ({fallo_wd}). Puesto en SLEEP."
+                                cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'WATCHDOG_CUARENTENA', %s, %s)",
+                                            (owner_user, ip_m, msg_q, ahora))
+                                if alertas_on:
+                                    batch_watchdog.append({
+                                        'ip': ip_m, 'nombre': nom_m, 'modelo': mod_m,
+                                        'tipo': 'cuarentena', 'motivo': fallo_wd,
+                                        'intento': wd_reinicios, 'max': wd_max_reinicios
+                                    })
+                            else:
+                                nuevos_reb = wd_reinicios + 1
+                                ordenes.append({"ip": ip_m, "comando": "restart"})
+                                cur.execute("""
+                                    UPDATE mineros_activos
+                                    SET wd_ultimo_reinicio=%s, wd_reinicios_seguidos=%s, wd_fallo_desde='', wd_motivo_fallo=%s
+                                    WHERE owner=%s AND agent_id=%s AND ip=%s
+                                """, (ahora, nuevos_reb, fallo_wd, owner_user, agent_id, ip_m))
+                                msg_r = f"🔄 AUTO-REINICIO ({nuevos_reb}/{wd_max_reinicios}): {nom_m} ({ip_m}) por {fallo_wd}."
+                                cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'WATCHDOG_REBOOT', %s, %s)",
+                                            (owner_user, ip_m, msg_r, ahora))
+                                if alertas_on:
+                                    batch_watchdog.append({
+                                        'ip': ip_m, 'nombre': nom_m, 'modelo': mod_m,
+                                        'tipo': 'reinicio', 'motivo': fallo_wd,
+                                        'intento': nuevos_reb, 'max': wd_max_reinicios
+                                    })
+
+            prev_alerta_hr = a_int_seguro(prev_m.get('alerta_hr_disparada'), 0)
+            prev_alerta_temp = a_int_seguro(prev_m.get('alerta_temp_disparada'), 0)
+
+            if es_modo_sleep:
+                if prev_alerta_hr != 0:
+                    cur.execute(
+                        "UPDATE mineros_activos SET alerta_hr_disparada=0 WHERE owner=%s AND agent_id=%s AND ip=%s",
+                        (owner_user, agent_id, ip_m)
+                    )
+                if prev_alerta_temp != 0:
+                    cur.execute(
+                        "UPDATE mineros_activos SET alerta_temp_disparada=0 WHERE owner=%s AND agent_id=%s AND ip=%s",
+                        (owner_user, agent_id, ip_m)
+                    )
+            else:
+                if umbral_h > 0 and hr_m < umbral_h and temp_m > 5:
+                    if prev_alerta_hr == 0:
+                        if not alerta_en_enfriamiento(cur, owner_user, ip_m, 'HASHRATE_OK', 120):
+                            cur.execute(
+                                "UPDATE mineros_activos SET alerta_hr_disparada=1 WHERE owner=%s AND agent_id=%s AND ip=%s",
+                                (owner_user, agent_id, ip_m)
+                            )
+                            msg_hr = f"El equipo {nom_m} ({ip_m}) cayó a {hr_m} {unid} (Mínimo: {umbral_h} {unid})."
+                            cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'HASHRATE', %s, %s)",
+                                        (owner_user, ip_m, msg_hr, ahora))
+                            if alertas_on:
+                                batch_caida_hr.append({
+                                    'ip': ip_m, 'nombre': nom_m, 'modelo': mod_m,
+                                    'hr': hr_m, 'unid': unid, 'umbral': umbral_h, 'temp': temp_m
+                                })
+                elif umbral_h > 0 and hr_m >= umbral_h:
+                    if prev_alerta_hr == 1:
+                        if not alerta_en_enfriamiento(cur, owner_user, ip_m, 'HASHRATE', 120):
+                            cur.execute(
+                                "UPDATE mineros_activos SET alerta_hr_disparada=0 WHERE owner=%s AND agent_id=%s AND ip=%s",
+                                (owner_user, agent_id, ip_m)
+                            )
+                            msg_ok = f"El equipo {nom_m} ({ip_m}) recuperó su hashrate: {hr_m} {unid}."
+                            cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'HASHRATE_OK', %s, %s)",
+                                        (owner_user, ip_m, msg_ok, ahora))
+                            if alertas_on:
+                                batch_recup_hr.append({
+                                    'ip': ip_m, 'nombre': nom_m, 'modelo': mod_m,
+                                    'hr': hr_m, 'unid': unid, 'temp': temp_m
+                                })
+
+                if temp_m >= umbral_t:
+                    if prev_alerta_temp == 0:
+                        if not alerta_en_enfriamiento(cur, owner_user, ip_m, 'TEMP_OK', 120):
+                            cur.execute(
+                                "UPDATE mineros_activos SET alerta_temp_disparada=1 WHERE owner=%s AND agent_id=%s AND ip=%s",
+                                (owner_user, agent_id, ip_m)
+                            )
+                            msg_al = f"El equipo {nom_m} ({ip_m}) alcanzó {temp_m}°C (Límite: {umbral_t}°C)."
+                            cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'TEMP', %s, %s)",
+                                        (owner_user, ip_m, msg_al, ahora))
+                            if alertas_on:
+                                batch_temp_alta.append({
+                                    'ip': ip_m, 'nombre': nom_m, 'modelo': mod_m,
+                                    'temp': temp_m, 'umbral': umbral_t, 'hr': hr_m, 'unid': unid
+                                })
+                elif temp_m > 0 and temp_m <= (umbral_t - 5):
+                    if prev_alerta_temp == 1:
+                        if not alerta_en_enfriamiento(cur, owner_user, ip_m, 'TEMP', 120):
+                            cur.execute(
+                                "UPDATE mineros_activos SET alerta_temp_disparada=0 WHERE owner=%s AND agent_id=%s AND ip=%s",
+                                (owner_user, agent_id, ip_m)
+                            )
+                            msg_temp_ok = f"El equipo {nom_m} ({ip_m}) estabilizó su temperatura a {temp_m}°C."
+                            cur.execute("INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'TEMP_OK', %s, %s)",
+                                        (owner_user, ip_m, msg_temp_ok, ahora))
+                            if alertas_on:
+                                batch_temp_ok.append({
+                                    'ip': ip_m, 'nombre': nom_m, 'modelo': mod_m,
+                                    'temp': temp_m, 'hr': hr_m, 'unid': unid
+                                })
+        except Exception as err_m:
+            print(f"Error guardando minero {m.get('ip')}: {err_m}")
+
+    # Limpiar dispositivos no-ASIC obsoletos de este agente/granja que ya no aparecen en el reporte actual
+    ips_reportadas_set = {
+        str(mp.get('ip') or '').strip()
+        for mp in mineros_payload
+        if isinstance(mp, dict) and str(mp.get('ip') or '').strip()
+    }
+    try:
+        if ips_reportadas_set:
+            cur.execute("""
+                DELETE FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s)
+                  AND (agent_id=%s OR farm_id=%s)
+                  AND COALESCE(es_asic, 0) = 0
+                  AND NOT (ip = ANY(%s))
+            """, (owner_user, agent_id, farm_id_efectivo, list(ips_reportadas_set)))
+        else:
+            cur.execute("""
+                DELETE FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s)
+                  AND (agent_id=%s OR farm_id=%s)
+                  AND COALESCE(es_asic, 0) = 0
+            """, (owner_user, agent_id, farm_id_efectivo))
+    except Exception as err_limp_noasic:
+        print(f"Error limpiando no_asic obsoletos: {err_limp_noasic}")
+
+    if alertas_on and tg_tok and tg_cid:
+        if len(batch_caida_hr) == 1:
+            it = batch_caida_hr[0]
+            enviar_telegram(
+                tg_tok, tg_cid,
+                f"⚠️ <b>CAÍDA DE HASHRATE</b>\n"
+                f"Minero: <b>{it['nombre']}</b> (<code>{it['ip']}</code>)\n"
+                f"Modelo: {it['modelo']}\n"
+                f"Hashrate actual: <b>{it['hr']} {it['unid']}</b> (Mínimo: {it['umbral']} {it['unid']})\n"
+                f"Temperatura: <b>{it['temp']}°C</b>"
+            )
+        elif len(batch_caida_hr) >= 2:
+            cant = len(batch_caida_hr)
+            lineas = [
+                f"⚠️ <b>CAÍDA DE HASHRATE COLECTIVA ({cant} equipos)</b>",
+                f"🏭 Sede: <b>{nombre_sede_act}</b> ({ciudad_sede_act})",
+                ""
+            ]
+            for it in batch_caida_hr[:15]:
+                lineas.append(f"• <b>{it['nombre']}</b> (<code>{it['ip']}</code>): <b>{it['hr']} {it['unid']}</b> ({it['temp']}°C)")
+            if cant > 15:
+                lineas.append(f"<i>...y {cant - 15} equipo(s) más afectados.</i>")
+            lineas.append("")
+            lineas.append("⚡ <i>Diagnóstico: Posible corte de luz, breaker del rack disparado o fallo de switch/red.</i>")
+            enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
+            cur.execute(
+                "INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'HASHRATE_MASIVO', %s, %s)",
+                (owner_user, farm_id_efectivo, f"Caída masiva de hashrate en {cant} equipos de sede {nombre_sede_act}.", ahora)
+            )
+
+        if len(batch_recup_hr) == 1:
+            it = batch_recup_hr[0]
+            enviar_telegram(
+                tg_tok, tg_cid,
+                f"🟢 <b>HASHRATE RECUPERADO</b>\n"
+                f"Minero: <b>{it['nombre']}</b> (<code>{it['ip']}</code>)\n"
+                f"Modelo: {it['modelo']}\n"
+                f"Hashrate: <b>{it['hr']} {it['unid']}</b> (Normalizado)\n"
+                f"Temperatura: <b>{it['temp']}°C</b>"
+            )
+        elif len(batch_recup_hr) >= 2:
+            cant = len(batch_recup_hr)
+            lineas = [
+                f"🟢 <b>HASHRATE RECUPERADO ({cant} equipos restablecidos)</b>",
+                f"🏭 Sede: <b>{nombre_sede_act}</b> ({ciudad_sede_act})",
+                ""
+            ]
+            for it in batch_recup_hr[:15]:
+                lineas.append(f"• <b>{it['nombre']}</b> (<code>{it['ip']}</code>): <b>{it['hr']} {it['unid']}</b> (Normalizado)")
+            if cant > 15:
+                lineas.append(f"<i>...y {cant - 15} equipo(s) más restablecidos.</i>")
+            lineas.append("")
+            lineas.append("✨ <i>Energía y hashrate normalizados en todos los equipos de la sede.</i>")
+            enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
+            cur.execute(
+                "INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'HASHRATE_OK_MASIVO', %s, %s)",
+                (owner_user, farm_id_efectivo, f"Hashrate normalizado en {cant} equipos de sede {nombre_sede_act}.", ahora)
+            )
+
+        if len(batch_temp_alta) == 1:
+            it = batch_temp_alta[0]
+            enviar_telegram(
+                tg_tok, tg_cid,
+                f"🔥 <b>ALERTA DE TEMPERATURA</b>\n"
+                f"Minero: <b>{it['nombre']}</b> (<code>{it['ip']}</code>)\n"
+                f"Modelo: {it['modelo']}\n"
+                f"Temperatura: <b>{it['temp']}°C</b> (Límite: {it['umbral']}°C)\n"
+                f"Hashrate: {it['hr']} {it['unid']}"
+            )
+        elif len(batch_temp_alta) >= 2:
+            cant = len(batch_temp_alta)
+            lineas = [
+                f"🔥 <b>ALERTA DE TEMPERATURA COLECTIVA ({cant} equipos)</b>",
+                f"🏭 Sede: <b>{nombre_sede_act}</b> ({ciudad_sede_act})",
+                ""
+            ]
+            for it in batch_temp_alta[:15]:
+                lineas.append(f"• <b>{it['nombre']}</b> (<code>{it['ip']}</code>): <b>{it['temp']}°C</b> (Límite: {it['umbral']}°C)")
+            if cant > 15:
+                lineas.append(f"<i>...y {cant - 15} equipo(s) más sobrecalentados.</i>")
+            lineas.append("")
+            lineas.append("🚨 <i>Revisa ventilación general, extractores o climatización de la sala inmediatamente.</i>")
+            enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
+            cur.execute(
+                "INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, 'TEMP_MASIVA', %s, %s)",
+                (owner_user, farm_id_efectivo, f"Sobrecalentamiento masivo en {cant} equipos de sede {nombre_sede_act}.", ahora)
+            )
+
+        if len(batch_temp_ok) == 1:
+            it = batch_temp_ok[0]
+            enviar_telegram(
+                tg_tok, tg_cid,
+                f"🟢 <b>TEMPERATURA NORMALIZADA</b>\n"
+                f"Minero: <b>{it['nombre']}</b> (<code>{it['ip']}</code>)\n"
+                f"Temperatura: <b>{it['temp']}°C</b> (Enfriado)\n"
+                f"Hashrate: {it['hr']} {it['unid']}"
+            )
+        elif len(batch_temp_ok) >= 2:
+            cant = len(batch_temp_ok)
+            lineas = [
+                f"🟢 <b>TEMPERATURA NORMALIZADA ({cant} equipos enfriados)</b>",
+                f"🏭 Sede: <b>{nombre_sede_act}</b> ({ciudad_sede_act})",
+                ""
+            ]
+            for it in batch_temp_ok[:15]:
+                lineas.append(f"• <b>{it['nombre']}</b> (<code>{it['ip']}</code>): <b>{it['temp']}°C</b> (Enfriado)")
+            if cant > 15:
+                lineas.append(f"<i>...y {cant - 15} equipo(s) más normalizados.</i>")
+            enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
+
+        if len(batch_watchdog) == 1:
+            it = batch_watchdog[0]
+            if it['tipo'] == 'cuarentena':
+                enviar_telegram(
+                    tg_tok, tg_cid,
+                    f"🔒 <b>WATCHDOG: MINERO EN CUARENTENA</b>\n"
+                    f"Minero: <b>{it['nombre']}</b> (<code>{it['ip']}</code>)\n"
+                    f"Motivo: <b>{it['motivo']}</b>\n"
+                    f"Reinicios fallidos: {it['intento']}/{it['max']}\n"
+                    f"Acción: Puesto en <b>REPOSO (Sleep)</b>."
+                )
+            else:
+                enviar_telegram(
+                    tg_tok, tg_cid,
+                    f"🔄 <b>WATCHDOG: AUTO-REINICIO</b>\n"
+                    f"Minero: <b>{it['nombre']}</b> (<code>{it['ip']}</code>)\n"
+                    f"Motivo: <b>{it['motivo']}</b>\n"
+                    f"Intento: {it['intento']} de {it['max']}"
+                )
+        elif len(batch_watchdog) >= 2:
+            cant = len(batch_watchdog)
+            lineas = [
+                f"🔄 <b>WATCHDOG: ACCIÓN COLECTIVA ({cant} equipos)</b>",
+                f"🏭 Sede: <b>{nombre_sede_act}</b> ({ciudad_sede_act})",
+                ""
+            ]
+            for it in batch_watchdog[:15]:
+                lineas.append(f"• <b>{it['nombre']}</b> (<code>{it['ip']}</code>): {'🔒 Cuarentena' if it['tipo']=='cuarentena' else '🔄 Reinicio'} ({it['motivo']})")
+            if cant > 15:
+                lineas.append(f"<i>...y {cant - 15} equipo(s) más.</i>")
+            enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
+
+    try:
+        cur.execute("UPDATE usuarios SET mineros_omitidos=%s WHERE LOWER(username)=LOWER(%s)", (0 if (es_pro and limite_efectivo == 0) else omitidos_por_plan, owner_user))
+    except:
+        pass
+
+    if ahora_ts - ultima_limpieza_bd > 3600:
+        ultima_limpieza_bd = ahora_ts
+        try:
+            fecha_limite_30d = (ahora_dt - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+            fecha_limite_24h = (ahora_dt - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+            fecha_limite_cmd = (ahora_dt - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("DELETE FROM historial_nube WHERE fecha < %s", (fecha_limite_30d,))
+            cur.execute("UPDATE historial_nube SET cadenas=NULL WHERE fecha < %s AND cadenas IS NOT NULL", (fecha_limite_24h,))
+            cur.execute("DELETE FROM registro_alertas WHERE fecha < %s", (fecha_limite_30d,))
+            cur.execute("DELETE FROM cola_comandos WHERE estado='enviado' AND fecha < %s", (fecha_limite_cmd,))
+        except Exception as err_clean:
+            print(f"Error en limpieza automática BD: {err_clean}")
+
+    ips_registradas_db = []
+    miner_creds_map = {}
+    try:
+        # Devolver los ASICs activos de la sede/agente (o cuenta única si migró agent_id) + credenciales por IP
+        if es_granja_unica:
+            cur.execute("""
+                SELECT ip, asic_user, asic_pass FROM mineros_activos
+                WHERE LOWER(owner)=LOWER(%s)
+            """, (owner_user,))
+        else:
+            cur.execute("""
+                SELECT ip, asic_user, asic_pass FROM mineros_activos
+                WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR (COALESCE(farm_id, '')='' AND agent_id=%s))
+            """, (owner_user, farm_id_efectivo, agent_id))
+        vistos_ips_resp = set()
+        for r in (cur.fetchall() or []):
+            ip_r = str(r.get('ip') or '').strip()
+            if not ip_r:
+                continue
+            if ip_r not in vistos_ips_resp:
+                vistos_ips_resp.add(ip_r)
+                ips_registradas_db.append(ip_r)
+            ap = str(r.get('asic_pass') or '').strip()
+            au = str(r.get('asic_user') or 'root').strip() or 'root'
+            if ap:
+                miner_creds_map[ip_r] = {"user": au, "pass": ap}
+    except Exception:
+        pass
+
+    return jsonify({
+        "status": "ok",
+        "guardados": guardados_ok,
+        "omitidos_por_plan": omitidos_por_plan,
+        "ordenes": ordenes,
+        "mineros_ips": ips_registradas_db,
+        "miner_creds": miner_creds_map,
+        "miner_user": u_cfg.get('miner_user') or 'root',
+        "miner_pass": u_cfg.get('miner_pass') or ''
+    }), 200
+
+@agente_bp.route('/api/panel/sedes', methods=['GET'])
+@login_required
+def api_panel_sedes():
+    owner = session.get('usuario', 'Admin')
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
+    cur.execute("""
+        SELECT COALESCE(NULLIF(agent_id, ''), 'default') AS agent_id,
+               MAX(farm_city) AS ciudad,
+               COUNT(*) AS total
+        FROM mineros_activos
+        WHERE owner=%s
+        GROUP BY COALESCE(NULLIF(agent_id, ''), 'default')
+        ORDER BY MAX(ultima_act) DESC
+    """, (owner,))
+    sedes = cur.fetchall() or []
+    return jsonify({"ok": True, "sedes": sedes}), 200
+
+@agente_bp.route('/api/panel/ping_pools', methods=['POST'])
+@login_required
+def api_panel_ping_pools():
+    owner = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+    agent_id = str(data.get('agent_id') or 'default').strip()[:40] or 'default'
+    clave_log = f"PING-{agent_id}"
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor()
+    cur.execute("DELETE FROM logs_mineros WHERE owner=%s AND ip=%s", (owner, clave_log))
+    cur.execute(
+        "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, 'ping_pools', 'pendiente', %s)",
+        (owner, agent_id, clave_log, ahora)
+    )
+    return jsonify({"ok": True, "agent_id": agent_id, "clave_log": clave_log}), 200
+
+@agente_bp.route('/api/panel/ping_pools_resultado', methods=['GET'])
+@login_required
+def api_panel_ping_pools_resultado():
+    owner = session.get('usuario', 'Admin')
+    agent_id = str(request.args.get('agent_id') or 'default').strip()[:40] or 'default'
+    clave_log = f"PING-{agent_id}"
+
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
+    cur.execute(
+        "SELECT contenido, fecha FROM logs_mineros WHERE owner=%s AND ip=%s LIMIT 1",
+        (owner, clave_log)
+    )
+    row = cur.fetchone()
+    if not row:
+        return jsonify({"ok": False, "pendiente": True}), 200
+    return jsonify({"ok": True, "contenido": row['contenido'], "fecha": row['fecha']}), 200
+
+def _obtener_agentes_usuario(cur, owner):
+    global _col_ag_desc_ok
+    if not _col_ag_desc_ok:
+        try:
+            cur.execute("ALTER TABLE agentes_conectados ADD COLUMN IF NOT EXISTS desconectado INTEGER DEFAULT 0")
+            _col_ag_desc_ok = True
+        except Exception:
+            pass
+    cur.execute("""
+        SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act,
+               COALESCE(desconectado, 0) AS desconectado
+        FROM agentes_conectados
+        WHERE LOWER(owner)=LOWER(%s)
+        ORDER BY ultima_act DESC
+    """, (owner,))
+    rows = cur.fetchall() or []
+
+    if not rows:
+        cur.execute("""
+            SELECT COALESCE(NULLIF(agent_id, ''), farm_id) AS agent_id, farm_id,
+                   device_type, run_mode, brand, model, local_ip, subred, app_version, ultima_act
+            FROM granjas_sedes
+            WHERE LOWER(owner)=LOWER(%s)
+            ORDER BY ultima_act DESC
+        """, (owner,))
+        rows = cur.fetchall() or []
+
+    lista = []
+    for r in rows:
+        ag_id_r = r.get('agent_id') or 'default'
+        segs = calcular_segundos_desconectado(r.get('ultima_act') or '')
+        tun_ok = tunel_esta_activo(owner, agent_id=ag_id_r, estricto=True)
+        desc_flag = (a_int_seguro(r.get('desconectado'), 0) == 1)
+        desc_mem = (segundos_desde_desconexion_ws(owner, ag_id_r) is not None)
+        online = tun_ok or ((segs <= 180) and (not desc_flag) and (not desc_mem))
+        lista.append({
+            "agent_id": ag_id_r,
+            "farm_id": r.get('farm_id') or ag_id_r or 'default',
+            "nombre": _formatear_nombre_agente(r),
+            "device_type": r.get('device_type') or 'Celular',
+            "local_ip": r.get('local_ip') or '',
+            "subred": r.get('subred') or '',
+            "app_version": r.get('app_version') or '',
+            "online": online,
+            "hace": _formatear_hace_tiempo(segs),
+            "ultima_act": r.get('ultima_act') or ''
+        })
+    return lista
+
+@agente_bp.route('/api/escaner/iniciar', methods=['POST'])
+@agente_bp.route('/api/agente/escanear_red', methods=['POST'])
+@login_required
+def api_escaner_iniciar():
+    owner = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+    agent_id_filtro = str(data.get('agent_id') or '').strip()
+    farm_id_filtro = str(data.get('farm_id') or '').strip()
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    cur.execute("""
+        SELECT farm_id, nombre, ciudad, subred, agent_id
+        FROM granjas_sedes
+        WHERE LOWER(owner)=LOWER(%s)
+        ORDER BY id ASC
+    """, (owner,))
+    granjas = cur.fetchall() or []
+    granjas_map = {g['farm_id']: g for g in granjas}
+
+    agentes = _obtener_agentes_usuario(cur, owner)
+    agent_to_farm = {}
+    for g in granjas:
+        if g.get('agent_id'):
+            agent_to_farm[g['agent_id']] = g['farm_id']
+    for ag in agentes:
+        if ag.get('farm_id') and ag['farm_id'] in granjas_map:
+            agent_to_farm[ag['agent_id']] = ag['farm_id']
+        elif ag['agent_id'] in agent_to_farm:
+            ag['farm_id'] = agent_to_farm[ag['agent_id']]
+        elif len(granjas) == 1:
+            ag['farm_id'] = granjas[0]['farm_id']
+            agent_to_farm[ag['agent_id']] = granjas[0]['farm_id']
+
+    target_farm = granjas_map.get(farm_id_filtro) or {}
+    target_subnet = str(target_farm.get('subred') or '').strip().replace('.x', '').rstrip('.')
+    target_agent_id = str(target_farm.get('agent_id') or '').strip()
+
+    farm_miners_agents = set()
+    if farm_id_filtro:
+        cur.execute("SELECT DISTINCT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id_filtro))
+        farm_miners_agents = {r['agent_id'] for r in cur.fetchall() if r.get('agent_id')}
+
+    if agent_id_filtro:
+        agentes = [a for a in agentes if a['agent_id'] == agent_id_filtro]
+    elif farm_id_filtro:
+        agentes_farm = [
+            a for a in agentes
+            if a.get('farm_id') == farm_id_filtro
+            or agent_to_farm.get(a.get('agent_id')) == farm_id_filtro
+            or (target_agent_id and a.get('agent_id') == target_agent_id)
+            or (a.get('agent_id') in farm_miners_agents)
+            or (target_subnet and str(a.get('subred') or '').strip().replace('.x', '').rstrip('.') == target_subnet)
+        ]
+        if not agentes_farm and len(agentes) == 1:
+            agentes_farm = agentes
+        if agentes_farm:
+            agentes = agentes_farm
+
+    online_ids = []
+    routers_online = set()
+    for ag in agentes:
+        ag_id = ag.get('agent_id') or 'default'
+        ok_ws = enviar_orden_tunel(owner, 'SCAN_NET', 'scan', agent_id=ag_id)
+        enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id=ag_id)
+        estado = 'enviado' if ok_ws else 'pendiente'
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, 'SCAN_NET', 'scan', %s, %s)",
+            (owner, ag_id, estado, ahora)
+        )
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, 'SCAN_NET', 'scan_now', %s, %s)",
+            (owner, ag_id, estado, ahora)
+        )
+        if ag.get('online'):
+            online_ids.append(ag_id)
+            routers_online.add(ag.get('farm_id') or ag_id)
+
+    if not agentes:
+        enviar_orden_tunel(owner, 'SCAN_NET', 'scan', agent_id='default')
+        enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id='default')
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, 'default', 'SCAN_NET', 'scan', 'pendiente', %s)",
+            (owner, ahora)
+        )
+        cur.execute(
+            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, 'default', 'SCAN_NET', 'scan_now', 'pendiente', %s)",
+            (owner, ahora)
+        )
+
+    return jsonify({
+        "ok": True,
+        "agentes_online": online_ids,
+        "routers_online": len(routers_online),
+        "agentes": agentes
+    }), 200
+
+@agente_bp.route('/api/escaner/resultados', methods=['GET'])
+@login_required
+def api_escaner_resultados():
+    owner = session.get('usuario', 'Admin')
+    farm_filtro = str(request.args.get('farm_id') or '').strip()
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
+
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (owner,))
+    u_cfg = cur.fetchone() or {}
+    es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
+
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner,))
+    activos = deduplicar_mineros_activos(cur, owner, cur.fetchall(), limpiar_db=True)
+    activos_por_ip = {r['ip']: r for r in activos}
+    activos_por_farm_ip = {(r.get('farm_id') or '', r['ip']): r for r in activos}
+    activos_por_agent_ip = {(r.get('agent_id') or '', r['ip']): r for r in activos}
+    macs_activas = {normalizar_mac(r.get('mac')) for r in activos if normalizar_mac(r.get('mac'))}
+
+    cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    nombres_rows = cur.fetchall() or []
+    nombres_map_farm = {(r.get('farm_id') or '', r['ip']): r['nombre'] for r in nombres_rows if r.get('nombre')}
+    nombres_map = {r['ip']: r['nombre'] for r in nombres_rows if r.get('nombre')}
+
+    cur.execute("""
+        SELECT farm_id, nombre, ciudad, subred, agent_id
+        FROM granjas_sedes
+        WHERE LOWER(owner)=LOWER(%s)
+        ORDER BY id ASC
+    """, (owner,))
+    granjas = cur.fetchall() or []
+    granjas_map = {g['farm_id']: g for g in granjas}
+
+    agentes = _obtener_agentes_usuario(cur, owner)
+    agent_to_farm = {}
+    for g in granjas:
+        if g.get('agent_id'):
+            agent_to_farm[g['agent_id']] = g['farm_id']
+    for ag in agentes:
+        if ag.get('farm_id') and ag['farm_id'] in granjas_map:
+            agent_to_farm[ag['agent_id']] = ag['farm_id']
+        elif ag['agent_id'] in agent_to_farm:
+            ag['farm_id'] = agent_to_farm[ag['agent_id']]
+        elif len(granjas) == 1:
+            ag['farm_id'] = granjas[0]['farm_id']
+            agent_to_farm[ag['agent_id']] = granjas[0]['farm_id']
+
+    hace_reciente = (datetime.utcnow() - timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("""
+        SELECT agent_id, farm_id, ip, mac, serial, marca, modelo, algoritmo, moneda,
+               unidad, hashrate, temp_max, consumo_w, worker1, pool1, cred_defecto,
+               asic_user, asic_pass, es_asic, ultima_act
+        FROM mineros_descubiertos
+        WHERE LOWER(owner)=LOWER(%s) AND ultima_act >= %s
+        ORDER BY es_asic DESC, ultima_act DESC, ip ASC
+    """, (owner, hace_reciente))
+    descubiertos_raw = cur.fetchall() or []
+    activos_por_mac = {normalizar_mac(r.get('mac')): r for r in activos if normalizar_mac(r.get('mac'))}
+
+    grupos_dict = {}
+    for g in granjas:
+        fid = g['farm_id']
+        grupos_dict[fid] = {
+            "farm_id": fid,
+            "farm_nombre": g.get('nombre') or fid,
+            "ciudad": g.get('ciudad') or '',
+            "subred": g.get('subred') or '',
+            "agentes": [],
+            "mineros": []
+        }
+
+    for ag in agentes:
+        fid = ag.get('farm_id') or agent_to_farm.get(ag.get('agent_id')) or (granjas[0]['farm_id'] if len(granjas) == 1 else ag.get('agent_id') or 'default')
+        if fid not in grupos_dict:
+            grupos_dict[fid] = {
+                "farm_id": fid,
+                "farm_nombre": f"Granja ({fid})",
+                "ciudad": "",
+                "subred": ag.get('subred') or '',
+                "agentes": [],
+                "mineros": []
+            }
+        grupos_dict[fid]["agentes"].append(ag)
+
+    farm_by_subnet = {}
+    for g in granjas:
+        s = str(g.get('subred') or '').strip().replace('.x', '').rstrip('.')
+        if s:
+            farm_by_subnet[s] = g['farm_id']
+
+    target_farm_obj = granjas_map.get(farm_filtro) if farm_filtro else None
+    target_farm_subnet = str(target_farm_obj.get('subred') or '').strip().replace('.x', '').rstrip('.') if target_farm_obj else ''
+    target_farm_agent = str(target_farm_obj.get('agent_id') or '').strip() if target_farm_obj else ''
+
+    vistos_ip_por_granja = set()
+    vistos_mac_por_granja = set()
+    vistos_global = set()
+    lista_final = []
+
+    for d in descubiertos_raw:
+        ip_d = str(d.get('ip') or '').strip()
+        if not ip_d:
+            continue
+        mac_d = normalizar_mac(d.get('mac'))
+        d_ag = str(d.get('agent_id') or 'default').strip()
+        d_subnet = ip_d.rsplit('.', 1)[0] if '.' in ip_d else ''
+
+        raw_fid = str(d.get('farm_id') or '').strip()
+        if raw_fid and raw_fid in granjas_map:
+            router_fid = raw_fid
+        elif d_ag in agent_to_farm:
+            router_fid = agent_to_farm[d_ag]
+        elif d_subnet in farm_by_subnet:
+            router_fid = farm_by_subnet[d_subnet]
+        elif len(granjas) == 1:
+            router_fid = granjas[0]['farm_id']
+        else:
+            router_fid = raw_fid or d_ag or 'default'
+
+        if farm_filtro:
+            coincide = (
+                router_fid == farm_filtro
+                or raw_fid == farm_filtro
+                or (target_farm_subnet and d_subnet == target_farm_subnet)
+                or (target_farm_agent and d_ag == target_farm_agent)
+                or (len(granjas) <= 1)
+            )
+            if not coincide:
+                continue
+            router_fid = farm_filtro
+
+        if (router_fid, ip_d) in vistos_ip_por_granja:
+            continue
+
+        if mac_d and (router_fid, mac_d) in vistos_mac_por_granja:
+            continue
+
+        vistos_ip_por_granja.add((router_fid, ip_d))
+        if mac_d:
+            vistos_mac_por_granja.add((router_fid, mac_d))
+
+        modelo_d = str(d.get('modelo') or 'Antminer').strip()
+        marca_d = str(d.get('marca') or '').strip()
+        cred_d = str(d.get('cred_defecto') or '').strip()
+
+        cred_info = determinar_credenciales_defecto(marca_d, modelo_d)
+        if not marca_d:
+            marca_d = cred_info['marca']
+        if not cred_d:
+            cred_d = f"{cred_info['user']} / {cred_info['pass']}"
+
+        nombre_defecto = nombres_map_farm.get((router_fid, ip_d)) or nombres_map.get(ip_d) or _extraer_nombre_desde_worker(d.get('worker1'), ip_d)
+
+        activo_row = activos_por_farm_ip.get((router_fid, ip_d)) or activos_por_agent_ip.get((d_ag, ip_d)) or (activos_por_ip.get(ip_d) if len(granjas) <= 1 else None) or (activos_por_mac.get(mac_d) if mac_d else None)
+        ya_agregado = (activo_row is not None) or (bool(mac_d) and mac_d in macs_activas)
+
+        eff_user = ''
+        eff_pass = ''
+        if activo_row and str(activo_row.get('asic_pass') or '').strip():
+            eff_user = str(activo_row.get('asic_user') or '').strip() or 'root'
+            eff_pass = str(activo_row.get('asic_pass') or '').strip()
+        elif str(d.get('asic_pass') or '').strip():
+            eff_user = str(d.get('asic_user') or '').strip() or 'root'
+            eff_pass = str(d.get('asic_pass') or '').strip()
+        else:
+            eff_user = cred_info.get('user', 'root')
+            eff_pass = cred_info.get('pass', 'root')
+
+        cred_custom = bool(
+            (activo_row and str(activo_row.get('asic_pass') or '').strip())
+            or str(d.get('asic_pass') or '').strip()
+        ) and (eff_user, eff_pass) != (cred_info.get('user', 'root'), cred_info.get('pass', 'root'))
+
+        farm_asignada = (activo_row.get('farm_id') if activo_row and activo_row.get('farm_id') else '') or router_fid
+
+        if router_fid not in grupos_dict:
+            g_info = granjas_map.get(router_fid) or {}
+            grupos_dict[router_fid] = {
+                "farm_id": router_fid,
+                "farm_nombre": g_info.get('nombre') or f"Granja ({router_fid})",
+                "ciudad": g_info.get('ciudad') or '',
+                "subred": g_info.get('subred') or '',
+                "agentes": [],
+                "mineros": []
+            }
+
+        es_asic_val = bool(a_int_seguro(d.get('es_asic'), 1) == 1) and ('no asic' not in modelo_d.lower()) and ('dispositivo de red' not in modelo_d.lower())
+
+        item = {
+            "ip": ip_d,
+            "agent_id": d_ag,
+            "farm_id": farm_asignada,
+            "router_farm_id": router_fid,
+            "marca": marca_d,
+            "modelo": modelo_d,
+            "algoritmo": d.get('algoritmo') or 'SHA-256',
+            "moneda": d.get('moneda') or 'BTC',
+            "cred_defecto": f"{eff_user} / {eff_pass}" if cred_custom else cred_d,
+            "cred_user": eff_user,
+            "cred_pass": eff_pass,
+            "usuario": eff_user,
+            "password": eff_pass,
+            "cred_personalizada": cred_custom,
+            "cred_alt": cred_info.get('alt', ''),
+            "cred_nota": cred_info.get('nota', ''),
+            "nombre": nombre_defecto,
+            "es_asic": es_asic_val,
+            "ultima_act": d.get('ultima_act') or '',
+            "ya_agregado": ya_agregado
+        }
+        grupos_dict[router_fid]["mineros"].append(item)
+
+        clave_global = (router_fid, ip_d)
+        if clave_global not in vistos_global:
+            vistos_global.add(clave_global)
+            lista_final.append(item)
+
+    grupos_lista = []
+    for g in grupos_dict.values():
+        if farm_filtro and g['farm_id'] != farm_filtro:
+            continue
+        g["mineros"].sort(key=lambda x: (0 if x.get('es_asic', True) else 1, 0 if not x['ya_agregado'] else 1, _ip_sort_tuple(x['ip'])))
+        g["agentes"].sort(key=lambda a: (0 if a['online'] else 1, a['nombre']))
+        g["online_count"] = sum(1 for a in g["agentes"] if a["online"])
+        if g["agentes"] or g["mineros"] or (farm_filtro and g['farm_id'] == farm_filtro):
+            grupos_lista.append(g)
+
+    grupos_lista.sort(key=lambda g: (0 if g["online_count"] > 0 else 1, -len(g["mineros"]), g["farm_nombre"]))
+    if farm_filtro:
+        lista_final = [it for it in lista_final if it.get('router_farm_id') == farm_filtro or it.get('farm_id') == farm_filtro]
+    lista_final.sort(key=lambda x: (0 if x.get('es_asic', True) else 1, 0 if not x['ya_agregado'] else 1, _ip_sort_tuple(x['ip'])))
+
+    return jsonify({
+        "ok": True,
+        "es_pro": bool(es_pro),
+        "limite": limite_efectivo,
+        "activos_count": len(activos),
+        "routers_count": len(grupos_lista),
+        "granjas": granjas,
+        "agentes": agentes,
+        "grupos": grupos_lista,
+        "descubiertos": lista_final
+    }), 200
+
+@agente_bp.route('/api/escaner/blink', methods=['POST'])
+@login_required
+def api_escaner_blink():
+    owner = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+    ip = str(data.get('ip') or '').strip()
+    agent_id = str(data.get('agent_id') or 'default').strip() or 'default'
+    if not ip:
+        return jsonify({"ok": False, "msg": "IP requerida"}), 400
+
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor()
+    ok_ws = enviar_orden_tunel(owner, ip, 'blink', agent_id=agent_id)
+    estado = 'enviado' if ok_ws else 'pendiente'
+    cur.execute(
+        "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, 'blink', %s, %s)",
+        (owner, agent_id, ip, estado, ahora)
+    )
+    return jsonify({"ok": True, "ip": ip}), 200
+
+def _obtener_header_ci(headers, nombre):
+    return obtener_header_ci(headers, nombre)
+
+
+def _construir_auth_header_asic(www_auth, method, uri_path, username, password):
+    return construir_auth_header_asic(www_auth, method, uri_path, username, password)
+
+
+def _verificar_acceso_http_asic(owner, ip_c, agent_id="", farm_id="", saved_user="root", saved_pass="", custom_user="", custom_pass="", marca="", fw_tipo="", strict_manual=False):
+    """Verifica por túnel WS que el agente/usuario tenga contraseña HTTP válida en el ASIC."""
+    uso_clave_manual = bool(strict_manual and (str(custom_pass or "").strip() or str(custom_user or "").strip()))
+    if uso_clave_manual:
+        candidatos = [(str(custom_user or saved_user or "root").strip() or "root", str(custom_pass or "").strip())]
+    else:
+        candidatos = []
+        if str(custom_pass or "").strip():
+            par_ui = (str(custom_user or saved_user or "root").strip() or "root", str(custom_pass).strip())
+            candidatos.append(par_ui)
+        if str(saved_pass or "").strip():
+            par_srv = (str(saved_user or "root").strip() or "root", str(saved_pass).strip())
+            if par_srv not in candidatos:
+                candidatos.append(par_srv)
+        for par_def in (("root", "root"), ("admin", "admin"), ("root", "admin")):
+            if par_def not in candidatos:
+                candidatos.append(par_def)
+
+    rutas_cgi = ["/cgi-bin/get_system_info.cgi", "/cgi-bin/get_miner_conf.cgi", "/cgi-bin/stats.cgi"]
+    vio_404_total = True
+
+    for ruta_cgi in rutas_cgi:
+        hdrs_probe = {"Authorization": "Basic aW52YWxpZDppbnZhbGlk"} if uso_clave_manual else None
+        resp = enviar_peticion_proxy(
+            owner, ip_c, "GET", ruta_cgi, headers=hdrs_probe,
+            agent_id=agent_id, farm_id=farm_id, timeout=8.0
+        )
+        if not isinstance(resp, dict) or resp.get("error"):
+            err_msg = str((resp or {}).get("error") or "No hay respuesta del agente local.")
+            offline = ("ningún agente conectado" in err_msg.lower()) or ("perdió la conexión" in err_msg.lower())
+            return {"ok": False, "agent_offline": offline, "auth_required": False, "msg": err_msg}
+
+        st = a_int_seguro(resp.get("status"), 0)
+        if st == 200:
+            return {"ok": True}
+        if st == 404:
+            continue
+
+        vio_404_total = False
+        if st == 401:
+            www_auth = _obtener_header_ci(resp.get("headers"), "WWW-Authenticate")
+            if not www_auth:
+                return {"ok": False, "auth_required": True, "msg": f"El ASIC {ip_c} rechazó la autenticación (401)."}
+            for usr, pwd in candidatos:
+                auth_hdr = _construir_auth_header_asic(www_auth, "GET", ruta_cgi, usr, pwd)
+                if not auth_hdr:
+                    continue
+                resp_try = enviar_peticion_proxy(
+                    owner, ip_c, "GET", ruta_cgi, headers={"Authorization": auth_hdr},
+                    agent_id=agent_id, farm_id=farm_id, timeout=8.0
+                )
+                if isinstance(resp_try, dict) and a_int_seguro(resp_try.get("status"), 0) == 200:
+                    return {"ok": True, "matched_user": usr, "matched_pass": pwd}
+                # Refrescar nonce si la segunda respuesta devolvio nuevo 401
+                if isinstance(resp_try, dict) and a_int_seguro(resp_try.get("status"), 0) == 401:
+                    nuevo_www = _obtener_header_ci(resp_try.get("headers"), "WWW-Authenticate")
+                    if nuevo_www:
+                        www_auth = nuevo_www
+            return {
+                "ok": False,
+                "auth_required": True,
+                "msg": f"Contraseña incorrecta o requerida para el ASIC {ip_c} (HTTP 401)."
+            }
+
+    # Firmware tipo Vnish (/api/v1/unlock)
+    if vio_404_total:
+        for _, pwd in candidatos:
+            body_vn = base64.b64encode(json.dumps({"pw": pwd}).encode("utf-8")).decode("ascii")
+            resp_vn = enviar_peticion_proxy(
+                owner, ip_c, "POST", "/api/v1/unlock",
+                headers={"Content-Type": "application/json"},
+                body_b64=body_vn,
+                agent_id=agent_id, farm_id=farm_id, timeout=8.0
+            )
+            if not isinstance(resp_vn, dict) or resp_vn.get("error"):
+                break
+            st_vn = a_int_seguro(resp_vn.get("status"), 0)
+            if st_vn == 200:
+                return {"ok": True, "matched_pass": pwd}
+            if st_vn == 404:
+                break
+            if st_vn in (400, 401, 403):
+                vio_404_total = False
+        if not vio_404_total:
+            return {
+                "ok": False,
+                "auth_required": True,
+                "msg": f"Contraseña incorrecta o requerida para el ASIC {ip_c}."
+            }
+
+    marca_l = str(marca or "").lower()
+    if "whatsminer" in marca_l or "avalon" in marca_l:
+        return {"ok": True}
+
+    return {
+        "ok": False,
+        "auth_required": True,
+        "msg": f"No se pudo verificar el acceso HTTP al ASIC {ip_c}."
+    }
+
+
+@agente_bp.route('/api/escaner/probar_credenciales', methods=['POST'])
+@login_required
+def api_escaner_probar_credenciales():
+    owner = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+    ip_c = str(data.get('ip') or '').strip()
+    farm_id = str(data.get('farm_id') or '').strip()
+    agent_id = str(data.get('agent_id') or '').strip() or 'default'
+    usuario = str(data.get('usuario') or data.get('miner_user') or 'root').strip()[:40] or 'root'
+    password = str(data.get('password') if data.get('password') is not None else (data.get('miner_pass') or '')).strip()[:80]
+
+    if not ip_c:
+        return jsonify({"ok": False, "auth_error": True, "auth_msg": "IP requerida", "msg": "IP requerida."}), 400
+
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    cur.execute("SELECT miner_user, miner_pass FROM usuarios WHERE username=%s", (owner,))
+    u_cfg = cur.fetchone() or {}
+    saved_user = str(u_cfg.get('miner_user') or 'root').strip() or 'root'
+    saved_pass = str(u_cfg.get('miner_pass') or '').strip()
+
+    cur.execute("""
+        SELECT marca, modelo, agent_id, farm_id FROM mineros_descubiertos
+        WHERE owner=%s AND ip=%s
+        ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+    """, (owner, ip_c))
+    d = cur.fetchone() or {}
+    ag_chk = agent_id if agent_id != 'default' else (str(d.get('agent_id') or 'default').strip() or 'default')
+    fid_chk = farm_id or str(d.get('farm_id') or ag_chk)
+
+    verif = _verificar_acceso_http_asic(
+        owner, ip_c, ag_chk, fid_chk,
+        saved_user=saved_user, saved_pass=saved_pass,
+        custom_user=usuario, custom_pass=password,
+        marca=d.get('marca') or '', strict_manual=True
+    )
+
+    if not verif.get("ok"):
+        if verif.get("agent_offline"):
+            return jsonify({
+                "ok": False,
+                "auth_ok": False,
+                "agent_offline": True,
+                "msg": "El agente no está conectado en tiempo real para probar la clave."
+            }), 503
+        return jsonify({
+            "ok": False,
+            "auth_ok": False,
+            "auth_error": True,
+            "auth_msg": "Clave incorrecta",
+            "msg": verif.get("msg") or f"Contraseña incorrecta para {ip_c}."
+        }), 401
+
+    _guardar_credenciales_asic(cur, owner, ip_c, usuario, password, farm_id=fid_chk, agent_id=ag_chk)
+    if password and ((usuario, password) != ('root', 'root') or not saved_pass):
+        try:
+            cur.execute("UPDATE usuarios SET miner_user=%s, miner_pass=%s WHERE username=%s", (usuario, password, owner))
+        except Exception:
+            pass
+
+    return jsonify({
+        "ok": True,
+        "auth_ok": True,
+        "auth_error": False,
+        "usuario": usuario,
+        "password": password,
+        "modelo": d.get('modelo') or '',
+        "msg": f"Acceso verificado correctamente en {ip_c}."
+    }), 200
+
+
+@agente_bp.route('/api/escaner/agregar', methods=['POST'])
+@login_required
+def api_escaner_agregar():
+    owner = session.get('usuario', 'Admin')
+    data = request.get_json(silent=True) or {}
+
+    items = data.get('items', [])
+    eliminar_ips = data.get('eliminar_ips', [])
+    top_user = str(data.get('miner_user') or '').strip()[:40]
+    top_pass = str(data.get('miner_pass') or '').strip()[:80]
+    guardar_credenciales = bool(data.get('guardar_credenciales', False))
+
+    if not items and isinstance(data.get('ips'), list):
+        f_def = str(data.get('farm_id') or '').strip()
+        items = [{"ip": ip_x, "farm_id": f_def, "nombre": ""} for ip_x in data.get('ips')]
+
+    if not items and not eliminar_ips:
+        return jsonify({"ok": False, "msg": "No hay cambios para aplicar."}), 400
+
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    _asegurar_columnas_cred_asic(cur)
+
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (owner,))
+    u_cfg = cur.fetchone() or {}
+    owner_canon = str(u_cfg.get('username') or owner).strip() or owner
+    es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
+
+    cur.execute("SELECT farm_id, agent_id, subred FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) ORDER BY id ASC", (owner_canon,))
+    sedes_rows = cur.fetchall() or []
+    granjas_ids = {str(g.get('farm_id') or '').strip() for g in sedes_rows if str(g.get('farm_id') or '').strip()}
+    agent_to_farm = {}
+    farm_by_subnet = {}
+    for g in sedes_rows:
+        g_fid = str(g.get('farm_id') or '').strip()
+        g_ag = str(g.get('agent_id') or '').strip()
+        g_sub = str(g.get('subred') or '').strip().replace('.x', '').rstrip('.')
+        if g_ag and g_fid:
+            agent_to_farm[g_ag] = g_fid
+        if g_sub and g_fid:
+            farm_by_subnet[g_sub] = g_fid
+    agentes_rows = _obtener_agentes_usuario(cur, owner_canon)
+    for ag in agentes_rows:
+        ag_id_x = str(ag.get('agent_id') or '').strip()
+        ag_fid_x = str(ag.get('farm_id') or '').strip()
+        if ag_id_x and ag_fid_x and ag_fid_x in granjas_ids:
+            agent_to_farm[ag_id_x] = ag_fid_x
+
+    eliminados = 0
+    for ip_del in (eliminar_ips or []):
+        if isinstance(ip_del, dict):
+            ip_c = str(ip_del.get('ip') or '').strip()
+            fid_del = str(ip_del.get('farm_id') or '').strip()
+        else:
+            ip_c = str(ip_del or '').strip()
+            fid_del = ''
+        if not ip_c:
+            continue
+
+        filas_prev = []
+        if fid_del:
+            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s", (owner_canon, ip_c, fid_del))
+            filas_prev = cur.fetchall() or []
+        if not filas_prev:
+            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner_canon, ip_c))
+            filas_prev = cur.fetchall() or []
+
+        macs_eliminadas = set()
+        if not filas_prev:
+            cur.execute("SELECT farm_id, mac FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner_canon, ip_c))
+            r_desc_ex = cur.fetchone()
+            mac_ex = r_desc_ex.get('mac') if r_desc_ex else ''
+            fid_ex = fid_del or (r_desc_ex.get('farm_id') if r_desc_ex else '')
+            _marcar_minero_excluido(cur, owner_canon, ip_c, fid_ex, mac_ex)
+            if normalizar_mac(mac_ex):
+                macs_eliminadas.add(normalizar_mac(mac_ex))
+        else:
+            for fp in filas_prev:
+                _marcar_minero_excluido(cur, owner_canon, ip_c, fp.get('farm_id') or fid_del, fp.get('mac') or '')
+                if normalizar_mac(fp.get('mac')):
+                    macs_eliminadas.add(normalizar_mac(fp.get('mac')))
+
+        eliminados_ip = 0
+        if fid_del:
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s", (owner_canon, ip_c, fid_del))
+            eliminados_ip += cur.rowcount
+        if not fid_del or eliminados_ip == 0:
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner_canon, ip_c))
+            eliminados_ip += cur.rowcount
+        for mac_el in macs_eliminadas:
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND UPPER(REPLACE(mac, ':', ''))=%s", (owner_canon, mac_el))
+            eliminados_ip += cur.rowcount
+        if eliminados_ip > 0:
+            eliminados += 1
+
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner_canon,))
+    activos_all = deduplicar_mineros_activos(cur, owner_canon, cur.fetchall(), limpiar_db=True)
+    existentes_farm_set = {(r.get('farm_id') or '', r['ip']) for r in activos_all}
+    existentes_ag_set = {(r.get('agent_id') or '', r['ip']) for r in activos_all}
+    existentes_mac_map = {}
+    existentes_sn_map = {}
+    for r_act in activos_all:
+        rm = normalizar_mac(r_act.get('mac'))
+        rs = normalizar_sn(r_act.get('serial'))
+        if rm:
+            existentes_mac_map[rm] = r_act
+        if rs:
+            existentes_sn_map[rs] = r_act
+    total_actual = len(activos_all)
+
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    agregados = 0
+    actualizados = 0
+    bloqueados = 0
+    no_encontrados = 0
+    saved_user = str(u_cfg.get('miner_user') or 'root').strip() or 'root'
+    saved_pass = str(u_cfg.get('miner_pass') or '').strip()
+    auth_failed_ips = []
+    offline_failed_ips = []
+
+    preparados = []
+    nuevos_a_verificar = []
+
+    for it in (items or []):
+        ip_c = str(it.get('ip') or '').strip()
+        if not ip_c:
+            continue
+        nombre_custom = sanitizar_nombre_minero(it.get('nombre'), ip_defecto=ip_c)
+        farm_dest = str(it.get('farm_id') or '').strip()
+        agent_src = str(it.get('agent_id') or '').strip()
+        it_user = str(it.get('usuario') or it.get('miner_user') or top_user or '').strip()[:40]
+        raw_pass = it.get('password') if it.get('password') is not None else (it.get('miner_pass') if it.get('miner_pass') is not None else top_pass)
+        it_pass = str(raw_pass or '').strip()[:80]
+        es_cred_manual = bool(it_pass and (it_user, it_pass) != ('root', 'root'))
+
+        d = None
+        if farm_dest:
+            cur.execute("""
+                SELECT * FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s
+                ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+            """, (owner_canon, ip_c, farm_dest))
+            d = cur.fetchone()
+        if not d and agent_src:
+            cur.execute("""
+                SELECT * FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s
+                ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+            """, (owner_canon, ip_c, agent_src))
+            d = cur.fetchone()
+        if not d:
+            cur.execute("""
+                SELECT * FROM mineros_descubiertos
+                WHERE LOWER(owner)=LOWER(%s) AND ip=%s
+                ORDER BY es_asic DESC, ultima_act DESC LIMIT 1
+            """, (owner_canon, ip_c))
+            d = cur.fetchone()
+
+        ag_chk = str((d.get('agent_id') if d else '') or agent_src or 'default').strip() or 'default'
+        ip_sub = ip_c.rsplit('.', 1)[0] if '.' in ip_c else ''
+        d_fid = str(d.get('farm_id') or '').strip() if d else ''
+        if farm_dest and (farm_dest in granjas_ids or not granjas_ids):
+            fid_chk = farm_dest
+        elif d_fid and d_fid in granjas_ids:
+            fid_chk = d_fid
+        elif ag_chk in agent_to_farm:
+            fid_chk = agent_to_farm[ag_chk]
+        elif ip_sub in farm_by_subnet:
+            fid_chk = farm_by_subnet[ip_sub]
+        elif len(granjas_ids) == 1:
+            fid_chk = next(iter(granjas_ids))
+        else:
+            fid_chk = farm_dest or d_fid or ag_chk
+
+        ya_existe = (fid_chk, ip_c) in existentes_farm_set or (ag_chk, ip_c) in existentes_ag_set
+        if not ya_existe and not d:
+            no_encontrados += 1
+            continue
+
+        entry = {
+            "ip_c": ip_c,
+            "nombre_custom": nombre_custom,
+            "farm_dest": fid_chk,
+            "agent_src": ag_chk,
+            "ag_id": ag_chk,
+            "f_id": fid_chk,
+            "it_user": it_user,
+            "it_pass": it_pass,
+            "es_cred_manual": es_cred_manual,
+            "ya_existe": ya_existe,
+            "d": d or {},
+        }
+        preparados.append(entry)
+        if not ya_existe:
+            nuevos_a_verificar.append(entry)
+
+    auth_resultados = {}
+    if nuevos_a_verificar:
+        workers = min(16, len(nuevos_a_verificar))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            fut_map = {
+                ex.submit(
+                    _verificar_acceso_http_asic,
+                    owner_canon,
+                    ent["ip_c"],
+                    ent["ag_id"],
+                    ent["f_id"],
+                    saved_user,
+                    saved_pass,
+                    ent["it_user"],
+                    ent["it_pass"],
+                    ent["d"].get("marca") or "",
+                    "",
+                    ent["es_cred_manual"],
+                ): idx
+                for idx, ent in enumerate(nuevos_a_verificar)
+            }
+            for fut, idx in fut_map.items():
+                try:
+                    auth_resultados[idx] = fut.result()
+                except Exception as exc:
+                    auth_resultados[idx] = {"ok": False, "auth_required": False, "msg": str(exc)}
+
+    idx_nuevo = 0
+    cred_guardada_nueva = None
+    for ent in preparados:
+        ip_c = ent["ip_c"]
+        nombre_custom = ent["nombre_custom"]
+        f_id = ent["f_id"]
+        ag_id = ent["ag_id"]
+        ya_existe = ent["ya_existe"]
+
+        if not ya_existe:
+            verif = auth_resultados.get(idx_nuevo, {"ok": False, "auth_required": True, "msg": "Verificación fallida."})
+            idx_nuevo += 1
+            if not verif.get("ok"):
+                if verif.get("agent_offline"):
+                    offline_failed_ips.append({"ip": ip_c, "msg": verif.get("msg") or "Agente desconectado."})
+                else:
+                    auth_failed_ips.append({
+                        "ip": ip_c,
+                        "farm_id": f_id,
+                        "agent_id": ag_id,
+                        "modelo": ent["d"].get("modelo") or "ASIC",
+                        "usuario_sugerido": ent["it_user"] or saved_user or "root",
+                    })
+                continue
+
+            if ent["it_pass"] and (ent["es_cred_manual"] or guardar_credenciales) and cred_guardada_nueva is None:
+                cred_guardada_nueva = (ent["it_user"] or saved_user or "root", ent["it_pass"])
+
+            eff_u = str(verif.get("matched_user") or ent["it_user"] or saved_user or "root").strip()[:40] or "root"
+            eff_p = str(verif.get("matched_pass") or ent["it_pass"] or "").strip()[:80]
+
+            d = ent["d"]
+            modelo_res = str(verif.get("modelo") or d.get('modelo') or 'Antminer').strip()
+            mac_n = normalizar_mac(d.get('mac'))
+            sn_n = normalizar_sn(d.get('serial'))
+            miner_uid = f"MAC:{mac_n}" if mac_n else (f"SN:{sn_n}" if sn_n else f"IP:{ag_id}:{ip_c}")
+
+            prev_hw = existentes_mac_map.get(mac_n) if mac_n else (existentes_sn_map.get(sn_n) if sn_n else None)
+            es_migracion_hw = bool(prev_hw and prev_hw['ip'] != ip_c)
+
+            if not es_migracion_hw and limite_efectivo > 0 and (total_actual + agregados) >= limite_efectivo:
+                bloqueados += 1
+                continue
+
+            _quitar_minero_excluido(cur, owner_canon, ip_c, f_id, mac_n)
+
+            if es_migracion_hw:
+                old_hw_ip = prev_hw['ip']
+                old_hw_ag = str(prev_hw.get('agent_id') or 'default')
+                cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s", (owner_canon, ag_id, ip_c))
+                cur.execute(
+                    "UPDATE mineros_activos SET ip=%s, agent_id=%s, farm_id=%s, miner_uid=%s, estado='online', ultima_act=%s WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s",
+                    (ip_c, ag_id, f_id, miner_uid, ahora, owner_canon, old_hw_ag, old_hw_ip)
+                )
+                migrar_ip_en_tablas(cur, owner_canon, old_hw_ip, ip_c)
+                cur.execute("DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND (agent_id=%s OR farm_id=%s)", (owner_canon, old_hw_ip, old_hw_ag, f_id))
+                existentes_farm_set.discard((prev_hw.get('farm_id') or '', old_hw_ip))
+                existentes_ag_set.discard((old_hw_ag, old_hw_ip))
+                existentes_farm_set.add((f_id, ip_c))
+                existentes_ag_set.add((ag_id, ip_c))
+                actualizados += 1
+            else:
+                cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s AND owner != %s", (owner_canon, ag_id, ip_c, owner_canon))
+                cur.execute("""
+                    INSERT INTO mineros_activos (
+                        ip, owner, agent_id, farm_id, miner_uid, modelo, algoritmo, moneda, unidad,
+                        hashrate, hashrate_30m, temp_max, consumo_w, estado, ultima_act, errores,
+                        pool1, worker1, pass1, mac, serial, firmware, fans, uptime,
+                        asic_user, asic_pass
+                    ) VALUES (
+                        %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                        %s, %s, %s, %s, 'online', %s, 0,
+                        %s, %s, '123', %s, %s, 'Stock', '0 / 0 RPM', 'Recién agregado',
+                        %s, %s
+                    )
+                    ON CONFLICT (owner, agent_id, ip) DO UPDATE SET
+                        farm_id=CASE WHEN EXCLUDED.farm_id != '' THEN EXCLUDED.farm_id ELSE mineros_activos.farm_id END,
+                        modelo=CASE WHEN EXCLUDED.modelo != '' AND EXCLUDED.modelo != 'Antminer' THEN EXCLUDED.modelo ELSE mineros_activos.modelo END,
+                        estado='online',
+                        ultima_act=EXCLUDED.ultima_act,
+                        asic_user=CASE WHEN EXCLUDED.asic_pass != '' THEN EXCLUDED.asic_user ELSE mineros_activos.asic_user END,
+                        asic_pass=CASE WHEN EXCLUDED.asic_pass != '' THEN EXCLUDED.asic_pass ELSE mineros_activos.asic_pass END
+                """, (
+                    ip_c, owner_canon, ag_id, f_id, miner_uid,
+                    modelo_res, d.get('algoritmo') or 'SHA-256',
+                    d.get('moneda') or 'BTC', d.get('unidad') or 'TH/s',
+                    a_float_seguro(d.get('hashrate'), 0.0), a_float_seguro(d.get('hashrate'), 0.0),
+                    a_int_seguro(d.get('temp_max'), 0), a_float_seguro(d.get('consumo_w'), 0.0),
+                    ahora, d.get('pool1') or '', d.get('worker1') or '',
+                    d.get('mac') or '-', d.get('serial') or '-',
+                    eff_u if eff_p else '', eff_p
+                ))
+                agregados += 1
+                existentes_farm_set.add((f_id, ip_c))
+                existentes_ag_set.add((ag_id, ip_c))
+                if mac_n:
+                    existentes_mac_map[mac_n] = {"ip": ip_c, "agent_id": ag_id, "farm_id": f_id}
+                if sn_n:
+                    existentes_sn_map[sn_n] = {"ip": ip_c, "agent_id": ag_id, "farm_id": f_id}
+
+            if eff_p:
+                _guardar_credenciales_asic(cur, owner_canon, ip_c, eff_u, eff_p, farm_id=f_id, agent_id=ag_id)
+        else:
+            _quitar_minero_excluido(cur, owner_canon, ip_c, f_id, '')
+            cur.execute(
+                "UPDATE mineros_activos SET farm_id=COALESCE(NULLIF(%s, ''), farm_id), estado='online', ultima_act=%s WHERE LOWER(owner)=LOWER(%s) AND ip=%s",
+                (f_id, ahora, owner_canon, ip_c)
+            )
+            if cur.rowcount > 0:
+                actualizados += 1
+
+        if nombre_custom:
+            cur.execute("DELETE FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND owner != %s", (owner_canon, ip_c, owner_canon))
+            cur.execute("""
+                INSERT INTO nombres_mineros (owner, farm_id, agent_id, ip, nombre)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (owner, ip) DO UPDATE SET nombre=EXCLUDED.nombre, farm_id=COALESCE(NULLIF(EXCLUDED.farm_id, ''), nombres_mineros.farm_id)
+            """, (owner_canon, f_id, ag_id, ip_c, nombre_custom))
+
+    if cred_guardada_nueva:
+        try:
+            cur.execute(
+                "UPDATE usuarios SET miner_user=%s, miner_pass=%s WHERE LOWER(username)=LOWER(%s)",
+                (cred_guardada_nueva[0], cred_guardada_nueva[1], owner_canon)
+            )
+        except Exception:
+            pass
+
+    if agregados == 0 and eliminados == 0 and actualizados == 0:
+        if auth_failed_ips:
+            prim_ip = auth_failed_ips[0]["ip"]
+            msg_auth = (
+                f"Contraseña incorrecta o requerida para el ASIC {prim_ip}."
+                if len(auth_failed_ips) == 1
+                else f"{len(auth_failed_ips)} ASIC(s) requieren contraseña HTTP válida para poder agregarse."
+            )
+            return jsonify({
+                "ok": False,
+                "auth_error": True,
+                "auth_msg": "Clave incorrecta",
+                "auth_required": True,
+                "auth_failed_ips": auth_failed_ips,
+                "msg": msg_auth,
+                "agregados": 0,
+            }), 401
+        if offline_failed_ips:
+            return jsonify({
+                "ok": False,
+                "agent_offline": True,
+                "msg": "El agente de esta granja debe estar conectado en tiempo real para verificar la contraseña del ASIC.",
+                "agregados": 0,
+            }), 503
+        if bloqueados > 0:
+            msg_lim = (
+                f"Límite máximo de Administrador alcanzado ({limite_efectivo} ASICs)."
+                if str(owner_canon).strip().lower() == 'admin'
+                else f"Tu plan actual permite {limite_efectivo} mineros. Amplía tu capacidad en Planes para añadir más."
+            )
+            return jsonify({
+                "ok": False,
+                "limite_alcanzado": True,
+                "limite": limite_efectivo,
+                "activos_count": total_actual + agregados,
+                "msg": msg_lim,
+                "bloqueados": bloqueados
+            }), 403
+        if no_encontrados > 0 or items:
+            return jsonify({
+                "ok": False,
+                "msg": "No se encontró el ASIC en el último escaneo. Pulsa Escanear Red Ahora e inténtalo nuevamente.",
+                "agregados": 0,
+                "actualizados": 0,
+                "activos_count": total_actual,
+                "limite": limite_efectivo,
+            }), 404
+        if eliminar_ips:
+            return jsonify({
+                "ok": False,
+                "msg": "El ASIC ya no figuraba activo en esa granja.",
+                "eliminados": 0,
+                "activos_count": total_actual,
+                "limite": limite_efectivo,
+            }), 404
+
+    if eliminados > 0 and bloqueados == 0:
+        try:
+            cur.execute("UPDATE usuarios SET mineros_omitidos=0 WHERE LOWER(username)=LOWER(%s) AND COALESCE(mineros_omitidos, 0) > 0", (owner_canon,))
+        except Exception:
+            pass
+
+    activos_finales = total_actual + agregados
+    return jsonify({
+        "ok": True,
+        "agregados": agregados,
+        "eliminados": eliminados,
+        "actualizados": actualizados,
+        "bloqueados": bloqueados,
+        "activos_count": activos_finales,
+        "limite": limite_efectivo,
+        "auth_required": bool(auth_failed_ips),
+        "auth_failed_ips": auth_failed_ips,
+        "credenciales_guardadas": bool(cred_guardada_nueva),
+    }), 200

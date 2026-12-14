@@ -1,0 +1,1418 @@
+<style>
+    /* Grilla de 2 Columnas: Especificaciones del Dispositivo + Configuración de Red LAN */
+    .hw-net-grid-pro {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    .info-card-pro {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .info-header-pro {
+        padding: 13px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        background: var(--bg-well-soft);
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .info-header-title {
+        font-weight: bold;
+        font-size: 1.02em;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .proto-badge-pro {
+        font-size: 0.72em;
+        font-family: monospace;
+        font-weight: bold;
+        padding: 2px 9px;
+        border-radius: 12px;
+        cursor: help;
+    }
+    .proto-badge-pro.static {
+        background: rgba(56, 189, 248, 0.12);
+        color: var(--accent-cyan);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .proto-badge-pro.dhcp {
+        background: rgba(192, 132, 252, 0.12);
+        color: #c084fc;
+        border: 1px solid rgba(192, 132, 252, 0.35);
+    }
+
+    /* Botón Mágico de Auto-Configuración IP Fija */
+    .btn-auto-ip-pro {
+        background: linear-gradient(135deg, rgba(0, 230, 118, 0.16) 0%, rgba(16, 185, 129, 0.10) 100%);
+        border: 1px solid rgba(0, 230, 118, 0.5);
+        color: var(--accent-green);
+        padding: 6px 12px;
+        border-radius: 7px;
+        font-size: 0.76em;
+        font-weight: bold;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+        box-shadow: 0 0 10px rgba(0, 230, 118, 0.16);
+    }
+    .btn-auto-ip-pro:hover {
+        background: #059669;
+        color: #fff;
+        box-shadow: 0 0 16px rgba(0, 230, 118, 0.4);
+        transform: translateY(-1px);
+    }
+
+    /* Lista de Especificaciones Técnicas */
+    .specs-list-pro {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .specs-list-pro tr {
+        border-bottom: 1px solid var(--border-subtle);
+        transition: background 0.15s ease;
+    }
+    .specs-list-pro tr:last-child { border-bottom: none; }
+    .specs-list-pro tr:hover { background: var(--hover-bg); }
+    .specs-list-pro td {
+        padding: 10px 16px;
+        font-size: 0.84em;
+        vertical-align: middle;
+    }
+    .specs-list-pro td:first-child {
+        color: var(--text-muted);
+        font-weight: bold;
+        cursor: help;
+        user-select: none;
+        width: 36%;
+    }
+    .specs-list-pro td:first-child:hover { color: var(--text-main); }
+    .specs-list-pro td:last-child {
+        text-align: right;
+        color: var(--text-main);
+        font-family: monospace;
+        font-size: 0.92em;
+    }
+
+    /* Contenedor de valor + Botón Profesional de Copiar (SVG + Texto) */
+    .spec-copy-row {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .spec-copy-val {
+        color: var(--text-main);
+        font-family: monospace;
+        word-break: break-all;
+    }
+    .btn-copy-pro {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(51, 102, 255, 0.12);
+        border: 1px solid rgba(59, 130, 246, 0.42);
+        color: var(--accent-blue-light);
+        padding: 4px 9px;
+        border-radius: 6px;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        font-size: 0.78em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        user-select: none;
+        white-space: nowrap;
+    }
+    .btn-copy-pro svg {
+        width: 13px;
+        height: 13px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+    }
+    .btn-copy-pro:hover {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+    }
+    .btn-copy-pro.copied {
+        background: rgba(0, 230, 118, 0.16);
+        border-color: var(--accent-green);
+        color: var(--accent-green);
+        box-shadow: 0 0 10px rgba(0, 230, 118, 0.25);
+    }
+
+    /* Selector Visual de Protocolo IP (Interruptor de 2 Botones) */
+    .proto-switch-section {
+        padding: 12px 16px 6px 16px;
+    }
+    .proto-segmented-wrap {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        background: var(--bg-well-deep);
+        padding: 4px;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle);
+        margin-top: 5px;
+    }
+    .btn-proto-opt {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text-muted);
+        padding: 9px 10px;
+        border-radius: 6px;
+        font-size: 0.80em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        user-select: none;
+    }
+    .btn-proto-opt:hover { color: var(--text-main); background: var(--hover-bg); }
+    .btn-proto-opt.active-static {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.20) 0%, rgba(51, 102, 255, 0.16) 100%);
+        color: var(--accent-cyan);
+        border-color: rgba(56, 189, 248, 0.55);
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+    }
+    .btn-proto-opt.active-dhcp {
+        background: linear-gradient(135deg, rgba(192, 132, 252, 0.20) 0%, rgba(147, 51, 234, 0.16) 100%);
+        color: #c084fc;
+        border-color: rgba(192, 132, 252, 0.55);
+        box-shadow: 0 0 12px rgba(192, 132, 252, 0.2);
+    }
+    .proto-helper-hint {
+        font-size: 0.74em;
+        color: var(--text-muted);
+        margin-top: 6px;
+        line-height: 1.35;
+    }
+
+    /* Alerta Inteligente de Conflicto de IP */
+    .ip-conflict-banner {
+        display: none;
+        margin: 0 16px 6px 16px;
+        padding: 11px 13px;
+        border-radius: 7px;
+        background: rgba(255, 82, 82, 0.12);
+        border: 1px solid rgba(255, 82, 82, 0.5);
+        font-size: 0.79em;
+        color: var(--accent-red);
+        line-height: 1.45;
+    }
+    .ip-conflict-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 9px;
+    }
+    .btn-fix-ip {
+        background: rgba(0, 230, 118, 0.18);
+        border: 1px solid var(--accent-green);
+        color: var(--accent-green);
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 0.92em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.18s;
+    }
+    .btn-fix-ip:hover { background: #059669; color: #fff; }
+    .btn-force-ip {
+        background: rgba(255, 179, 0, 0.12);
+        border: 1px solid rgba(255, 179, 0, 0.5);
+        color: var(--accent-gold);
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 0.92em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.18s;
+    }
+    .btn-force-ip:hover { background: #d97706; color: #fff; }
+
+    /* Indicador de escaneo en vivo de router */
+    .router-scan-pill {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 16px 2px 16px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: rgba(0, 230, 118, 0.08);
+        border: 1px solid rgba(0, 230, 118, 0.35);
+        color: var(--accent-green);
+        font-size: 0.78em;
+        font-weight: 600;
+        animation: fadeInScan 0.25s ease;
+    }
+    .scan-pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-green);
+        box-shadow: 0 0 8px var(--accent-green);
+        animation: pulse-scan 1s infinite alternate;
+        flex-shrink: 0;
+    }
+    @keyframes pulse-scan {
+        0% { transform: scale(0.8); opacity: 0.5; }
+        100% { transform: scale(1.25); opacity: 1; }
+    }
+    @keyframes fadeInScan {
+        from { opacity: 0; transform: translateY(-3px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .ip-live-badge {
+        font-size: 0.78em;
+        font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 12px;
+        display: none;
+        margin-left: auto;
+    }
+    .ip-live-badge.ok {
+        display: inline-flex;
+        background: rgba(0, 230, 118, 0.14);
+        border: 1px solid rgba(0, 230, 118, 0.4);
+        color: var(--accent-green);
+    }
+    .ip-live-badge.warn {
+        display: inline-flex;
+        background: rgba(245, 158, 11, 0.16);
+        border: 1px solid rgba(245, 158, 11, 0.5);
+        color: #fbbf24;
+    }
+    .ip-live-badge.err {
+        display: inline-flex;
+        background: rgba(239, 68, 68, 0.16);
+        border: 1px solid rgba(239, 68, 68, 0.5);
+        color: #ef4444;
+    }
+    .ip-live-badge.checking {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        color: #38bdf8;
+    }
+    .ip-live-badge .spinner-icon-pro {
+        width: 11px;
+        height: 11px;
+        animation: spinPro 0.8s linear infinite;
+        margin-right: 5px;
+        flex-shrink: 0;
+        vertical-align: -1px;
+    }
+    @keyframes spinPro {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .ip-live-badge .dots-loading {
+        display: inline-flex;
+        margin-left: 1px;
+    }
+    .ip-live-badge .dots-loading span {
+        display: inline-block;
+        opacity: 0.2;
+        animation: blinkSequentialDot 1.3s infinite ease-in-out;
+        font-weight: 900;
+        padding: 0 1px;
+    }
+    .ip-live-badge .dots-loading span:nth-child(1) {
+        animation-delay: 0s;
+    }
+    .ip-live-badge .dots-loading span:nth-child(2) {
+        animation-delay: 0.22s;
+    }
+    .ip-live-badge .dots-loading span:nth-child(3) {
+        animation-delay: 0.44s;
+    }
+    @keyframes blinkSequentialDot {
+        0%, 100% {
+            opacity: 0.2;
+            transform: translateY(0);
+        }
+        35% {
+            opacity: 1;
+            transform: translateY(-1.5px);
+            color: #ffffff;
+        }
+    }
+
+    /* Formulario de Red Estática / DHCP */
+    .net-form-body {
+        padding: 10px 16px 12px 16px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px 12px;
+    }
+    .net-field-group { display: flex; flex-direction: column; gap: 4px; }
+    .net-field-group.full-row { grid-column: 1 / -1; }
+    .net-field-label {
+        font-size: 0.72em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: bold;
+        cursor: help;
+        user-select: none;
+    }
+    .net-field-label:hover { color: var(--text-main); }
+    .input-net-pro {
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-family: monospace;
+        font-size: 0.88em;
+        outline: none;
+        width: 100%;
+        box-sizing: border-box;
+        transition: all 0.18s ease;
+    }
+    .input-net-pro:focus {
+        border-color: #3b82f6;
+        background: var(--bg-input);
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+    }
+    .input-net-pro.edited {
+        border-color: var(--accent-cyan);
+        background: rgba(56, 189, 248, 0.06);
+    }
+    .input-net-pro.conflict {
+        border-color: var(--accent-red);
+        box-shadow: 0 0 10px rgba(255, 82, 82, 0.4);
+    }
+    .input-net-pro:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        background: var(--bg-well-soft);
+    }
+
+
+    .net-footer-bar {
+        padding: 10px 16px 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--border-subtle);
+    }
+    .btn-save-net-pro {
+        background: linear-gradient(135deg, rgba(51, 102, 255, 0.22) 0%, rgba(37, 99, 235, 0.12) 100%);
+        border: 1px solid rgba(82, 140, 255, 0.65);
+        color: var(--accent-blue-light);
+        padding: 8px 15px;
+        border-radius: 7px;
+        cursor: pointer;
+        font-size: 0.82em;
+        font-weight: bold;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+        box-shadow: 0 0 10px rgba(51, 102, 255, 0.2);
+    }
+    .btn-save-net-pro:hover {
+        color: #fff;
+        background: #2563eb;
+        border-color: #2563eb;
+        box-shadow: 0 0 15px rgba(59, 130, 246, 0.45);
+        transform: translateY(-1px);
+    }
+    .btn-save-net-pro.unsaved-pulse {
+        background: #2563eb;
+        color: #fff;
+        border-color: #38bdf8;
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.65);
+    }
+    :root[data-theme="light"] .proto-badge-pro.dhcp,
+    :root[data-theme="light"] .btn-proto-opt.active-dhcp { color: #7e22ce; }
+
+    @media (max-width: 768px) {
+        .info-header-pro { padding: 11px 12px; }
+        .specs-list-pro td { padding: 8px 12px; font-size: 0.80em; }
+        .specs-list-pro td:first-child { width: 38%; }
+        .net-form-body { grid-template-columns: 1fr; }
+        .btn-save-net-pro, .btn-auto-ip-pro { width: 100%; justify-content: center; }
+    }
+</style>
+
+{% set es_dhcp = (extra.net_proto | default('Static') | lower == 'dhcp') %}
+
+<div class="hw-net-grid-pro">
+    <!-- TARJETA 1: INFORMACIÓN TÉCNICA DEL DISPOSITIVO -->
+    <div class="info-card-pro">
+        <div>
+            <div class="info-header-pro">
+                <span class="info-header-title">ℹ️ Identidad y Especificaciones del ASIC</span>
+                <span class="proto-badge-pro static" data-net-tt="hw_identidad" translate="no">OEM</span>
+            </div>
+            <table class="specs-list-pro">
+                <tr>
+                    <td data-net-tt="spec_marca">Fabricante / Marca</td>
+                    <td translate="no"><b style="color:var(--accent-cyan);">{{ extra.marca | default('ASIC OEM') }}</b></td>
+                </tr>
+                <tr>
+                    <td data-net-tt="spec_modelo">Modelo Exacto</td>
+                    <td translate="no"><b style="color:var(--text-main);">{{ modelo }}</b></td>
+                </tr>
+                <tr>
+                    <td data-net-tt="spec_algo">Algoritmo y Moneda</td>
+                    <td translate="no"><b style="color:var(--accent-gold);">{{ ultimo.moneda | default('BTC') }}</b> <span style="font-size:0.86em; color:var(--text-muted);">({{ ultimo.algoritmo | default('SHA-256') }})</span></td>
+                </tr>
+                <tr>
+                    <td data-net-tt="spec_cred">Acceso Web del ASIC (HTTP/SSH)</td>
+                    <td>
+                        <div class="spec-copy-row" style="flex-wrap:wrap;">
+                            <span id="specCredValText" class="spec-copy-val" translate="no" style="color:var(--accent-green); font-weight:bold;">{{ extra.cred_user | default('root') }} / {{ extra.cred_pass | default('root') }}</span>
+                            <span id="specCredBadge" style="display:{{ 'inline-flex' if extra.cred_custom else 'none' }}; align-items:center; padding:2px 7px; border-radius:999px; font-size:0.72em; font-weight:700; background:rgba(56,189,248,0.14); color:#38bdf8; border:1px solid rgba(56,189,248,0.35);">Personalizada</span>
+                            <button type="button" id="btnCopyCredAsic" class="btn-copy-pro" onclick="copiarClaveAsicSpec(this)" data-cred-pass="{{ extra.cred_pass | default('root') }}" title="Copiar contraseña actual del ASIC">
+                                <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                <span>Copiar Clave</span>
+                            </button>
+                            <button type="button" id="btnEditCredAsic" class="btn-copy-pro" onclick="toggleEditarCredAsic()" title="Actualizar o verificar contraseña HTTP de este ASIC">
+                                <span>✏️ Cambiar</span>
+                            </button>
+                        </div>
+                        <div id="boxEditCredAsic" style="display:none; margin-top:8px; padding:10px; border-radius:10px; background:rgba(15,23,42,0.55); border:1px solid var(--border-color);">
+                            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                <input type="text" id="inpCredUserSpec" value="{{ extra.cred_user | default('root') }}" placeholder="Usuario (root)" autocomplete="off" style="flex:1; min-width:95px; padding:6px 9px; border-radius:7px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main); font-size:0.84em;">
+                                <input type="text" id="inpCredPassSpec" value="{{ extra.cred_pass | default('root') }}" placeholder="Contraseña del ASIC" autocomplete="off" style="flex:1.4; min-width:125px; padding:6px 9px; border-radius:7px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main); font-size:0.84em;" onkeydown="if(event.key==='Enter'){ event.preventDefault(); guardarCredencialesInfoAsic(); }">
+                                <button type="button" id="btnGuardarCredSpec" onclick="guardarCredencialesInfoAsic()" style="padding:6px 12px; border-radius:7px; border:none; background:#2563eb; color:#fff; font-weight:700; font-size:0.82em; cursor:pointer; white-space:nowrap;">Verificar y Guardar</button>
+                            </div>
+                            <div id="msgCredSpec" style="display:none; margin-top:6px; font-size:0.78em;"></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td data-net-tt="spec_fw">Versión Firmware</td>
+                    <td translate="no" style="word-break:break-word; font-size:0.86em;">{{ extra.firmware }}</td>
+                </tr>
+                <tr>
+                    <td data-net-tt="spec_mac">Dirección MAC</td>
+                    <td>
+                        <div class="spec-copy-row">
+                            <span class="spec-copy-val" translate="no">{{ extra.mac }}</span>
+                            {% if extra.mac and extra.mac != '-' %}
+                            <button type="button" class="btn-copy-pro" onclick="copiarTextoSpec('{{ extra.mac }}', this)" title="Copiar dirección MAC">
+                                <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                <span>Copiar</span>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td data-net-tt="spec_serial">N° de Serie (PSU/HB)</td>
+                    <td>
+                        <div class="spec-copy-row">
+                            <span class="spec-copy-val" translate="no">{{ extra.serial }}</span>
+                            {% if extra.serial and extra.serial != '-' %}
+                            <button type="button" class="btn-copy-pro" onclick="copiarTextoSpec('{{ extra.serial }}', this)" title="Copiar número de serie">
+                                <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                <span>Copiar</span>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td data-net-tt="spec_eficiencia">Eficiencia Energética</td>
+                    <td translate="no">
+                        {% if dispositivo.eficiencia %}
+                            {% set ef = dispositivo.eficiencia | float %}
+                            <b style="color:#c084fc;">{{ "%.2f"|format((ef / 1000) if ef > 1000 else ef) }} {{ ultimo.unidad_efi | default('J/TH') }}</b>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td data-net-tt="spec_cooling">Ventiladores / Hydro</td>
+                    <td translate="no" style="color:#38bdf8;">{{ ultimo.fans }}</td>
+                </tr>
+            </table>
+        </div>
+        <div class="net-footer-bar" style="font-size:0.75em; color:var(--text-muted);">
+            <span>Tiempo activo: <b style="color:var(--text-main); font-family:monospace;" translate="no">{{ ultimo.uptime }}</b></span>
+            <button type="button" class="btn-copy-pro" onclick="copiarFichaCompleta(this)" title="Copiar todos los datos técnicos para soporte">
+                <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>Copiar Ficha</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- TARJETA 2: CONFIGURACIÓN REMOTA DE RED (IP ESTÁTICA / DHCP) -->
+    <div class="info-card-pro" data-no-live-patch="1">
+        <div>
+            <div class="info-header-pro">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="info-header-title">🌐 Configuración de Red LAN</span>
+                    <span class="proto-badge-pro {{ 'dhcp' if es_dhcp else 'static' }}" id="badgeProtoRed" data-net-tt="net_proto_badge">
+                        ● Modo {{ 'DHCP' if es_dhcp else 'IP Fija' }}
+                    </span>
+                </div>
+                <button type="button" class="btn-auto-ip-pro" data-net-tt="btn_auto_ip" onclick="autoConfigurarIpFija()">
+                    ✨ Auto-Configurar IP Fija
+                </button>
+            </div>
+
+            <!-- Interruptor Visual Directo: IP Fija vs DHCP -->
+            <div class="proto-switch-section">
+                <label class="net-field-label" data-net-tt="net_proto">Protocolo IP (Toca para cambiar)</label>
+                <input type="hidden" id="net_proto" value="{{ '1' if es_dhcp else '2' }}">
+                <div class="proto-segmented-wrap">
+                    <button type="button" id="btnProtoStatic" class="btn-proto-opt {{ '' if es_dhcp else 'active-static' }}" onclick="seleccionarProtocoloRed('2', true)">
+                        📌 IP Fija (Static)
+                    </button>
+                    <button type="button" id="btnProtoDhcp" class="btn-proto-opt {{ 'active-dhcp' if es_dhcp else '' }}" onclick="seleccionarProtocoloRed('1', true)">
+                        🔄 Automática (DHCP)
+                    </button>
+                </div>
+                <div id="protoHelperHint" class="proto-helper-hint"></div>
+                <div id="routerScanPill" class="router-scan-pill">
+                    <span class="scan-pulse-dot"></span>
+                    <span id="routerScanTxt">🟢 📡 Sincronizando router local... Buscando IPs libres y celulares activos.</span>
+                </div>
+            </div>
+
+            <!-- Alerta Inteligente si la IP escrita ya está ocupada -->
+            <div id="ipConflictBanner" class="ip-conflict-banner">
+                <div id="ipConflictMsg"></div>
+                <div class="ip-conflict-actions" id="ipConflictActions"></div>
+            </div>
+
+            <div class="net-form-body">
+                <div class="net-field-group full-row">
+                    <label class="net-field-label" data-net-tt="net_host">Nombre del Equipo (Hostname)</label>
+                    <input type="text" id="net_host" value="{{ extra.hostname | default('Antminer') }}" class="input-net-pro" oninput="marcarRedEditada(this)" translate="no">
+                </div>
+
+                <div class="net-field-group">
+                    <label class="net-field-label" data-net-tt="net_ip" style="display:flex; align-items:center; justify-content:space-between;">
+                        <span>Dirección IPv4</span>
+                        <span id="ipLiveStatusBadge" class="ip-live-badge"></span>
+                    </label>
+                    <input type="text" id="net_ip" value="{{ ip }}" class="input-net-pro" oninput="marcarRedEditada(this); verificarConflictoIpConDebounce()" translate="no">
+                </div>
+
+                <div class="net-field-group">
+                    <label class="net-field-label" data-net-tt="net_mask">Máscara de Subred</label>
+                    <input type="text" id="net_mask" value="{{ extra.netmask | default('255.255.255.0') }}" class="input-net-pro" oninput="marcarRedEditada(this)" translate="no">
+                </div>
+
+                <div class="net-field-group">
+                    <label class="net-field-label" data-net-tt="net_gw">Puerta de Enlace (Router)</label>
+                    <input type="text" id="net_gw" value="{{ extra.gateway | default('192.168.0.1') }}" class="input-net-pro" oninput="marcarRedEditada(this); verificarConflictoIp()" translate="no">
+                </div>
+
+                <div class="net-field-group">
+                    <label class="net-field-label" data-net-tt="net_dns">Servidor DNS</label>
+                    <input type="text" id="net_dns" value="{{ extra.dns | default('8.8.8.8') }}" class="input-net-pro" oninput="marcarRedEditada(this)" translate="no">
+                </div>
+            </div>
+        </div>
+
+        <div class="net-footer-bar">
+            <span style="font-size:0.74em; color:var(--text-muted);" id="estadoRedMsg">
+                🔒 Evita duplicar IPs en la misma subred
+            </span>
+            <button type="button" class="btn-save-net-pro" id="btnGuardarRedPro" data-net-tt="btn_guardar_red" onclick="guardarConfiguracionRed()">
+                <span id="icoGuardarRed">💾</span>
+                <span id="txtGuardarRed">Guardar Red</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    var IPS_OCUPADAS_RED = {{ ips_ocupadas | default('[]') | safe }};
+    var MAPA_DISPOSITIVOS_RED = {{ mapa_dispositivos_red | default('{}') | safe }};
+    var AGENT_ID_MINERO = "{{ extra.agent_id | default('') }}";
+    var FARM_ID_MINERO = "{{ extra.farm_id | default('') }}";
+    var IP_ACTUAL_MINERO_RED = "{{ ip }}";
+    var GATEWAY_DETECTADO = "{{ extra.gateway | default('') }}";
+    var permitirIpForzada = false;
+
+    var SVG_COPY_ICON = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+    var SVG_CHECK_ICON = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+    const INFO_TOOLTIPS_NET = {
+        'btn_auto_ip': {
+            titulo: '✨ Auto-Configuración Inteligente (1 Clic)',
+            desc: 'Detecta automáticamente la IP de tu router (ej. 192.168.100.1), rellena la máscara y DNS, y fija una IP segura para este minero.',
+            rango: 'Ideal para principiantes — Sin cálculos manuales'
+        },
+        'hw_identidad': {
+            titulo: '🏭 Especificaciones de Fábrica',
+            desc: 'Datos físicos extraídos directamente de la tarjeta de control y las placas hash del minero.',
+            rango: 'Usa los botones Copiar para llevarlos al portapapeles'
+        },
+        'spec_modelo': {
+            titulo: '🖥️ Modelo y Algoritmo del Minero',
+            desc: 'Serie comercial detectada por el firmware (Antminer S19/S21/S23/L7/Z15, WhatsMiner M30/M50/M60).',
+            rango: 'Determina el perfil de eficiencia nominal'
+        },
+        'spec_fw': {
+            titulo: '💿 Versión de Firmware Instalada',
+            desc: 'Fecha o versión del sistema operativo interno del equipo.',
+            rango: 'Extraído vía CGI / API 4028'
+        },
+        'spec_mac': {
+            titulo: '🏷️ Dirección Física MAC (Ethernet)',
+            desc: 'Identificador único de la tarjeta de red del minero. Sirve para reservar su IP en tu router.',
+            rango: 'Toca "Copiar" para pegarla en tu router'
+        },
+        'spec_serial': {
+            titulo: '🔢 Número de Serie de Placa / Equipo',
+            desc: 'Código de serie grabado en las placas hash para control de garantía e inventario.',
+            rango: 'Toca "Copiar" para guardarlo o enviarlo a soporte'
+        },
+        'spec_eficiencia': {
+            titulo: '⚡ Eficiencia Energética Real',
+            desc: 'Relación entre los vatios consumidos y la potencia de minado producida en este instante.',
+            rango: 'S21: ~16.5 J/TH | S19k Pro: ~23 J/TH | S19: ~29.5 J/TH'
+        },
+        'spec_cooling': {
+            titulo: '🌀 Estado de Ventiladores / Agua',
+            desc: 'Muestra las revoluciones de cada turbina de enfriamiento o la temperatura del líquido en sistemas Hydro.',
+            rango: 'Falla de un ventilador detiene el minado por seguridad'
+        },
+        'net_proto_badge': {
+            titulo: '🌐 Protocolo de Asignación IP',
+            desc: 'En granjas profesionales se recomienda IP Fija (Static) para que el minero nunca cambie de dirección tras un corte de luz.',
+            rango: 'Static = IP fija permanente'
+        },
+        'net_host': {
+            titulo: '📛 Nombre del Dispositivo (Hostname)',
+            desc: 'Nombre de red con el que el minero se identifica ante el router de la granja (sin espacios).',
+            rango: 'Ejemplo: Antminer14'
+        },
+        'net_proto': {
+            titulo: '🔀 IP Fija (Static) vs Automática (DHCP)',
+            desc: 'Toca "IP Fija" para que el minero nunca cambie de IP, o "Automática (DHCP)" para que el router le asigne una sola.',
+            rango: 'Recomendado para minería: IP Fija (Static)'
+        },
+        'net_ip': {
+            titulo: '📍 Dirección IPv4 Local',
+            desc: 'Dirección IP del minero dentro de tu red LAN. Si escribes una IP ocupada, el sistema te avisará y te sugerirá una libre.',
+            rango: 'Debe estar en la misma red que tu router'
+        },
+        'net_mask': {
+            titulo: '🛡️ Máscara de Subred (Netmask)',
+            desc: 'Para redes domésticas y granjas de hasta 254 equipos siempre se deja este valor estándar.',
+            rango: 'Ejemplo estándar: 255.255.255.0'
+        },
+        'net_gw': {
+            titulo: '🚪 Puerta de Enlace (IP del Router)',
+            desc: 'Dirección IP de tu router principal (ej: 192.168.100.1 o 192.168.0.1) que le da salida a internet al minero.',
+            rango: 'Se detecta automáticamente al pulsar Auto-Configurar'
+        },
+        'net_dns': {
+            titulo: '🔎 Servidor DNS Primario',
+            desc: 'Traduce los dominios de los pools (ej: btc.viabtc.io) a su dirección IP real.',
+            rango: 'Recomendados: 8.8.8.8 (Google) o 1.1.1.1 (Cloudflare)'
+        },
+        'btn_guardar_red': {
+            titulo: '💾 Aplicar Configuración de Red en el Minero',
+            desc: 'Envía los parámetros TCP/IP al minero a través del Agente local.',
+            rango: 'Si cambias la IP, el minero responderá en la nueva dirección'
+        }
+    };
+
+    function copiarTextoSpec(txt, btnEl) {
+        if (!txt || txt === '-') return;
+        navigator.clipboard.writeText(txt).then(() => {
+            const origHtml = btnEl.innerHTML;
+            btnEl.classList.add('copied');
+            btnEl.innerHTML = `${SVG_CHECK_ICON}<span>Copiado</span>`;
+            setTimeout(() => {
+                btnEl.classList.remove('copied');
+                btnEl.innerHTML = origHtml;
+            }, 1600);
+        });
+    }
+
+    function copiarFichaCompleta(btnEl) {
+        const ficha = [
+            "Modelo: " + {{ modelo | tojson }},
+            "IP: " + {{ ip | tojson }},
+            "MAC: " + {{ (extra.mac | default('-')) | tojson }},
+            "Serie: " + {{ (extra.serial | default('-')) | tojson }},
+            "Firmware: " + {{ (extra.firmware | default('Desconocido')) | tojson }}
+        ].join('\n');
+        copiarTextoSpec(ficha, btnEl);
+    }
+
+    function aplicarDnsRapido(dnsVal) {
+        const elDns = document.getElementById('net_dns');
+        if (elDns && !elDns.disabled) {
+            elDns.value = dnsVal;
+            marcarRedEditada(elDns);
+        }
+    }
+
+    function obtenerPrefijoSubred(ipStr) {
+        const partes = (ipStr || '').trim().split('.');
+        return (partes.length === 4) ? `${partes[0]}.${partes[1]}.${partes[2]}` : '192.168.0';
+    }
+
+    function buscarSiguienteIpLibre(prefijo, desdeOcteto) {
+        const ocupadas = new Set(Array.isArray(IPS_OCUPADAS_RED) ? IPS_OCUPADAS_RED : []);
+        const gwActual = (document.getElementById('net_gw')?.value || '').trim();
+        if (gwActual) ocupadas.add(gwActual);
+        ocupadas.add(prefijo + '.1');
+        ocupadas.add(prefijo + '.254');
+
+        // Búsqueda inteligente por encima del rango DHCP habitual (.2 - .30)
+        const inicioSeguro = Math.max(35, desdeOcteto || 35);
+        for (let i = inicioSeguro; i <= 245; i++) {
+            const cand = `${prefijo}.${i}`;
+            if (!ocupadas.has(cand)) return cand;
+        }
+        for (let i = 2; i < 245; i++) {
+            const cand = `${prefijo}.${i}`;
+            if (!ocupadas.has(cand)) return cand;
+        }
+        return `${prefijo}.50`;
+    }
+
+    function autoConfigurarIpFija() {
+        permitirIpForzada = false;
+        seleccionarProtocoloRed('2', true);
+
+        const prefijo = obtenerPrefijoSubred(IP_ACTUAL_MINERO_RED);
+        let routerIp = (GATEWAY_DETECTADO && GATEWAY_DETECTADO.startsWith(prefijo + '.'))
+            ? GATEWAY_DETECTADO
+            : `${prefijo}.1`;
+
+        const ipLibre = !IPS_OCUPADAS_RED.includes(IP_ACTUAL_MINERO_RED) && IP_ACTUAL_MINERO_RED !== routerIp
+            ? IP_ACTUAL_MINERO_RED
+            : buscarSiguienteIpLibre(prefijo, 35);
+
+        const octeto = ipLibre.split('.')[3] || '50';
+        const elHost = document.getElementById('net_host');
+        const elIp = document.getElementById('net_ip');
+        const elMask = document.getElementById('net_mask');
+        const elGw = document.getElementById('net_gw');
+        const elDns = document.getElementById('net_dns');
+        const msg = document.getElementById('estadoRedMsg');
+
+        if (elHost && (!elHost.value || elHost.value === 'Antminer')) elHost.value = `Antminer-${octeto}`;
+        if (elIp) { elIp.value = ipLibre; elIp.classList.add('edited'); }
+        if (elMask) { elMask.value = '255.255.255.0'; elMask.classList.add('edited'); }
+        if (elGw) { elGw.value = routerIp; elGw.classList.add('edited'); }
+        if (elDns) { elDns.value = '8.8.8.8'; elDns.classList.add('edited'); }
+
+        verificarConflictoIpConDebounce();
+        if (msg) {
+            msg.style.color = '#00e676';
+            msg.innerText = `✨ Router ${routerIp} detectado. ¡Listo para presionar Guardar Red!`;
+        }
+    }
+
+    let timerDebounceIp = null;
+    function verificarConflictoIpConDebounce() {
+        clearTimeout(timerDebounceIp);
+        const estadoConflicto = verificarConflictoIp();
+
+        if (estadoConflicto === 'router') {
+            return;
+        }
+
+        const elIp = document.getElementById('net_ip');
+        const ipVal = (elIp?.value || '').trim();
+        if (validarFormatoIpv4(ipVal) && ipVal !== IP_ACTUAL_MINERO_RED) {
+            if (estadoConflicto !== 'occupied') {
+                actualizarBadgeLiveIp('checking');
+            }
+            timerDebounceIp = setTimeout(() => {
+                consultarDisponibilidadIpEnVivo(ipVal);
+            }, 350);
+        }
+    }
+
+    function consultarDisponibilidadIpEnVivo(ipConsultar) {
+        // Si la IP a consultar es la puerta de enlace, cancelar y mantener el aviso de router
+        const elGw = document.getElementById('net_gw');
+        const gwVal = (elGw?.value || GATEWAY_DETECTADO || '').trim();
+        if (ipConsultar === gwVal || ipConsultar.endsWith('.1') || ipConsultar.endsWith('.254')) {
+            verificarConflictoIp();
+            return;
+        }
+
+        // La verificación de red se delega 100% al servidor y al agente puente local (agente.py / app)
+        // El navegador NO sondea la red local directamente, evitando alertas de permisos del sistema operativo
+        fetch('/api/red/verificar_ip_ocupada', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ip: ipConsultar,
+                agent_id: AGENT_ID_MINERO,
+                farm_id: FARM_ID_MINERO,
+                ip_actual: IP_ACTUAL_MINERO_RED,
+                gateway: gwVal
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            const elIp = document.getElementById('net_ip');
+            if (!elIp || elIp.value.trim() !== ipConsultar) return;
+
+            // Si durante la espera la IP cambió o es la del router, no tocar el badge
+            const stConf = verificarConflictoIp();
+            if (stConf === 'router') {
+                return;
+            }
+
+            if (data.ok && data.ocupada) {
+                if (data.tipo === 'router') {
+                    verificarConflictoIp();
+                    actualizarBadgeLiveIp('err', '🛡️ Router Gateway');
+                    return;
+                }
+                if (!IPS_OCUPADAS_RED.includes(ipConsultar)) {
+                    IPS_OCUPADAS_RED.push(ipConsultar);
+                }
+                MAPA_DISPOSITIVOS_RED[ipConsultar] = {
+                    tipo: data.tipo || 'lan_device',
+                    nombre: data.nombre || 'Dispositivo en red local'
+                };
+                verificarConflictoIp();
+            } else if (data.ok && !data.ocupada) {
+                // La verificación en vivo confirmó que la IP está libre en la red (ej. tras formatear otro ASIC):
+                // limpiar cualquier registro obsoleto de IPS_OCUPADAS_RED para destrabarla al instante.
+                const idxOld = IPS_OCUPADAS_RED.indexOf(ipConsultar);
+                if (idxOld !== -1) IPS_OCUPADAS_RED.splice(idxOld, 1);
+                delete MAPA_DISPOSITIVOS_RED[ipConsultar];
+
+                const resFin = verificarConflictoIp();
+                if (resFin === 'router') {
+                    return;
+                }
+                if (data.minero_offline) {
+                    actualizarBadgeLiveIp('ok', '🟢 Libre (Anterior apagado)');
+                } else {
+                    actualizarBadgeLiveIp('ok', '🟢 100% Libre');
+                }
+            }
+        })
+        .catch(() => {});
+    }
+
+    function actualizarBadgeLiveIp(estado, texto) {
+        const badge = document.getElementById('ipLiveStatusBadge');
+        if (!badge) return;
+        badge.className = 'ip-live-badge ' + estado;
+        if (estado === 'checking') {
+            badge.innerHTML = '<svg class="spinner-icon-pro" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" opacity="0.25"></circle><path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>Comprobando<span class="dots-loading"><span>.</span><span>.</span><span>.</span></span>';
+        } else {
+            badge.innerHTML = texto || '';
+        }
+        badge.style.display = (estado === 'none' || (!texto && estado !== 'checking')) ? 'none' : 'inline-flex';
+    }
+
+    function mostrarAvisoEscaneoRouter() {
+        const pill = document.getElementById('routerScanPill');
+        const txt = document.getElementById('routerScanTxt');
+        if (pill && txt) {
+            const gw = (document.getElementById('net_gw')?.value || GATEWAY_DETECTADO || '192.168.0.1');
+            txt.innerHTML = `🟢 📡 <b>Escaneando red en este router (${gw})...</b> Sincronizando dispositivos en red local.`;
+            pill.style.display = 'inline-flex';
+            pill.style.opacity = '1';
+        }
+
+        // Enviar orden real de escaneo al agente de este router
+        fetch('/api/escaner/iniciar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                agent_id: AGENT_ID_MINERO,
+                farm_id: FARM_ID_MINERO
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            setTimeout(() => {
+                const urlResultados = FARM_ID_MINERO ? `/api/escaner/resultados?farm_id=${encodeURIComponent(FARM_ID_MINERO)}` : '/api/escaner/resultados';
+                fetch(urlResultados)
+                .then(r => r.json())
+                .then(res => {
+                    if (res && res.descubiertos && Array.isArray(res.descubiertos)) {
+                        res.descubiertos.forEach(d => {
+                            if (d.ip && d.ip !== IP_ACTUAL_MINERO_RED) {
+                                if (!IPS_OCUPADAS_RED.includes(d.ip)) {
+                                    IPS_OCUPADAS_RED.push(d.ip);
+                                }
+                                const esAsic = (d.es_asic === 1);
+                                MAPA_DISPOSITIVOS_RED[d.ip] = {
+                                    tipo: esAsic ? 'minero' : 'celular_pc',
+                                    nombre: d.modelo || (esAsic ? 'Minero ASIC' : 'Dispositivo LAN (iPhone/Celular/PC)')
+                                };
+                            }
+                        });
+                        verificarConflictoIpConDebounce();
+                    }
+                })
+                .catch(() => {});
+            }, 2200);
+        })
+        .catch(() => {});
+
+        verificarConflictoIpConDebounce();
+        setTimeout(() => {
+            if (pill) {
+                pill.style.opacity = '0';
+                pill.style.transition = 'opacity 0.6s ease';
+                setTimeout(() => { pill.style.display = 'none'; pill.style.opacity = '1'; }, 600);
+            }
+        }, 5000);
+    }
+
+    function verificarConflictoIp() {
+        const proto = document.getElementById('net_proto')?.value || '2';
+        const elIp = document.getElementById('net_ip');
+        const elGw = document.getElementById('net_gw');
+        const banner = document.getElementById('ipConflictBanner');
+        const msgDiv = document.getElementById('ipConflictMsg');
+        const actDiv = document.getElementById('ipConflictActions');
+
+        if (!elIp || !banner || proto === '1') {
+            if (banner) banner.style.display = 'none';
+            if (elIp) elIp.classList.remove('conflict');
+            actualizarBadgeLiveIp('none', '');
+            return false;
+        }
+
+        const ipVal = elIp.value.trim();
+        const gwVal = (elGw?.value || '').trim();
+        const prefijo = obtenerPrefijoSubred(gwVal || IP_ACTUAL_MINERO_RED);
+        const octActual = parseInt(ipVal.split('.')[3] || '35') || 35;
+        const sugerida = buscarSiguienteIpLibre(prefijo, octActual + 1);
+
+        const esRouter = (ipVal && (
+            ipVal === gwVal ||
+            (GATEWAY_DETECTADO && ipVal === GATEWAY_DETECTADO) ||
+            ipVal.endsWith('.1') ||
+            ipVal.endsWith('.254')
+        ));
+
+        if (esRouter) {
+            elIp.classList.add('conflict');
+            banner.style.display = 'block';
+            msgDiv.innerHTML = `🛡️ <b>Conflicto con la Puerta de Enlace:</b> La dirección <code>${ipVal}</code> pertenece a tu router. No se le puede asignar a un minero.`;
+            actDiv.innerHTML = `<button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Libre)</button>`;
+            actualizarBadgeLiveIp('err', '🛡️ Router Gateway');
+            return 'router';
+        }
+
+        if (ipVal !== IP_ACTUAL_MINERO_RED && IPS_OCUPADAS_RED.includes(ipVal) && !permitirIpForzada) {
+            elIp.classList.add('conflict');
+            banner.style.display = 'block';
+
+            const dispInfo = MAPA_DISPOSITIVOS_RED[ipVal] || {};
+            const esMinero = (dispInfo.tipo === 'minero' || (dispInfo.nombre && dispInfo.nombre.toLowerCase().includes('minero')));
+            const nomDisp = dispInfo.nombre || 'Dispositivo en red local';
+
+            if (esMinero) {
+                msgDiv.innerHTML = `⛏️ <b>IP ocupada por otro minero:</b><br>La dirección <code>${ipVal}</code> ya está asignada a <b>${nomDisp}</b> en este router.`;
+                actualizarBadgeLiveIp('err', '⛏️ Minero en uso');
+            } else {
+                msgDiv.innerHTML = `🔴 <b>IP en uso en tu red local:</b><br>La dirección <code>${ipVal}</code> ya está asignada a un dispositivo activo en tu red (móvil, Smart TV, equipo domótico o PC). Si se la asignas a este ASIC, habrá un conflicto de IP y ambos perderán conexión.`;
+                actualizarBadgeLiveIp('err', '🔴 IP Ocupada');
+            }
+
+            actDiv.innerHTML = `
+                <button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Libre recomendada)</button>
+                <button type="button" class="btn-force-ip" onclick="forzarIpOcupada('${ipVal}')">⚠️ Forzar asignación</button>
+            `;
+            return 'occupied';
+        }
+
+        elIp.classList.remove('conflict');
+        banner.style.display = 'none';
+        if (validarFormatoIpv4(ipVal)) {
+            actualizarBadgeLiveIp('ok', '🟢 IP Libre');
+        } else {
+            actualizarBadgeLiveIp('none', '');
+        }
+        return false;
+    }
+
+    function aplicarIpSugerida(ipNueva) {
+        permitirIpForzada = false;
+        const elIp = document.getElementById('net_ip');
+        if (elIp) {
+            elIp.value = ipNueva;
+            marcarRedEditada(elIp);
+            verificarConflictoIp();
+        }
+        const msg = document.getElementById('estadoRedMsg');
+        if (msg) {
+            msg.style.color = '#00e676';
+            msg.innerText = `✅ IP libre ${ipNueva} asignada. Presiona Guardar Red.`;
+        }
+    }
+
+    function forzarIpOcupada(ipVal) {
+        permitirIpForzada = true;
+        verificarConflictoIp();
+        const msg = document.getElementById('estadoRedMsg');
+        if (msg) {
+            msg.style.color = '#ffb300';
+            msg.innerText = `⚠️ Modo forzado para ${ipVal}: tras guardar, reinicia tu router para liberar la IP.`;
+        }
+    }
+
+    function seleccionarProtocoloRed(valor, fueClicUsuario) {
+        const inpProto = document.getElementById('net_proto');
+        if (inpProto) inpProto.value = valor;
+
+        const esDhcp = (valor === '1');
+        const btnStatic = document.getElementById('btnProtoStatic');
+        const btnDhcp = document.getElementById('btnProtoDhcp');
+        const hint = document.getElementById('protoHelperHint');
+        const badge = document.getElementById('badgeProtoRed');
+        const btnGuardar = document.getElementById('btnGuardarRedPro');
+        const txtGuardar = document.getElementById('txtGuardarRed');
+        const icoGuardar = document.getElementById('icoGuardarRed');
+        const estadoMsg = document.getElementById('estadoRedMsg');
+
+        if (btnStatic) btnStatic.className = 'btn-proto-opt' + (esDhcp ? '' : ' active-static');
+        if (btnDhcp) btnDhcp.className = 'btn-proto-opt' + (esDhcp ? ' active-dhcp' : '');
+
+        if (badge) {
+            badge.className = 'proto-badge-pro ' + (esDhcp ? 'dhcp' : 'static');
+            badge.innerText = esDhcp ? '● Modo DHCP' : '● Modo IP Fija';
+        }
+        if (hint) {
+            hint.innerHTML = esDhcp
+                ? '🔄 <b>Modo Automático (DHCP):</b> El router asignará IP, máscara y DNS de forma automática. Presiona <b>"Aplicar Modo DHCP"</b> abajo para confirmar.'
+                : '📌 <b>Recomendado:</b> El minero conservará siempre esta misma IP fija permanente aunque se corte la luz o se reinicie el router.';
+        }
+
+        ['net_ip', 'net_mask', 'net_gw', 'net_dns'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.disabled = esDhcp;
+        });
+
+        verificarConflictoIpConDebounce();
+
+        if (fueClicUsuario) {
+            if (!esDhcp) {
+                mostrarAvisoEscaneoRouter();
+            }
+            if (btnGuardar) btnGuardar.classList.add('unsaved-pulse');
+            if (icoGuardar) icoGuardar.innerText = esDhcp ? '⚡' : '💾';
+            if (txtGuardar) txtGuardar.innerText = esDhcp ? 'Aplicar Modo DHCP' : 'Aplicar IP Fija';
+            if (estadoMsg) {
+                estadoMsg.style.color = esDhcp ? '#c084fc' : '#38bdf8';
+                estadoMsg.innerText = esDhcp
+                    ? '🔄 DHCP seleccionado. Presiona "Aplicar Modo DHCP" para guardar.'
+                    : '📌 IP Fija seleccionada. Presiona "Aplicar IP Fija" para guardar.';
+            }
+        }
+    }
+
+    function marcarRedEditada(inputEl) {
+        if (inputEl && inputEl.id === 'net_ip') permitirIpForzada = false;
+        if (inputEl) inputEl.classList.add('edited');
+        const btn = document.getElementById('btnGuardarRedPro');
+        const txt = document.getElementById('txtGuardarRed');
+        const ico = document.getElementById('icoGuardarRed');
+        const proto = document.getElementById('net_proto')?.value || '2';
+        if (btn) btn.classList.add('unsaved-pulse');
+        if (ico) ico.innerText = (proto === '1') ? '⚡' : '💾';
+        if (txt) txt.innerText = (proto === '1') ? 'Aplicar Modo DHCP' : 'Aplicar Cambios de Red';
+    }
+
+    function validarFormatoIpv4(ipStr) {
+        const regex = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+        return regex.test((ipStr || '').trim());
+    }
+
+    function guardarConfiguracionRed() {
+        const host = (document.getElementById('net_host')?.value || 'Antminer').trim();
+        const proto = document.getElementById('net_proto')?.value || '2';
+        const nip = (document.getElementById('net_ip')?.value || '').trim();
+        const mask = (document.getElementById('net_mask')?.value || '').trim();
+        const gw = (document.getElementById('net_gw')?.value || '').trim();
+        const dns = (document.getElementById('net_dns')?.value || '8.8.8.8').trim();
+
+        if (proto === '2') {
+            if (!validarFormatoIpv4(nip) || !validarFormatoIpv4(mask) || !validarFormatoIpv4(gw)) {
+                alert('⚠️ Verifica que la Dirección IP, Máscara de Subred y Puerta de Enlace tengan un formato IPv4 válido (ej: 192.168.0.14).');
+                return;
+            }
+            const conflicto = verificarConflictoIp();
+            if (conflicto === 'router') {
+                alert('⛔ No puedes usar la misma IP del router. Toca el botón verde para usar una IP libre.');
+                return;
+            }
+            if (conflicto === 'occupied') {
+                alert('⚠️ Esa IP ya está ocupada. Elige la IP libre sugerida o toca "Forzar" en el aviso rojo.');
+                return;
+            }
+        }
+
+        const btn = document.getElementById('btnGuardarRedPro');
+        const ico = document.getElementById('icoGuardarRed');
+        const txt = document.getElementById('txtGuardarRed');
+        const msg = document.getElementById('estadoRedMsg');
+
+        if (btn) btn.disabled = true;
+        if (ico) ico.innerText = '⏳';
+        if (txt) txt.innerText = 'Aplicando...';
+        if (msg) {
+            msg.style.color = 'var(--accent-blue-light)';
+            msg.innerText = (proto === '1') ? '⏳ Enviando orden DHCP al minero...' : '⏳ Aplicando IP Fija en el minero...';
+        }
+
+        const urlCmd = `/cmd/{{ ip }}/set_network?host=${encodeURIComponent(host)}&proto=${encodeURIComponent(proto)}&nip=${encodeURIComponent(nip)}&mask=${encodeURIComponent(mask)}&gw=${encodeURIComponent(gw)}&dns=${encodeURIComponent(dns)}&farm=${encodeURIComponent('{{ extra.farm_id | default("") }}')}&agent=${encodeURIComponent('{{ extra.agent_id | default("") }}')}`;
+
+        fetch(urlCmd, {
+            method: 'GET',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => {
+            if (!r.ok) throw new Error('Error de red');
+            document.querySelectorAll('.input-net-pro.edited').forEach(el => el.classList.remove('edited'));
+            if (typeof window.emgEmitirCambioGlobal === 'function') {
+                window.emgEmitirCambioGlobal('red');
+            }
+            if (btn) {
+                btn.classList.remove('unsaved-pulse');
+                btn.disabled = false;
+            }
+            if (ico) ico.innerText = '✅';
+            if (txt) txt.innerText = (proto === '1') ? '¡DHCP Aplicado!' : '¡Red Guardada!';
+            if (msg) {
+                if (proto === '1') {
+                    msg.style.color = '#00e676';
+                    msg.innerText = '✅ Minero cambiado a DHCP automático. El router le asignará IP en ~20s.';
+                } else if (nip && nip !== IP_ACTUAL_MINERO_RED) {
+                    msg.style.color = '#00e676';
+                    msg.innerText = `✅ Nueva IP ${nip} asignada. Redirigiendo en 15s...`;
+                    setTimeout(() => {
+                        const dst = `/minero/${encodeURIComponent(nip)}`;
+                        window.location.href = (window._emgSupUrl ? window._emgSupUrl(dst) : dst);
+                    }, 15000);
+                } else {
+                    msg.style.color = '#00e676';
+                    msg.innerText = '✅ Configuración de IP Fija guardada con éxito.';
+                }
+            }
+            setTimeout(() => {
+                if (ico) ico.innerText = '💾';
+                if (txt) txt.innerText = 'Guardar Red';
+            }, 4500);
+        })
+        .catch(err => {
+            if (btn) btn.disabled = false;
+            if (ico) ico.innerText = '⚠️';
+            if (txt) txt.innerText = 'Error';
+            if (msg) {
+                msg.style.color = '#ff5252';
+                msg.innerText = '⚠️ No se pudo enviar la orden de red. Revisa la conexión con el servidor.';
+            }
+            setTimeout(() => {
+                if (ico) ico.innerText = '💾';
+                if (txt) txt.innerText = 'Guardar Red';
+            }, 4500);
+        });
+    }
+
+    // Exponer todas las funciones a window para garantizar que los onclick de HTML siempre las encuentren
+    window.copiarTextoSpec = copiarTextoSpec;
+    window.copiarFichaCompleta = copiarFichaCompleta;
+    window.aplicarDnsRapido = aplicarDnsRapido;
+    window.obtenerPrefijoSubred = obtenerPrefijoSubred;
+    window.buscarSiguienteIpLibre = buscarSiguienteIpLibre;
+    window.autoConfigurarIpFija = autoConfigurarIpFija;
+    window.verificarConflictoIp = verificarConflictoIp;
+    window.aplicarIpSugerida = aplicarIpSugerida;
+    window.forzarIpOcupada = forzarIpOcupada;
+    window.seleccionarProtocoloRed = seleccionarProtocoloRed;
+    window.marcarRedEditada = marcarRedEditada;
+    window.validarFormatoIpv4 = validarFormatoIpv4;
+    window.guardarConfiguracionRed = guardarConfiguracionRed;
+
+    function copiarClaveAsicSpec(btn) {
+        const clave = btn ? (btn.getAttribute('data-cred-pass') || '') : '';
+        if (typeof copiarTextoSpec === 'function') {
+            copiarTextoSpec(clave, btn);
+        }
+    }
+
+    function toggleEditarCredAsic() {
+        const box = document.getElementById('boxEditCredAsic');
+        if (!box) return;
+        const abrir = box.style.display === 'none' || !box.style.display;
+        box.style.display = abrir ? 'block' : 'none';
+        const msg = document.getElementById('msgCredSpec');
+        if (msg) msg.style.display = 'none';
+        if (abrir) {
+            const p = document.getElementById('inpCredPassSpec');
+            if (p) { p.focus(); p.select(); }
+        }
+    }
+
+    async function guardarCredencialesInfoAsic() {
+        const uEl = document.getElementById('inpCredUserSpec');
+        const pEl = document.getElementById('inpCredPassSpec');
+        const btn = document.getElementById('btnGuardarCredSpec');
+        const msg = document.getElementById('msgCredSpec');
+        const usuario = (uEl ? uEl.value : '').trim() || 'root';
+        const password = pEl ? pEl.value.trim() : '';
+
+        if (!password) {
+            if (msg) {
+                msg.style.display = 'block';
+                msg.style.color = '#f87171';
+                msg.textContent = 'Escribe la contraseña actual del ASIC.';
+            }
+            return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+        if (msg) { msg.style.display = 'block'; msg.style.color = '#38bdf8'; msg.textContent = 'Probando acceso en el ASIC...'; }
+
+        try {
+            const r = await fetch(`/api/minero/${encodeURIComponent(IP_ACTUAL_MINERO_RED)}/credenciales`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ usuario, password })
+            });
+            const j = await r.json().catch(() => ({ ok: false }));
+            if (r.ok && j.ok) {
+                const valEl = document.getElementById('specCredValText');
+                const copyBtn = document.getElementById('btnCopyCredAsic');
+                const bdg = document.getElementById('specCredBadge');
+                if (valEl) valEl.textContent = `${j.cred_user} / ${j.cred_pass}`;
+                if (copyBtn) copyBtn.setAttribute('data-cred-pass', j.cred_pass);
+                if (bdg) bdg.style.display = j.cred_custom ? 'inline-flex' : 'none';
+                if (msg) {
+                    msg.style.display = 'block';
+                    msg.style.color = '#34d399';
+                    msg.textContent = '✅ ' + (j.msg || 'Contraseña verificada y guardada.');
+                }
+                setTimeout(() => {
+                    const box = document.getElementById('boxEditCredAsic');
+                    if (box) box.style.display = 'none';
+                }, 1200);
+            } else {
+                if (msg) {
+                    msg.style.display = 'block';
+                    msg.style.color = '#f87171';
+                    msg.textContent = '❌ ' + (j.msg || 'Contraseña incorrecta.');
+                }
+            }
+        } catch (e) {
+            if (msg) {
+                msg.style.display = 'block';
+                msg.style.color = '#f87171';
+                msg.textContent = '❌ Error de conexión al verificar.';
+            }
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Verificar y Guardar'; }
+        }
+    }
+    window.copiarClaveAsicSpec = copiarClaveAsicSpec;
+    window.toggleEditarCredAsic = toggleEditarCredAsic;
+    window.guardarCredencialesInfoAsic = guardarCredencialesInfoAsic;
+
+    function inicializarVistaRed() {
+        try {
+            const valInp = document.getElementById('net_proto')?.value || '2';
+            seleccionarProtocoloRed(valInp, false);
+        } catch (e) {
+            console.error('Error al inicializar protocolo de red:', e);
+        }
+
+        try {
+            const btnStatic = document.getElementById('btnProtoStatic');
+            const btnDhcp = document.getElementById('btnProtoDhcp');
+            if (btnStatic) {
+                btnStatic.onclick = function(e) {
+                    if (e) e.preventDefault();
+                    seleccionarProtocoloRed('2', true);
+                };
+            }
+            if (btnDhcp) {
+                btnDhcp.onclick = function(e) {
+                    if (e) e.preventDefault();
+                    seleccionarProtocoloRed('1', true);
+                };
+            }
+        } catch (e) {
+            console.error('Error al enlazar botones de red:', e);
+        }
+
+        try {
+            document.querySelectorAll('[data-net-tt]').forEach(el => {
+                const key = el.getAttribute('data-net-tt');
+                const info = INFO_TOOLTIPS_NET[key];
+                if (!info) return;
+
+                el.addEventListener('mouseenter', function() {
+                    if (typeof mostrarSmartTooltip === 'function') {
+                        mostrarSmartTooltip(el, info);
+                    }
+                });
+                el.addEventListener('mouseleave', function() {
+                    if (typeof ocultarSmartTooltip === 'function') {
+                        ocultarSmartTooltip();
+                    }
+                });
+                el.addEventListener('click', function(e) {
+                    if (el.tagName !== 'BUTTON' && typeof mostrarSmartTooltip === 'function') {
+                        e.stopPropagation();
+                        mostrarSmartTooltip(el, info);
+                    }
+                });
+            });
+        } catch (e) {
+            console.error('Error al enlazar tooltips de red:', e);
+        }
+    }
+
+    window.inicializarVistaRed = inicializarVistaRed;
+
+    // Ejecutar de inmediato y también asegurar en DOMContentLoaded
+    inicializarVistaRed();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', inicializarVistaRed);
+    }
+
+    // Disparar sincronización silenciosa del router local con el agente puente al abrir la vista
+    setTimeout(() => {
+        try {
+            if (typeof mostrarAvisoEscaneoRouter === 'function') {
+                mostrarAvisoEscaneoRouter();
+            }
+        } catch (_) {}
+    }, 400);
+</script>

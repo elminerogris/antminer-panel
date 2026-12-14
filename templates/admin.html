@@ -1,0 +1,1429 @@
+{% extends "layout.html" %}
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<style>
+    .adm-top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 18px;
+        padding: 16px 20px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    }
+    .adm-top-left {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+    }
+    .adm-top-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #38bdf8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .adm-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        margin-bottom: 18px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+    .adm-card-hdr {
+        padding: 13px 16px;
+        background: var(--bg-well-soft);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 0.96em;
+    }
+    .adm-hdr-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .adm-flash {
+        background: rgba(0, 230, 118, 0.12);
+        border: 1px solid rgba(0, 230, 118, 0.45);
+        color: var(--accent-green);
+        padding: 11px 15px;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        font-size: 0.86em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .adm-warn-bar {
+        background: rgba(255, 179, 0, 0.14);
+        border: 1px solid rgba(255, 179, 0, 0.45);
+        color: var(--accent-gold);
+        padding: 10px 14px;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        font-size: 0.84em;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .adm-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+    .ak-box {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 14px 15px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
+    }
+    .ak-lbl {
+        font-size: 0.72em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .ak-val { font-size: 1.42em; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; margin-top: 6px; color: var(--text-main); }
+    .ak-sub { font-size: 0.73em; color: var(--text-muted); margin-top: 4px; font-family: monospace; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .db-bar-bg { width: 100%; height: 6px; background: var(--border-subtle); border-radius: 999px; overflow: hidden; margin-top: 7px; }
+    .db-bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Selector Segmented Control de Capa GPS */
+    .gps-subbar {
+        padding: 8px 16px;
+        background: var(--bg-well);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .gps-segmented {
+        display: inline-flex;
+        background: var(--bg-well-deep);
+        border: 1px solid var(--border-color);
+        border-radius: 999px;
+        padding: 3px;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+    .gps-seg-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text-muted);
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-size: 0.76em;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.15s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .gps-seg-btn:hover { color: var(--text-main); }
+    .gps-seg-btn.active {
+        background: rgba(51, 102, 255, 0.22);
+        border-color: #3b82f6;
+        color: var(--accent-blue-light);
+    }
+    .gps-seg-btn.active.real-mode {
+        background: rgba(16, 185, 129, 0.20);
+        border-color: #10b981;
+        color: #34d399;
+    }
+    .gps-seg-btn.active.cmp-mode {
+        background: rgba(245, 158, 11, 0.20);
+        border-color: #f59e0b;
+        color: #fbbf24;
+    }
+
+    /* Mapa NOC adaptable al tema */
+    .map-wrapper {
+        position: relative;
+        width: 100%;
+        height: 410px;
+        background: var(--bg-input);
+    }
+    .map-wrapper.fullscreen {
+        position: fixed;
+        inset: 0;
+        height: 100vh !important;
+        z-index: 9998;
+    }
+    #globalFarmsMap { width: 100%; height: 100%; background: var(--bg-input); z-index: 1; }
+    #globalFarmsMap.noc-dark-tiles .leaflet-tile-pane {
+        filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%) saturate(85%);
+    }
+    .leaflet-control-zoom a {
+        background: var(--bg-card) !important;
+        color: var(--text-main) !important;
+        border-color: var(--border-color) !important;
+    }
+    .leaflet-control-zoom a:hover {
+        background: var(--hover-bg) !important;
+        color: var(--text-main) !important;
+    }
+    .leaflet-control-attribution {
+        background: var(--bg-tooltip) !important;
+        color: var(--text-muted) !important;
+    }
+    .leaflet-control-attribution a { color: var(--accent-blue-light) !important; }
+
+    .map-controls-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .map-pill-btn {
+        background: var(--bg-well-deep);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        padding: 4px 9px;
+        border-radius: 6px;
+        font-size: 0.76em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.15s;
+    }
+    .map-pill-btn:hover { color: var(--text-main); border-color: #3b82f6; }
+    .map-pill-btn.active {
+        background: rgba(51, 102, 255, 0.22);
+        border-color: #3b82f6;
+        color: var(--accent-blue-light);
+    }
+    .map-pill-btn.drag-on {
+        background: rgba(255, 179, 0, 0.22);
+        border-color: #ffb300;
+        color: var(--accent-gold);
+    }
+    .map-hud {
+        position: absolute;
+        bottom: 12px;
+        left: 12px;
+        z-index: 500;
+        background: var(--bg-tooltip);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-family: monospace;
+        font-size: 0.78em;
+        color: var(--text-main);
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        pointer-events: none;
+        box-shadow: var(--shadow-card);
+    }
+
+    /* Pin Ovalado 2 Niveles */
+    .farm-pin-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transform: translate(-50%, -100%);
+        pointer-events: auto;
+    }
+    .farm-pin-owner {
+        background: var(--bg-tooltip);
+        color: var(--text-main);
+        border: 1px solid rgba(96, 165, 250, 0.55);
+        border-radius: 6px;
+        padding: 2px 7px;
+        font-family: 'Segoe UI', sans-serif;
+        font-size: 10.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        margin-bottom: 3px;
+        box-shadow: var(--shadow-card);
+    }
+    .farm-pin-owner.real-border { border-color: #10b981; }
+    .farm-pin-owner span {
+        color: var(--accent-blue-light);
+        font-family: monospace;
+        margin-left: 3px;
+    }
+    .farm-pin-oval {
+        display: flex;
+        align-items: stretch;
+        overflow: hidden;
+        border-radius: 14px;
+        border: 2px solid #ffffff;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        font-family: monospace;
+        font-size: 11px;
+        font-weight: 800;
+        min-width: 56px;
+        height: 22px;
+    }
+    .farm-pin-oval.alert-pulse { animation: pinPulse 1.6s infinite; }
+    .fpo-left {
+        flex: 1;
+        background: #00e676;
+        color: #05140c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 7px;
+    }
+    .fpo-left.zero { background: #334155; color: #cbd5e1; }
+    .fpo-right {
+        flex: 1;
+        background: #ff5252;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 7px;
+        border-left: 1px solid rgba(0, 0, 0, 0.35);
+    }
+    .fpo-right.zero { background: #334155; color: #cbd5e1; }
+    .farm-pin-tip {
+        width: 0;
+        height: 0;
+        border-left: 6px solid transparent;
+        border-right: 6px solid transparent;
+        border-top: 7px solid #ffffff;
+        margin-top: -1px;
+    }
+
+    /* Pin secundario GPS Real en modo Comparar */
+    .real-ghost-pin {
+        background: rgba(16, 185, 129, 0.92);
+        color: #041b11;
+        border: 2px solid #ffffff;
+        border-radius: 10px;
+        padding: 2px 7px;
+        font-family: monospace;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 12px rgba(16, 185, 129, 0.75);
+    }
+
+    .cluster-badge {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 13px;
+        color: #fff;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 14px rgba(0, 0, 0, 0.5);
+    }
+    .cluster-badge.alert-pulse { animation: pinPulse 1.6s infinite; }
+    @keyframes pinPulse {
+        0% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.85); }
+        70% { box-shadow: 0 0 0 12px rgba(255, 82, 82, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0); }
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+        background: var(--bg-card) !important;
+        color: var(--text-main) !important;
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        box-shadow: var(--shadow-card) !important;
+    }
+    .leaflet-control-layers {
+        background: var(--bg-tooltip) !important;
+        color: var(--text-main) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 7px !important;
+    }
+    .popup-badge-src {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 5px;
+        font-size: 10px;
+        font-family: monospace;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    .popup-asics-list {
+        margin-top: 7px;
+        padding-top: 6px;
+        border-top: 1px solid var(--border-subtle);
+        max-height: 135px;
+        overflow-y: auto;
+        font-family: monospace;
+        font-size: 11px;
+    }
+    .popup-asic-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2px 0;
+        border-bottom: 1px dashed var(--border-subtle);
+    }
+
+    .adm-grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 860px) { .adm-grid-2 { grid-template-columns: 1fr; } }
+
+    .adm-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .adm-swipe-hint {
+        display: none;
+        padding: 7px 14px;
+        font-size: 0.72em;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-well);
+        align-items: center;
+        gap: 5px;
+    }
+    .adm-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .adm-table { width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 0.83em; }
+    .adm-table th {
+        text-align: left; padding: 10px 12px; font-size: 0.72em; text-transform: uppercase;
+        color: var(--text-muted); background: var(--bg-well-soft); border-bottom: 1px solid var(--border-color);
+    }
+    .adm-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+    .adm-table tbody tr:hover { background: var(--hover-bg); }
+
+    .adm-input, .adm-select {
+        background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main);
+        padding: 7px 10px; border-radius: 7px; font-family: monospace; font-size: 0.86em; outline: none;
+        box-sizing: border-box;
+    }
+    .adm-input:focus, .adm-select:focus { border-color: #3b82f6; }
+
+    .btn-adm {
+        background: rgba(51, 102, 255, 0.14); border: 1px solid rgba(59, 130, 246, 0.45); color: var(--accent-blue-light);
+        padding: 6px 11px; border-radius: 999px; font-weight: 700; font-size: 0.80em; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 5px; text-decoration: none; transition: all 0.16s ease;
+    }
+    .btn-adm:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) {
+        .btn-adm:hover { background: #2563eb; color: #fff; }
+        .btn-adm.green:hover { background: #059669; color: #fff; }
+        .btn-adm.gold:hover { background: #d97706; color: #fff; }
+        .btn-adm.purple:hover { background: #7c3aed; color: #fff; }
+        .btn-adm.red:hover { background: #dc2626; color: #fff; }
+    }
+    .btn-adm.green { background: rgba(0, 230, 118, 0.12); border-color: rgba(0, 230, 118, 0.45); color: var(--accent-green); }
+    .btn-adm.gold { background: rgba(255, 179, 0, 0.14); border-color: rgba(255, 179, 0, 0.45); color: var(--accent-gold); }
+    .btn-adm.purple { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.5); color: #d8b4fe; }
+    .btn-adm.red { background: rgba(255, 82, 82, 0.12); border-color: rgba(255, 82, 82, 0.4); color: var(--accent-red); }
+
+    .pill-plan { padding: 3px 9px; border-radius: 999px; font-size: 0.75em; font-weight: 700; font-family: monospace; display: inline-flex; align-items: center; }
+    .pill-pro { background: rgba(0, 230, 118, 0.14); color: var(--accent-green); border: 1px solid rgba(0, 230, 118, 0.4); }
+    .pill-free { background: rgba(148, 153, 176, 0.14); color: var(--text-muted); border: 1px solid var(--border-color); }
+    .pill-susp { background: rgba(255, 82, 82, 0.18); color: #ff8a80; border: 1px solid rgba(255, 82, 82, 0.45); }
+
+    .adm-purple-txt { color: #d8b4fe; }
+    .nota-privada-chip {
+        margin-top: 4px; font-size: 0.78em; color: var(--accent-gold);
+        background: rgba(255, 179, 0, 0.10); border: 1px solid rgba(255, 179, 0, 0.25);
+        border-radius: 6px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 4px;
+        max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Modales */
+    .adm-modal-bg {
+        display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px);
+        z-index: 9999; align-items: center; justify-content: center; padding: 14px;
+    }
+    .adm-modal {
+        background: var(--bg-card); border: 1px solid rgba(59, 130, 246, 0.45); border-radius: 12px;
+        padding: 20px; width: 100%; max-width: 450px; box-shadow: var(--shadow-card);
+        max-height: 92vh; overflow-y: auto; box-sizing: border-box;
+    }
+    .adm-field { margin-bottom: 12px; }
+    .adm-field label { display: block; font-size: 0.74em; color: var(--text-muted); font-weight: bold; text-transform: uppercase; margin-bottom: 5px; }
+    .adm-field input, .adm-field select, .adm-field textarea { width: 100%; }
+
+    :root[data-theme="light"] .adm-top-ico { background: rgba(2, 132, 199, 0.12); border-color: rgba(2, 132, 199, 0.3); color: #0284c7; }
+    :root[data-theme="light"] .gps-seg-btn.active.real-mode { color: #047857; }
+    :root[data-theme="light"] .gps-seg-btn.active.cmp-mode { color: #b45309; }
+    :root[data-theme="light"] .btn-adm.purple { color: #6d28d9; background: rgba(124, 58, 237, 0.10); }
+    :root[data-theme="light"] .btn-adm.purple:hover { color: #fff; background: #6d28d9; }
+    :root[data-theme="light"] .pill-susp { color: #b91c1c; }
+    :root[data-theme="light"] .adm-purple-txt { color: #7e22ce !important; }
+    :root[data-theme="light"] .popup-badge-real { color: #047857 !important; }
+
+    @media (max-width: 768px) {
+        .adm-top-bar { padding: 14px; }
+        .adm-top-ico { width: 30px; height: 30px; border-radius: 8px; }
+        .adm-input, .adm-select { font-size: 16px; }
+        .adm-filter-bar { width: 100%; }
+        #admSearchInput { width: 100% !important; min-width: 0 !important; flex: 1 1 100%; }
+        .map-wrapper { height: 320px; }
+        .adm-swipe-hint { display: flex; }
+    }
+    @media (max-width: 480px) {
+        .adm-kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .ak-val { font-size: 1.22em; }
+    }
+</style>
+
+<div class="adm-top-bar">
+    <div class="adm-top-left">
+        <span class="adm-top-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <div>
+            <h2 style="margin:0; font-size:1.3em; font-weight:800; letter-spacing:-0.25px; color:var(--text-main);">Panel Admin Global</h2>
+            <div style="font-size:0.8em; color:var(--text-muted); margin-top:2px;">Control de clientes, granjas activas, mapa NOC y PostgreSQL</div>
+        </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <a href="/ajustes" class="btn-adm" style="text-decoration:none; font-size:0.80em; {{ 'color:var(--accent-green); border-color:rgba(0, 230, 118, 0.4); background:rgba(0, 230, 118, 0.1);' if admin_totp_activo else 'color:var(--accent-gold); border-color:rgba(255, 179, 0, 0.4); background:rgba(255, 179, 0, 0.1);' }}" title="Gestionar seguridad, 2FA y dispositivos en Ajustes">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>{{ '2FA Activo' if admin_totp_activo else '2FA Inactivo' }}</span>
+        </a>
+        <button type="button" class="btn-adm" onclick="window.location.reload()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Actualizar</span>
+        </button>
+    </div>
+</div>
+
+{% if msg %}
+<div class="adm-flash">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span>{{ msg }}</span>
+</div>
+{% endif %}
+
+{% if por_vencer %}
+<div class="adm-warn-bar">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <b>Planes Pro por vencer (≤ 3 días):</b>
+    {% for pv in por_vencer %}
+        <span style="margin-left:8px; font-family:monospace;"><b>{{ pv.username }}</b> ({{ pv.dias }}d · {{ pv.fecha }})</span>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% set db_color = '#ff5252' if stats.db_pct >= 85 else ('#ffb300' if stats.db_pct >= 70 else '#00e676') %}
+
+<!-- 1. KPIs GLOBALES DE LA PLATAFORMA -->
+<div class="adm-kpis" translate="no">
+    <div class="ak-box">
+        <div class="ak-lbl">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Usuarios</span>
+        </div>
+        <div class="ak-val">{{ stats.usuarios }}</div>
+        <div class="ak-sub">{{ stats.pro }} cuentas Pro</div>
+    </div>
+    <div class="ak-box">
+        <div class="ak-lbl">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/></svg>
+            <span>Granjas</span>
+        </div>
+        <div class="ak-val" style="color:var(--accent-cyan);">{{ stats.granjas }}</div>
+        <div class="ak-sub">Ubicaciones activas</div>
+    </div>
+    <div class="ak-box">
+        <div class="ak-lbl">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/></svg>
+            <span>ASICs Totales</span>
+        </div>
+        <div class="ak-val" style="color:var(--accent-blue-light);">{{ stats.mineros }}</div>
+        <div class="ak-sub"><span style="color:var(--accent-green);">{{ stats.mineros_online }} on</span> · <span style="color:var(--accent-red);">{{ stats.mineros_offline }} off</span></div>
+    </div>
+    <div class="ak-box">
+        <div class="ak-lbl">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Hashrate Global</span>
+        </div>
+        <div class="ak-val adm-purple-txt">{{ stats.hashrate_global }} <span style="font-size:0.55em; color:var(--text-muted);">TH/s</span></div>
+        <div class="ak-sub">BTC / SHA-256</div>
+    </div>
+    <div class="ak-box">
+        <div class="ak-lbl">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>Saldo / Bonus</span>
+        </div>
+        <div class="ak-val" style="color:var(--accent-green);">${{ "%.2f"|format(stats.saldo_total) }}</div>
+        <div class="ak-sub">Promo: ${{ "%.2f"|format(stats.bonus_total) }} USDT</div>
+    </div>
+    <div class="ak-box">
+        <div class="ak-lbl">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            <span>PostgreSQL</span>
+        </div>
+        <div class="ak-val" style="color:{{ db_color }};">{{ "%.2f"|format(stats.db_mb) }} <span style="font-size:0.55em; color:var(--text-muted);">MB</span></div>
+        <div class="db-bar-bg"><div class="db-bar-fill" style="width:{{ stats.db_pct }}%; background:{{ db_color }};"></div></div>
+        <div class="ak-sub">{{ "{:,}".format(stats.hist_filas) }} filas hist. ({{ stats.db_pct }}%)</div>
+    </div>
+</div>
+
+<!-- 2. MAPA MUNDIAL OSCURO NOC DE GRANJAS Y ASICS -->
+<div class="adm-card" id="mapSectionCard">
+    <div class="adm-card-hdr">
+        <span class="adm-hdr-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Mapa Global de Granjas y ASICs</span>
+        </span>
+        <div class="map-controls-bar">
+            <button type="button" class="map-pill-btn active" id="mf-all" onclick="filtrarMapa('all')">Todos</button>
+            <button type="button" class="map-pill-btn" id="mf-online" onclick="filtrarMapa('online')">Online</button>
+            <button type="button" class="map-pill-btn" id="mf-offline" onclick="filtrarMapa('offline')">Con Offline</button>
+            <button type="button" class="map-pill-btn" id="mf-hot" onclick="filtrarMapa('hot')">Calientes</button>
+            <button type="button" class="map-pill-btn" id="btnMoverPin" onclick="toggleModoMoverPin()" title="Arrastra los pines a su ubicación exacta">Mover Pin</button>
+            <button type="button" class="map-pill-btn" onclick="recentrarMapa()" title="Encuadrar todas las granjas">Recentrar</button>
+            <button type="button" class="map-pill-btn" id="btnMapFs" onclick="toggleMapaFullscreen()" title="Pantalla completa">⛶</button>
+        </div>
+    </div>
+    <div class="gps-subbar">
+        <div class="gps-segmented">
+            <button type="button" class="gps-seg-btn active" id="gpsMode-cliente" onclick="cambiarModoGps('cliente')">GPS Cliente (Clima)</button>
+            <button type="button" class="gps-seg-btn" id="gpsMode-real" onclick="cambiarModoGps('real')">GPS Real (Agente)</button>
+            <button type="button" class="gps-seg-btn" id="gpsMode-comparar" onclick="cambiarModoGps('comparar')">Comparar</button>
+        </div>
+        <span id="gpsModeDesc" style="font-size:0.76em; color:var(--text-muted);">
+            Mostrando ubicación oficial configurada por el cliente (prioridad para clima).
+        </span>
+    </div>
+    <div class="map-wrapper" id="mapWrapper">
+        <div id="globalFarmsMap" class="noc-dark-tiles"></div>
+        <div class="map-hud" translate="no">
+            <span>Online: <b style="color:var(--accent-green);">{{ stats.mineros_online }}</b></span>
+            <span>Offline: <b style="color:var(--accent-red);">{{ stats.mineros_offline }}</b></span>
+            <span><b class="adm-purple-txt">{{ stats.hashrate_global }} TH/s</b></span>
+            <span id="hudDragStatus" style="display:none; color:var(--accent-gold);">Modo Mover Pin activo</span>
+        </div>
+    </div>
+</div>
+
+<!-- SEGUNDA APP BETA TEST (REPOSITORIO INDEPENDIENTE) -->
+<div class="adm-card" style="margin-bottom:18px; border-color:rgba(0, 196, 180, 0.4);">
+    <div class="adm-card-hdr" style="background:rgba(0, 196, 180, 0.08); color:#00c4b4;">
+        <span class="adm-hdr-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+            <span>App Beta: El Minero Gris Beta (Canal Independiente)</span>
+        </span>
+        <span style="font-size:0.74em; background:#00c4b4; color:#000; padding:2px 9px; border-radius:999px; font-weight:800;">CANAL VIA-BTC</span>
+    </div>
+    <div style="padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+        <div style="font-size:0.84em; color:var(--text-muted); max-width:650px; line-height:1.5;">
+            Esta es la app beta con el rediseño nativo estilo ViaBTC compilada desde su repositorio aislado. Se instala en tu celular junto a la app principal sin reemplazarla ni afectarla.
+        </div>
+        <a href="/descargar_apk_beta" style="background:#00c4b4; border:1px solid #00e5d2; color:#000; font-weight:bold; padding:9px 16px; text-decoration:none; border-radius:999px; white-space:nowrap; display:inline-flex; align-items:center; gap:7px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Descargar APK Beta (.apk)</span>
+        </a>
+    </div>
+</div>
+
+<!-- 3. ANUNCIO GLOBAL + LIMPIEZA MANUAL DE BD -->
+<div class="adm-grid-2">
+    <div class="adm-card" style="margin-bottom:0;">
+        <div class="adm-card-hdr">
+            <span class="adm-hdr-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span>Anuncio Global (visible para todos los clientes)</span>
+            </span>
+        </div>
+        <div style="padding:14px 16px;">
+            <form method="POST" action="/admin" style="display:flex; gap:8px; flex-wrap:wrap; margin:0;">
+                <input type="hidden" name="accion" value="guardar_anuncio">
+                <input type="text" name="anuncio_global" class="adm-input" style="flex:1; min-width:200px;" value="{{ anuncio_actual }}" placeholder="Ej: Nueva versión APK disponible en Ajustes (dejar vacío para ocultar)">
+                <button type="submit" class="btn-emg-save" style="display:inline-flex; align-items:center; gap:6px;"
+                        data-save-title="Guardar y Publicar Anuncio"
+                        data-save-desc="Guarda este mensaje y lo muestra en la barra superior de todos los usuarios conectados al panel."
+                        data-save-note="Déjalo vacío y guarda para ocultar el anuncio">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                    <span>Publicar</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    <div class="adm-card" style="margin-bottom:0;">
+        <div class="adm-card-hdr">
+            <span class="adm-hdr-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                <span>Mantenimiento de Base de Datos</span>
+            </span>
+        </div>
+        <div style="padding:14px 16px;">
+            <form method="POST" action="/admin" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0;" onsubmit="return confirm('¿Eliminar registros de historial antiguos y mineros huérfanos?');">
+                <input type="hidden" name="accion" value="limpiar_bd_manual">
+                <span style="font-size:0.80em; color:var(--text-muted);">Borrar historial ></span>
+                <select name="dias_retencion" class="adm-select">
+                    <option value="30" selected>30 días</option>
+                    <option value="15">15 días</option>
+                    <option value="7">7 días</option>
+                </select>
+                <button type="submit" class="btn-adm gold">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Limpiar Ahora</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 4. GESTIÓN TOTAL DE USUARIOS -->
+<div class="adm-card">
+    <div class="adm-card-hdr">
+        <span class="adm-hdr-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Control Total de Usuarios y Clientes ({{ usuarios|length }})</span>
+        </span>
+        <div class="adm-filter-bar">
+            <input type="text" id="admSearchInput" class="adm-input" style="width:235px;" placeholder="Buscar usuario, correo, nota..." oninput="filtrarTablaUsuarios()">
+            <select id="admFilterSelect" class="adm-select" onchange="filtrarTablaUsuarios()">
+                <option value="all">Todos</option>
+                <option value="pro">Solo Pro</option>
+                <option value="free">Solo Gratis</option>
+                <option value="susp">Suspendidos</option>
+                <option value="exp">Por vencer (≤3d)</option>
+            </select>
+        </div>
+    </div>
+    <div class="adm-swipe-hint">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Desliza horizontalmente para ver la tabla completa</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="adm-scroll">
+        <table class="adm-table" id="admUsersTable">
+            <thead>
+                <tr>
+                    <th>Usuario / Correo / Nota</th>
+                    <th>Registro / Últ. Conexión</th>
+                    <th>Plan / Límite</th>
+                    <th>ASICs / TH/s</th>
+                    <th>Genera Minando</th>
+                    <th>Saldo / Crédito Promo</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in usuarios %}
+                <tr data-search="{{ (u.username ~ ' ' ~ (u.email or '') ~ ' ' ~ (u.notas_admin or ''))|lower }}"
+                    data-plan="{{ 'pro' if u.plan == 'Pro' else 'free' }}"
+                    data-susp="{{ '1' if u.suspendido else '0' }}"
+                    data-exp="{{ '1' if (u.pro_dias is not none and u.pro_dias > 0 and u.pro_dias <= 3) else '0' }}">
+                    <td translate="no">
+                        <b>{{ u.username }}</b>
+                        <div style="font-size:0.80em; color:var(--text-muted);">{{ u.email or 'Sin correo' }}</div>
+                        {% if u.notas_admin %}
+                        <div class="nota-privada-chip" title="{{ u.notas_admin }}">{{ u.notas_admin }}</div>
+                        {% endif %}
+                    </td>
+                    <td style="font-family:monospace; color:var(--text-muted);" translate="no">
+                        <div>{{ u.fecha_registro or '-' }}</div>
+                        <div style="font-size:0.78em; color:var(--text-muted);">{{ (u.ultima_conexion or 'Sin ingreso')[:16] }}</div>
+                    </td>
+                    <td>
+                        <span class="pill-plan {{ 'pill-pro' if u.plan == 'Pro' else 'pill-free' }}">{{ u.plan }}</span>
+                        {% if u.suspendido %}
+                        <span class="pill-plan pill-susp">SUSPENDIDO</span>
+                        {% endif %}
+                        {% if u.pro_dias is not none and u.pro_dias > 0 %}
+                        <div class="adm-purple-txt" style="font-size:0.78em; font-family:monospace; margin-top:3px;">
+                            {{ u.pro_dias }}d · {{ u.limite_efectivo }} eq.
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td style="font-family:monospace;" translate="no">
+                        <b>{{ u.online_mineros }}/{{ u.total_mineros }}</b> eq.
+                        <div style="font-size:0.80em; color:var(--accent-blue-light);">{{ u.hashrate_btc }} TH/s</div>
+                    </td>
+                    <td style="font-family:monospace;" translate="no">
+                        <b style="color:var(--accent-green);">${{ "%.2f"|format(u.gen_dia) }}/d</b>
+                        <div style="font-size:0.80em; color:var(--text-muted);">~${{ "%.0f"|format(u.gen_mes) }}/mes</div>
+                    </td>
+                    <td style="font-family:monospace;" translate="no">
+                        <b style="color:var(--accent-cyan);">${{ "%.2f"|format(u.saldo or 0) }}</b>
+                        {% if u.saldo_bonus and u.saldo_bonus > 0 %}
+                        <div style="font-size:0.80em; color:var(--accent-gold);">Promo: ${{ "%.2f"|format(u.saldo_bonus) }}</div>
+                        {% endif %}
+                        <div style="font-size:0.76em; color:var(--text-muted);">Dep: ${{ "%.2f"|format(u.total_dep) }} · Mes: -${{ "%.2f"|format(u.gasto_mes) }}</div>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                            {% if u.total_mineros > 0 %}
+                            <button type="button" class="btn-adm" onclick="volarAGranjaUsuario('{{ u.username }}')" title="Ubicar granja en el mapa" aria-label="Ubicar en mapa">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            </button>
+                            {% endif %}
+                            <a href="/admin/soporte/{{ u.id }}" class="btn-adm gold" title="Entrar al panel de este cliente para editar sus Antminers">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                                <span>Soporte</span>
+                            </a>
+                            <button type="button" class="btn-adm green" onclick="abrirModalSaldo({{ u.id }}, '{{ u.username }}', {{ u.saldo or 0 }}, {{ u.saldo_bonus or 0 }})">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                <span>Saldo</span>
+                            </button>
+                            {% if u.username.lower() != 'admin' %}
+                            <button type="button" class="btn-adm purple" onclick="abrirModalRegalarPro({{ u.id }}, '{{ u.username }}')">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
+                                <span>Pro</span>
+                            </button>
+                            {% endif %}
+                            <button type="button" class="btn-adm" onclick="abrirModalEditar({{ u.id }}, '{{ u.username }}', '{{ u.email or '' }}', '{{ u.plan }}', {{ u.suspendido or 0 }}, {{ (u.notas_admin or '')|tojson }})">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                <span>Editar</span>
+                            </button>
+                            {% if u.username.lower() != 'admin' %}
+                            <form method="POST" action="/admin" style="margin:0;" onsubmit="return confirm('¿Eliminar permanentemente la cuenta {{ u.username }} y todos sus mineros?');">
+                                <input type="hidden" name="accion" value="eliminar_usuario">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <button type="submit" class="btn-adm red" title="Eliminar cuenta" aria-label="Eliminar cuenta">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 5. HISTORIAL DE DEPÓSITOS Y GASTOS -->
+<div class="adm-card">
+    <div class="adm-card-hdr">
+        <span class="adm-hdr-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Historial de Depósitos, Bonos, Regalos Pro y Gastos ({{ movimientos|length }})</span>
+        </span>
+    </div>
+    <div class="adm-swipe-hint">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Desliza horizontalmente para ver la tabla completa</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="adm-scroll">
+        <table class="adm-table" style="min-width:620px;">
+            <thead>
+                <tr>
+                    <th>Fecha (UTC)</th>
+                    <th>Usuario</th>
+                    <th>Tipo</th>
+                    <th>Monto (USDT)</th>
+                    <th>Nota</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if movimientos %}
+                    {% for mv in movimientos %}
+                    <tr>
+                        <td style="font-family:monospace; color:var(--text-muted);" translate="no">{{ mv.fecha }}</td>
+                        <td style="font-weight:bold;" translate="no">{{ mv.username }}</td>
+                        <td style="text-transform:uppercase; font-family:monospace; font-size:0.85em;">{{ mv.tipo }}</td>
+                        <td class="{{ 'adm-purple-txt' if mv.tipo == 'regalo_pro' else '' }}" style="font-family:monospace; font-weight:bold;{{ '' if mv.tipo == 'regalo_pro' else (' color:var(--accent-green);' if mv.monto >= 0 else ' color:var(--accent-red);') }}" translate="no">
+                            {% if mv.tipo == 'regalo_pro' %}
+                                REGALO PRO
+                            {% else %}
+                                {{ '+' if mv.monto >= 0 else '-' }}${{ "%.2f"|format(mv.monto|abs) }}
+                            {% endif %}
+                        </td>
+                        <td>{{ mv.nota or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">Sin movimientos registrados todavía.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL: EDITAR USUARIO + CLAVE TEMPORAL + NOTAS PRIVADAS -->
+<div id="modalEditarUsr" class="adm-modal-bg" onclick="if(event.target===this) this.style.display='none'">
+    <div class="adm-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <b style="font-size:1.05em; display:inline-flex; align-items:center; gap:7px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                <span>Editar Cuenta</span>
+            </b>
+            <button type="button" onclick="document.getElementById('modalEditarUsr').style.display='none'" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;" aria-label="Cerrar">✕</button>
+        </div>
+        <form method="POST" action="/admin">
+            <input type="hidden" name="accion" value="editar_usuario_completo">
+            <input type="hidden" name="user_id" id="ed_uid">
+            <div class="adm-field">
+                <label>Nombre de Usuario</label>
+                <input type="text" name="username" id="ed_user" class="adm-input" required>
+            </div>
+            <div class="adm-field">
+                <label>Correo Electrónico</label>
+                <input type="email" name="email" id="ed_email" class="adm-input" placeholder="cliente@correo.com">
+            </div>
+            <div class="adm-field">
+                <label>Nueva Contraseña / Clave Temporal</label>
+                <div style="display:flex; gap:6px;">
+                    <input type="text" name="nueva_password" id="ed_pass" class="adm-input" placeholder="Dejar vacío para no cambiar">
+                    <button type="button" class="btn-adm gold" onclick="generarClaveTemporal()" style="white-space:nowrap;">Temporal</button>
+                </div>
+                <div id="tempPassHint" style="font-size:0.75em; color:var(--accent-green); margin-top:4px; display:none;"></div>
+            </div>
+            <div class="adm-field">
+                <label>Plan</label>
+                <select name="plan" id="ed_plan" class="adm-select">
+                    <option value="Gratis">Gratis</option>
+                    <option value="Pro">Pro</option>
+                </select>
+            </div>
+            <div class="adm-field">
+                <label>Nota Privada (solo visible para Admin)</label>
+                <textarea name="notas_admin" id="ed_notas" class="adm-input" rows="2" placeholder="Ej: Pagó por Binance Pay, WhatsApp +591..."></textarea>
+            </div>
+            <div class="adm-field" style="display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" name="suspendido" id="ed_susp" value="1" style="width:16px; height:16px; accent-color:#ff5252;">
+                <label for="ed_susp" style="margin:0; cursor:pointer; color:var(--accent-red);">Suspender acceso de esta cuenta</label>
+            </div>
+            <button type="submit" class="btn-emg-save" style="width:100%; padding:9px 14px; display:inline-flex; align-items:center; justify-content:center; gap:6px;"
+                    data-save-title="Guardar Cambios de Usuario"
+                    data-save-desc="Guarda plan, estado de suspensión, contraseña temporal o nota administrativa de esta cuenta."
+                    data-save-note="Aplica inmediatamente al guardar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                <span>Guardar Cambios</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: SUMAR / RESTAR SALDO Y CRÉDITO PROMOCIONAL -->
+<div id="modalSaldoUsr" class="adm-modal-bg" onclick="if(event.target===this) this.style.display='none'">
+    <div class="adm-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <b style="font-size:1.05em; display:inline-flex; align-items:center; gap:7px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span>Saldo / Crédito Promo — <span id="sal_uname"></span></span>
+            </b>
+            <button type="button" onclick="document.getElementById('modalSaldoUsr').style.display='none'" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;" aria-label="Cerrar">✕</button>
+        </div>
+        <div style="font-size:0.82em; color:var(--text-muted); margin-bottom:12px;">
+            Saldo real: <b id="sal_actual" style="color:var(--accent-green);"></b> ·
+            Promo: <b id="sal_bonus_actual" style="color:var(--accent-gold);"></b>
+        </div>
+        <form method="POST" action="/admin">
+            <input type="hidden" name="accion" value="movimiento_saldo">
+            <input type="hidden" name="user_id" id="sal_uid">
+            <div class="adm-field">
+                <label>Tipo de Movimiento</label>
+                <select name="tipo_mov" class="adm-select">
+                    <option value="bonus">Regalar Crédito Promocional (No reembolsable)</option>
+                    <option value="deposito">+ Depósito Real (Sumar saldo USDT)</option>
+                    <option value="gasto">- Cobro Mensual / Gasto (Restar saldo)</option>
+                    <option value="retiro">- Ajuste / Retiro (Restar saldo)</option>
+                    <option value="quitar_bonus">- Descontar Crédito Promocional</option>
+                </select>
+            </div>
+            <div class="adm-field">
+                <label>Monto (USDT)</label>
+                <input type="number" step="0.01" min="0.01" name="monto" class="adm-input" placeholder="Ej: 10.00" required>
+            </div>
+            <div class="adm-field">
+                <label>Nota / Referencia</label>
+                <input type="text" name="nota" class="adm-input" placeholder="Ej: Bono de bienvenida / Pago USDT TRC20">
+            </div>
+            <button type="submit" class="btn-adm green" style="width:100%; justify-content:center; padding:10px;">Registrar Movimiento</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: REGALAR DÍAS DE PLAN PRO CON LÍMITE DE MÁQUINAS -->
+<div id="modalRegalarPro" class="adm-modal-bg" onclick="if(event.target===this) this.style.display='none'">
+    <div class="adm-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <b style="font-size:1.05em; display:inline-flex; align-items:center; gap:7px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
+                <span>Regalar Plan Pro — <span id="pro_uname"></span></span>
+            </b>
+            <button type="button" onclick="document.getElementById('modalRegalarPro').style.display='none'" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;" aria-label="Cerrar">✕</button>
+        </div>
+        <div style="font-size:0.80em; color:var(--text-muted); margin-bottom:12px;">
+            Activa Plan Pro temporal. Al vencer la fecha, la cuenta vuelve automáticamente a Plan Gratis.
+        </div>
+        <form method="POST" action="/admin">
+            <input type="hidden" name="accion" value="regalar_pro">
+            <input type="hidden" name="user_id" id="pro_uid">
+            <div class="adm-field">
+                <label>Días de Plan Pro</label>
+                <input type="number" min="1" max="3650" name="dias_pro" class="adm-input" value="15" required>
+            </div>
+            <div class="adm-field">
+                <label>Límite de Máquinas (Mínimo 3)</label>
+                <input type="number" min="3" max="5000" name="limite_mineros" class="adm-input" value="10" required>
+            </div>
+            <div class="adm-field">
+                <label>Motivo / Nota</label>
+                <input type="text" name="nota" class="adm-input" placeholder="Ej: Prueba gratis cliente nuevo">
+            </div>
+            <button type="submit" class="btn-adm purple" style="width:100%; justify-content:center; padding:10px;">Activar Regalo Pro</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const GRANJAS_DATA = {{ mapa_granjas | tojson if mapa_granjas is defined else (mapa_granjas_json | default('[]')) }};
+    const USERS_ID_MAP = {
+        {% for u in usuarios %}{{ u.username|tojson }}: {{ u.id }}{% if not loop.last %},{% endif %}{% endfor %}
+    };
+    let admMap = null;
+    let admClusterGroup = null;
+    let admCompareLayer = null;
+    let admMarkersByOwner = {};
+    let admAllBounds = [];
+    let filtroMapaActual = 'all';
+    let modoGpsMapa = 'cliente';
+    let modoMoverPin = false;
+
+    function abrirModalEditar(id, username, email, plan, susp, notas) {
+        const esAdmin = (String(username || '').toLowerCase() === 'admin');
+        document.getElementById('ed_uid').value = id;
+        document.getElementById('ed_user').value = username;
+        document.getElementById('ed_user').readOnly = esAdmin;
+        document.getElementById('ed_email').value = email;
+        document.getElementById('ed_pass').value = '';
+        document.getElementById('tempPassHint').style.display = 'none';
+        document.getElementById('ed_plan').value = plan;
+        document.getElementById('ed_notas').value = notas || '';
+        document.getElementById('ed_susp').checked = (susp === 1);
+        document.getElementById('ed_susp').disabled = esAdmin;
+        document.getElementById('modalEditarUsr').style.display = 'flex';
+    }
+
+    function generarClaveTemporal() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let suf = '';
+        for (let i = 0; i < 6; i++) {
+            suf += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        const clave = 'EMG-' + suf;
+        const inp = document.getElementById('ed_pass');
+        const hint = document.getElementById('tempPassHint');
+        if (inp) inp.value = clave;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(clave).catch(() => {});
+        }
+        if (hint) {
+            hint.innerText = '✅ Clave temporal generada y copiada: ' + clave + ' (recuerda pulsar Guardar Cambios)';
+            hint.style.display = 'block';
+        }
+    }
+
+    function abrirModalSaldo(id, username, saldo, bonus) {
+        document.getElementById('sal_uid').value = id;
+        document.getElementById('sal_uname').innerText = username;
+        document.getElementById('sal_actual').innerText = '$' + Number(saldo).toFixed(2) + ' USDT';
+        document.getElementById('sal_bonus_actual').innerText = '$' + Number(bonus || 0).toFixed(2) + ' USDT';
+        document.getElementById('modalSaldoUsr').style.display = 'flex';
+    }
+
+    function abrirModalRegalarPro(id, username) {
+        document.getElementById('pro_uid').value = id;
+        document.getElementById('pro_uname').innerText = username;
+        document.getElementById('modalRegalarPro').style.display = 'flex';
+    }
+
+    function filtrarTablaUsuarios() {
+        const q = (document.getElementById('admSearchInput').value || '').trim().toLowerCase();
+        const f = document.getElementById('admFilterSelect').value || 'all';
+        const rows = document.querySelectorAll('#admUsersTable tbody tr');
+        rows.forEach(tr => {
+            const txt = tr.getAttribute('data-search') || '';
+            const pl = tr.getAttribute('data-plan') || 'free';
+            const sp = tr.getAttribute('data-susp') || '0';
+            const ex = tr.getAttribute('data-exp') || '0';
+
+            let okSearch = !q || txt.includes(q);
+            let okFilter = (
+                f === 'all' ||
+                (f === 'pro' && pl === 'pro') ||
+                (f === 'free' && pl === 'free') ||
+                (f === 'susp' && sp === '1') ||
+                (f === 'exp' && ex === '1')
+            );
+            tr.style.display = (okSearch && okFilter) ? '' : 'none';
+        });
+    }
+
+    function construirListaAsicsPopup(asics) {
+        if (!Array.isArray(asics) || asics.length === 0) return '';
+        let html = '<div class="popup-asics-list">';
+        asics.forEach(a => {
+            if (a.online) {
+                html += `<div class="popup-asic-row">
+                    <span>🟢 ${a.ip}</span>
+                    <span style="color:var(--accent-green);">${a.hr} ${a.unidad} · ${a.temp}°C</span>
+                </div>`;
+            } else {
+                html += `<div class="popup-asic-row">
+                    <span>🔴 ${a.ip}</span>
+                    <span style="color:var(--accent-red);">OFFLINE</span>
+                </div>`;
+            }
+        });
+        html += '</div>';
+        return html;
+    }
+
+    function cambiarModoGps(modo) {
+        modoGpsMapa = modo;
+        const bCli = document.getElementById('gpsMode-cliente');
+        const bReal = document.getElementById('gpsMode-real');
+        const bCmp = document.getElementById('gpsMode-comparar');
+        const desc = document.getElementById('gpsModeDesc');
+
+        if (bCli) bCli.className = 'gps-seg-btn' + (modo === 'cliente' ? ' active' : '');
+        if (bReal) bReal.className = 'gps-seg-btn' + (modo === 'real' ? ' active real-mode' : '');
+        if (bCmp) bCmp.className = 'gps-seg-btn' + (modo === 'comparar' ? ' active cmp-mode' : '');
+
+        if (desc) {
+            if (modo === 'cliente') desc.innerText = 'Mostrando ubicación oficial configurada por el cliente (prioridad para clima).';
+            else if (modo === 'real') desc.innerText = 'Mostrando ubicación real detectada por el Agente (APK / Wi-Fi / IP).';
+            else desc.innerText = 'Auditoría: línea punteada conecta el GPS del Cliente con el GPS Real (si difieren ≥ 0.5 km).';
+        }
+        renderizarMarcadoresMapa(filtroMapaActual);
+    }
+
+    function renderizarMarcadoresMapa(filtro) {
+        if (!admMap || !admClusterGroup) return;
+        filtroMapaActual = filtro;
+        admClusterGroup.clearLayers();
+        if (admCompareLayer) admCompareLayer.clearLayers();
+        admMarkersByOwner = {};
+        admAllBounds = [];
+
+        GRANJAS_DATA.forEach(g => {
+            const useReal = (modoGpsMapa === 'real');
+            const lat = useReal ? (g.real_lat || g.lat) : g.lat;
+            const lon = useReal ? (g.real_lon || g.lon) : g.lon;
+            if (!lat || !lon) return;
+
+            if (filtro === 'online' && g.online <= 0) return;
+            if (filtro === 'offline' && g.offline <= 0) return;
+            if (filtro === 'hot' && g.temp_max < 75) return;
+
+            const tieneAlerta = (g.offline > 0 || g.temp_max >= 85 || g.cuarentena > 0);
+            const iconoPref = useReal ? '🛰️' : '👤';
+            const icon = L.divIcon({
+                className: '',
+                html: `
+                    <div class="farm-pin-wrap">
+                        <div class="farm-pin-owner ${useReal ? 'real-border' : ''}">${iconoPref} ${g.owner}<span>· ${g.total}</span></div>
+                        <div class="farm-pin-oval ${tieneAlerta ? 'alert-pulse' : ''}">
+                            <div class="fpo-left ${g.online === 0 ? 'zero' : ''}">${g.online}</div>
+                            <div class="fpo-right ${g.offline === 0 ? 'zero' : ''}">${g.offline}</div>
+                        </div>
+                        <div class="farm-pin-tip"></div>
+                    </div>
+                `,
+                iconSize: [0, 0],
+                iconAnchor: [0, 0]
+            });
+
+            const marker = L.marker([lat, lon], {
+                icon: icon,
+                farmData: g,
+                draggable: (modoMoverPin && !useReal)
+            });
+
+            const badgeOrigen = useReal
+                ? `<span class="popup-badge-src popup-badge-real" style="background:rgba(16,185,129,0.16);color:#34d399;border:1px solid #10b981;">🛰️ Real: ${g.real_source || 'IP Pública'}</span>`
+                : (g.gps_manual
+                    ? `<span class="popup-badge-src" style="background:rgba(59,130,246,0.16);color:var(--accent-blue-light);border:1px solid #3b82f6;">📍 Fijado por Cliente</span>`
+                    : `<span class="popup-badge-src" style="background:rgba(148,163,184,0.16);color:var(--text-secondary);border:1px solid #64748b;">🌐 Auto: ${g.real_source || 'IP Pública'}</span>`);
+
+            const desvHtml = (g.desviacion_km && g.desviacion_km >= 0.5)
+                ? `<div style="font-size:11px; color:var(--accent-gold); margin-top:3px;">⚠️ Desviación: <b>${g.desviacion_km} km</b> vs GPS Real (${g.real_source})</div>`
+                : '';
+
+            const climaHtml = (g.clima_ext !== null && g.clima_ext !== undefined)
+                ? ` · 🌤️ <b>${g.clima_ext}°C ext.</b>`
+                : '';
+
+            const uid = USERS_ID_MAP[g.owner];
+            const btnSoporteHtml = uid
+                ? `<a href="/admin/soporte/${uid}" class="btn-adm gold" style="flex:1; justify-content:center;">🛠️ Soporte (${g.owner})</a>`
+                : '';
+            const btnDelGranjaHtml = g.farm_id
+                ? `<button type="button" class="btn-adm red" style="justify-content:center;" onclick="eliminarGranjaAdminEnc('${encodeURIComponent(g.owner)}','${encodeURIComponent(g.farm_id)}','${encodeURIComponent(g.nombre || g.ciudad || g.farm_id)}')" title="Eliminar esta granja y sus registros">🗑️</button>`
+                : '';
+            const btnsPopupHtml = (btnSoporteHtml || btnDelGranjaHtml)
+                ? `<div style="margin-top:8px; display:flex; gap:6px;">${btnSoporteHtml}${btnDelGranjaHtml}</div>`
+                : '';
+
+            const tituloGranja = g.nombre ? `${g.nombre} (${g.ciudad})` : g.ciudad;
+            const estadoColor = (g.color === '#00e676') ? 'var(--accent-green)' : ((g.color === '#ff5252') ? 'var(--accent-red)' : 'var(--accent-gold)');
+
+            marker.bindPopup(`
+                <div style="font-family:sans-serif; font-size:12px; line-height:1.5; min-width:235px;">
+                    ${badgeOrigen}
+                    <div style="font-weight:bold; font-size:13px; margin-bottom:2px; color:var(--accent-blue-light);">🏭 ${tituloGranja}</div>
+                    <div style="font-family:monospace; font-size:11px; color:var(--text-muted); margin-bottom:5px;">Subred: ${g.subred}${g.farm_id ? ' · ' + g.farm_id : ''}</div>
+                    👤 Dueño: <b>${g.owner}</b> · Total: <b>${g.total} ASICs</b><br>
+                    🟢 En línea: <b style="color:var(--accent-green);">${g.online}</b> · 🔴 Offline: <b style="color:var(--accent-red);">${g.offline}</b><br>
+                    ⚡ Hashrate: <b class="adm-purple-txt">${g.hashrate} TH/s</b> · 🌡️ <b>${g.temp_max}°C</b>${climaHtml}<br>
+                    Estado: <b style="color:${estadoColor};">${g.estado_txt}</b>
+                    ${desvHtml}
+                    ${construirListaAsicsPopup(g.asics)}
+                    ${btnsPopupHtml}
+                </div>
+            `);
+
+            marker.on('dragend', function(ev) {
+                const pos = ev.target.getLatLng();
+                g.lat = Number(pos.lat.toFixed(6));
+                g.lon = Number(pos.lng.toFixed(6));
+                g.gps_manual = true;
+                fetch('/api/guardar_gps', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        lat: g.lat,
+                        lon: g.lon,
+                        ciudad: g.ciudad,
+                        pais: g.pais || 'Bolivia',
+                        owner: g.owner,
+                        subred: g.subred,
+                        farm_id: g.farm_id || ''
+                    })
+                }).then(() => {
+                    if (typeof mostrarLayoutToast === 'function') {
+                        mostrarLayoutToast('📍 Ubicación exacta guardada para ' + g.owner);
+                    }
+                }).catch(() => {});
+            });
+
+            admClusterGroup.addLayer(marker);
+            if (!admMarkersByOwner[g.owner]) {
+                admMarkersByOwner[g.owner] = marker;
+            }
+            admAllBounds.push([lat, lon]);
+
+            // En modo Comparar, dibujar línea punteada y pin fantasma hacia GPS Real si difiere >= 0.5 km
+            if (modoGpsMapa === 'comparar' && admCompareLayer && g.real_lat && g.real_lon && g.desviacion_km >= 0.5) {
+                const linea = L.polyline([[g.lat, g.lon], [g.real_lat, g.real_lon]], {
+                    color: '#fbbf24',
+                    weight: 2,
+                    dashArray: '6, 6',
+                    opacity: 0.85
+                });
+                const ghostIcon = L.divIcon({
+                    className: '',
+                    html: `<div class="real-ghost-pin">🛰️ Real (${g.desviacion_km} km)</div>`,
+                    iconSize: [0, 0],
+                    iconAnchor: [0, 0]
+                });
+                const ghostMarker = L.marker([g.real_lat, g.real_lon], { icon: ghostIcon });
+                ghostMarker.bindPopup(`
+                    <div style="font-family:sans-serif; font-size:12px;">
+                        <b style="color:#34d399;">🛰️ GPS Real del Agente</b><br>
+                        👤 Cliente: <b>${g.owner}</b><br>
+                        Fuente: <b>${g.real_source || 'IP Pública'}</b><br>
+                        Distancia al pin del cliente: <b>${g.desviacion_km} km</b>
+                    </div>
+                `);
+                admCompareLayer.addLayer(linea);
+                admCompareLayer.addLayer(ghostMarker);
+                admAllBounds.push([g.real_lat, g.real_lon]);
+            }
+        });
+    }
+
+    function toggleModoMoverPin() {
+        modoMoverPin = !modoMoverPin;
+        if (modoMoverPin && modoGpsMapa === 'real') {
+            cambiarModoGps('cliente');
+        }
+        const btn = document.getElementById('btnMoverPin');
+        const hud = document.getElementById('hudDragStatus');
+        if (btn) btn.classList.toggle('drag-on', modoMoverPin);
+        if (hud) hud.style.display = modoMoverPin ? 'inline' : 'none';
+        renderizarMarcadoresMapa(filtroMapaActual);
+    }
+
+    function filtrarMapa(tipo) {
+        ['all', 'online', 'offline', 'hot'].forEach(k => {
+            const btn = document.getElementById('mf-' + k);
+            if (btn) btn.classList.toggle('active', k === tipo);
+        });
+        renderizarMarcadoresMapa(tipo);
+    }
+
+    function recentrarMapa() {
+        if (!admMap) return;
+        if (admAllBounds.length === 1) {
+            admMap.flyTo(admAllBounds[0], 11, { duration: 0.9 });
+        } else if (admAllBounds.length > 1) {
+            admMap.fitBounds(admAllBounds, { padding: [40, 40], maxZoom: 12 });
+        }
+    }
+
+    function toggleMapaFullscreen() {
+        const wrap = document.getElementById('mapWrapper');
+        const btn = document.getElementById('btnMapFs');
+        if (!wrap) return;
+        wrap.classList.toggle('fullscreen');
+        if (btn) btn.innerText = wrap.classList.contains('fullscreen') ? '✕' : '⛶';
+        setTimeout(() => { if (admMap) admMap.invalidateSize(); }, 200);
+    }
+
+    function volarAGranjaUsuario(owner) {
+        const card = document.getElementById('mapSectionCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const marker = admMarkersByOwner[owner];
+        if (marker && admMap) {
+            admClusterGroup.zoomToShowLayer(marker, function() {
+                admMap.flyTo(marker.getLatLng(), 13, { duration: 1.0 });
+                marker.openPopup();
+            });
+        }
+    }
+
+    function eliminarGranjaAdminEnc(ownerEnc, farmIdEnc, nombreEnc) {
+        const owner = decodeURIComponent(ownerEnc || '');
+        const farmId = decodeURIComponent(farmIdEnc || '');
+        const nombre = decodeURIComponent(nombreEnc || farmId);
+        if (!owner || !farmId) return;
+        if (!confirm(`¿Eliminar por completo la granja "${nombre}" del cliente "${owner}"?\nSe borrará la sede y todos sus registros asociados.`)) return;
+
+        fetch('/admin/eliminar_granja', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ owner: owner, farm_id: farmId })
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.status === 'ok') {
+                if (typeof mostrarLayoutToast === 'function') {
+                    mostrarLayoutToast(`🗑️ Granja "${nombre}" eliminada.`);
+                }
+                setTimeout(() => window.location.reload(), 400);
+            } else {
+                alert(d.msg || 'No se pudo eliminar la granja');
+            }
+        })
+        .catch(() => alert('Error de red al eliminar la granja'));
+    }
+
+    window.addEventListener('load', function() {
+        const capaOscura = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            maxZoom: 19,
+            attribution: '&copy; Google Maps'
+        });
+        const capaSatelite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            maxZoom: 19,
+            attribution: '&copy; Google Maps'
+        });
+        const capaCalles = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            maxZoom: 19,
+            attribution: '&copy; Google Maps'
+        });
+
+        const esTemaClaroInicial = (document.documentElement.getAttribute('data-theme') === 'light');
+        const mapEl = document.getElementById('globalFarmsMap');
+        if (mapEl) mapEl.classList.toggle('noc-dark-tiles', !esTemaClaroInicial);
+
+        admMap = L.map('globalFarmsMap', {
+            scrollWheelZoom: true,
+            layers: [esTemaClaroInicial ? capaCalles : capaOscura]
+        }).setView([-15.0, -60.0], 3);
+
+        admMap.on('baselayerchange', function(e) {
+            const el = document.getElementById('globalFarmsMap');
+            if (!el) return;
+            if (e.name && e.name.indexOf('Oscuro') !== -1) {
+                el.classList.add('noc-dark-tiles');
+            } else {
+                el.classList.remove('noc-dark-tiles');
+            }
+        });
+
+        window.addEventListener('emg:theme-change', function(ev) {
+            if (!admMap) return;
+            const light = (ev && ev.detail && ev.detail.theme === 'light');
+            const el = document.getElementById('globalFarmsMap');
+            if (admMap.hasLayer(capaSatelite)) return;
+            if (light) {
+                if (admMap.hasLayer(capaOscura)) admMap.removeLayer(capaOscura);
+                if (!admMap.hasLayer(capaCalles)) admMap.addLayer(capaCalles);
+                if (el) el.classList.remove('noc-dark-tiles');
+            } else {
+                if (admMap.hasLayer(capaCalles)) admMap.removeLayer(capaCalles);
+                if (!admMap.hasLayer(capaOscura)) admMap.addLayer(capaOscura);
+                if (el) el.classList.add('noc-dark-tiles');
+            }
+        });
+
+        L.control.layers({
+            '🌑 Oscuro NOC': capaOscura,
+            '🛰️ Satélite': capaSatelite,
+            '🗺️ Calles': capaCalles
+        }, null, { position: 'topright' }).addTo(admMap);
+
+        admCompareLayer = L.layerGroup().addTo(admMap);
+
+        admClusterGroup = L.markerClusterGroup({
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false,
+            maxClusterRadius: 42,
+            iconCreateFunction: function(cluster) {
+                const markers = cluster.getAllChildMarkers();
+                let hayCritico = false;
+                let hayCaliente = false;
+                markers.forEach(m => {
+                    const g = m.options.farmData;
+                    if (!g) return;
+                    if (g.offline > 0 || g.temp_max >= 85 || g.cuarentena > 0) hayCritico = true;
+                    else if (g.temp_max >= 75) hayCaliente = true;
+                });
+                const bg = hayCritico ? '#ff5252' : (hayCaliente ? '#ffb300' : '#00e676');
+                const txtColor = hayCritico ? '#ffffff' : '#071018';
+                return L.divIcon({
+                    html: `<div class="cluster-badge ${hayCritico ? 'alert-pulse' : ''}" style="background:${bg}; color:${txtColor};">${cluster.getChildCount()}</div>`,
+                    className: '',
+                    iconSize: [36, 36]
+                });
+            }
+        });
+        admMap.addLayer(admClusterGroup);
+
+        renderizarMarcadoresMapa('all');
+
+        if (admAllBounds.length === 1) {
+            admMap.setView(admAllBounds[0], 11);
+        } else if (admAllBounds.length > 1) {
+            admMap.fitBounds(admAllBounds, { padding: [40, 40], maxZoom: 12 });
+        }
+    });
+</script>
+{% endblock %}

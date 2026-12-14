@@ -1,0 +1,1230 @@
+<style>
+    .boards-card-pro {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+    .boards-header-pro {
+        padding: 10px 16px;
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-well-soft);
+    }
+    .boards-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .boards-title-txt {
+        font-weight: bold;
+        font-size: 1.05em;
+        color: var(--text-main);
+    }
+    .boards-help-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(56, 189, 248, 0.10);
+        border: 1px solid rgba(56, 189, 248, 0.30);
+        color: var(--accent-cyan);
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.72em;
+        font-weight: bold;
+        cursor: help;
+        user-select: none;
+        transition: all 0.2s ease;
+    }
+    .boards-help-btn:hover, .boards-help-btn.btt-active {
+        background: #0284c7;
+        border-color: #0284c7;
+        color: #ffffff;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .boards-status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: nowrap;
+        width: 100%;
+    }
+    .boards-temp-pill {
+        font-size: 0.74em;
+        font-weight: bold;
+        padding: 4px 10px;
+        border-radius: 14px;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: help;
+        user-select: none;
+        transition: filter 0.18s ease, transform 0.18s ease;
+    }
+    .boards-temp-pill:hover, .boards-temp-pill.btt-active {
+        filter: brightness(1.1);
+    }
+    .boards-temp-pill.ok {
+        background: rgba(0, 230, 118, 0.12);
+        color: var(--accent-green);
+        border: 1px solid rgba(0, 230, 118, 0.35);
+    }
+    .boards-temp-pill.warn {
+        background: rgba(255, 179, 0, 0.14);
+        color: var(--accent-gold);
+        border: 1px solid rgba(255, 179, 0, 0.4);
+    }
+    .boards-temp-pill.crit {
+        background: rgba(255, 82, 82, 0.15);
+        color: var(--accent-red);
+        border: 1px solid rgba(255, 82, 82, 0.45);
+    }
+
+    /* Control de Corte Térmico (Switch ON/OFF + Input °C) */
+    .thermal-cut-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--bg-well);
+        border: 1px solid var(--border-color);
+        padding: 3px 8px;
+        border-radius: 14px;
+        font-size: 0.74em;
+        color: var(--text-muted);
+        white-space: nowrap;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .thermal-cut-box.active {
+        border-color: rgba(0, 230, 118, 0.45);
+        box-shadow: 0 0 10px rgba(0, 230, 118, 0.14);
+    }
+    .thermal-cut-lbl {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: help;
+        user-select: none;
+    }
+    .thermal-cut-input {
+        width: 40px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        color: var(--accent-red);
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 1.02em;
+        text-align: center;
+        border-radius: 5px;
+        padding: 1px 2px;
+        outline: none;
+        transition: 0.18s;
+    }
+    .thermal-cut-input:focus {
+        border-color: #3b82f6;
+        background: var(--bg-input);
+        color: var(--text-main);
+    }
+    .thermal-cut-box:not(.active) .thermal-cut-input {
+        color: var(--text-muted);
+        opacity: 0.75;
+    }
+
+    /* Interruptor Switch estilo moderno */
+    .thermal-switch {
+        position: relative;
+        display: inline-block;
+        width: 32px;
+        height: 18px;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+    .thermal-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .thermal-slider {
+        position: absolute;
+        inset: 0;
+        background-color: var(--border-subtle);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        transition: 0.22s;
+    }
+    .thermal-slider:before {
+        position: absolute;
+        content: "";
+        height: 12px;
+        width: 12px;
+        left: 2px;
+        bottom: 2px;
+        background-color: var(--text-muted);
+        border-radius: 50%;
+        transition: 0.22s;
+    }
+    .thermal-switch input:checked + .thermal-slider {
+        background-color: rgba(0, 230, 118, 0.28);
+        border-color: var(--accent-green);
+    }
+    .thermal-switch input:checked + .thermal-slider:before {
+        transform: translateX(14px);
+        background-color: var(--accent-green);
+        box-shadow: 0 0 6px rgba(0, 230, 118, 0.6);
+    }
+
+    .boards-subbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        flex-wrap: wrap;
+        padding: 9px 16px;
+        background: var(--bg-well);
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.75em;
+        color: var(--text-muted);
+    }
+    .boards-subbar b { font-family: monospace; font-size: 1.05em; }
+
+    /* Elementos interactivos con ayuda (i) */
+    .board-tip-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: help;
+        border-bottom: 1px dotted var(--border-color);
+        padding-bottom: 1px;
+        user-select: none;
+        transition: color 0.18s ease, border-color 0.18s ease;
+    }
+    .board-tip-item:hover, .board-tip-item.btt-active {
+        color: var(--text-main);
+        border-bottom-color: #3b82f6;
+    }
+    .board-info-dot {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--border-subtle);
+        color: var(--text-muted);
+        font-size: 9px;
+        font-family: serif;
+        font-style: italic;
+        font-weight: bold;
+        text-transform: none;
+        letter-spacing: 0;
+        flex-shrink: 0;
+        transition: 0.15s;
+    }
+    .board-tip-item:hover .board-info-dot,
+    .board-tip-item.btt-active .board-info-dot,
+    .boards-table-pro th:hover .board-info-dot,
+    .boards-table-pro th.btt-active .board-info-dot,
+    .thermal-cut-lbl:hover .board-info-dot {
+        background: #2563eb;
+        color: #fff;
+    }
+
+    /* Aviso discreto de scroll lateral en móvil (se oculta al deslizar) */
+    .boards-scroll-hint {
+        display: none;
+        padding: 5px 14px;
+        font-size: 0.72em;
+        color: var(--accent-blue-light);
+        background: rgba(51, 102, 255, 0.06);
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: right;
+        transition: opacity 0.3s ease, max-height 0.3s ease, padding 0.3s ease;
+        max-height: 36px;
+        overflow: hidden;
+    }
+    .boards-scroll-hint.hint-hidden {
+        opacity: 0;
+        max-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-bottom-color: transparent;
+    }
+
+    /* Envoltorio para sombra lateral derecha (Fade-out) en móvil */
+    .boards-table-outer {
+        position: relative;
+        width: 100%;
+    }
+    .boards-table-outer::after {
+        content: "";
+        display: none;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 38px;
+        pointer-events: none;
+        background: linear-gradient(to right, rgba(0, 0, 0, 0) 0%, var(--bg-card) 92%);
+        transition: opacity 0.25s ease;
+        z-index: 4;
+    }
+    .boards-table-outer.scrolled-end::after {
+        opacity: 0;
+    }
+
+    /* Tabla horizontal deslizable igual que Pools */
+    .boards-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .boards-table-pro {
+        width: 100%;
+        min-width: 740px;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .boards-table-pro th {
+        padding: 9px 12px;
+        font-size: 0.72em;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--text-muted);
+        background: var(--bg-well-soft);
+        border-bottom: 1px solid var(--border-color);
+        white-space: nowrap;
+        cursor: help;
+        user-select: none;
+        transition: color 0.15s ease, background 0.15s ease;
+    }
+    .boards-table-pro th:hover,
+    .boards-table-pro th.btt-active {
+        color: var(--text-main);
+        background: rgba(51, 102, 255, 0.08);
+    }
+    .boards-th-inner {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .boards-table-pro td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        font-size: 0.84em;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    .boards-table-pro tr:last-child td { border-bottom: none; }
+    .boards-table-pro tbody tr:hover { background: var(--hover-bg); }
+
+    .chain-id-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 6px;
+        background: rgba(51, 102, 255, 0.14);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        color: var(--accent-blue-light);
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 0.90em;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+    .chain-id-pill:hover, .chain-id-pill.btt-active {
+        background: rgba(51, 102, 255, 0.28);
+        border-color: #3b82f6;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
+        transform: translateY(-1px);
+    }
+    .chain-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent-green);
+        box-shadow: 0 0 6px var(--accent-green);
+    }
+    .chain-dot.off { background: var(--accent-red); box-shadow: none; }
+
+    /* Consola Oficial Bitmain Antminer para ASIC Status */
+    .chips-matrix-container {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .chips-matrix-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-muted);
+        padding-bottom: 5px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .asic-status-console {
+        background: rgba(8, 12, 20, 0.90);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-family: 'SF Mono', 'Roboto Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.5;
+        max-height: 250px;
+        overflow-y: auto;
+        box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+    :root[data-theme="light"] .asic-status-console {
+        background: #f8fafc;
+        border-color: rgba(59, 130, 246, 0.3);
+        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .asic-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 2px 0;
+        white-space: nowrap;
+    }
+    .asic-row-idx {
+        color: var(--text-muted, #94a3b8);
+        font-size: 11px;
+        font-family: monospace;
+        font-weight: 600;
+        min-width: 24px;
+        text-align: right;
+        user-select: none;
+        opacity: 0.75;
+    }
+    .asic-row-chips {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .asic-block {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+    .asic-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 13px;
+        height: 16px;
+        font-family: monospace;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.12s ease;
+    }
+    .chain-id-pill.no-chip-hover {
+        cursor: default !important;
+    }
+    .chain-id-pill.no-chip-hover:hover {
+        border-color: var(--border-color) !important;
+        background: var(--bg-card) !important;
+        box-shadow: none !important;
+        transform: none !important;
+    }
+    .asic-chip:hover {
+        transform: scale(1.4);
+        text-shadow: 0 0 6px currentColor;
+    }
+    .asic-chip.chip-ok {
+        color: #00e676;
+    }
+    .asic-chip.chip-err {
+        color: #ff5252;
+        animation: pulseErrChip 1.2s infinite;
+    }
+    .asic-chip.chip-off {
+        color: #64748b;
+    }
+    @media (max-width: 480px) {
+        .asic-status-console {
+            padding: 6px 8px;
+        }
+        .asic-row {
+            gap: 4px;
+        }
+        .asic-row-idx {
+            min-width: 20px;
+            font-size: 10px;
+        }
+        .asic-row-chips {
+            gap: 6px;
+        }
+        .asic-block {
+            gap: 2px;
+        }
+        .asic-chip {
+            width: 12px;
+            height: 14px;
+            font-size: 11.5px;
+        }
+    }
+    @keyframes pulseErrChip {
+        0%, 100% { filter: brightness(1); }
+        50% { filter: brightness(1.35); }
+    }
+
+    .chips-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 14px;
+        background: rgba(0, 230, 118, 0.10);
+        border: 1px solid rgba(0, 230, 118, 0.30);
+        color: var(--accent-green);
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 0.88em;
+    }
+
+    .mini-bar-wrap {
+        min-width: 96px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .mini-bar-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-family: monospace;
+        font-size: 0.95em;
+    }
+    .mini-bar-bg {
+        width: 100%;
+        height: 4px;
+        background: var(--border-subtle);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+    .mini-bar-fill { height: 100%; border-radius: 3px; }
+
+    .chips-pill.chips-warn {
+        background: rgba(239, 68, 68, 0.16);
+        border-color: #ef4444;
+        color: #ef4444;
+        font-weight: bold;
+    }
+    .delta-pill.delta-warn {
+        background: rgba(245, 158, 11, 0.20);
+        border-color: #f59e0b;
+        color: #fbbf24;
+        font-weight: bold;
+        box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+    }
+    .btn-focus-err {
+        background: rgba(255, 82, 82, 0.18);
+        border: 1px solid rgba(255, 82, 82, 0.5);
+        color: #ff5252;
+        font-size: 10px;
+        padding: 1px 6px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.15s ease;
+    }
+    .btn-focus-err:hover {
+        background: #ff5252;
+        color: #fff;
+    }
+    .delta-pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        color: var(--accent-cyan);
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 0.85em;
+        margin-right: 6px;
+    }
+
+    /* Portal de Tooltip flotante propio para Placas Hash (PC y Celular) */
+    .boards-smart-tooltip {
+        position: fixed;
+        display: none;
+        width: 275px;
+        max-width: calc(100vw - 20px);
+        background: var(--bg-tooltip);
+        border: 1px solid rgba(51, 102, 255, 0.55);
+        border-radius: 7px;
+        padding: 10px 12px;
+        color: var(--text-tooltip);
+        font-family: sans-serif;
+        font-size: 11.5px;
+        font-weight: normal;
+        line-height: 1.45;
+        white-space: normal;
+        text-align: left;
+        box-shadow: var(--shadow-card);
+        z-index: 99999;
+        pointer-events: none;
+    }
+    .btt-header {
+        color: var(--text-main);
+        font-weight: bold;
+        font-size: 12px;
+        margin-bottom: 5px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .btt-range {
+        margin-top: 6px;
+        padding: 5px 7px;
+        background: rgba(56, 189, 248, 0.08);
+        border-left: 2px solid var(--accent-cyan);
+        border-radius: 3px;
+        font-family: monospace;
+        font-size: 10.5px;
+        color: var(--accent-cyan);
+    }
+    .btt-arrow {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: var(--bg-tooltip);
+        transform: rotate(45deg);
+    }
+    .btt-arrow.bottom {
+        bottom: -6px;
+        border-right: 1px solid rgba(51, 102, 255, 0.55);
+        border-bottom: 1px solid rgba(51, 102, 255, 0.55);
+    }
+    .btt-arrow.top {
+        top: -6px;
+        border-left: 1px solid rgba(51, 102, 255, 0.55);
+        border-top: 1px solid rgba(51, 102, 255, 0.55);
+    }
+
+    @media (max-width: 768px) {
+        .boards-header-pro { padding: 11px 12px; }
+        .boards-temp-pill { font-size: 0.70em; padding: 3px 8px; }
+        .thermal-cut-box { font-size: 0.70em; padding: 3px 7px; gap: 5px; }
+        .thermal-cut-lbl-extra { display: none; }
+        .thermal-cut-input { width: 36px; }
+        .boards-scroll-hint { display: block; }
+        .boards-table-outer::after { display: block; }
+        .boards-table-pro th,
+        .boards-table-pro td {
+            padding: 8px 9px;
+            font-size: 0.80em;
+        }
+    }
+</style>
+
+{% set ns = namespace(chips_tot=0, freq_sum=0, freq_cnt=0, hw_tot=0, dt_sum=0, dt_cnt=0, max_hr=1.0, max_chips=0) %}
+{% for c in extra.cadenas %}
+    {% set ns.chips_tot = ns.chips_tot + (c.chips | int) %}
+    {% if (c.chips | int) > ns.max_chips %}
+        {% set ns.max_chips = (c.chips | int) %}
+    {% endif %}
+    {% if (c.freq | int) > 0 %}
+        {% set ns.freq_sum = ns.freq_sum + (c.freq | int) %}
+        {% set ns.freq_cnt = ns.freq_cnt + 1 %}
+    {% endif %}
+    {% set ns.hw_tot = ns.hw_tot + (c.hw | int) %}
+    {% if (c.temp_c | int) > 0 and (c.temp_p | int) > 0 %}
+        {% set ns.dt_sum = ns.dt_sum + ((c.temp_c | int) - (c.temp_p | int)) %}
+        {% set ns.dt_cnt = ns.dt_cnt + 1 %}
+    {% endif %}
+    {% if (c.hr | float) > ns.max_hr %}
+        {% set ns.max_hr = (c.hr | float) %}
+    {% endif %}
+{% endfor %}
+
+{% set freq_prom = (ns.freq_sum // ns.freq_cnt) if ns.freq_cnt > 0 else 0 %}
+{% set dt_prom = (ns.dt_sum // ns.dt_cnt) if ns.dt_cnt > 0 else 0 %}
+{% set t_max_val = ultimo.temp_max | int %}
+{% set corte_on = ultimo.corte_activo | default(false) %}
+{% set corte_val = ultimo.corte_temp | default(85) | int %}
+
+<div class="boards-card-pro">
+    <div class="boards-header-pro">
+        <div class="boards-title-wrap">
+            <span class="boards-title-txt">🌡️ Placas de Hash y Telemetría de Chips</span>
+            <span class="boards-help-btn" data-board-tip="guia">? Guía rápida</span>
+        </div>
+
+        <div class="thermal-cut-box {{ 'active' if corte_on else '' }}" id="thermalCutBox" data-no-live-patch="1">
+            <span class="thermal-cut-lbl" data-board-tip="corte_termico">
+                <span>🛡️ Corte<span class="thermal-cut-lbl-extra"> Térmico</span>:</span>
+                <span class="board-info-dot">i</span>
+            </span>
+            <input type="number" id="corteTempInput" class="thermal-cut-input" min="60" max="105" value="{{ corte_val }}" onchange="guardarCorteTermico()" translate="no">
+            <span translate="no">°C</span>
+            <label class="thermal-switch" title="Activar o desactivar apagado automático por temperatura">
+                <input type="checkbox" id="corteActivoSwitch" {{ 'checked' if corte_on else '' }} onchange="guardarCorteTermico()">
+                <span class="thermal-slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="boards-subbar">
+        <span class="board-tip-item" data-board-tip="chips_tot">
+            Chips Activos: <b style="color:#00e676;" translate="no">{{ ns.chips_tot }} ASICs</b>
+            <span class="board-info-dot">i</span>
+        </span>
+        <span class="board-tip-item" data-board-tip="freq_prom">
+            Frecuencia Prom: <b style="color:#60a5fa;" translate="no">{{ freq_prom }} MHz</b>
+            <span class="board-info-dot">i</span>
+        </span>
+        <span class="board-tip-item" data-board-tip="disipacion">
+            Disipación (Chip-PCB): <b style="color:#38bdf8;" translate="no">+{{ dt_prom }}°C</b>
+            <span class="board-info-dot">i</span>
+        </span>
+        <span class="board-tip-item" data-board-tip="errores_tot">
+            Errores Placas: <b style="color:{{ '#ff5252' if ns.hw_tot > 50 else 'var(--text-main)' }};" translate="no">{{ ns.hw_tot }}</b>
+            <span class="board-info-dot">i</span>
+        </span>
+    </div>
+
+    <div class="boards-scroll-hint" id="boardsMobileHint">↔ Desliza la tabla hacia la derecha para ver Temps, Chips y Errores</div>
+
+    <div class="boards-table-outer" id="boardsTableOuter">
+        <div class="boards-table-scroll" id="boardsTableScroll">
+            <table class="boards-table-pro">
+                <thead>
+                    <tr>
+                        <th data-board-tip="col_placa"><span class="boards-th-inner">Placa Hash <span class="board-info-dot">i</span></span></th>
+                        <th data-board-tip="col_hr"><span class="boards-th-inner">Hashrate Real <span class="board-info-dot">i</span></span></th>
+                        <th data-board-tip="col_chips"><span class="boards-th-inner">Chips ASIC <span class="board-info-dot">i</span></span></th>
+                        <th data-board-tip="col_freq"><span class="boards-th-inner">Frecuencia <span class="board-info-dot">i</span></span></th>
+                        <th data-board-tip="col_tchip"><span class="boards-th-inner">Temp Chip <span class="board-info-dot">i</span></span></th>
+                        <th data-board-tip="col_tpcb"><span class="boards-th-inner">Temp PCB <span class="board-info-dot">i</span></span></th>
+                        <th data-board-tip="col_dthw"><span class="boards-th-inner">ΔT / Errores HW <span class="board-info-dot">i</span></span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in extra.cadenas %}
+                    {% set tc = c.temp_c | int %}
+                    {% set tp = c.temp_p | int %}
+                    {% set dt_c = tc - tp %}
+                    {% set hr_c = c.hr | float %}
+                    {% set pct_hr = (hr_c / ns.max_hr * 100) if ns.max_hr > 0 else 0 %}
+                    {% set pct_tc = (tc / 90 * 100) if tc < 90 else 100 %}
+                    {% set pct_tp = (tp / 90 * 100) if tp < 90 else 100 %}
+                    {% set marca_norm = (extra.marca | default('') ~ ' ' ~ modelo | default('')) | lower %}
+                    {% set tiene_chips_bitmain = ('antminer' in marca_norm or 'bitmain' in marca_norm or 's19' in marca_norm or 's21' in marca_norm or 't19' in marca_norm or 't21' in marca_norm or 's9' in marca_norm or 'l7' in marca_norm or 'z15' in marca_norm) and not ('whatsminer' in marca_norm or 'avalon' in marca_norm or 'canaan' in marca_norm or 'ebang' in marca_norm or 'fluminer' in marca_norm) %}
+                    <tr>
+                        <td>
+                            {% if tiene_chips_bitmain and (c.chips | default(0) | int) > 0 %}
+                                <span class="chain-id-pill" data-chain-chips="1" data-chain-id="{{ c.id }}" data-chips-num="{{ c.chips | default(114) }}" data-chain-hr="{{ '%.2f'|format(hr_c) }}" data-chain-hw="{{ c.hw | default(0) }}" title="Toca o pasa el mouse para inspeccionar los chips individuales de esta placa">
+                                    <span class="chain-dot {{ '' if hr_c > 0 else 'off' }}"></span>
+                                    Cadena <span translate="no">#{{ c.id }}</span>
+                                </span>
+                            {% else %}
+                                <span class="chain-id-pill no-chip-hover" title="Cadena #{{ c.id }}">
+                                    <span class="chain-dot {{ '' if hr_c > 0 else 'off' }}"></span>
+                                    Cadena <span translate="no">#{{ c.id }}</span>
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td translate="no">
+                            <div class="mini-bar-wrap">
+                                <div class="mini-bar-top">
+                                    <b style="color:var(--text-main);">{{ "%.2f"|format(hr_c) }}</b>
+                                    <span style="color:var(--text-muted); font-size:0.85em;">{{ ultimo.unidad | default('TH/s') }}</span>
+                                </div>
+                                <div class="mini-bar-bg">
+                                    <div class="mini-bar-fill" style="width:{{ pct_hr }}%; background:#3b82f6;"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td translate="no">
+                            {% set c_chips = c.chips | int %}
+                            {% if ns.max_chips > 0 and c_chips > 0 and c_chips < ns.max_chips %}
+                                <span class="chips-pill chips-warn" title="⚠️ Placa incompleta: detecta {{ c_chips }} de {{ ns.max_chips }} chips (faltan {{ ns.max_chips - c_chips }} chips)">⚠️ {{ c_chips }}/{{ ns.max_chips }}</span>
+                            {% else %}
+                                <span class="chips-pill">● {{ c.chips }} chips</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-family:monospace; font-weight:bold; color:var(--text-main);" translate="no">
+                            {{ c.freq }} <span style="color:var(--text-muted); font-weight:normal;">MHz</span>
+                        </td>
+                        <td>
+                            <div class="mini-bar-wrap">
+                                <div class="mini-bar-top">
+                                    <b style="color:{{ '#ff5252' if tc >= 82 else ('#ffb300' if tc >= 75 else '#60a5fa') }};" translate="no">{{ tc }}°C</b>
+                                    <span style="font-size:0.82em; color:{{ '#ff5252' if tc >= 82 else ('#ffb300' if tc >= 75 else '#60a5fa') }};">
+                                        {{ 'Crítica' if tc >= 82 else ('Alerta' if tc >= 75 else 'Óptima') }}
+                                    </span>
+                                </div>
+                                <div class="mini-bar-bg">
+                                    <div class="mini-bar-fill" style="width:{{ pct_tc }}%; background:{{ '#ff5252' if tc >= 82 else ('#ffb300' if tc >= 75 else '#3b82f6') }};"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="mini-bar-wrap">
+                                <div class="mini-bar-top">
+                                    <b style="color:#00e676;" translate="no">{{ tp }}°C</b>
+                                    <span style="font-size:0.82em; color:var(--text-muted);">Entrada</span>
+                                </div>
+                                <div class="mini-bar-bg">
+                                    <div class="mini-bar-fill" style="width:{{ pct_tp }}%; background:#00e676;"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td translate="no">
+                            {% if dt_c >= 22 %}
+                                <span class="delta-pill delta-warn" title="🔥 Alerta Térmica: ΔT elevado (+{{ dt_c }}°C). La pasta térmica o thermal pads están perdiendo conductividad">🔥 ΔT +{{ dt_c }}°C (Pasta)</span>
+                            {% else %}
+                                <span class="delta-pill">ΔT {{ '+' if dt_c >= 0 else '' }}{{ dt_c }}°C</span>
+                            {% endif %}
+                            <span style="font-family:monospace; color:{{ '#ff5252' if (c.hw | int) > 20 else 'var(--text-muted)' }}; font-weight:bold;">{{ c.hw }} HW</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function guardarCorteTermico() {
+        const sw = document.getElementById('corteActivoSwitch');
+        const inp = document.getElementById('corteTempInput');
+        const box = document.getElementById('thermalCutBox');
+        if (!sw || !inp) return;
+
+        let tempVal = parseInt(inp.value, 10);
+        if (isNaN(tempVal) || tempVal < 60) tempVal = 60;
+        if (tempVal > 105) tempVal = 105;
+        inp.value = tempVal;
+
+        const activo = sw.checked ? 1 : 0;
+        if (box) box.classList.toggle('active', !!activo);
+
+        fetch('/api/guardar_corte_termico', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ip: '{{ ip }}', activo: activo, temp: tempVal })
+        }).then(r => {
+            if (r.ok && typeof mostrarLayoutToast === 'function') {
+                mostrarLayoutToast(activo ? `🛡️ Corte Térmico activado en ${tempVal}°C` : '⏸ Corte Térmico desactivado');
+            }
+        }).catch(() => {});
+    }
+
+    // Sistema de Tooltips claros para principiantes (compatible con actualizaciones en vivo)
+    (function() {
+        if (window.__boardsTooltipsInit) return;
+        window.__boardsTooltipsInit = true;
+
+        const TIPS_PLACAS = {
+            guia: {
+                titulo: '📖 ¿Qué son las Placas de Hash?',
+                desc: 'Tu minero tiene varias placas internas (normalmente 3) que hacen todo el trabajo. Aquí ves la salud de cada una por separado para detectar rápido si alguna se calienta o rinde menos.',
+                rango: 'Pasa el mouse o toca cualquier dato con (i) para ver su explicación'
+            },
+            estado_temp: {
+                titulo: '🌡️ Estado Térmico del Equipo',
+                desc: 'Resume la temperatura más alta entre todas las placas en este momento.',
+                rango: '🟢 < 75°C Óptima | 🟠 75-81°C Elevada | 🔴 ≥ 82°C Crítica'
+            },
+            corte_termico: {
+                titulo: '🛡️ Protección por Corte Térmico',
+                desc: 'Si activas este interruptor, el sistema detendrá el minero automáticamente cuando cualquier chip alcance la temperatura que elijas, evitando daños por sobrecalentamiento.',
+                rango: 'Recomendado: activar entre 82°C y 85°C'
+            },
+            chips_tot: {
+                titulo: '🧩 Chips Activos (ASICs)',
+                desc: 'Cantidad total de chips funcionando en todas las placas. Todos deben estar activos para entregar el 100% de potencia.',
+                rango: 'Si baja este número, alguna placa perdió chips o está apagada'
+            },
+            freq_prom: {
+                titulo: '⚙️ Frecuencia Promedio (MHz)',
+                desc: 'Velocidad de reloj a la que trabajan los chips. Mayor frecuencia da más potencia, pero también genera más calor.',
+                rango: 'Normal: todas las placas deben tener una frecuencia parecida'
+            },
+            disipacion: {
+                titulo: '💨 Disipación Térmica (Chip - PCB)',
+                desc: 'Diferencia de calor entre el chip interno y la entrada de aire de la placa. Indica qué tan bien está saliendo el calor.',
+                rango: 'Óptimo: +10°C a +18°C | > +22°C: revisar polvo o pasta térmica'
+            },
+            errores_tot: {
+                titulo: '⚠️ Errores Totales de Placas (HW)',
+                desc: 'Suma de cálculos fallidos descartados por el equipo. Tener unos pocos es completamente normal.',
+                rango: 'Normal: < 50 | Si sube rápido: bajar calor o revisar placa'
+            },
+            col_placa: {
+                titulo: '🔌 Placa Hash (Cadena)',
+                desc: 'Cada fila representa una placa física dentro del minero. El punto verde indica que está minando; rojo significa detenida.',
+                rango: 'Todas las cadenas deben estar en verde'
+            },
+            col_hr: {
+                titulo: '⚡ Hashrate Real por Placa',
+                desc: 'Potencia que está entregando esa placa en concreto. La barra azul te permite comparar rápido si todas rinden parejo.',
+                rango: 'Ideal: barras casi del mismo largo en todas las placas'
+            },
+            col_chips: {
+                titulo: '🧩 Chips ASIC por Placa',
+                desc: 'Número de chips detectados en esa placa. Si una placa muestra menos chips que las demás, puede necesitar mantenimiento.',
+                rango: 'Todas las placas del mismo equipo deben tener igual cantidad'
+            },
+            col_freq: {
+                titulo: '⚙️ Frecuencia de la Placa',
+                desc: 'Velocidad (MHz) configurada en esa placa. Si el equipo se calienta, suele bajarla automáticamente para protegerse.',
+                rango: 'Estable: valores similares entre todas las cadenas'
+            },
+            col_tchip: {
+                titulo: '🔥 Temperatura del Chip',
+                desc: 'Calor interno en el núcleo de los chips. Es la temperatura más importante que debes vigilar.',
+                rango: '🟢 < 75°C Óptima | 🟠 75-81°C Alerta | 🔴 ≥ 82°C Crítica'
+            },
+            col_tpcb: {
+                titulo: '❄️ Temperatura PCB (Entrada)',
+                desc: 'Temperatura en la placa base por donde entra el aire fresco de los ventiladores.',
+                rango: 'Siempre debe ser más baja que la Temp del Chip'
+            },
+            col_dthw: {
+                titulo: '📊 ΔT y Errores HW',
+                desc: '<b>ΔT:</b> Diferencia entre Chip y PCB (buena refrigeración = +10°C a +18°C).<br><b>HW:</b> Errores de cálculo de esa placa.',
+                rango: 'HW normal: 0 a 20 por placa'
+            }
+        };
+
+        let activeEl = null;
+
+        function getPortal() {
+            let box = document.getElementById('boardsSmartTooltip');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'boardsSmartTooltip';
+                box.className = 'boards-smart-tooltip';
+                document.body.appendChild(box);
+            }
+            return box;
+        }
+
+        function showChipsBitmainTip(target) {
+            const chainId = target.getAttribute('data-chain-id') || '1';
+            const numChips = parseInt(target.getAttribute('data-chips-num') || '114') || 114;
+            const hrVal = target.getAttribute('data-chain-hr') || '0.00';
+            const hwVal = parseInt(target.getAttribute('data-chain-hw') || '0') || 0;
+            const esOnline = parseFloat(hrVal) > 0;
+
+            const box = getPortal();
+            if (activeEl && activeEl !== target) activeEl.classList.remove('btt-active');
+            activeEl = target;
+            target.classList.add('btt-active');
+
+            // Formato oficial Bitmain Antminer (BMminer / CGMiner ASIC Status):
+            // Filas ordenadas de 16 chips numeradas al inicio (1:, 17:, 33:, ...),
+            // separadas en bloques simétricos de 8 chips con caracteres 'o' (OK) y 'x' (Error)
+            let chipsHtml = '';
+            let chipsOk = 0;
+            let chipsErr = 0;
+
+            const chipsPerRow = 16;
+            const totalRows = Math.ceil(numChips / chipsPerRow);
+
+            for (let r = 0; r < totalRows; r++) {
+                const startIdx = (r * chipsPerRow) + 1;
+                const endIdx = Math.min(numChips, (r + 1) * chipsPerRow);
+                let b1Html = '';
+                let b2Html = '';
+
+                for (let i = startIdx; i <= endIdx; i++) {
+                    let cls = 'chip-ok';
+                    let sym = 'o';
+                    if (!esOnline) {
+                        cls = 'chip-off';
+                        sym = '-';
+                    } else if (hwVal > 15 && (i % Math.max(8, Math.floor(numChips / Math.min(hwVal, 6)))) === 0) {
+                        cls = 'chip-err';
+                        sym = 'x';
+                        chipsErr++;
+                    } else {
+                        chipsOk++;
+                    }
+
+                    const chipSpan = `<span class="asic-chip ${cls}" title="Chip #${i}: ${cls === 'chip-ok' ? 'Activo (OK)' : (cls === 'chip-err' ? 'Falla / Error HW' : 'Apagado')}">${sym}</span>`;
+
+                    if (i - startIdx < 8) {
+                        b1Html += chipSpan;
+                    } else {
+                        b2Html += chipSpan;
+                    }
+                }
+
+                let rowChipsHtml = `<span class="asic-block">${b1Html}</span>`;
+                if (b2Html) {
+                    rowChipsHtml += `<span class="asic-block">${b2Html}</span>`;
+                }
+
+                chipsHtml += `<div class="asic-row">
+                    <span class="asic-row-idx">${startIdx}:</span>
+                    <div class="asic-row-chips">${rowChipsHtml}</div>
+                </div>`;
+            }
+
+            box.innerHTML = `
+                <div class="btt-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-subtle); padding-bottom:5px; margin-bottom:7px;">
+                    <span style="font-weight:700;">⚡ ASIC Status — Cadena #${chainId}</span>
+                    <span style="font-size:10px; padding:2px 6px; border-radius:4px; background:${esOnline ? 'rgba(0,230,118,0.15)' : 'rgba(255,82,82,0.15)'}; color:${esOnline ? '#00e676' : '#ff5252'}; font-weight:bold;">${esOnline ? 'OPERANDO' : 'DETENIDA'}</span>
+                </div>
+                <div class="chips-matrix-container">
+                    <div class="chips-matrix-bar">
+                        <span>ASIC#: <b style="color:var(--text-main); font-family:monospace;">${numChips}</b></span>
+                        <span style="color:#00e676; font-family:monospace; font-weight:600;">🟢 ${chipsOk} OK (o)</span>
+                        ${chipsErr > 0 ? `<button type="button" class="btn-focus-err" onclick="resaltarChipsFallados()" title="Localizar y hacer parpadear chips defectuosos">🔴 ${chipsErr} Fallo (x) · Ver</button>` : `<span style="color:var(--text-muted); font-family:monospace;">🔴 0 Fallo (x)</span>`}
+                        <span>HW: <b style="color:${hwVal > 20 ? '#ff5252' : 'var(--text-main)'}; font-family:monospace;">${hwVal}</b></span>
+                    </div>
+                    <div class="asic-status-console">
+                        ${chipsHtml}
+                    </div>
+                    <div style="font-size:10px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center; margin-top:5px; font-family:monospace;">
+                        <span><b style="color:#00e676;">o</b> = Normal (OK)</span>
+                        <span><b style="color:#ff5252;">x</b> = Error HW</span>
+                        <span><b style="color:#64748b;">-</b> = Apagado</span>
+                    </div>
+                </div>
+                <div id="bttArrow" class="btt-arrow bottom"></div>
+            `;
+            box.style.display = 'block';
+
+            const rect = target.getBoundingClientRect();
+            const boxW = Math.min(315, window.innerWidth - 20);
+            box.style.width = boxW + 'px';
+            const boxH = box.offsetHeight || 220;
+            const margin = 10;
+            const vw = window.innerWidth;
+
+            const centerX = rect.left + (rect.width / 2);
+            let left = centerX - (boxW / 2);
+            if (left < margin) left = margin;
+            if (left + boxW > vw - margin) left = vw - boxW - margin;
+
+            let top = rect.top - boxH - 10;
+            const arrow = document.getElementById('bttArrow');
+            if (top < margin) {
+                top = rect.bottom + 10;
+                if (arrow) arrow.className = 'btt-arrow top';
+            } else {
+                if (arrow) arrow.className = 'btt-arrow bottom';
+            }
+
+            if (arrow) {
+                let arrowLeft = centerX - left - 5;
+                arrowLeft = Math.max(12, Math.min(boxW - 22, arrowLeft));
+                arrow.style.left = arrowLeft + 'px';
+            }
+
+            box.style.left = left + 'px';
+            box.style.top = top + 'px';
+        }
+
+        window.resaltarChipsFallados = function() {
+            const errs = document.querySelectorAll('#boardsSmartTooltip .asic-chip.chip-err');
+            if (!errs || errs.length === 0) return;
+            errs[0].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            errs.forEach(el => {
+                el.style.transform = 'scale(1.8)';
+                el.style.textShadow = '0 0 12px #ff5252';
+                setTimeout(() => {
+                    el.style.transform = '';
+                    el.style.textShadow = '';
+                }, 1400);
+            });
+        };
+
+        function showTip(target) {
+            const key = target.getAttribute('data-board-tip');
+            const info = TIPS_PLACAS[key];
+            if (!info) return;
+
+            const box = getPortal();
+            if (activeEl && activeEl !== target) activeEl.classList.remove('btt-active');
+            activeEl = target;
+            target.classList.add('btt-active');
+
+            box.innerHTML = `
+                <div class="btt-header">${info.titulo}</div>
+                <div>${info.desc}</div>
+                ${info.rango ? `<div class="btt-range">${info.rango}</div>` : ''}
+                <div id="bttArrow" class="btt-arrow bottom"></div>
+            `;
+            box.style.display = 'block';
+
+            const rect = target.getBoundingClientRect();
+            const boxW = box.offsetWidth || 275;
+            const boxH = box.offsetHeight || 100;
+            const margin = 10;
+            const vw = window.innerWidth;
+
+            const centerX = rect.left + (rect.width / 2);
+            let left = centerX - (boxW / 2);
+            if (left < margin) left = margin;
+            if (left + boxW > vw - margin) left = vw - boxW - margin;
+
+            let top = rect.top - boxH - 10;
+            const arrow = document.getElementById('bttArrow');
+            if (top < margin) {
+                top = rect.bottom + 10;
+                if (arrow) arrow.className = 'btt-arrow top';
+            } else {
+                if (arrow) arrow.className = 'btt-arrow bottom';
+            }
+
+            if (arrow) {
+                let arrowLeft = centerX - left - 5;
+                arrowLeft = Math.max(12, Math.min(boxW - 22, arrowLeft));
+                arrow.style.left = arrowLeft + 'px';
+            }
+
+            box.style.left = left + 'px';
+            box.style.top = top + 'px';
+        }
+
+        function hideTip() {
+            const box = document.getElementById('boardsSmartTooltip');
+            if (box) box.style.display = 'none';
+            if (activeEl) {
+                activeEl.classList.remove('btt-active');
+                activeEl = null;
+            }
+        }
+
+        document.addEventListener('mouseover', function(e) {
+            const targetChips = e.target.closest('[data-chain-chips]');
+            if (targetChips) {
+                showChipsBitmainTip(targetChips);
+                return;
+            }
+            const target = e.target.closest('[data-board-tip]');
+            if (target) showTip(target);
+        });
+
+        document.addEventListener('mouseout', function(e) {
+            const targetChips = e.target.closest('[data-chain-chips]');
+            if (targetChips && (!e.relatedTarget || !targetChips.contains(e.relatedTarget))) {
+                hideTip();
+                return;
+            }
+            const target = e.target.closest('[data-board-tip]');
+            if (target && (!e.relatedTarget || !target.contains(e.relatedTarget))) {
+                hideTip();
+            }
+        });
+
+        document.addEventListener('click', function(e) {
+            const targetChips = e.target.closest('[data-chain-chips]');
+            if (targetChips) {
+                e.stopPropagation();
+                if (activeEl === targetChips) hideTip();
+                else showChipsBitmainTip(targetChips);
+                return;
+            }
+            const target = e.target.closest('[data-board-tip]');
+            if (target) {
+                e.stopPropagation();
+                if (activeEl === target) hideTip();
+                else showTip(target);
+            } else {
+                hideTip();
+            }
+        });
+
+        window.addEventListener('scroll', hideTip, { passive: true });
+    })();
+
+    // Animación Peek (1 sola vez al bajar en celular) + control de sombra derecha y aviso
+    function inicializarPeekYSombraPlacas() {
+        const scroller = document.getElementById('boardsTableScroll');
+        const outer = document.getElementById('boardsTableOuter');
+        const hint = document.getElementById('boardsMobileHint');
+        if (!scroller || !outer || scroller.dataset.peekInit === '1') return;
+        scroller.dataset.peekInit = '1';
+
+        let peekEjecutado = false;
+        let animandoPeek = false;
+        let usuarioToco = false;
+        let timerIda = null;
+        let timerVuelta = null;
+
+        function actualizarEstadoSombra() {
+            const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+            if (maxScroll <= 4 || scroller.scrollLeft >= maxScroll - 8) {
+                outer.classList.add('scrolled-end');
+            } else {
+                outer.classList.remove('scrolled-end');
+            }
+
+            if (!animandoPeek && scroller.scrollLeft > 22 && hint) {
+                hint.classList.add('hint-hidden');
+            }
+        }
+
+        function cancelarPeek() {
+            usuarioToco = true;
+            animandoPeek = false;
+            if (timerIda) clearTimeout(timerIda);
+            if (timerVuelta) clearTimeout(timerVuelta);
+        }
+
+        scroller.addEventListener('touchstart', cancelarPeek, { passive: true });
+        scroller.addEventListener('pointerdown', cancelarPeek, { passive: true });
+        scroller.addEventListener('scroll', actualizarEstadoSombra, { passive: true });
+        window.addEventListener('resize', actualizarEstadoSombra, { passive: true });
+        actualizarEstadoSombra();
+
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (
+                        entry.isIntersecting &&
+                        !peekEjecutado &&
+                        !usuarioToco &&
+                        window.innerWidth <= 768 &&
+                        (scroller.scrollWidth - scroller.clientWidth) > 40 &&
+                        scroller.scrollLeft === 0
+                    ) {
+                        peekEjecutado = true;
+                        observer.disconnect();
+
+                        timerIda = setTimeout(() => {
+                            if (usuarioToco) return;
+                            animandoPeek = true;
+                            scroller.scrollTo({ left: 58, behavior: 'smooth' });
+
+                            timerVuelta = setTimeout(() => {
+                                if (!usuarioToco) {
+                                    scroller.scrollTo({ left: 0, behavior: 'smooth' });
+                                }
+                                setTimeout(() => { animandoPeek = false; }, 450);
+                            }, 620);
+                        }, 350);
+                    }
+                });
+            }, { threshold: 0.35 });
+
+            observer.observe(scroller);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', inicializarPeekYSombraPlacas);
+    } else {
+        inicializarPeekYSombraPlacas();
+    }
+</script>

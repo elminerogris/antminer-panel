@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Minero Gris">
+    <meta name="theme-color" content="#0d0f17">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <link rel="apple-touch-icon" href="/static/logo.png">
+    <title>El Minero Gris</title>
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('emg_theme');
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                    const metaT = document.querySelector('meta[name="theme-color"]');
+                    if (metaT) metaT.setAttribute('content', savedTheme === 'light' ? '#f1f5f9' : '#0d0f17');
+                }
+            } catch(e) {}
+            try {
+                let lang = localStorage.getItem('emg_lang');
+                if (!lang) {
+                    const bl = (navigator.language || navigator.userLanguage || 'es').toLowerCase().split('-')[0];
+                    const map = { 'en':'en','zh':'zh-CN','hi':'hi','ar':'ar','pt':'pt','bn':'bn','ru':'ru','fr':'fr','de':'de','ja':'zh-CN','ko':'zh-CN' };
+                    lang = (bl === 'es') ? 'es' : (map[bl] || 'es');
+                }
+                if (lang && lang !== 'es') {
+                    document.cookie = 'googtrans=/es/' + lang + '; path=/';
+                } else {
+                    document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+                }
+            } catch(e) {}
+        })();
+    </script>
+    <script async defer type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root[data-theme="dark"] {
+            --bg-body: #0d0f17;
+            --bg-sidebar: #12141f;
+            --bg-card: #161926;
+            --bg-input: #0a0c12;
+            --bg-well: rgba(10, 12, 18, 0.55);
+            --bg-well-deep: rgba(10, 12, 18, 0.85);
+            --bg-well-soft: rgba(255, 255, 255, 0.03);
+            --bg-terminal: #07090f;
+            --bg-tooltip: rgba(10, 11, 16, 0.98);
+            --border-color: #25283a;
+            --border-subtle: rgba(255, 255, 255, 0.07);
+            --text-main: #ffffff;
+            --text-secondary: #cbd5e1;
+            --text-tooltip: #d1d3e0;
+            --text-muted: #9499b0;
+            --text-sub: #747991;
+            --accent-blue: #3366ff;
+            --accent-blue-light: #60a5fa;
+            --accent-cyan: #38bdf8;
+            --accent-green: #00e676;
+            --accent-red: #ff5252;
+            --accent-gold: #ffd54f;
+            --hover-bg: rgba(255, 255, 255, 0.04);
+            --active-bg: rgba(51, 102, 255, 0.14);
+            --topbar-bg: rgba(13, 15, 23, 0.96);
+            --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.72);
+        }
+        :root[data-theme="light"] {
+            --bg-body: #f1f5f9;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --bg-well: #f8fafc;
+            --bg-well-deep: #f1f5f9;
+            --bg-well-soft: #f8fafc;
+            --bg-terminal: #0f172a;
+            --bg-tooltip: #ffffff;
+            --border-color: #cbd5e1;
+            --border-subtle: #e2e8f0;
+            --text-main: #0f172a;
+            --text-secondary: #334155;
+            --text-tooltip: #334155;
+            --text-muted: #64748b;
+            --text-sub: #64748b;
+            --accent-blue: #2563eb;
+            --accent-blue-light: #2563eb;
+            --accent-cyan: #0284c7;
+            --accent-green: #059669;
+            --accent-red: #dc2626;
+            --accent-gold: #b45309;
+            --hover-bg: #e2e8f0;
+            --active-bg: rgba(37, 99, 235, 0.10);
+            --topbar-bg: rgba(255, 255, 255, 0.96);
+            --shadow-card: 0 6px 20px rgba(15, 23, 42, 0.08);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            top: 0 !important;
+            margin-top: 0 !important;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            position: static !important;
+            font-variant-numeric: tabular-nums;
+        }
+
+        button, a, select { touch-action: manipulation; }
+
+        .skiptranslate iframe,
+        .goog-te-banner-frame,
+        iframe.goog-te-banner-frame,
+        .VIpgJd-ZVi9od-ORHb-OEVmcd,
+        .VIpgJd-ZVi9od-aZ2wEe-wOHMyf { display: none !important; }
+        body > .skiptranslate { display: none !important; }
+        font { background-color: transparent !important; box-shadow: none !important; }
+        #google_translate_element { display: none; }
+        a { text-decoration: none; color: inherit; }
+
+        .support-mode-bar {
+            background: rgba(255, 179, 0, 0.18);
+            border-bottom: 1px solid rgba(255, 179, 0, 0.55);
+            color: var(--accent-gold);
+            padding: 7px 16px;
+            font-size: 0.80em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .support-exit-btn {
+            background: #ffb300;
+            color: #000;
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.92em;
+        }
+        .plan-limit-bar {
+            background: rgba(255, 82, 82, 0.14);
+            border-bottom: 1px solid rgba(255, 82, 82, 0.45);
+            color: #ff8a80;
+            padding: 7px 16px;
+            font-size: 0.80em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        :root[data-theme="light"] .plan-limit-bar,
+        :root[data-theme="light"] .net-offline-bar { color: #b91c1c; background: rgba(239, 68, 68, 0.10); }
+        .plan-upgrade-btn {
+            background: linear-gradient(135deg, #3366ff 0%, #2563eb 100%);
+            color: #fff;
+            border: 1px solid #60a5fa;
+            padding: 4px 11px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.90em;
+            white-space: nowrap;
+        }
+        .global-announce-bar {
+            background: rgba(51, 102, 255, 0.16);
+            border-bottom: 1px solid rgba(59, 130, 246, 0.45);
+            color: #93c5fd;
+            text-align: center;
+            padding: 6px 14px;
+            font-size: 0.80em;
+            font-weight: 600;
+        }
+        :root[data-theme="light"] .global-announce-bar { color: #1d4ed8; background: rgba(37, 99, 235, 0.10); }
+        .net-offline-bar {
+            display: none;
+            background: rgba(255, 82, 82, 0.16);
+            border-bottom: 1px solid rgba(255, 82, 82, 0.45);
+            color: #ff8a80;
+            text-align: center;
+            padding: 6px 12px;
+            font-size: 0.78em;
+            font-weight: bold;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 153, 176, 0.25); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(59, 130, 246, 0.55); }
+
+        .sidebar {
+            width: 232px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+            padding-top: env(safe-area-inset-top);
+            flex-shrink: 0;
+        }
+        .logo-container {
+            padding: 18px 18px;
+            font-weight: bold;
+            font-size: 1.12em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .logo-img {
+            height: 34px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 0 6px rgba(51, 102, 255, 0.3));
+        }
+        .logo-text span { color: var(--text-muted); font-weight: normal; }
+
+        .sidebar-mobile-lang {
+            display: none;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .menu {
+            list-style: none;
+            padding: 12px 10px;
+            margin: 0;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .menu-section-label {
+            font-size: 0.67em;
+            text-transform: uppercase;
+            letter-spacing: 0.85px;
+            color: var(--text-sub);
+            font-weight: 800;
+            padding: 10px 10px 4px 10px;
+        }
+        .menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 0.86em;
+            font-weight: 600;
+            letter-spacing: 0.1px;
+            color: var(--text-muted);
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .menu-ico {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: var(--bg-well-soft);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            transition: all 0.18s ease;
+        }
+        .menu-ico svg { width: 15px; height: 15px; }
+        .menu a:hover { background: var(--hover-bg); color: var(--text-main); }
+        .menu a:hover .menu-ico { border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; }
+        .menu a.active {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(14, 165, 233, 0.08) 100%);
+            color: var(--text-main);
+            border-color: rgba(59, 130, 246, 0.45);
+            box-shadow: 0 2px 12px rgba(37, 99, 235, 0.18);
+        }
+        .menu a.active .menu-ico {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(14, 165, 233, 0.22) 100%);
+            border-color: rgba(56, 189, 248, 0.52);
+            color: #38bdf8;
+        }
+        .menu-ico.ico-cyan { color: #38bdf8; }
+        .menu-ico.ico-blue { color: #60a5fa; }
+        .menu-ico.ico-indigo { color: #818cf8; }
+        .menu-ico.ico-purple { color: #c084fc; }
+        .menu-ico.ico-amber { color: #fbbf24; }
+        .menu-ico.ico-emerald { color: #34d399; }
+        .menu-ico.ico-admin { color: #34d399; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.30); }
+        .menu a.wa-support-link {
+            color: #25d366;
+            border-color: rgba(37, 211, 102, 0.28);
+            background: rgba(37, 211, 102, 0.07);
+            margin-top: 6px;
+        }
+        .menu a.wa-support-link .menu-ico {
+            background: rgba(37, 211, 102, 0.16);
+            border-color: rgba(37, 211, 102, 0.35);
+            color: #25d366;
+        }
+        .menu a.wa-support-link:hover {
+            background: rgba(37, 211, 102, 0.16);
+            border-color: #25d366;
+            color: var(--text-main);
+        }
+        .menu a.admin-nav-link { color: #34d399; }
+        .menu a.admin-nav-link.active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(5, 150, 105, 0.08) 100%);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #34d399;
+        }
+        :root[data-theme="light"] .menu a.active { color: #1d4ed8; background: rgba(59, 130, 246, 0.10); }
+        :root[data-theme="light"] .menu a.active .menu-ico { color: #0284c7; background: rgba(14, 165, 233, 0.16); }
+        :root[data-theme="light"] .menu a.admin-nav-link,
+        :root[data-theme="light"] .menu-ico.ico-admin { color: #047857; }
+
+        .sidebar-bottom {
+            border-top: 1px solid var(--border-color);
+            padding: 14px 14px calc(14px + env(safe-area-inset-bottom)) 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .user-wallet-box {
+            background: var(--bg-well-soft);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: 0.2s;
+            position: relative;
+        }
+        .user-wallet-box:hover { border-color: rgba(59, 130, 246, 0.45); }
+        .user-name-row {
+            color: var(--text-main);
+            font-weight: bold;
+            font-size: 0.86em;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .user-balance-row {
+            color: var(--accent-green);
+            font-size: 0.92em;
+            font-weight: bold;
+            font-family: monospace;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .promo-credit-pill {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 2px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(255, 179, 0, 0.12);
+            border: 1px solid rgba(255, 179, 0, 0.35);
+            color: var(--accent-gold);
+            font-size: 0.74em;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: help;
+        }
+        .promo-tooltip-box {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 0;
+            width: 220px;
+            background: var(--bg-tooltip);
+            border: 1px solid rgba(255, 179, 0, 0.55);
+            color: var(--text-tooltip);
+            padding: 9px 10px;
+            border-radius: 7px;
+            font-family: sans-serif;
+            font-size: 11px;
+            font-weight: normal;
+            line-height: 1.4;
+            box-shadow: var(--shadow-card);
+            z-index: 99999;
+        }
+        .promo-credit-pill:hover .promo-tooltip-box,
+        .promo-credit-pill.show-tt .promo-tooltip-box {
+            display: block;
+        }
+        .pro-days-chip {
+            font-size: 0.72em;
+            font-family: monospace;
+            color: #d8b4fe;
+            background: rgba(168, 85, 247, 0.14);
+            border: 1px solid rgba(168, 85, 247, 0.35);
+            padding: 3px 7px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        :root[data-theme="light"] .pro-days-chip { color: #7e22ce; }
+        .btn-logout-pro {
+            color: var(--accent-red);
+            font-size: 0.82em;
+            font-weight: bold;
+            padding: 7px 10px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.18s;
+        }
+        .btn-logout-pro:hover { background: rgba(255, 82, 82, 0.12); }
+
+        .right-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            width: 100%;
+            min-width: 0;
+        }
+        .top-bar {
+            min-height: 58px;
+            background: var(--topbar-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: env(safe-area-inset-top) 20px 0 20px;
+            z-index: 500;
+            gap: 8px;
+            flex-shrink: 0;
+            transition: transform 0.22s ease, margin-top 0.22s ease;
+        }
+        .top-bar-left { display: flex; align-items: center; gap: 10px; }
+        .top-bar-right { display: flex; align-items: center; gap: 8px; }
+
+        .top-btn, .top-lang-select {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.83em;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .top-btn { width: 36px; font-size: 1.05em; color: var(--text-muted); }
+        .top-btn:hover, .top-lang-select:hover {
+            border-color: #3b82f6;
+            color: var(--accent-blue-light);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+        }
+        .top-lang-select option {
+            background: var(--bg-card);
+            color: var(--text-main);
+        }
+        .top-lang-select { padding: 0 10px; outline: none; }
+
+        .lang-picker-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+        }
+        .lang-picker-btn {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .lang-picker-wrap:hover .lang-picker-btn,
+        .lang-picker-wrap:focus-within .lang-picker-btn {
+            border-color: #3b82f6;
+            color: var(--accent-blue-light);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+        }
+        .lang-native-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            appearance: none;
+            -webkit-appearance: none;
+            background: transparent;
+            color: var(--text-main);
+            font-size: 16px;
+        }
+        .lang-native-overlay option {
+            background: var(--bg-card);
+            color: var(--text-main);
+        }
+
+        @media (max-width: 768px) {
+            .top-lang-select { padding: 0 6px; font-size: 0.80em; max-width: 66px; height: 32px; text-align: center; }
+        }
+
+        .top-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.80em;
+            color: var(--text-muted);
+            font-weight: bold;
+            font-family: monospace;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 0 11px;
+            height: 36px;
+            border-radius: 7px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+        .top-status:hover { border-color: rgba(0, 230, 118, 0.45); }
+        .top-status.paused { border-color: rgba(255, 179, 0, 0.45); }
+        .status-envivo { color: var(--accent-green); display: flex; align-items: center; gap: 6px; }
+        .top-status.paused .status-envivo { color: #ffb300; }
+        .dot-pulse {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+            flex-shrink: 0;
+        }
+        .top-status.paused .dot-pulse { background: #ffb300; animation: none; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(0, 230, 118, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0); }
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            padding-bottom: calc(80px + env(safe-area-inset-bottom));
+            overflow-y: auto;
+            overflow-x: hidden;
+            overflow-anchor: none;
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .kpi-card-pro, .boards-card-pro, .pools-card-pro { contain: layout style; }
+
+        .btn-menu {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            font-size: 0.88em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 7px;
+            height: 36px;
+            padding: 0 10px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-menu:hover { border-color: var(--accent-blue); color: var(--accent-blue-light); }
+
+        .logo-top {
+            display: none;
+            align-items: center;
+            gap: 7px;
+            font-weight: bold;
+            font-size: 1.0em;
+            white-space: nowrap;
+        }
+        .logo-top img { height: 22px; width: auto; }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.65);
+            z-index: 999;
+            backdrop-filter: blur(3px);
+        }
+        .overlay.active { display: block; }
+
+        .layout-toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-tooltip);
+            border: 1px solid #3b82f6;
+            color: var(--text-main);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            font-weight: bold;
+            box-shadow: var(--shadow-card), 0 0 14px rgba(59, 130, 246, 0.25);
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .btn-emg-save {
+            background: linear-gradient(135deg, rgba(51, 102, 255, 0.25) 0%, rgba(37, 99, 235, 0.15) 100%);
+            border: 1px solid rgba(82, 140, 255, 0.65);
+            color: #60a5fa;
+            padding: 7px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 0.82em;
+            font-weight: bold;
+            letter-spacing: 0.2px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 0 10px rgba(51, 102, 255, 0.25);
+            user-select: none;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+        .btn-emg-save:hover {
+            color: #ffffff;
+            background: rgba(51, 102, 255, 0.35);
+            border-color: #60a5fa;
+            box-shadow: 0 0 16px rgba(59, 130, 246, 0.65), inset 0 0 8px rgba(51, 102, 255, 0.3);
+            transform: translateY(-1px);
+        }
+        .btn-emg-save:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-emg-save.unsaved-pulse,
+        .btn-emg-save.unsaved {
+            background: linear-gradient(135deg, rgba(51, 102, 255, 0.48) 0%, rgba(37, 99, 235, 0.32) 100%);
+            color: #fff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
+        }
+        .btn-emg-save.saved {
+            background: linear-gradient(135deg, rgba(0, 230, 118, 0.25) 0%, rgba(16, 185, 129, 0.16) 100%);
+            color: #69f0ae;
+            border-color: rgba(0, 230, 118, 0.65);
+            box-shadow: 0 0 16px rgba(0, 230, 118, 0.45);
+        }
+        :root[data-theme="light"] .btn-emg-save {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.14) 0%, rgba(59, 130, 246, 0.08) 100%);
+            color: #2563eb;
+            border-color: rgba(37, 99, 235, 0.55);
+        }
+        :root[data-theme="light"] .btn-emg-save:hover,
+        :root[data-theme="light"] .btn-emg-save.unsaved-pulse,
+        :root[data-theme="light"] .btn-emg-save.unsaved {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .emg-save-tooltip {
+            position: fixed;
+            display: none;
+            width: 280px;
+            max-width: calc(100vw - 20px);
+            background: var(--bg-tooltip);
+            border: 1px solid rgba(51, 102, 255, 0.55);
+            border-radius: 7px;
+            padding: 10px 12px;
+            color: var(--text-tooltip);
+            font-family: sans-serif;
+            font-size: 11.5px;
+            font-weight: normal;
+            line-height: 1.45;
+            white-space: normal;
+            text-align: left;
+            box-shadow: var(--shadow-card);
+            z-index: 100000;
+            pointer-events: none;
+        }
+        .emg-save-tt-arrow {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: var(--bg-tooltip);
+            transform: rotate(45deg);
+        }
+        .emg-save-tt-arrow.bottom {
+            bottom: -6px;
+            border-right: 1px solid rgba(51, 102, 255, 0.55);
+            border-bottom: 1px solid rgba(51, 102, 255, 0.55);
+        }
+        .emg-save-tt-arrow.top {
+            top: -6px;
+            border-left: 1px solid rgba(51, 102, 255, 0.55);
+            border-top: 1px solid rgba(51, 102, 255, 0.55);
+        }
+        .emg-save-tt-header {
+            color: var(--text-main);
+            font-weight: bold;
+            font-size: 12px;
+            margin-bottom: 5px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .emg-save-tt-note {
+            margin-top: 6px;
+            padding: 5px 7px;
+            background: rgba(56, 189, 248, 0.08);
+            border-left: 2px solid var(--accent-cyan);
+            border-radius: 3px;
+            font-family: monospace;
+            font-size: 10.5px;
+            color: var(--accent-cyan);
+        }
+
+        .ping-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(4px);
+            z-index: 99990;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .ping-modal-backdrop.open { display: flex; }
+        .ping-modal-box {
+            width: 100%;
+            max-width: 580px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .ping-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        .ping-modal-head h3 { margin: 0; font-size: 1.02em; color: var(--text-main); }
+        .ping-close-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            border-radius: 6px;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .ping-close-btn:hover { color: var(--accent-red); border-color: var(--accent-red); }
+        .ping-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+        .ping-select {
+            flex: 1;
+            min-width: 180px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 7px;
+            padding: 8px 10px;
+            font-size: 0.88em;
+            outline: none;
+        }
+        .ping-run-btn {
+            background: linear-gradient(135deg, #3366ff 0%, #2563eb 100%);
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            padding: 8px 14px;
+            font-weight: bold;
+            font-size: 0.86em;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .ping-run-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .ping-terminal {
+            background: #07090f;
+            border: 1px solid var(--border-color);
+            color: #00e676;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.80em;
+            line-height: 1.5;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 0;
+            min-height: 150px;
+            max-height: 300px;
+            overflow: auto;
+            white-space: pre-wrap;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: 0; top: 0; height: 100%;
+                transform: translateX(-100%);
+                box-shadow: 8px 0 30px rgba(0, 0, 0, 0.6);
+            }
+            .sidebar.active { transform: translateX(0); }
+            .btn-menu { display: flex; }
+            .logo-top { display: flex; }
+            .top-bar {
+                padding: env(safe-area-inset-top) 10px 0 10px;
+                min-height: calc(54px + env(safe-area-inset-top));
+                position: relative;
+                z-index: 500;
+            }
+            .top-lang-select { padding: 0 6px; font-size: 0.80em; max-width: 66px; height: 32px; text-align: center; display: flex; }
+            .lang-picker-wrap { width: 34px; height: 32px; }
+            .sidebar-mobile-lang { display: none; }
+            #relojTop { display: none; }
+            .top-status { padding: 0 9px; gap: 5px; font-size: 0.74em; height: 32px; }
+            .top-btn { width: 34px; height: 32px; }
+            .main-content { padding: 14px 10px; padding-bottom: calc(95px + env(safe-area-inset-bottom)); }
+        }
+    </style>
+</head>
+<body>
+    <div id="google_translate_element"></div>
+    <div id="layoutToast" class="layout-toast" translate="no"></div>
+    <div id="emgSaveTooltip" class="emg-save-tooltip"></div>
+    <div class="overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
+
+    <div class="ping-modal-backdrop" id="pingPoolsModal" onclick="if(event.target===this) cerrarModalPingPools()">
+        <div class="ping-modal-box">
+            <div class="ping-modal-head">
+                <h3>📡 Diagnóstico de Latencia a Pools</h3>
+                <button type="button" class="ping-close-btn" onclick="cerrarModalPingPools()">✕</button>
+            </div>
+            <div class="ping-controls">
+                <select id="pingSedeSelect" class="ping-select">
+                    <option value="default">Cargando sedes...</option>
+                </select>
+                <button type="button" id="btnEjecutarPing" class="ping-run-btn" onclick="ejecutarPingPools()">▶ Probar Ping</button>
+            </div>
+            <pre id="pingTerminalOut" class="ping-terminal">Selecciona una sede y presiona "Probar Ping" para medir la latencia TCP real desde la red de tu granja hacia ViaBTC, Binance Pool, NiceHash, Braiins y F2Pool.</pre>
+        </div>
+    </div>
+
+    <aside class="sidebar">
+        <div class="logo-container">
+            <img src="/static/logo.png" alt="Logo" class="logo-img" onerror="this.outerHTML='<span style=\'font-size:1.4em;\'>⛏️</span>'">
+            <div class="logo-text" translate="no">El Minero <span>Gris</span></div>
+        </div>
+
+        <div class="sidebar-mobile-lang notranslate" translate="no">
+            <select class="top-lang-select notranslate" translate="no" id="langSelectorMobile" style="width:100%; display:flex;" onchange="cambiarIdioma(this.value)">
+                <option value="es" translate="no">Español</option>
+                <option value="en" translate="no">English</option>
+                <option value="pt" translate="no">Português</option>
+                <option value="ru" translate="no">Русский</option>
+                <option value="zh-CN" translate="no">中文 (简体)</option>
+                <option value="hi" translate="no">हिन्दी</option>
+                <option value="ar" translate="no">العربية</option>
+                <option value="bn" translate="no">বাংলা</option>
+                <option value="fr" translate="no">Français</option>
+                <option value="de" translate="no">Deutsch</option>
+            </select>
+        </div>
+
+        <nav class="menu">
+            <div class="menu-section-label">Operación</div>
+            <a href="javascript:void(0)" id="navAndroidAgenteBtn" onclick="abrirAgenteNativoAndroid()" style="display:none;">
+                <span class="menu-ico ico-cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span>
+                <span style="flex:1;">Agente Local</span>
+                <span id="navAndroidAgenteBadge" style="font-size:0.68em; font-weight:800; padding:2px 7px; border-radius:999px; background:rgba(148,163,184,0.16); color:#94a3b8; border:1px solid rgba(148,163,184,0.3);">Pausado</span>
+            </a>
+            <a href="/resumen" class="{{ 'active' if active_page == 'resumen' else '' }}">
+                <span class="menu-ico ico-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg></span>
+                <span>Resumen</span>
+            </a>
+            <a href="/granjas" class="{{ 'active' if active_page == 'granjas' else '' }}">
+                <span class="menu-ico ico-cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"></rect><rect x="3" y="14" width="18" height="7" rx="2"></rect><circle cx="7" cy="6.5" r="1" fill="currentColor" stroke="none"></circle><line x1="11" y1="6.5" x2="17" y2="6.5"></line><circle cx="7" cy="17.5" r="1" fill="currentColor" stroke="none"></circle><line x1="11" y1="17.5" x2="17" y2="17.5"></line></svg></span>
+                <span>Granjas</span>
+            </a>
+            <a href="/mineros" class="{{ 'active' if active_page == 'mineros' else '' }}">
+                <span class="menu-ico ico-indigo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg></span>
+                <span>Mineros</span>
+            </a>
+            {% if es_super_admin %}
+            <a href="/racks" class="{{ 'active' if active_page == 'racks' else '' }}">
+                <span class="menu-ico ico-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></span>
+                <span>Mapa de Racks</span>
+            </a>
+            {% endif %}
+            <a href="/alertas" class="{{ 'active' if active_page == 'alertas' else '' }}">
+                <span class="menu-ico ico-amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span>
+                <span>Alertas</span>
+            </a>
+
+            {% if not es_tecnico %}
+            <div class="menu-section-label">Gestión Avanzada</div>
+            <a href="/avanzada" class="{{ 'active' if active_page in ['avanzada', 'hosting', 'hosting_cuentas', 'tecnicos', 'firmware'] else '' }}">
+                <span class="menu-ico ico-cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg></span>
+                <span>Gestión Avanzada</span>
+            </a>
+
+            <div class="menu-section-label">Cuenta</div>
+            <a href="/plan" class="{{ 'active' if active_page == 'plan' else '' }}">
+                <span class="menu-ico ico-emerald" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg></span>
+                <span>Billetera y Planes</span>
+            </a>
+            <a href="/ajustes" class="{{ 'active' if active_page == 'ajustes' else '' }}">
+                <span class="menu-ico ico-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
+                <span>Ajustes</span>
+            </a>
+            {% endif %}
+
+            <a href="https://wa.me/59160805856?text=Hola%2C%20necesito%20ayuda%20con%20El%20Minero%20Gris" target="_blank" rel="noopener" class="wa-support-link">
+                <span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span>
+                <span>Soporte WhatsApp</span>
+            </a>
+            {% if es_super_admin %}
+            <a href="/admin" class="admin-nav-link {{ 'active' if active_page == 'admin' else '' }}">
+                <span class="menu-ico ico-admin" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
+                <span>Panel Admin</span>
+            </a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="user-wallet-box">
+                {% if es_tecnico %}
+                    <div class="user-name-row" translate="no">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <span>{{ session.get('usuario_real', 'Técnico') }}</span>
+                    </div>
+                    <div style="font-size:0.74em; color:#60a5fa; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">Rol Técnico · Solo operación</div>
+                {% else %}
+                    <a href="/plan" title="Ir a Billetera y Planes">
+                        <div class="user-name-row" translate="no">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            <span>{{ session['usuario'] }}</span>
+                        </div>
+                        <div class="user-balance-row" translate="no" style="margin-top:4px;">
+                            <span>${{ "%.2f"|format(session.get('saldo')|default(0.0, true)|float) }} USDT</span>
+                            <span style="font-size:0.78em; color:var(--accent-blue-light);">+ Recargar</span>
+                        </div>
+                    </a>
+
+                    {% if pro_dias_restantes is not none and pro_dias_restantes > 0 %}
+                    <div class="pro-days-chip" translate="no">
+                        Plan: {{ pro_dias_restantes }}d · {{ (limite_efectivo if limite_efectivo > 0 else limite_gratis) ~ ' ASICs' }}
+                    </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <a href="/logout" class="btn-logout-pro">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                <span>Cerrar Sesión</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="right-container">
+        {% if en_modo_soporte %}
+        <div class="support-mode-bar">
+            <span>🛠️ MODO SOPORTE ACTIVO — Viendo y editando la cuenta de <b translate="no">{{ session['usuario'] }}</b></span>
+            <a href="/admin/salir_soporte" class="support-exit-btn">↩ Volver a mi Admin</a>
+        </div>
+        {% endif %}
+
+        {% if mineros_omitidos > 0 and (not es_pro_actual or limite_efectivo > 0) and not es_tecnico %}
+        <div class="plan-limit-bar">
+            <span>⚠️ <b>Límite de Plan ({{ limite_efectivo }}/{{ limite_efectivo }} activos):</b> Detectamos <b>{{ mineros_omitidos }}</b> equipo(s) adicional(es) en tu red que no se están monitoreando.</span>
+            <a href="/plan" class="plan-upgrade-btn">🚀 Ampliar a Pro</a>
+        </div>
+        {% endif %}
+
+        {% if anuncio_global %}
+        <div class="global-announce-bar">📢 {{ anuncio_global }}</div>
+        {% endif %}
+
+        <div id="netOfflineBar" class="net-offline-bar">
+            ⚠️ Sin conexión a internet — El modo En Vivo se reanudará automáticamente al reconectar.
+        </div>
+
+        <header class="top-bar" id="mainTopBar">
+            <div class="top-bar-left">
+                <button type="button" class="btn-menu" onclick="toggleMenu()">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    <span>Menú</span>
+                </button>
+                <a href="/resumen" class="logo-top">
+                    <img src="/static/logo.png" alt="Logo" onerror="this.outerHTML='<svg viewBox=\'0 0 24 24\' width=\'20\' height=\'20\' fill=\'none\' stroke=\'#38bdf8\' stroke-width=\'2\'><rect x=\'4\' y=\'4\' width=\'16\' height=\'16\' rx=\'2\'></rect><rect x=\'9\' y=\'9\' width=\'6\' height=\'6\'></rect></svg>'">
+                    <span translate="no">El Minero <span style="color:var(--text-muted); font-weight:normal;">Gris</span></span>
+                </a>
+            </div>
+
+            <div class="top-bar-right">
+                <button type="button" class="top-btn" onclick="toggleTheme()" id="themeIcon" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                </button>
+                <div class="lang-picker-wrap notranslate" translate="no" title="Idioma / Language">
+                    <button type="button" class="top-btn lang-picker-btn" aria-label="Idioma / Language" tabindex="-1">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                    </button>
+                    <select class="lang-native-overlay notranslate" translate="no" id="langSelector" onchange="cambiarIdioma(this.value)" title="Idioma / Language" aria-label="Idioma / Language">
+                        <option value="es" translate="no">Español</option>
+                        <option value="en" translate="no">English</option>
+                        <option value="pt" translate="no">Português</option>
+                        <option value="ru" translate="no">Русский</option>
+                        <option value="zh-CN" translate="no">中文 (简体)</option>
+                        <option value="hi" translate="no">हिन्दी</option>
+                        <option value="ar" translate="no">العربية</option>
+                        <option value="bn" translate="no">বাংলা</option>
+                        <option value="fr" translate="no">Français</option>
+                        <option value="de" translate="no">Deutsch</option>
+                    </select>
+                </div>
+                <div class="top-status" id="liveStatusPill" onclick="toggleAutoLive()" title="Conexión en vivo activa (toca para refrescar)">
+                    <span id="relojTop" translate="no">00:00</span>
+                    <span class="status-envivo" translate="no">
+                        <div class="dot-pulse"></div>
+                        <span class="live-txt-label" id="liveTxtLabel">En vivo</span>
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content" id="mainScrollArea">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        let pingPollTimer = null;
+        let layoutToastTimer = null;
+        const _domParserLive = new DOMParser();
+
+        async function abrirModalPingPools() {
+            const modal = document.getElementById('pingPoolsModal');
+            const sel = document.getElementById('pingSedeSelect');
+            if (!modal || !sel) return;
+            modal.classList.add('open');
+            sel.textContent = '';
+            const optLoad = document.createElement('option');
+            optLoad.value = 'default';
+            optLoad.textContent = 'Cargando sedes...';
+            sel.appendChild(optLoad);
+
+            try {
+                const r = await fetch('/api/panel/sedes');
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const j = await r.json();
+                const sedes = (j && j.sedes) ? j.sedes : [];
+                sel.textContent = '';
+                if (sedes.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = 'default';
+                    opt.textContent = 'Sede principal (default)';
+                    sel.appendChild(opt);
+                } else {
+                    sedes.forEach(s => {
+                        const opt = document.createElement('option');
+                        const ciudad = s.ciudad ? ` - ${s.ciudad}` : '';
+                        opt.value = s.agent_id || 'default';
+                        opt.textContent = `${s.agent_id || 'default'}${ciudad} (${s.total || 0} ASICs)`;
+                        sel.appendChild(opt);
+                    });
+                }
+            } catch (e) {
+                sel.textContent = '';
+                const opt = document.createElement('option');
+                opt.value = 'default';
+                opt.textContent = 'Sede principal (default)';
+                sel.appendChild(opt);
+            }
+        }
+
+        function cerrarModalPingPools() {
+            const modal = document.getElementById('pingPoolsModal');
+            if (modal) modal.classList.remove('open');
+            if (pingPollTimer) {
+                clearInterval(pingPollTimer);
+                pingPollTimer = null;
+            }
+        }
+
+        async function ejecutarPingPools() {
+            const sel = document.getElementById('pingSedeSelect');
+            const btn = document.getElementById('btnEjecutarPing');
+            const out = document.getElementById('pingTerminalOut');
+            if (!sel || !btn || !out) return;
+
+            const agentId = sel.value || 'default';
+            btn.disabled = true;
+            btn.innerText = '⏳ Midiendo...';
+            out.innerText = `📡 Enviando orden de diagnóstico a la sede ${agentId}...\nEsperando respuesta del Agente (puede tardar hasta 25 segundos)...`;
+
+            if (pingPollTimer) {
+                clearInterval(pingPollTimer);
+                pingPollTimer = null;
+            }
+
+            try {
+                const r = await fetch('/api/panel/ping_pools', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ agent_id: agentId })
+                });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+
+                let intentos = 0;
+                pingPollTimer = setInterval(async () => {
+                    intentos++;
+                    try {
+                        const rRes = await fetch('/api/panel/ping_pools_resultado?agent_id=' + encodeURIComponent(agentId), { cache: 'no-store' });
+                        const jRes = await rRes.json();
+                        if (jRes && jRes.ok && jRes.contenido) {
+                            clearInterval(pingPollTimer);
+                            pingPollTimer = null;
+                            out.innerText = jRes.contenido;
+                            btn.disabled = false;
+                            btn.innerText = '▶ Probar Ping';
+                            return;
+                        }
+                    } catch (e) {}
+
+                    if (intentos >= 18) {
+                        clearInterval(pingPollTimer);
+                        pingPollTimer = null;
+                        out.innerText = '⚠️ Tiempo de espera agotado.\nVerifica que el APK o Agente PC de esta sede esté en línea y actualizado.';
+                        btn.disabled = false;
+                        btn.innerText = '▶ Probar Ping';
+                    }
+                }, 2500);
+            } catch (e) {
+                out.innerText = '❌ Error al solicitar el diagnóstico de red.';
+                btn.disabled = false;
+                btn.innerText = '▶ Probar Ping';
+            }
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const mPing = document.getElementById('pingPoolsModal');
+                if (mPing && mPing.classList.contains('open')) {
+                    cerrarModalPingPools();
+                }
+            }
+        });
+
+        function toggleMenu() {
+            document.querySelector('.sidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        function mostrarLayoutToast(msg) {
+            const t = document.getElementById('layoutToast');
+            if (!t) return;
+            t.innerText = msg;
+            t.style.display = 'flex';
+            if (layoutToastTimer) clearTimeout(layoutToastTimer);
+            layoutToastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+        }
+
+        function escanearRedLocal(btn) {
+            if (btn && btn.disabled) return;
+            const htmlOrig = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '⏳ Escaneando...';
+                btn.style.opacity = '0.75';
+            }
+            mostrarLayoutToast('📡 Solicitando escaneo de red al Agente...');
+            fetch('/cmd/all/scan')
+                .then(r => {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    if (btn) btn.innerHTML = '✅ En cola (15-30s)';
+                    setTimeout(() => {
+                        if (btn) {
+                            btn.innerHTML = htmlOrig;
+                            btn.disabled = false;
+                            btn.style.opacity = '1';
+                        }
+                        actualizacionSilenciosaEnVivo();
+                    }, 3500);
+                })
+                .catch(() => {
+                    mostrarLayoutToast('❌ Error al solicitar escaneo de red');
+                    if (btn) {
+                        btn.innerHTML = '❌ Error';
+                        setTimeout(() => {
+                            btn.innerHTML = htmlOrig;
+                            btn.disabled = false;
+                            btn.style.opacity = '1';
+                        }, 2500);
+                    }
+                });
+        }
+
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({pageLanguage: 'es', autoDisplay: false}, 'google_translate_element');
+        }
+
+        function _setGoogTransCookie(lang) {
+            const host = window.location.hostname || '';
+            const parts = host.split('.');
+            const rootDomain = parts.length >= 2 ? '.' + parts.slice(-2).join('.') : '';
+            if (!lang || lang === 'es') {
+                const exp = 'expires=Thu, 01 Jan 1970 00:00:00 GMT';
+                document.cookie = `googtrans=; ${exp}; path=/`;
+                if (host) document.cookie = `googtrans=; ${exp}; path=/; domain=${host}`;
+                if (rootDomain) document.cookie = `googtrans=; ${exp}; path=/; domain=${rootDomain}`;
+            } else {
+                const val = `/es/${lang}`;
+                document.cookie = `googtrans=${val}; path=/`;
+                if (host && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+                    document.cookie = `googtrans=${val}; path=/; domain=${host}`;
+                }
+            }
+        }
+
+        function _sincronizarSelectoresIdioma(lang) {
+            const d = document.getElementById('langSelector');
+            const m = document.getElementById('langSelectorMobile');
+            if (d) d.value = lang;
+            if (m) m.value = lang;
+        }
+
+        function cambiarIdioma(lang) {
+            const target = lang || 'es';
+            try { localStorage.setItem('emg_lang', target); } catch(e) {}
+            _sincronizarSelectoresIdioma(target);
+            _setGoogTransCookie(target);
+
+            const estabaTraducido = document.documentElement.classList.contains('translated-ltr')
+                || document.documentElement.classList.contains('translated-rtl');
+
+            if (target === 'es') {
+                const combo = document.querySelector(".goog-te-combo");
+                if (combo) {
+                    const tieneEs = Array.from(combo.options || []).some(o => o.value === 'es');
+                    combo.value = tieneEs ? 'es' : '';
+                    combo.dispatchEvent(new Event("change"));
+                }
+                if (estabaTraducido) {
+                    window.location.reload();
+                }
+                return;
+            }
+
+            const aplicarEnCombo = () => {
+                const combo = document.querySelector(".goog-te-combo");
+                if (!combo) return false;
+                if (combo.value !== target) {
+                    combo.value = target;
+                    combo.dispatchEvent(new Event("change"));
+                }
+                return true;
+            };
+            if (!aplicarEnCombo()) {
+                let n = 0;
+                const t = setInterval(() => {
+                    n++;
+                    if (aplicarEnCombo() || n > 25) clearInterval(t);
+                }, 200);
+            }
+        }
+
+        function detectarIdiomaAutomatico() {
+            try {
+                const guardado = localStorage.getItem('emg_lang');
+                if (guardado) return guardado === 'es' ? null : guardado;
+            } catch(e) {}
+
+            const browserLang = (navigator.language || navigator.userLanguage || 'es').toLowerCase();
+            const mapeo = {
+                'en': 'en', 'zh': 'zh-CN', 'hi': 'hi', 'ar': 'ar',
+                'pt': 'pt', 'bn': 'bn', 'ru': 'ru', 'fr': 'fr', 'de': 'de',
+                'ja': 'zh-CN', 'ko': 'zh-CN'
+            };
+            const prefijo = browserLang.split('-')[0];
+            if (prefijo === 'es') return null;
+            return mapeo[prefijo] || null;
+        }
+
+        function ajustarEtiquetasIdioma() {
+            // Cada opción muestra siempre su nombre completo en el idioma nativo.
+        }
+
+        function aplicarIdiomaInicial() {
+            ajustarEtiquetasIdioma();
+            const activo = detectarIdiomaAutomatico() || 'es';
+            _sincronizarSelectoresIdioma(activo);
+            _setGoogTransCookie(activo);
+
+            if (activo !== 'es') {
+                let intentos = 0;
+                const intervalo = setInterval(function() {
+                    intentos++;
+                    const combo = document.querySelector(".goog-te-combo");
+                    if (combo) {
+                        clearInterval(intervalo);
+                        if (combo.value !== activo) {
+                            combo.value = activo;
+                            combo.dispatchEvent(new Event("change"));
+                        }
+                    }
+                    if (intentos > 30) clearInterval(intervalo);
+                }, 200);
+            }
+        }
+
+        function actualizarReloj() {
+            const d = new Date();
+            const el = document.getElementById('relojTop');
+            if (el) el.innerText = d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+        }
+        setInterval(actualizarReloj, 15000);
+        actualizarReloj();
+
+        function sincronizarIconoTema() {
+            const h = document.documentElement;
+            const esLight = (h.getAttribute('data-theme') === 'light');
+            const i = document.getElementById('themeIcon');
+            if (i) {
+                i.innerHTML = esLight
+                    ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>'
+                    : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+            }
+            const metaT = document.querySelector('meta[name="theme-color"]');
+            if (metaT) metaT.setAttribute('content', esLight ? '#f1f5f9' : '#0d0f17');
+        }
+
+        function toggleTheme() {
+            const h = document.documentElement;
+            const next = (h.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
+            h.setAttribute('data-theme', next);
+            try { localStorage.setItem('emg_theme', next); } catch(e) {}
+            sincronizarIconoTema();
+            try {
+                if (window.EmgAndroid && typeof window.EmgAndroid.setTema === 'function') {
+                    window.EmgAndroid.setTema(next);
+                }
+            } catch (e) {}
+            if (typeof window.emgEmitirCambioGlobal === 'function') {
+                window.emgEmitirCambioGlobal('theme', { theme: next });
+            }
+            window.dispatchEvent(new CustomEvent('emg:theme-change', { detail: { theme: next } }));
+        }
+
+        const _emgChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('emg_sync_channel') : null;
+        window.emgEmitirCambioGlobal = function(tipo, extra = {}) {
+            const payload = { tipo: String(tipo || 'sync'), ts: Date.now(), ...extra };
+            try { window.dispatchEvent(new CustomEvent('emg:cross-sync', { detail: payload })); } catch (e) {}
+            try { if (_emgChannel) _emgChannel.postMessage(payload); } catch (e) {}
+            try { localStorage.setItem('emg_sync_ping', JSON.stringify(payload)); } catch (e) {}
+            try {
+                if (window.EmgAndroid && typeof window.EmgAndroid.notificarCambioWeb === 'function') {
+                    window.EmgAndroid.notificarCambioWeb(payload.tipo);
+                }
+            } catch (e) {}
+        };
+
+        function _procesarEventoSyncExterno(payload) {
+            if (!payload || !payload.tipo) return;
+            if (payload.tipo === 'theme' && payload.theme) {
+                const h = document.documentElement;
+                if (h.getAttribute('data-theme') !== payload.theme) {
+                    h.setAttribute('data-theme', payload.theme);
+                    sincronizarIconoTema();
+                    window.dispatchEvent(new CustomEvent('emg:theme-change', { detail: { theme: payload.theme } }));
+                }
+                return;
+            }
+            try { window.dispatchEvent(new CustomEvent('emg:cross-sync', { detail: payload })); } catch (e) {}
+            if (rutaPermiteLive() && navigator.onLine && !hayModalAbierto()) {
+                setTimeout(() => { actualizacionSilenciosaEnVivo(); }, 250);
+            }
+        }
+        if (_emgChannel) {
+            _emgChannel.onmessage = function(ev) { _procesarEventoSyncExterno(ev.data); };
+        }
+        window.addEventListener('storage', function(ev) {
+            if (ev.key === 'emg_sync_ping' && ev.newValue) {
+                try { _procesarEventoSyncExterno(JSON.parse(ev.newValue)); } catch (e) {}
+            } else if (ev.key === 'emg_theme' && ev.newValue) {
+                _procesarEventoSyncExterno({ tipo: 'theme', theme: ev.newValue });
+            }
+        });
+        document.addEventListener('click', function(ev) {
+            const linkLogout = ev.target && ev.target.closest ? ev.target.closest('a[href="/logout"]') : null;
+            if (linkLogout) {
+                try {
+                    if (window.EmgAndroid && typeof window.EmgAndroid.cerrarSesionDesdeWeb === 'function') {
+                        window.EmgAndroid.cerrarSesionDesdeWeb();
+                    }
+                } catch (e) {}
+            }
+        }, true);
+
+        const LIVE_INTERVAL_SEC = 25;
+        const RUTAS_SIN_AUTORELOAD = ['/ajustes', '/plan', '/admin', '/hosting', '/tecnicos', '/avanzada', '/firmware'];
+        let liveSegundos = LIVE_INTERVAL_SEC;
+        let livePausadoUsuario = (localStorage.getItem('emg_live_paused') === '1');
+        let ultimaVistaOculta = 0;
+        let ultimoScrollTs = 0;
+        let dedoEnPantalla = false;
+        let actualizandoAhora = false;
+
+        function rutaPermiteLive() {
+            const path = window.location.pathname || '/';
+            return !RUTAS_SIN_AUTORELOAD.some(r => path.startsWith(r));
+        }
+
+        function hayModalAbierto() {
+            if (document.body.classList.contains('cp-modal-open')) return true;
+            const modales = document.querySelectorAll('.farm-modal-overlay, .cp-overlay, #smartScannerModal, .ping-modal-backdrop, .modal-overlay, [role="dialog"]');
+            for (const m of modales) {
+                const disp = window.getComputedStyle(m).display;
+                if (!disp || disp === 'none') continue;
+                const rect = m.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) return true;
+            }
+            return false;
+        }
+
+        function usuarioEstaEditando() {
+            if (hayModalAbierto()) return true;
+            const active = document.activeElement;
+            if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) && !active.closest('.top-bar, .sidebar')) {
+                return true;
+            }
+            if (document.querySelector('.edited, .unsaved-pulse, .asic-dragging')) return true;
+            if (document.querySelector('#mainScrollArea input[type="checkbox"]:checked')) return true;
+            return false;
+        }
+
+        function usuarioEstaInteractuando() {
+            return dedoEnPantalla || (Date.now() - ultimoScrollTs) < 3500;
+        }
+
+        function parcharSoloTextos(nodoActual, nodoNuevo) {
+            if (!nodoActual || !nodoNuevo) return;
+
+            if (nodoActual.nodeType === 1) {
+                const tag = nodoActual.tagName;
+                if (['SCRIPT', 'STYLE', 'CANVAS', 'INPUT', 'TEXTAREA', 'SELECT', 'SVG', 'IFRAME', 'BUTTON'].includes(tag)) return;
+                if (nodoActual.hasAttribute('data-no-live-patch')) return;
+                if (
+                    nodoActual.id === 'smartScannerModal' ||
+                    (nodoActual.classList && (
+                        nodoActual.classList.contains('farm-modal-overlay') ||
+                        nodoActual.classList.contains('ping-modal-backdrop') ||
+                        nodoActual.classList.contains('modal-overlay')
+                    ))
+                ) return;
+                if (nodoActual.classList && nodoActual.classList.contains('card') && nodoActual.querySelector('canvas')) return;
+                if (nodoActual.classList && (nodoActual.classList.contains('chart-stats-bar') || nodoActual.classList.contains('chart-CustomLegends'))) return;
+            }
+
+            if (nodoActual.nodeType === 3 && nodoNuevo.nodeType === 3) {
+                if (nodoActual.nodeValue !== nodoNuevo.nodeValue) {
+                    nodoActual.nodeValue = nodoNuevo.nodeValue;
+                }
+                return;
+            }
+
+            if (nodoActual.nodeType !== nodoNuevo.nodeType || nodoActual.tagName !== nodoNuevo.tagName) {
+                return;
+            }
+
+            if (nodoActual.nodeType === 1) {
+                if (nodoActual.classList) {
+                    if (nodoActual.classList.contains('pool-status-pill') || nodoActual.classList.contains('boards-temp-pill')) {
+                        if (nodoActual.className !== nodoNuevo.className) {
+                            nodoActual.className = nodoNuevo.className;
+                        }
+                    }
+                    if (
+                        nodoActual.classList.contains('mini-bar-fill') ||
+                        nodoActual.classList.contains('shares-bar-acc') ||
+                        nodoActual.classList.contains('shares-bar-rej')
+                    ) {
+                        const w = nodoNuevo.style.width;
+                        if (w && nodoActual.style.width !== w) {
+                            nodoActual.style.width = w;
+                        }
+                        return;
+                    }
+                }
+
+                const hijosAct = nodoActual.childNodes;
+                const hijosNue = nodoNuevo.childNodes;
+                const len = Math.min(hijosAct.length, hijosNue.length);
+                for (let i = 0; i < len; i++) {
+                    parcharSoloTextos(hijosAct[i], hijosNue[i]);
+                }
+            }
+        }
+
+        async function actualizacionSilenciosaEnVivo() {
+            if (actualizandoAhora || !navigator.onLine || hayModalAbierto()) return;
+            actualizandoAhora = true;
+
+            try {
+                const resp = await fetch(window.location.href, {
+                    headers: { 'X-Requested-With': 'EMG-Live-Sync' },
+                    cache: 'no-store'
+                });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const html = await resp.text();
+                const doc = _domParserLive.parseFromString(html, 'text/html');
+                const nuevoMain = doc.getElementById('mainScrollArea');
+                const actualMain = document.getElementById('mainScrollArea');
+
+                if (nuevoMain && actualMain && !hayModalAbierto() && !usuarioEstaEditando() && !usuarioEstaInteractuando()) {
+                    const scrollAntes = actualMain.scrollTop;
+                    requestAnimationFrame(() => {
+                        if (hayModalAbierto()) return;
+                        parcharSoloTextos(actualMain, nuevoMain);
+                        window.dispatchEvent(new CustomEvent('emg:live-update', { detail: { doc } }));
+                        if (Math.abs(actualMain.scrollTop - scrollAntes) > 0) {
+                            actualMain.scrollTop = scrollAntes;
+                        }
+                    });
+                }
+            } catch (e) {
+                console.log('Sync en vivo omitido:', e);
+            } finally {
+                actualizandoAhora = false;
+            }
+        }
+
+        function actualizarUILive() {
+            const pill = document.getElementById('liveStatusPill');
+            const lbl = document.getElementById('liveTxtLabel');
+            if (!pill || !lbl) return;
+
+            if (!navigator.onLine) {
+                pill.classList.add('paused');
+                lbl.innerText = 'Sin red';
+                return;
+            }
+
+            pill.classList.remove('paused');
+            lbl.innerText = 'En vivo';
+        }
+
+        function toggleAutoLive() {
+            if (!navigator.onLine) return;
+            actualizarUILive();
+            if (hayModalAbierto()) {
+                mostrarLayoutToast('⏸️ En vivo pausado mientras tienes una ventana abierta');
+                return;
+            }
+            if (rutaPermiteLive()) {
+                actualizacionSilenciosaEnVivo();
+                mostrarLayoutToast('🟢 Actualizando datos en vivo...');
+            } else {
+                mostrarLayoutToast('🟢 Conexión en vivo activa');
+            }
+        }
+
+        setInterval(function() {
+            if (!rutaPermiteLive() || livePausadoUsuario || document.hidden || !navigator.onLine) {
+                actualizarUILive();
+                return;
+            }
+            if (hayModalAbierto() || usuarioEstaEditando() || usuarioEstaInteractuando()) {
+                actualizarUILive();
+                return;
+            }
+            liveSegundos--;
+            if (liveSegundos <= 0) {
+                liveSegundos = LIVE_INTERVAL_SEC;
+                actualizacionSilenciosaEnVivo();
+            }
+            actualizarUILive();
+        }, 1000);
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                ultimaVistaOculta = Date.now();
+            } else if (ultimaVistaOculta && (Date.now() - ultimaVistaOculta > 20000)) {
+                if (rutaPermiteLive() && !livePausadoUsuario && !hayModalAbierto() && !usuarioEstaEditando() && navigator.onLine) {
+                    actualizacionSilenciosaEnVivo();
+                }
+            }
+        });
+
+        window.addEventListener('offline', function() {
+            const b = document.getElementById('netOfflineBar');
+            if (b) b.style.display = 'block';
+        });
+        window.addEventListener('online', function() {
+            const b = document.getElementById('netOfflineBar');
+            if (b) b.style.display = 'none';
+            mostrarLayoutToast('🟢 Conexión a internet restablecida');
+        });
+
+        function mostrarSaveTooltip(targetEl) {
+            const box = document.getElementById('emgSaveTooltip');
+            if (!box || !targetEl) return;
+            const titulo = targetEl.getAttribute('data-save-title') || '';
+            const desc = targetEl.getAttribute('data-save-desc') || '';
+            const note = targetEl.getAttribute('data-save-note') || '';
+            if (!titulo && !desc) return;
+
+            box.textContent = '';
+            if (titulo) {
+                const hdr = document.createElement('div');
+                hdr.className = 'emg-save-tt-header';
+                hdr.textContent = titulo;
+                box.appendChild(hdr);
+            }
+            if (desc) {
+                const body = document.createElement('div');
+                body.textContent = desc;
+                box.appendChild(body);
+            }
+            if (note) {
+                const noteEl = document.createElement('div');
+                noteEl.className = 'emg-save-tt-note';
+                noteEl.textContent = note;
+                box.appendChild(noteEl);
+            }
+            const arrow = document.createElement('div');
+            arrow.className = 'emg-save-tt-arrow bottom';
+            box.appendChild(arrow);
+
+            box.style.display = 'block';
+            const rect = targetEl.getBoundingClientRect();
+            const boxW = box.offsetWidth || 280;
+            const boxH = box.offsetHeight || 100;
+            const margen = 10;
+            const vw = window.innerWidth;
+
+            const centroX = rect.left + (rect.width / 2);
+            let leftPos = centroX - (boxW / 2);
+            if (leftPos < margen) leftPos = margen;
+            if (leftPos + boxW > vw - margen) leftPos = vw - boxW - margen;
+
+            let topPos = rect.top - boxH - 10;
+            if (topPos < margen) {
+                topPos = rect.bottom + 10;
+                arrow.className = 'emg-save-tt-arrow top';
+            } else {
+                arrow.className = 'emg-save-tt-arrow bottom';
+            }
+
+            let arrowLeft = centroX - leftPos - 5;
+            arrowLeft = Math.max(12, Math.min(boxW - 22, arrowLeft));
+            arrow.style.left = arrowLeft + 'px';
+
+            box.style.left = leftPos + 'px';
+            box.style.top = topPos + 'px';
+        }
+
+        function ocultarSaveTooltip() {
+            const box = document.getElementById('emgSaveTooltip');
+            if (box) box.style.display = 'none';
+        }
+
+        document.addEventListener('mouseover', function(e) {
+            const el = e.target.closest('[data-save-title]');
+            if (el) mostrarSaveTooltip(el);
+        });
+        document.addEventListener('mouseout', function(e) {
+            const el = e.target.closest('[data-save-title]');
+            if (!el) return;
+            if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+            ocultarSaveTooltip();
+        });
+        document.addEventListener('click', ocultarSaveTooltip);
+
+        window.actualizarEstadoAgenteAndroid = function() {
+            try {
+                const btn = document.getElementById('navAndroidAgenteBtn');
+                const badge = document.getElementById('navAndroidAgenteBadge');
+                if (!btn || !window.EmgAndroid || typeof window.EmgAndroid.getEstadoJson !== 'function') return;
+                btn.style.display = 'flex';
+                const st = JSON.parse(window.EmgAndroid.getEstadoJson() || '{}');
+                if (!badge) return;
+                if (st.running) {
+                    badge.textContent = st.blindado === false ? 'Activo !' : 'Activo';
+                    badge.style.background = st.blindado === false ? 'rgba(245,158,11,0.18)' : 'rgba(16,185,129,0.16)';
+                    badge.style.color = st.blindado === false ? '#fbbf24' : '#34d399';
+                    badge.style.borderColor = st.blindado === false ? 'rgba(245,158,11,0.45)' : 'rgba(16,185,129,0.45)';
+                } else {
+                    badge.textContent = 'Pausado';
+                    badge.style.background = 'rgba(148,163,184,0.16)';
+                    badge.style.color = '#94a3b8';
+                    badge.style.borderColor = 'rgba(148,163,184,0.3)';
+                }
+            } catch (e) {}
+        };
+
+        window.abrirAgenteNativoAndroid = function() {
+            try {
+                const sb = document.getElementById('sidebar');
+                const ov = document.getElementById('sidebarOverlay');
+                if (sb) sb.classList.remove('open');
+                if (ov) ov.classList.remove('active');
+                if (window.EmgAndroid && typeof window.EmgAndroid.abrirAgente === 'function') {
+                    window.EmgAndroid.abrirAgente();
+                }
+            } catch (e) {}
+        };
+
+        window.addEventListener('DOMContentLoaded', function() {
+            sincronizarIconoTema();
+            actualizarUILive();
+            aplicarIdiomaInicial();
+            window.actualizarEstadoAgenteAndroid();
+            if (window.EmgAndroid) {
+                try {
+                    if (typeof window.EmgAndroid.setTema === 'function') {
+                        window.EmgAndroid.setTema(document.documentElement.getAttribute('data-theme') || 'dark');
+                    }
+                } catch (e) {}
+                setInterval(window.actualizarEstadoAgenteAndroid, 5000);
+            }
+            const area = document.getElementById('mainScrollArea');
+            if (area) {
+                area.addEventListener('scroll', () => {
+                    ultimoScrollTs = Date.now();
+                    ocultarSaveTooltip();
+                }, { passive: true });
+                area.addEventListener('touchstart', () => { dedoEnPantalla = true; ultimoScrollTs = Date.now(); }, { passive: true });
+                area.addEventListener('touchmove', () => { dedoEnPantalla = true; ultimoScrollTs = Date.now(); }, { passive: true });
+                area.addEventListener('touchend', () => { dedoEnPantalla = false; ultimoScrollTs = Date.now(); }, { passive: true });
+            }
+        });
+    </script>
+{% include "_nav_movil.html" %}
+</body>
+</html>
