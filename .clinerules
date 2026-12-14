@@ -1,0 +1,25 @@
+# Reglas del proyecto — ElMineroGris
+
+## Actualización automática del repositorio GitHub (OBLIGATORIO)
+
+Cada vez que termines de atender **cualquier solicitud** del usuario que involucre crear, editar, mover o eliminar archivos en este workspace, haz **automáticamente**, como último paso antes de responder:
+
+1. `git add` — todos los archivos nuevos o modificados.
+2. `git commit -m "<mensaje descriptivo>"` — el mensaje **siempre en español** y describiendo qué cambió.
+3. `git push origin main`
+
+### Detalles y excepciones
+- **No preguntes** al usuario si quiere hacer commit/push: hazlo siempre, sin excepción.
+- Si la solicitud **no generó cambios** en archivos (solo fue una consulta o lectura), **no hagas commit vacío**: omite el paso y avísalo brevemente.
+- Si el push **falla** (conflicto, error de auth, red, etc.), **informa al usuario** el error exacto y deja el commit local para reintentar más tarde.
+- No hacer commit de directorios Android (`el-minero-gris-android/` y similares): permanecen **untracked** por convención del repo.
+- Tras commit, verifica con `git status` que la rama quede `up to date with 'origin/main'`.
+
+### Datos del repo
+- **Raíz del repo:** `c:\Users\giova\ElMineroGris` (el repo también incluye la carpeta `antminer-panel/`, no es un repo separado).
+- **Remoto:** `origin` → `https://github.com/elminerogris/antminer-panel.git`
+- **Rama:** `main`
+
+### Convenciones del código (recordatorio)
+- Los archivos existen en **doble copia** (raíz y `antminer-panel/`): cualquier cambio debe aplicarse a **ambas** y verificarse idénticos (`fc /b` en Windows, `diff` en Linux) antes de commit.
+- Los mensajes de commit se escriben en español (ver histórico: `git log --oneline`).
