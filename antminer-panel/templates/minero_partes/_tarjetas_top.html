@@ -578,6 +578,13 @@
         font-weight: 700;
         letter-spacing: 0.3px;
     }
+    .kpi-label-icon {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 auto;
+        vertical-align: -2px;
+        margin-right: 4px;
+    }
     .kpi-mini-badge {
         font-size: 0.66em;
         font-family: monospace;
@@ -1098,7 +1105,7 @@
     {% set txt_t = 'Crítica' if t_max >= 85 else ('Alerta' if t_max >= 75 else 'Óptima') %}
     <div class="kpi-card-pro" data-top-tt="kpi_temp">
         <div class="kpi-top-row">
-            <h4 class="kpi-label">🌡️ Temp Máx</h4>
+            <h4 class="kpi-label"><svg class="kpi-label-icon" viewBox="0 0 24 24" fill="none" role="img" aria-label="Temperatura máxima"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="18" r="1.6" fill="currentColor"/></svg>Temp Máx</h4>
             <span class="kpi-mini-badge" style="background:var(--bg-well-soft); color:{{ col_t }};">{{ txt_t }}</span>
         </div>
         <div class="kpi-val-main" style="color:{{ col_t }};" translate="no">

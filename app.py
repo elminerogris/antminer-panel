@@ -33,6 +33,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER") or os.environ.get("DATABASE_URL")),
     SESSION_COOKIE_SAMESITE='Lax',
+    TEMPLATES_AUTO_RELOAD=True,  # Refleja ediciones de plantillas sin reiniciar el servidor
     MAX_CONTENT_LENGTH=10 * 1024 * 1024  # Máximo 10 MB de payload (Anti-DoS / Buffer Exhaustion)
 )
 
