@@ -972,7 +972,7 @@
             </span>
             <h4>Precio BTC / Red</h4>
         </div>
-        <div class="val" id="kpiPrecioBtc" style="color:var(--accent-gold);" translate="no">${{ flota.precio_btc }}</div>
+        <div class="val" id="kpiPrecioBtc" style="color:var(--accent-gold);" translate="no">{{ ('$' ~ flota.precio_btc) if flota.precio_btc_raw > 1000 else '...' }}</div>
         <div class="sub" id="kpiSubRed" translate="no">Dif: {{ flota.dificultad_t }}T · {{ flota.red_ehs }} EH/s</div>
     </div>
 
@@ -1191,7 +1191,7 @@
 
     <!-- Pie de red Bitcoin auto-actualizable -->
     <div class="prof-net-strip" translate="no">
-        <span class="prof-net-chip">BTC <b id="netPrecioBtc">USD {{ flota.precio_btc }}</b></span>
+        <span class="prof-net-chip">BTC <b id="netPrecioBtc">{{ ('USD ' ~ flota.precio_btc) if flota.precio_btc_raw > 1000 else 'USD ...' }}</b></span>
         <span class="prof-net-chip">Red <b id="netHashrate">{{ flota.red_ehs }} EH/s</b></span>
         <span class="prof-net-chip">Dificultad <b id="netDificultad">{{ flota.dificultad_t }} T</b></span>
         <span class="prof-net-chip">Bloque <b id="netRecompensa">{{ flota.recompensa_bloque | default(3.125) }} BTC</b></span>
@@ -1347,10 +1347,36 @@
 {% endif %}
 
 <script>
+    const KEY_CACHE_RED = 'emg_red_live_v1';
     let btcPrecioLive = parseFloat("{{ flota.precio_btc_raw }}") || 0;
     let btcDifTLive = parseFloat("{{ flota.dificultad_t }}") || 0;
     let btcRedEhsLive = parseFloat("{{ flota.red_ehs }}") || 0;
     let btcRecompensaLive = parseFloat("{{ flota.recompensa_bloque }}") || 3.125;
+
+    (function hidratarPrecioBtcLocal() {
+        try {
+            if (btcPrecioLive > 1000) {
+                localStorage.setItem(KEY_CACHE_RED, JSON.stringify({
+                    precio: btcPrecioLive,
+                    difT: btcDifTLive,
+                    redEhs: btcRedEhsLive,
+                    rec: btcRecompensaLive,
+                    ts: Date.now()
+                }));
+            } else {
+                const raw = localStorage.getItem(KEY_CACHE_RED);
+                if (raw) {
+                    const c = JSON.parse(raw);
+                    if (c && Number(c.precio) > 1000) {
+                        btcPrecioLive = Number(c.precio);
+                        if (Number(c.difT) > 0) btcDifTLive = Number(c.difT);
+                        if (Number(c.redEhs) > 0) btcRedEhsLive = Number(c.redEhs);
+                        if (Number(c.rec) > 0) btcRecompensaLive = Number(c.rec);
+                    }
+                }
+            }
+        } catch (e) {}
+    })();
 
     let accionPendienteResumen = null;
     let calcManualOverride = false;
@@ -1492,6 +1518,17 @@
                 }
             }
 
+            if (btcPrecioLive > 1000) {
+                try {
+                    localStorage.setItem(KEY_CACHE_RED, JSON.stringify({
+                        precio: btcPrecioLive,
+                        difT: btcDifTLive,
+                        redEhs: btcRedEhsLive,
+                        rec: btcRecompensaLive,
+                        ts: Date.now()
+                    }));
+                } catch (e) {}
+            }
             aplicarDatosRedEnDOM();
         } catch (e) {}
     }
@@ -1848,7 +1885,7 @@
         if (box) box.style.display = 'none';
     });
 
-    window.addEventListener('load', function() {
+    document.addEventListener('DOMContentLoaded', function() {
         aplicarDatosRedEnDOM();
         sincronizarRedBitcoinEnVivo();
         ordenarTablaResumen(1, true);

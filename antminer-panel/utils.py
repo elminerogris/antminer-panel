@@ -7,6 +7,8 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime
 
+from concurrent.futures import ThreadPoolExecutor
+
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
 APK_VERSION_CODE = 4
@@ -14,10 +16,12 @@ APK_VERSION_NAME = "1.3"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
+_red_lock = threading.Lock()
 cache_red = {
-    'datos': {'precio': 60500.0, 'dificultad_t': 134.82, 'recompensa': 3.125, 'red_ehs': 1050.0},
+    'datos': {'precio': 0.0, 'dificultad_t': 134.82, 'recompensa': 3.125, 'red_ehs': 1050.0},
     'ultima_act': 0.0,
-    'actualizando': False
+    'actualizando': False,
+    'bd_cargada': False
 }
 
 def generar_api_key():
@@ -785,34 +789,118 @@ def _obtener_recompensa_btc():
         pass
     return None
 
+def _cargar_cache_red_bd():
+    """Carga el último precio y métricas reales de BTC desde config_global (compartido entre workers/reinicios)."""
+    global cache_red
+    db_url = os.environ.get("DATABASE_URL", "")
+    if not db_url:
+        return False
+    con = None
+    try:
+        import psycopg2
+        con = psycopg2.connect(db_url, connect_timeout=2)
+        con.autocommit = True
+        with con.cursor() as cur:
+            cur.execute("SELECT valor FROM config_global WHERE clave = 'cache_red_btc'")
+            row = cur.fetchone()
+        if row and row[0]:
+            obj = json.loads(row[0])
+            precio = float(obj.get('precio') or 0)
+            if precio > 1000.0:
+                with _red_lock:
+                    datos = cache_red['datos'].copy()
+                    datos['precio'] = round(precio, 2)
+                    if float(obj.get('dificultad_t') or 0) > 0:
+                        datos['dificultad_t'] = float(obj['dificultad_t'])
+                    if float(obj.get('recompensa') or 0) > 0:
+                        datos['recompensa'] = float(obj['recompensa'])
+                    if float(obj.get('red_ehs') or 0) > 0:
+                        datos['red_ehs'] = float(obj['red_ehs'])
+                    cache_red['datos'] = datos
+                    cache_red['ultima_act'] = max(float(cache_red.get('ultima_act') or 0), float(obj.get('ts') or 0))
+                    cache_red['bd_cargada'] = True
+                return True
+    except Exception:
+        pass
+    finally:
+        if con is not None:
+            try:
+                con.close()
+            except Exception:
+                pass
+    return False
+
+def _guardar_cache_red_bd(datos, ts):
+    """Persiste en PostgreSQL el último precio real de BTC para evitar valores falsos tras reinicios."""
+    db_url = os.environ.get("DATABASE_URL", "")
+    if not db_url or float(datos.get('precio') or 0) <= 1000.0:
+        return
+    con = None
+    try:
+        import psycopg2
+        payload = json.dumps({
+            'precio': datos['precio'],
+            'dificultad_t': datos.get('dificultad_t'),
+            'recompensa': datos.get('recompensa'),
+            'red_ehs': datos.get('red_ehs'),
+            'ts': ts
+        })
+        con = psycopg2.connect(db_url, connect_timeout=2)
+        con.autocommit = True
+        with con.cursor() as cur:
+            cur.execute(
+                "INSERT INTO config_global (clave, valor) VALUES ('cache_red_btc', %s) "
+                "ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor",
+                (payload,)
+            )
+    except Exception:
+        pass
+    finally:
+        if con is not None:
+            try:
+                con.close()
+            except Exception:
+                pass
+
 def _actualizar_datos_red_worker():
     global cache_red
     try:
-        datos = cache_red['datos'].copy()
-        precio = _obtener_precio_btc()
-        if precio is not None:
-            datos['precio'] = precio
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            f_precio = pool.submit(_obtener_precio_btc)
+            f_dif = pool.submit(_obtener_dificultad_btc)
+            f_rec = pool.submit(_obtener_recompensa_btc)
 
-        dif_t, red_ehs = _obtener_dificultad_btc()
-        if dif_t is not None:
-            datos['dificultad_t'] = dif_t
-            datos['red_ehs'] = red_ehs
+            precio = f_precio.result(timeout=4.5)
+            dif_t, red_ehs = f_dif.result(timeout=4.5)
+            recomp = f_rec.result(timeout=4.5)
 
-        recomp = _obtener_recompensa_btc()
-        if recomp is not None:
-            datos['recompensa'] = recomp
-
-        cache_red['datos'] = datos
+        ahora = time.time()
+        with _red_lock:
+            datos = cache_red['datos'].copy()
+            if precio is not None and precio > 1000.0:
+                datos['precio'] = precio
+            if dif_t is not None:
+                datos['dificultad_t'] = dif_t
+                datos['red_ehs'] = red_ehs
+            if recomp is not None:
+                datos['recompensa'] = recomp
+            cache_red['datos'] = datos
+            cache_red['ultima_act'] = ahora
+            cache_red['bd_cargada'] = True
+        _guardar_cache_red_bd(datos, ahora)
     except Exception as e:
         print(f"[Red BTC] Error worker fondo: {e}")
     finally:
-        cache_red['ultima_act'] = time.time()
-        cache_red['actualizando'] = False
+        with _red_lock:
+            if cache_red.get('ultima_act', 0) == 0.0:
+                cache_red['ultima_act'] = time.time()
+            cache_red['actualizando'] = False
 
 def iniciar_warmup_red():
-    """Pre-carga precio BTC y dificultad en segundo plano al iniciar el worker."""
+    """Pre-carga precio BTC y dificultad desde BD y APIs en segundo plano al iniciar el worker."""
     global cache_red
-    if cache_red.get('ultima_act', 0) == 0.0 and not cache_red.get('actualizando', False):
+    _cargar_cache_red_bd()
+    if not cache_red.get('actualizando', False):
         cache_red['actualizando'] = True
         try:
             hilo = threading.Thread(target=_actualizar_datos_red_worker, daemon=True)
@@ -822,10 +910,18 @@ def iniciar_warmup_red():
 
 def obtener_datos_red():
     global cache_red
+    if not cache_red.get('bd_cargada', False):
+        _cargar_cache_red_bd()
+        cache_red['bd_cargada'] = True
+
+    # Si sigue sin precio real en RAM ni BD (ej. primer arranque en limpio), obtenerlo síncrono una sola vez
+    if float(cache_red['datos'].get('precio') or 0) <= 1000.0:
+        _actualizar_datos_red_worker()
+        return cache_red['datos']
+
     ahora = time.time()
-    ult = cache_red.get('ultima_act', 0)
-    # Actualizar en segundo plano tanto en arranque en frío como cada 3 minutos sin bloquear jamás la petición HTTP
-    if (ult == 0.0 or (ahora - ult > 180)) and not cache_red.get('actualizando', False):
+    ult = float(cache_red.get('ultima_act') or 0.0)
+    if (ult == 0.0 or (ahora - ult > 120)) and not cache_red.get('actualizando', False):
         cache_red['actualizando'] = True
         try:
             hilo = threading.Thread(target=_actualizar_datos_red_worker, daemon=True)
@@ -833,7 +929,6 @@ def obtener_datos_red():
         except Exception:
             cache_red['actualizando'] = False
 
-    # Retorna INSTANTÁNEAMENTE el último valor conocido (o valores base iniciales) sin frenar la página
     return cache_red['datos']
 
 def obtener_codigo_agente_configurado(api_k, sub):

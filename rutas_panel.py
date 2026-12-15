@@ -232,7 +232,7 @@ def landing_o_resumen():
     if 'ElMineroGris-AndroidApp' in (request.headers.get('User-Agent') or ''):
         return redirect('/login')
     datos_red = obtener_datos_red()
-    p = float(datos_red.get('precio') or 60500.0)
+    p = float(datos_red.get('precio') or 0.0)
     dif_t = float(datos_red.get('dificultad_t') or 134.8)
     rec = float(datos_red.get('recompensa') or 3.125)
     btc_por_th = (86400.0 * rec) / (dif_t * (2**32)) if dif_t > 0 else 0.000000466
@@ -250,7 +250,7 @@ def landing_o_resumen():
 @panel_bp.route('/api/public/metricas_red')
 def api_public_metricas_red():
     datos_red = obtener_datos_red()
-    p = float(datos_red.get('precio') or 60500.0)
+    p = float(datos_red.get('precio') or 0.0)
     dif_t = float(datos_red.get('dificultad_t') or 134.8)
     rec = float(datos_red.get('recompensa') or 3.125)
     btc_por_th = (86400.0 * rec) / (dif_t * (2**32)) if dif_t > 0 else 0.000000466
@@ -1382,7 +1382,7 @@ def index():
         'tarifa_kwh': tarifa_kwh,
         'comision_pool': comision_pool,
         'precio_btc_raw': datos_red['precio'],
-        'precio_btc': f"{datos_red['precio']:,.2f}",
+        'precio_btc': f"{round(float(datos_red['precio'])):,}" if float(datos_red.get('precio') or 0) > 1000 else "--",
         'dificultad_t': round(datos_red['dificultad_t'], 2),
         'recompensa_bloque': datos_red['recompensa'],
         'red_ehs': datos_red['red_ehs'],
