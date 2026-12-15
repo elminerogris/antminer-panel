@@ -217,28 +217,34 @@ def _obtener_apk_version_worker():
     global _apk_ver_fetching
     try:
         apk_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/MinerGris.apk"
-        version_json_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/version.json"
-        req = urllib.request.Request(
-            version_json_url,
-            headers={"User-Agent": "Mozilla/5.0"}
+        urls = (
+            "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/version.json",
+            "https://github.com/elminerogris/el-minero-gris-android/releases/latest/download/version.json",
         )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            if resp.status == 200:
-                info = json.loads(resp.read().decode('utf-8'))
-                v_code = int(info.get("version_code") or 0)
-                v_name = str(info.get("version_name") or "").strip()
-                if v_code > 0 and v_name:
-                    _cache_apk_version["prod"] = {
-                        "ts": time.time(),
-                        "data": {
-                            "version_code": v_code,
-                            "version_name": v_name,
-                            "apk_url": apk_url
-                        }
-                    }
-                    _apk_ver_ready.set()
-    except Exception:
-        pass
+        for v_url in urls:
+            try:
+                req = urllib.request.Request(
+                    v_url,
+                    headers={"User-Agent": "Mozilla/5.0 (compatible; MinerGris/1.0)", "Accept": "application/json"}
+                )
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    if resp.status == 200:
+                        info = json.loads(resp.read().decode('utf-8'))
+                        v_code = int(info.get("version_code") or 0)
+                        v_name = str(info.get("version_name") or "").strip()
+                        if v_code > 0 and v_name:
+                            _cache_apk_version["prod"] = {
+                                "ts": time.time(),
+                                "data": {
+                                    "version_code": v_code,
+                                    "version_name": v_name,
+                                    "apk_url": apk_url
+                                }
+                            }
+                            _apk_ver_ready.set()
+                            return
+            except Exception as e:
+                print(f"[APK_VERSION_FETCH]: {v_url} -> {e}")
     finally:
         with _apk_ver_lock:
             _apk_ver_fetching = False
@@ -265,11 +271,6 @@ def api_agente_apk_version():
         return jsonify(entry.get("data")), 200
 
     _disparar_refresh_apk_version()
-    _apk_ver_ready.wait(timeout=6.0)
-    entry = _cache_apk_version.get("prod")
-    if isinstance(entry, dict) and entry.get("data"):
-        return jsonify(entry.get("data")), 200
-
     return jsonify({
         "version_code": APK_VERSION_CODE,
         "version_name": APK_VERSION_NAME,
