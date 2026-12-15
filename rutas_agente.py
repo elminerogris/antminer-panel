@@ -1,18 +1,20 @@
 from flask import Blueprint, redirect, request, session, jsonify, Response
-import psycopg2.extras, json, time, io, hashlib, zipfile, re, urllib.request, threading, base64, os, uuid, concurrent.futures
+import psycopg2.extras, json, time, calendar, io, hashlib, zipfile, re, urllib.request, threading, base64, os, uuid, concurrent.futures
 from datetime import datetime, timedelta
 
 from db import get_db
 from tunel import enviar_orden_tunel, enviar_peticion_proxy, tunel_esta_activo, segundos_desde_desconexion_ws, limpiar_desconexion_ws
+from resolver_modelos import resolver_nombre_dispositivo
 from utils import (
     APK_VERSION_CODE, APK_VERSION_NAME, login_required, generar_api_key,
     verificar_password, a_int_seguro, a_float_seguro, evaluar_plan_usuario,
-    clave_granja_minero, calcular_segundos_desconectado, alerta_en_enfriamiento,
+    es_cuenta_pro, clave_granja_minero, nombre_inteligente_minero,
+    calcular_segundos_desconectado, alerta_en_enfriamiento,
     obtener_ubicacion_ip_agente, obtener_clima_coordenadas, ventilador_en_cero,
     enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto,
     sanitizar_nombre_minero, normalizar_mac, formatear_mac, normalizar_sn,
     migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos,
-    obtener_header_ci, construir_auth_header_asic
+    obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key
 )
 
 agente_bp = Blueprint('agente_bp', __name__)
@@ -3315,4 +3317,501 @@ def api_escaner_agregar():
         "auth_required": bool(auth_failed_ips),
         "auth_failed_ips": auth_failed_ips,
         "credenciales_guardadas": bool(cred_guardada_nueva),
+    }), 200
+
+
+def _autenticar_usuario_app(cur):
+    """Autentica peticiones nativas de la app mediante X-API-KEY, query/body api_key o sesión web."""
+    api_k = (
+        request.headers.get('X-API-KEY')
+        or request.args.get('api_key')
+        or (request.get_json(silent=True) or {}).get('api_key')
+        or ''
+    ).strip()
+    if api_k:
+        cur.execute("SELECT * FROM usuarios WHERE api_key=%s LIMIT 1", (api_k,))
+        u = cur.fetchone()
+        if u and a_int_seguro(u.get('suspendido'), 0) != 1:
+            return u
+    usr_sess = session.get('usuario')
+    if usr_sess:
+        cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_sess,))
+        u = cur.fetchone()
+        if u and a_int_seguro(u.get('suspendido'), 0) != 1:
+            return u
+    return None
+
+
+@agente_bp.route('/api/app/dashboard', methods=['GET'])
+def api_app_dashboard():
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada o API Key inválida"}), 401
+
+    owner = u_row['username']
+    tarifa_kwh = max(0.0, a_float_seguro(u_row.get('tarifa_kwh'), 0.0))
+    comision_pool = min(100.0, max(0.0, a_float_seguro(u_row.get('comision_pool'), 0.0)))
+    es_pro_u, limite_efectivo_u, pro_dias_u = evaluar_plan_usuario(cur, u_row)
+
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner,))
+    filas = deduplicar_mineros_activos(cur, owner, cur.fetchall(), limpiar_db=False)
+
+    cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    nombres_rows = cur.fetchall() or []
+    nombres_dict_farm = {(r.get('farm_id') or '', r['ip']): r['nombre'] for r in nombres_rows if r.get('nombre')}
+    nombres_dict = {row['ip']: row['nombre'] for row in nombres_rows if row.get('nombre')}
+
+    cur.execute("SELECT * FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) ORDER BY id ASC", (owner,))
+    sedes_db = cur.fetchall() or []
+    sedes_dict = {str(s.get('farm_id') or '').strip(): s for s in sedes_db if str(s.get('farm_id') or '').strip()}
+
+    agentes_por_farm = {}
+    try:
+        cur.execute("""
+            SELECT agent_id, farm_id, device_type, run_mode, brand, model, local_ip, subred, app_version,
+                   has_battery, battery_pct, charging, battery_temp_c, os_info,
+                   COALESCE(desconectado, 0) AS desconectado, ultima_act
+            FROM agentes_conectados
+            WHERE LOWER(owner)=LOWER(%s)
+            ORDER BY ultima_act DESC
+        """, (owner,))
+        for ag_r in (cur.fetchall() or []):
+            ag_fid = str(ag_r.get('farm_id') or ag_r.get('agent_id') or '').strip()
+            if ag_fid:
+                agentes_por_farm.setdefault(ag_fid, []).append(ag_r)
+    except Exception:
+        pass
+
+    datos_red = obtener_datos_red() or {}
+    dif_t = a_float_seguro(datos_red.get('dificultad_t'), 0.0)
+    precio_btc = a_float_seguro(datos_red.get('precio'), 0.0)
+    recomp = a_float_seguro(datos_red.get('recompensa'), 3.125)
+
+    lista_mineros = []
+    tot_ht, tot_kt, tot_gt, tot_cw, tot_ig, tot_neto = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+    temp_pico_flota = 0
+    cont = {'total': len(filas), 'online': 0, 'minando': 0, 'sleep': 0, 'offline': 0, 'alerta_temp': 0, 'alerta_hw': 0}
+    stats_granja = {}
+
+    for m in filas:
+        ip = m['ip']
+        mod = m.get('modelo') or 'Antminer'
+        algo = m.get('algoritmo') or ('Equihash' if 'z15' in str(mod).lower() else 'SHA-256')
+        mon = m.get('moneda') or ('ZEC' if algo == 'Equihash' else 'BTC')
+        unidad = m.get('unidad') or ('kSol/s' if 'z15' in str(mod).lower() else 'TH/s')
+        unidad_efi = "J/kSol" if unidad == "kSol/s" else ("J/GH" if unidad == "GH/s" else "J/TH")
+        ag_id = str(m.get('agent_id') or 'default').strip() or 'default'
+        fid = str(m.get('farm_id') or ag_id).strip() or 'default'
+        nombre = nombres_dict_farm.get((m.get('farm_id') or '', ip)) or nombres_dict_farm.get((fid, ip)) or nombre_inteligente_minero(ip, nombres_dict, m.get('worker1'))
+        sede_info = sedes_dict.get(fid) or {}
+        granja_nombre = str(sede_info.get('nombre') or '').strip()
+        if not granja_nombre:
+            ciudad_m = str(sede_info.get('ciudad') or m.get('farm_city') or '').strip()
+            granja_nombre = f"Granja {ciudad_m} ({fid})" if ciudad_m else (f"Granja ({fid})" if fid != 'default' else "Granja Principal")
+
+        es_sleep = bool(
+            str(m.get('prot_sleep_desde') or '').strip()
+            or 'sleep' in str(m.get('prot_motivo') or '').lower()
+            or str(m.get('estado') or '').lower() == 'sleep'
+        )
+        segs = calcular_segundos_desconectado(m.get('ultima_act'))
+        es_online = (segs < 300) and (not es_fila_fantasma_sin_telemetria(m))
+        hr = a_float_seguro(m.get('hashrate'), 0.0) if es_online else 0.0
+        esta_minando = es_online and (not es_sleep) and hr > 0
+        hr_30m = a_float_seguro(m.get('hashrate_30m'), hr) if esta_minando else 0.0
+        t_max = a_int_seguro(m.get('temp_max'), 0) if es_online else 0
+        if t_max >= 150 or t_max < 0:
+            t_max = 0
+        t_amb = a_int_seguro(m.get('temp_amb'), 0) if es_online else 0
+        if t_amb >= 120 or t_amb < -40:
+            t_amb = 0
+        cons_w = a_float_seguro(m.get('consumo_w'), 0.0) if esta_minando else 0.0
+        err_hw = a_int_seguro(m.get('errores'), 0) if es_online else 0
+        efi = round(cons_w / hr, 2) if esta_minando else 0.0
+        if efi > 1000:
+            efi = round(efi / 1000.0, 2)
+
+        try:
+            cads = json.loads(m['cadenas']) if m.get('cadenas') else []
+        except Exception:
+            cads = []
+        placas_activas = len(cads) if es_online else 0
+        chips_totales = sum(a_int_seguro(c.get('chips'), 0) for c in cads) if es_online else 0
+
+        acc1 = a_int_seguro(m.get('acc1'), 0)
+        rej1 = a_int_seguro(m.get('rej1'), 0)
+        tot_shares = acc1 + rej1
+        pct_rej = round((rej1 / tot_shares) * 100, 2) if tot_shares > 0 else 0.0
+
+        gan_usd = 0.0
+        if esta_minando and unidad == 'TH/s' and algo == 'SHA-256' and dif_t > 0:
+            btc_d = ((hr * recomp * 86400.0) / (dif_t * 4294967296.0)) * (1.0 - comision_pool / 100.0)
+            ing_d = btc_d * precio_btc
+            cost_d = (max(0.0, cons_w) / 1000.0) * 24.0 * tarifa_kwh
+            gan_usd = round(ing_d - cost_d, 2)
+            tot_ig += ing_d
+            tot_neto += (ing_d - cost_d)
+
+        if es_online:
+            cont['online'] += 1
+            if es_sleep:
+                cont['sleep'] += 1
+            elif hr > 0:
+                cont['minando'] += 1
+                if unidad == 'TH/s' and algo == 'SHA-256':
+                    tot_ht += hr
+                elif unidad == 'kSol/s':
+                    tot_kt += hr
+                elif unidad == 'GH/s':
+                    tot_gt += hr
+                tot_cw += cons_w
+            temp_pico_flota = max(temp_pico_flota, t_max)
+            if t_max >= 75:
+                cont['alerta_temp'] += 1
+            if err_hw > 50 or pct_rej > 1.5:
+                cont['alerta_hw'] += 1
+        else:
+            cont['offline'] += 1
+
+        sg = stats_granja.setdefault(fid, {'total': 0, 'online': 0, 'hr_th': 0.0, 'nombre': granja_nombre})
+        sg['total'] += 1
+        if es_online:
+            sg['online'] += 1
+            if esta_minando and unidad == 'TH/s':
+                sg['hr_th'] += hr
+
+        uptime_txt = (
+            'Modo Reposo' if es_sleep else (m.get('uptime') or 'En línea')
+        ) if es_online else (f"Hace {int(segs // 60)}m" if segs < 99999 else "Sin conexión")
+
+        lista_mineros.append({
+            "ip": ip, "nombre": nombre, "modelo": mod,
+            "farm_id": fid, "agent_id": ag_id, "granja_nombre": granja_nombre,
+            "algoritmo": algo, "moneda": mon, "unidad": unidad, "unidad_efi": unidad_efi,
+            "online": es_online, "es_sleep": es_sleep, "minando": esta_minando,
+            "segs_desconectado": int(segs) if segs < 999999 else 999999,
+            "uptime": uptime_txt, "hashrate": round(hr, 2), "hashrate_30m": round(hr_30m, 2),
+            "consumo_kw": round(cons_w / 1000.0, 2), "eficiencia": efi,
+            "temp_max": t_max, "temp_amb": t_amb, "errores": err_hw,
+            "fans": m.get('fans') or '0 / 0 RPM',
+            "placas_activas": placas_activas, "chips_totales": chips_totales,
+            "pool1": m.get('pool1') or '-', "worker1": m.get('worker1') or '-',
+            "status1": m.get('status1') or ('Alive' if m.get('pool1') else 'Dead'),
+            "acc1": acc1, "rej1": rej1, "pct_rej": pct_rej,
+            "ganancia_dia_usd": gan_usd, "mac": m.get('mac') or '-', "firmware": m.get('firmware') or '-'
+        })
+
+    lista_granjas = []
+    todos_fids = list(dict.fromkeys(list(sedes_dict.keys()) + list(stats_granja.keys())))
+    for fid in todos_fids:
+        s = sedes_dict.get(fid) or {}
+        sg = stats_granja.get(fid) or {'total': 0, 'online': 0, 'hr_th': 0.0, 'nombre': str(s.get('nombre') or f'Granja ({fid})')}
+        lista_ag = []
+        vistos = set()
+        for ag_r in agentes_por_farm.get(fid, []):
+            ag_id_i = str(ag_r.get('agent_id') or '').strip()
+            if not ag_id_i or ag_id_i in vistos:
+                continue
+            vistos.add(ag_id_i)
+            com_i, _ = resolver_nombre_dispositivo(str(ag_r.get('brand') or ''), str(ag_r.get('model') or ''), str(ag_r.get('device_type') or 'Desconocido'))
+            tun_i = tunel_esta_activo(owner, agent_id=ag_id_i, estricto=True)
+            segs_i = calcular_segundos_desconectado(ag_r.get('ultima_act')) if ag_r.get('ultima_act') else 999999
+            desc_flag_i = (a_int_seguro(ag_r.get('desconectado'), 0) == 1)
+            desc_mem_i = (segundos_desde_desconexion_ws(owner, ag_id_i) is not None)
+            online_i = tun_i or ((segs_i < 180) and (not desc_flag_i) and (not desc_mem_i))
+            lista_ag.append({
+                "agent_id": ag_id_i,
+                "device": com_i,
+                "run_mode": str(ag_r.get('run_mode') or 'Agente'),
+                "online": online_i,
+                "tunel_activo": tun_i,
+                "battery_pct": a_int_seguro(ag_r.get('battery_pct'), -1),
+                "charging": bool(a_int_seguro(ag_r.get('charging'), 0) == 1),
+                "local_ip": str(ag_r.get('local_ip') or ''),
+                "app_version": str(ag_r.get('app_version') or '')
+            })
+        lista_granjas.append({
+            "farm_id": fid,
+            "nombre": str(s.get('nombre') or sg.get('nombre') or f"Granja ({fid})"),
+            "ciudad": str(s.get('ciudad') or ''),
+            "pais": str(s.get('pais') or ''),
+            "total": sg['total'],
+            "online": sg['online'],
+            "hashrate_th": round(sg['hr_th'], 1),
+            "agentes": lista_ag
+        })
+
+    return jsonify({
+        "ok": True,
+        "ts": int(time.time()),
+        "usuario": {
+            "username": owner,
+            "plan": 'Pro' if es_pro_u else 'Gratis',
+            "es_pro": bool(es_pro_u),
+            "pro_dias": pro_dias_u,
+            "limite_efectivo": limite_efectivo_u,
+            "tarifa_kwh": tarifa_kwh,
+            "comision_pool": comision_pool
+        },
+        "red": {
+            "precio_btc": round(precio_btc, 2),
+            "dificultad_t": round(dif_t, 2),
+            "recompensa": recomp,
+            "red_ehs": a_float_seguro(datos_red.get('red_ehs'), 1050.0)
+        },
+        "resumen": {
+            "total": cont['total'],
+            "online": cont['online'],
+            "minando": cont['minando'],
+            "sleep": cont['sleep'],
+            "offline": cont['offline'],
+            "alerta_temp": cont['alerta_temp'],
+            "alerta_hw": cont['alerta_hw'],
+            "hashrate_th": round(tot_ht, 1),
+            "ksol_total": round(tot_kt, 1),
+            "ghs_total": round(tot_gt, 1),
+            "consumo_kw": round(tot_cw / 1000.0, 2),
+            "temp_max": temp_pico_flota,
+            "ingreso_dia_usd": round(tot_ig, 2),
+            "ganancia_dia_usd": round(tot_neto, 2)
+        },
+        "granjas": lista_granjas,
+        "mineros": lista_mineros
+    }), 200
+
+
+@agente_bp.route('/api/app/minero/<ip>', methods=['GET'])
+def api_app_minero(ip):
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada o API Key inválida"}), 401
+
+    owner = u_row['username']
+    plan_actual = str(u_row.get('plan') or 'Gratis')
+    pro_hasta = str(u_row.get('pro_hasta') or '')
+    rango = request.args.get('rango', '24h').strip().lower()
+    farm_filtro = request.args.get('farm', '').strip()
+    agent_filtro = request.args.get('agent', '').strip()
+
+    if farm_filtro:
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip, farm_filtro))
+    elif agent_filtro:
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip, agent_filtro))
+    else:
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip))
+    m = cur.fetchone()
+    if not m:
+        return jsonify({"ok": False, "msg": "Minero no encontrado"}), 404
+
+    fid_actual = str(m.get('farm_id') or '').strip()
+    ag_actual = str(m.get('agent_id') or 'default').strip() or 'default'
+
+    cur.execute("SELECT nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s LIMIT 1", (owner, ip))
+    n_row = cur.fetchone()
+    nombres_dict = {ip: n_row['nombre']} if n_row and n_row.get('nombre') else {}
+    nombre_minero = nombre_inteligente_minero(ip, nombres_dict, m.get('worker1'))
+
+    es_pro = es_cuenta_pro(owner, plan_actual, pro_hasta)
+    if not es_pro:
+        limite_hist = 1440
+        paso_seg = 60
+    elif rango == '30d':
+        limite_hist = 44000
+        paso_seg = 900
+    elif rango == '7d':
+        limite_hist = 10500
+        paso_seg = 300
+    else:
+        rango = '24h'
+        limite_hist = 1600
+        paso_seg = 60
+
+    cur.execute("""
+        SELECT fecha, hashrate, temp_max, temp_amb, errores
+        FROM (
+            SELECT id, fecha, hashrate, temp_max, temp_amb, errores
+            FROM historial_nube
+            WHERE owner=%s AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
+            ORDER BY id DESC
+            LIMIT %s
+        ) sub
+        ORDER BY id ASC
+    """, (owner, ip, fid_actual, ag_actual, limite_hist))
+    rows = cur.fetchall() or []
+
+    buckets = {}
+    bucket_order = []
+    prev_err = None
+    for idx, h in enumerate(rows):
+        tot_err = a_int_seguro(h.get('errores'), 0)
+        if idx == 0 and len(rows) > 1:
+            prev_err = tot_err
+            continue
+        try:
+            ts = calendar.timegm(datetime.strptime(h['fecha'], "%Y-%m-%d %H:%M:%S").timetuple())
+        except Exception:
+            continue
+        diff_err = 0 if prev_err is None else max(0, tot_err - prev_err if tot_err >= prev_err else tot_err)
+        prev_err = tot_err
+        hr_h = a_float_seguro(h.get('hashrate'), 0.0)
+        t_h = a_int_seguro(h.get('temp_max'), 0)
+        if t_h >= 150 or t_h < 0:
+            t_h = 0
+        if hr_h == 0.0 and t_h <= 5:
+            continue
+        ta_h = a_int_seguro(h.get('temp_amb'), 0)
+        amb_h = ta_h if 0 < ta_h < 120 else None
+        if hr_h <= 0:
+            diff_err = 0
+
+        b_ts = (ts // paso_seg) * paso_seg if paso_seg > 60 else (ts // 60) * 60
+        b = buckets.get(b_ts)
+        if b is None:
+            buckets[b_ts] = {"hr_sum": hr_h if hr_h > 0 else 0.0, "hr_cnt": 1 if hr_h > 0 else 0, "temp": t_h, "amb": amb_h, "err": diff_err}
+            bucket_order.append(b_ts)
+        else:
+            if hr_h > 0:
+                b["hr_sum"] += hr_h
+                b["hr_cnt"] += 1
+            if t_h > b["temp"]:
+                b["temp"] = t_h
+            if amb_h is not None:
+                b["amb"] = amb_h
+            b["err"] += diff_err
+
+    puntos = []
+    for b_ts in bucket_order:
+        b = buckets[b_ts]
+        hr_avg = round(b["hr_sum"] / b["hr_cnt"], 2) if b["hr_cnt"] > 0 else 0.0
+        puntos.append([b_ts, hr_avg, b["temp"], b["amb"], b["err"]])
+
+    mod_str = str(m.get('modelo') or 'Antminer')
+    algo_val = str(m.get('algoritmo') or ('Equihash' if 'z15' in mod_str.lower() else 'SHA-256'))
+    mon_val = str(m.get('moneda') or ('ZEC' if algo_val == 'Equihash' else 'BTC'))
+    un_hr = str(m.get('unidad') or ('kSol/s' if 'z15' in mod_str.lower() else 'TH/s'))
+    un_efi = "J/kSol" if un_hr == "kSol/s" else ("J/GH" if un_hr == "GH/s" else "J/TH")
+    segs = calcular_segundos_desconectado(m.get('ultima_act'))
+    es_online = (segs < 300) and (not es_fila_fantasma_sin_telemetria(m))
+    es_sleep = bool(
+        str(m.get('prot_sleep_desde') or '').strip()
+        or 'sleep' in str(m.get('prot_motivo') or '').lower()
+        or str(m.get('estado') or '').lower() == 'sleep'
+    )
+    hr_val = a_float_seguro(m.get('hashrate'), 0.0) if es_online else 0.0
+    hr_30m_val = a_float_seguro(m.get('hashrate_30m'), hr_val) if (es_online and hr_val > 0) else 0.0
+    t_val = a_int_seguro(m.get('temp_max'), 0) if es_online else 0
+    if t_val >= 150 or t_val < 0:
+        t_val = 0
+    t_amb_val = a_int_seguro(m.get('temp_amb'), 0) if es_online else 0
+    if t_amb_val >= 120 or t_amb_val < -40:
+        t_amb_val = 0
+    c_val = a_float_seguro(m.get('consumo_w'), 0.0) if (es_online and hr_val > 0) else 0.0
+    efi_val = round(c_val / hr_val, 2) if hr_val > 0 else 0.0
+    if efi_val > 1000:
+        efi_val = round(efi_val / 1000.0, 2)
+    try:
+        cadenas = json.loads(m['cadenas']) if m.get('cadenas') else []
+    except Exception:
+        cadenas = []
+
+    tun_ok = tunel_esta_activo(owner, agent_id=ag_actual, estricto=True) or tunel_esta_activo(owner, agent_id=ag_actual)
+    pools = []
+    for idx_p in (1, 2, 3):
+        p_url = str(m.get(f'pool{idx_p}') or '').strip()
+        if idx_p == 3 and (not p_url or p_url == '-' or p_url.lower() == 'none'):
+            continue
+        pools.append({
+            "idx": idx_p,
+            "url": p_url or '-',
+            "worker": str(m.get(f'worker{idx_p}') or '-').strip() or '-',
+            "status": str(m.get(f'status{idx_p}') or ('Alive' if p_url else 'Dead')),
+            "acc": a_int_seguro(m.get(f'acc{idx_p}'), 0),
+            "rej": a_int_seguro(m.get(f'rej{idx_p}'), 0)
+        })
+
+    return jsonify({
+        "ok": True,
+        "ts": int(time.time()),
+        "rango": rango,
+        "paso_seg": paso_seg,
+        "minero": {
+            "ip": ip, "nombre": nombre_minero, "modelo": mod_str,
+            "farm_id": fid_actual, "agent_id": ag_actual,
+            "algoritmo": algo_val, "moneda": mon_val, "unidad": un_hr, "unidad_efi": un_efi,
+            "online": es_online, "es_sleep": es_sleep, "tunel_activo": bool(tun_ok),
+            "hashrate": round(hr_val, 2), "hashrate_30m": round(hr_30m_val, 2),
+            "temp_max": t_val, "temp_amb": t_amb_val,
+            "consumo_kw": round(c_val / 1000.0, 2), "eficiencia": efi_val,
+            "errores": a_int_seguro(m.get('errores'), 0),
+            "fans": str(m.get('fans') or '0 / 0 RPM'),
+            "uptime": 'Modo Reposo' if es_sleep else (str(m.get('uptime') or 'En línea') if es_online else 'Desconectado'),
+            "mac": str(m.get('mac') or '-'), "serial": str(m.get('serial') or '-'),
+            "firmware": str(m.get('firmware') or 'Desconocido'),
+            "hostname": str(m.get('hostname') or f"Antminer{ip.split('.')[-1]}"),
+            "net_proto": str(m.get('net_proto') or 'Static'),
+            "gateway": str(m.get('gateway') or ''),
+            "cadenas": cadenas,
+            "pools": pools
+        },
+        "puntos": puntos
+    }), 200
+
+
+@agente_bp.route('/api/app/minero/<ip>/comando', methods=['POST'])
+def api_app_minero_comando(ip):
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada o API Key inválida"}), 401
+
+    owner = u_row['username']
+    data = request.get_json(silent=True) or {}
+    accion = str(data.get('comando') or data.get('accion') or '').strip().lower()
+    permitidos = {
+        'restart': 'restart', 'reboot': 'restart',
+        'sleep': 'sleep', 'dormir': 'sleep', 'reposo': 'sleep',
+        'normal': 'normal', 'wake': 'normal', 'reanudar': 'normal',
+        'blink': 'blink_on', 'blink_on': 'blink_on', 'blink_off': 'blink_off'
+    }
+    cmd_str = permitidos.get(accion)
+    if not cmd_str:
+        return jsonify({"ok": False, "msg": "Comando no soportado"}), 400
+
+    cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip))
+    m_row = cur.fetchone()
+    if not m_row:
+        return jsonify({"ok": False, "msg": "Minero no pertenece a esta cuenta"}), 404
+
+    ag_id = str(data.get('agent_id') or m_row.get('agent_id') or 'default').strip() or 'default'
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    ok_ws = enviar_orden_tunel(owner, ip, cmd_str, agent_id=ag_id)
+    estado = 'enviado' if ok_ws else 'pendiente'
+    cur.execute(
+        "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, %s, %s, %s)",
+        (owner, ag_id, ip, cmd_str, estado, ahora)
+    )
+    tipo_ev = {
+        'restart': 'CMD_RESTART', 'sleep': 'CMD_SLEEP',
+        'normal': 'CMD_NORMAL', 'blink_on': 'CMD_BLINK', 'blink_off': 'CMD_BLINK'
+    }.get(cmd_str)
+    if tipo_ev:
+        try:
+            cur.execute(
+                "INSERT INTO registro_alertas (owner, ip, tipo, mensaje, fecha) VALUES (%s, %s, %s, %s, %s)",
+                (owner, ip, tipo_ev, f"App Móvil ejecutó [{cmd_str}] en {ip}", ahora)
+            )
+        except Exception:
+            pass
+
+    return jsonify({
+        "ok": True,
+        "enviado_tunel": bool(ok_ws),
+        "comando": cmd_str,
+        "msg": f"Orden '{cmd_str}' enviada a {ip}" + (" en tiempo real ⚡" if ok_ws else " (en cola)")
     }), 200
