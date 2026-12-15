@@ -22,6 +22,7 @@ ultima_limpieza_bd = 0
 _cache_apk_version = {}
 _apk_ver_lock = threading.Lock()
 _apk_ver_fetching = False
+_apk_ver_ready = threading.Event()
 _ag_rate_lock = threading.Lock()
 _ag_rate_buckets = {}
 _col_app_ver_ok = False
@@ -215,30 +216,29 @@ def _formatear_hace_tiempo(segs):
 def _obtener_apk_version_worker():
     global _apk_ver_fetching
     try:
-        version_code = APK_VERSION_CODE
-        version_name = APK_VERSION_NAME
-        apk_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/ElMineroGris.apk"
+        apk_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/MinerGris.apk"
         version_json_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/version.json"
-        try:
-            req = urllib.request.Request(
-                version_json_url,
-                headers={"User-Agent": "ElMineroGris-Server/1.0"}
-            )
-            with urllib.request.urlopen(req, timeout=4) as resp:
-                if resp.status == 200:
-                    info = json.loads(resp.read().decode('utf-8'))
-                    if info.get("version_code"):
-                        version_code = int(info["version_code"])
-                    if info.get("version_name"):
-                        version_name = str(info["version_name"])
-        except Exception:
-            pass
-        resultado = {
-            "version_code": version_code,
-            "version_name": version_name,
-            "apk_url": apk_url
-        }
-        _cache_apk_version["prod"] = {"ts": time.time(), "data": resultado}
+        req = urllib.request.Request(
+            version_json_url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status == 200:
+                info = json.loads(resp.read().decode('utf-8'))
+                v_code = int(info.get("version_code") or 0)
+                v_name = str(info.get("version_name") or "").strip()
+                if v_code > 0 and v_name:
+                    _cache_apk_version["prod"] = {
+                        "ts": time.time(),
+                        "data": {
+                            "version_code": v_code,
+                            "version_name": v_name,
+                            "apk_url": apk_url
+                        }
+                    }
+                    _apk_ver_ready.set()
+    except Exception:
+        pass
     finally:
         with _apk_ver_lock:
             _apk_ver_fetching = False
@@ -265,10 +265,15 @@ def api_agente_apk_version():
         return jsonify(entry.get("data")), 200
 
     _disparar_refresh_apk_version()
+    _apk_ver_ready.wait(timeout=6.0)
+    entry = _cache_apk_version.get("prod")
+    if isinstance(entry, dict) and entry.get("data"):
+        return jsonify(entry.get("data")), 200
+
     return jsonify({
         "version_code": APK_VERSION_CODE,
         "version_name": APK_VERSION_NAME,
-        "apk_url": "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/ElMineroGris.apk"
+        "apk_url": "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/MinerGris.apk"
     }), 200
 
 @agente_bp.route('/api/agente/mi_sesion')
