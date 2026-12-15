@@ -644,9 +644,11 @@
         <div id="planLimitToastTxt">🔒 Tu plan actual permite {{ limite_efectivo }} mineros. Amplía tu capacidad para añadir más.</div>
         <button type="button" onclick="document.getElementById('planLimitToast').style.display='none'" style="background:none; border:none; color:#fde68a; cursor:pointer; font-size:1.1em; line-height:1;">✕</button>
     </div>
+    {% if not es_app_google_play %}
     <div style="display:flex; justify-content:flex-end;">
         <a href="/plan" class="btn-new-farm" style="text-decoration:none; padding:6px 12px; font-size:0.82em;">🚀 Ampliar Capacidad de Mineros</a>
     </div>
+    {% endif %}
 </div>
 
 {% include "granjas_partes/_header.html" %}

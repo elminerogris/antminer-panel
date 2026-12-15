@@ -71,9 +71,15 @@ def _acreditar_pago_si_corresponde(cur, order_id, payment_id="", status_remoto="
     return True
 
 
+def _es_app_google_play():
+    return 'MinerGris-GooglePlay' in (request.headers.get('User-Agent') or '')
+
+
 @pagos_bp.route('/api/pagos/crear_usdt', methods=['POST'])
 @login_required
 def api_crear_pago_usdt():
+    if _es_app_google_play():
+        return jsonify({"ok": False, "msg": "No disponible en esta versión"}), 403
     if str(session.get('rol') or 'owner').lower() == 'tecnico':
         return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
 
@@ -216,6 +222,8 @@ def webhook_nowpayments():
 @pagos_bp.route('/api/pagos/historial', methods=['GET'])
 @login_required
 def api_historial_pagos():
+    if _es_app_google_play():
+        return jsonify({"ok": False, "pagos": []}), 403
     username = session.get("usuario", "Admin")
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -230,6 +238,8 @@ def api_historial_pagos():
 @pagos_bp.route('/api/plan/activar_plan', methods=['POST'])
 @login_required
 def api_activar_pro_con_saldo():
+    if _es_app_google_play():
+        return jsonify({"ok": False, "msg": "No disponible en esta versión"}), 403
     if str(session.get('rol') or 'owner').lower() == 'tecnico':
         return jsonify({"ok": False, "msg": "Permiso denegado."}), 403
 
@@ -315,6 +325,8 @@ def api_activar_pro_con_saldo():
 @login_required
 def api_canjear_cupon():
     """Canjea un cupón promocional para aumentar el límite de mineros."""
+    if _es_app_google_play():
+        return jsonify({"ok": False, "msg": "No disponible en esta versión"}), 403
     if str(session.get('rol') or 'owner').lower() == 'tecnico':
         return jsonify({"ok": False, "msg": "Permiso denegado para técnicos."}), 403
 

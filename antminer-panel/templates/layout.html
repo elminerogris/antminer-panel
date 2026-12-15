@@ -936,10 +936,12 @@
             </a>
 
             <div class="menu-section-label">Cuenta</div>
+            {% if not es_app_google_play %}
             <a href="/plan" class="{{ 'active' if active_page == 'plan' else '' }}">
                 <span class="menu-ico ico-emerald" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg></span>
                 <span>Billetera y Planes</span>
             </a>
+            {% endif %}
             <a href="/ajustes" class="{{ 'active' if active_page == 'ajustes' else '' }}">
                 <span class="menu-ico ico-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
                 <span>Ajustes</span>
@@ -966,6 +968,14 @@
                         <span>{{ session.get('usuario_real', 'Técnico') }}</span>
                     </div>
                     <div style="font-size:0.74em; color:#60a5fa; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">Rol Técnico · Solo operación</div>
+                {% elif es_app_google_play %}
+                    <div class="user-name-row" translate="no">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <span>{{ session['usuario'] }}</span>
+                    </div>
+                    <div style="font-size:0.74em; color:var(--text-muted); margin-top:4px;" translate="no">
+                        Cuenta {{ 'Pro' if es_pro_actual else 'Estándar' }} · {{ (limite_efectivo if limite_efectivo > 0 else limite_gratis) ~ ' ASICs' }}
+                    </div>
                 {% else %}
                     <a href="/plan" title="Ir a Billetera y Planes">
                         <div class="user-name-row" translate="no">
@@ -1002,8 +1012,10 @@
 
         {% if mineros_omitidos > 0 and (not es_pro_actual or limite_efectivo > 0) and not es_tecnico %}
         <div class="plan-limit-bar">
-            <span>⚠️ <b>Límite de Plan ({{ limite_efectivo }}/{{ limite_efectivo }} activos):</b> Detectamos <b>{{ mineros_omitidos }}</b> equipo(s) adicional(es) en tu red que no se están monitoreando.</span>
+            <span>⚠️ <b>Límite de cuenta ({{ limite_efectivo }}/{{ limite_efectivo }} activos):</b> Detectamos <b>{{ mineros_omitidos }}</b> equipo(s) adicional(es) en tu red que no se están monitoreando.</span>
+            {% if not es_app_google_play %}
             <a href="/plan" class="plan-upgrade-btn">🚀 Ampliar a Pro</a>
+            {% endif %}
         </div>
         {% endif %}
 

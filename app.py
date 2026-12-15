@@ -489,6 +489,7 @@ def inyectar_globales():
         'en_modo_soporte': bool(str(session.get('admin_real') or '').lower() == 'admin'),
         'es_super_admin': es_super_admin(),
         'es_tecnico': es_tecnico_u,
+        'es_app_google_play': ('MinerGris-GooglePlay' in (request.headers.get('User-Agent') or '')),
         'mineros_omitidos': omitidos_u,
         'es_pro_actual': es_pro_u,
         'limite_gratis': LIMITE_MINEROS_GRATIS,

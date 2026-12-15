@@ -2837,6 +2837,8 @@ def api_dispositivos_actualizar_actual():
 @panel_bp.route('/plan')
 @login_required
 def plan():
+    if 'MinerGris-GooglePlay' in (request.headers.get('User-Agent') or ''):
+        return redirect('/resumen')
     usr_actual = session.get('usuario', 'Admin')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
