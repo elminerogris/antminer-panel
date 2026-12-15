@@ -7,7 +7,7 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
@@ -695,50 +695,46 @@ def notificar_alerta_seguridad(titulo, detalle, ip=""):
     t.start()
 
 def _obtener_precio_btc():
-    """Consulta múltiples orígenes globales con timeout ultrarrápido (2.5s) para blindar el precio contra caídas."""
+    """Consulta múltiples orígenes globales en paralelo con timeout corto (3s) y toma la primera respuesta válida."""
     endpoints = [
-        # 1. Coinbase (Spot BTC-USD) - Alta disponibilidad, sin restricciones de IP en EE.UU.
-        (
-            "https://api.coinbase.com/v2/prices/BTC-USD/spot",
-            lambda j: float(j['data']['amount'])
-        ),
-        # 2. Kraken (Ticker XBTUSD) - Alta liquidez y respuesta inmediata
-        (
-            "https://api.kraken.com/0/public/Ticker?pair=XBTUSD",
-            lambda j: float(list(j['result'].values())[0]['c'][0])
-        ),
-        # 3. Mempool.space - Datos directos de minería y precio USD oficial
-        (
-            "https://mempool.space/api/v1/prices",
-            lambda j: float(j['USD'])
-        ),
-        # 4. Blockchain.info - API clásica de máxima estabilidad
-        (
-            "https://blockchain.info/ticker",
-            lambda j: float(j['USD']['last'])
-        ),
-        # 5. Binance - Par BTCUSDT global
-        (
-            "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT",
-            lambda j: float(j['price'])
-        ),
-        # 6. CoinGecko - Respaldo complementario
-        (
-            "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd",
-            lambda j: float(j['bitcoin']['usd'])
-        )
+        ("https://api.coinbase.com/v2/prices/BTC-USD/spot", lambda j: float(j['data']['amount'])),
+        ("https://api.kraken.com/0/public/Ticker?pair=XBTUSD", lambda j: float(list(j['result'].values())[0]['c'][0])),
+        ("https://mempool.space/api/v1/prices", lambda j: float(j['USD'])),
+        ("https://blockchain.info/ticker", lambda j: float(j['USD']['last'])),
+        ("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT", lambda j: float(j['price'])),
+        ("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", lambda j: float(j['bitcoin']['usd'])),
     ]
 
-    for url, parser in endpoints:
+    def _fetch_one(item):
+        url, parser = item
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
-            resp = urllib.request.urlopen(req, timeout=2.5).read().decode('utf-8')
+            with urllib.request.urlopen(req, timeout=2.5) as r:
+                resp = r.read().decode('utf-8')
             precio = parser(json.loads(resp))
             if precio and precio > 1000.0:
                 return round(precio, 2)
         except Exception:
-            continue
+            pass
+        return None
 
+    pool = ThreadPoolExecutor(max_workers=len(endpoints))
+    try:
+        futs = [pool.submit(_fetch_one, ep) for ep in endpoints]
+        for f in as_completed(futs, timeout=3.2):
+            try:
+                val = f.result()
+                if val and val > 1000.0:
+                    return val
+            except Exception:
+                continue
+    except Exception:
+        pass
+    finally:
+        try:
+            pool.shutdown(wait=False, cancel_futures=True)
+        except Exception:
+            pass
     return None
 
 def _obtener_dificultad_btc():
@@ -864,15 +860,27 @@ def _guardar_cache_red_bd(datos, ts):
 
 def _actualizar_datos_red_worker():
     global cache_red
+    pool = ThreadPoolExecutor(max_workers=3)
     try:
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            f_precio = pool.submit(_obtener_precio_btc)
-            f_dif = pool.submit(_obtener_dificultad_btc)
-            f_rec = pool.submit(_obtener_recompensa_btc)
+        f_precio = pool.submit(_obtener_precio_btc)
+        f_dif = pool.submit(_obtener_dificultad_btc)
+        f_rec = pool.submit(_obtener_recompensa_btc)
 
-            precio = f_precio.result(timeout=4.5)
-            dif_t, red_ehs = f_dif.result(timeout=4.5)
-            recomp = f_rec.result(timeout=4.5)
+        precio = None
+        dif_t, red_ehs = None, None
+        recomp = None
+        try:
+            precio = f_precio.result(timeout=4.0)
+        except Exception:
+            pass
+        try:
+            dif_t, red_ehs = f_dif.result(timeout=4.0)
+        except Exception:
+            pass
+        try:
+            recomp = f_rec.result(timeout=4.0)
+        except Exception:
+            pass
 
         ahora = time.time()
         with _red_lock:
@@ -885,12 +893,17 @@ def _actualizar_datos_red_worker():
             if recomp is not None:
                 datos['recompensa'] = recomp
             cache_red['datos'] = datos
-            cache_red['ultima_act'] = ahora
+            if precio is not None and precio > 1000.0:
+                cache_red['ultima_act'] = ahora
             cache_red['bd_cargada'] = True
         _guardar_cache_red_bd(datos, ahora)
     except Exception as e:
         print(f"[Red BTC] Error worker fondo: {e}")
     finally:
+        try:
+            pool.shutdown(wait=False, cancel_futures=True)
+        except Exception:
+            pass
         with _red_lock:
             if cache_red.get('ultima_act', 0) == 0.0:
                 cache_red['ultima_act'] = time.time()
@@ -902,6 +915,7 @@ def iniciar_warmup_red():
     _cargar_cache_red_bd()
     if not cache_red.get('actualizando', False):
         cache_red['actualizando'] = True
+        cache_red['actualizando_ts'] = time.time()
         try:
             hilo = threading.Thread(target=_actualizar_datos_red_worker, daemon=True)
             hilo.start()
@@ -914,15 +928,15 @@ def obtener_datos_red():
         _cargar_cache_red_bd()
         cache_red['bd_cargada'] = True
 
-    # Si sigue sin precio real en RAM ni BD (ej. primer arranque en limpio), obtenerlo síncrono una sola vez
-    if float(cache_red['datos'].get('precio') or 0) <= 1000.0:
-        _actualizar_datos_red_worker()
-        return cache_red['datos']
-
     ahora = time.time()
+    precio_actual = float(cache_red['datos'].get('precio') or 0)
     ult = float(cache_red.get('ultima_act') or 0.0)
-    if (ult == 0.0 or (ahora - ult > 120)) and not cache_red.get('actualizando', False):
+    act_ts = float(cache_red.get('actualizando_ts') or 0.0)
+    en_curso = bool(cache_red.get('actualizando', False)) and (ahora - act_ts < 20.0)
+
+    if (precio_actual <= 1000.0 or ult == 0.0 or (ahora - ult > 120)) and not en_curso:
         cache_red['actualizando'] = True
+        cache_red['actualizando_ts'] = ahora
         try:
             hilo = threading.Thread(target=_actualizar_datos_red_worker, daemon=True)
             hilo.start()
