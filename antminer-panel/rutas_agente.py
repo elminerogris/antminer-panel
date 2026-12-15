@@ -18,6 +18,8 @@ from utils import (
 agente_bp = Blueprint('agente_bp', __name__)
 ultima_limpieza_bd = 0
 _cache_apk_version = {}
+_apk_ver_lock = threading.Lock()
+_apk_ver_fetching = False
 _ag_rate_lock = threading.Lock()
 _ag_rate_buckets = {}
 _col_app_ver_ok = False
@@ -208,41 +210,64 @@ def _formatear_hace_tiempo(segs):
     dias = int(hrs // 24)
     return f"hace {dias}d"
 
+def _obtener_apk_version_worker():
+    global _apk_ver_fetching
+    try:
+        version_code = APK_VERSION_CODE
+        version_name = APK_VERSION_NAME
+        apk_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/ElMineroGris.apk"
+        version_json_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/version.json"
+        try:
+            req = urllib.request.Request(
+                version_json_url,
+                headers={"User-Agent": "ElMineroGris-Server/1.0"}
+            )
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                if resp.status == 200:
+                    info = json.loads(resp.read().decode('utf-8'))
+                    if info.get("version_code"):
+                        version_code = int(info["version_code"])
+                    if info.get("version_name"):
+                        version_name = str(info["version_name"])
+        except Exception:
+            pass
+        resultado = {
+            "version_code": version_code,
+            "version_name": version_name,
+            "apk_url": apk_url
+        }
+        _cache_apk_version["prod"] = {"ts": time.time(), "data": resultado}
+    finally:
+        with _apk_ver_lock:
+            _apk_ver_fetching = False
+
+def _disparar_refresh_apk_version():
+    global _apk_ver_fetching
+    with _apk_ver_lock:
+        if _apk_ver_fetching:
+            return
+        _apk_ver_fetching = True
+    try:
+        threading.Thread(target=_obtener_apk_version_worker, daemon=True).start()
+    except Exception:
+        with _apk_ver_lock:
+            _apk_ver_fetching = False
+
 @agente_bp.route('/api/agente/apk_version')
 def api_agente_apk_version():
     ahora = time.time()
-    if isinstance(_cache_apk_version.get("prod"), dict):
-        entry = _cache_apk_version["prod"]
-        if (ahora - entry.get("ts", 0)) < 300:
-            return jsonify(entry.get("data")), 200
+    entry = _cache_apk_version.get("prod")
+    if isinstance(entry, dict) and entry.get("data"):
+        if (ahora - entry.get("ts", 0)) >= 300:
+            _disparar_refresh_apk_version()
+        return jsonify(entry.get("data")), 200
 
-    version_code = APK_VERSION_CODE
-    version_name = APK_VERSION_NAME
-    apk_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/ElMineroGris.apk"
-    version_json_url = "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/version.json"
-
-    try:
-        req = urllib.request.Request(
-            version_json_url,
-            headers={"User-Agent": "ElMineroGris-Server/1.0"}
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            if resp.status == 200:
-                info = json.loads(resp.read().decode('utf-8'))
-                if info.get("version_code"):
-                    version_code = int(info["version_code"])
-                if info.get("version_name"):
-                    version_name = str(info["version_name"])
-    except Exception:
-        pass
-
-    resultado = {
-        "version_code": version_code,
-        "version_name": version_name,
-        "apk_url": apk_url
-    }
-    _cache_apk_version["prod"] = {"ts": ahora, "data": resultado}
-    return jsonify(resultado), 200
+    _disparar_refresh_apk_version()
+    return jsonify({
+        "version_code": APK_VERSION_CODE,
+        "version_name": APK_VERSION_NAME,
+        "apk_url": "https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/ElMineroGris.apk"
+    }), 200
 
 @agente_bp.route('/api/agente/mi_sesion')
 def api_agente_mi_sesion():

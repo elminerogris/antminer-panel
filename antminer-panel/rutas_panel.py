@@ -1,4 +1,4 @@
-from flask import Blueprint, redirect, request, session, jsonify, Response
+from flask import Blueprint, redirect, request, session, jsonify, Response, g
 from werkzeug.security import generate_password_hash
 import psycopg2.extras, json, time, calendar, csv, io, uuid, secrets, threading, hashlib, re, socket
 from datetime import datetime, timedelta
@@ -1285,11 +1285,14 @@ def _calcular_rentabilidad_btc_dia(hr_th, consumo_w, datos_red, tarifa_kwh, comi
 @login_required
 def index():
     usr_actual = session.get('usuario', 'Admin')
+    es_live_sync = (request.headers.get('X-Requested-With', '') == 'EMG-Live-Sync')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    cur.execute("SELECT tarifa_kwh, comision_pool, plan, saldo, api_key FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
-    u_row = cur.fetchone() or {}
+    u_row = getattr(g, '_usr_ctx_row', None)
+    if not u_row or 'tarifa_kwh' not in u_row:
+        cur.execute("SELECT tarifa_kwh, comision_pool, plan, saldo, api_key FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
+        u_row = cur.fetchone() or {}
     tarifa_kwh = a_float_seguro(u_row.get('tarifa_kwh'), 0.0)
     comision_pool = min(100.0, max(0.0, a_float_seguro(u_row.get('comision_pool'), 0.0)))
     api_key_usuario = u_row.get('api_key') or ''
@@ -1297,7 +1300,7 @@ def index():
     session['saldo'] = u_row.get('saldo', session.get('saldo', 0.0))
 
     cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (usr_actual,))
-    mineros = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
+    mineros = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=(not es_live_sync))
 
     cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     nombres_dict = {row['ip']: row['nombre'] for row in cur.fetchall()}
@@ -1832,16 +1835,19 @@ def detalle_minero(ip):
 @login_required
 def mineros():
     usr_actual = session.get('usuario', 'Admin')
+    es_live_sync = (request.headers.get('X-Requested-With', '') == 'EMG-Live-Sync')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    cur.execute("SELECT tarifa_kwh, comision_pool FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
-    u_row = cur.fetchone() or {}
+    u_row = getattr(g, '_usr_ctx_row', None)
+    if not u_row or 'tarifa_kwh' not in u_row:
+        cur.execute("SELECT tarifa_kwh, comision_pool FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
+        u_row = cur.fetchone() or {}
     tarifa_kwh = max(0.0, a_float_seguro(u_row.get('tarifa_kwh'), 0.0))
     comision_pool = min(100.0, max(0.0, a_float_seguro(u_row.get('comision_pool'), 0.0)))
 
     cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (usr_actual,))
-    filas = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
+    filas = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=(not es_live_sync))
 
     cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     nombres_rows = cur.fetchall() or []
@@ -1980,8 +1986,9 @@ def granjas():
     except Exception:
         pass
 
+    es_live_sync = (request.headers.get('X-Requested-With', '') == 'EMG-Live-Sync')
     cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (usr_actual,))
-    filas = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=True)
+    filas = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall(), limpiar_db=(not es_live_sync))
 
     cur.execute("SELECT ip, farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     nombres_rows = cur.fetchall() or []

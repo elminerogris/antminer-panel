@@ -17,8 +17,8 @@ def _obtener_pool():
         with _db_pool_lock:
             if _db_pool is None:
                 _db_pool = psycopg2.pool.ThreadedConnectionPool(
-                    minconn=1,
-                    maxconn=6,
+                    minconn=2,
+                    maxconn=12,
                     dsn=DB_URL,
                     connect_timeout=8
                 )
@@ -569,7 +569,12 @@ def init_db():
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_logs_owner_ip ON logs_mineros (owner, ip)",
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_username_lower ON usuarios (LOWER(username))",
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_email_lower ON usuarios (LOWER(email)) WHERE email IS NOT NULL AND email != ''",
-            "CREATE INDEX IF NOT EXISTS idx_usuarios_api_key ON usuarios (api_key)"
+            "CREATE INDEX IF NOT EXISTS idx_usuarios_api_key ON usuarios (api_key)",
+            "CREATE INDEX IF NOT EXISTS idx_mineros_owner_lower_ult ON mineros_activos (LOWER(owner), ultima_act DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_nombres_owner_lower ON nombres_mineros (LOWER(owner))",
+            "CREATE INDEX IF NOT EXISTS idx_granjas_owner_lower ON granjas_sedes (LOWER(owner))",
+            "CREATE INDEX IF NOT EXISTS idx_agentes_owner_lower_ult ON agentes_conectados (LOWER(owner), ultima_act DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_excluidos_owner_lower ON mineros_excluidos (LOWER(owner))"
         ]
         for m_sql in migraciones_unique:
             try: c.execute(m_sql)

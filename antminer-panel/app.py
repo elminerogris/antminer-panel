@@ -11,7 +11,7 @@ from utils import (
 )
 from rutas_admin import admin_bp
 from rutas_panel import panel_bp
-from rutas_agente import agente_bp
+from rutas_agente import agente_bp, _disparar_refresh_apk_version
 from tunel import init_tunel
 from monitor_offline import iniciar_monitor_offline
 
@@ -28,12 +28,14 @@ app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 # Sesiones persistentes por 30 días con cookies blindadas contra XSS y CSRF
 app.permanent_session_lifetime = timedelta(days=30)
+_ES_PROD = bool(os.environ.get("RENDER") or os.environ.get("DATABASE_URL"))
 app.config.update(
     SESSION_REFRESH_EACH_REQUEST=True,
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER") or os.environ.get("DATABASE_URL")),
+    SESSION_COOKIE_SECURE=_ES_PROD,
     SESSION_COOKIE_SAMESITE='Lax',
-    TEMPLATES_AUTO_RELOAD=True,  # Refleja ediciones de plantillas sin reiniciar el servidor
+    TEMPLATES_AUTO_RELOAD=not _ES_PROD,
+    SEND_FILE_MAX_AGE_DEFAULT=timedelta(days=7),
     MAX_CONTENT_LENGTH=10 * 1024 * 1024  # Máximo 10 MB de payload (Anti-DoS / Buffer Exhaustion)
 )
 
@@ -159,6 +161,10 @@ def agregar_cabeceras_seguridad(response):
         )
     if request.path.startswith('/static/vendor/') and response.status_code == 200:
         response.headers['Cache-Control'] = 'public, max-age=604800, immutable'
+    elif request.path.startswith('/static/') and response.status_code == 200:
+        p_low = request.path.lower()
+        if p_low.endswith(('.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico', '.css', '.js', '.woff2', '.json')) and not p_low.endswith('version.json'):
+            response.headers['Cache-Control'] = 'public, max-age=604800'
     if os.environ.get("RENDER") or os.environ.get("DATABASE_URL"):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
     return response
@@ -214,6 +220,7 @@ except Exception as e:
 # Iniciar vigilante en segundo plano y precalentamiento de datos de red sin frenar la primera visita
 iniciar_monitor_offline()
 iniciar_warmup_red()
+_disparar_refresh_apk_version()
 
 @app.teardown_appcontext
 def teardown_db(exception=None):
@@ -326,7 +333,7 @@ def asegurar_bd():
                     con_s = get_db()
                     with con_s.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur_s:
                         cur_s.execute(
-                            "SELECT id, username, suspendido, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE LOWER(username)=LOWER(%s)",
+                            "SELECT id, username, suspendido, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos, tarifa_kwh, comision_pool, api_key FROM usuarios WHERE LOWER(username)=LOWER(%s)",
                             (target_u,)
                         )
                         target_row = cur_s.fetchone()
@@ -351,7 +358,7 @@ def asegurar_bd():
                     con_u_chk = get_db()
                     with con_u_chk.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur_u_chk:
                         cur_u_chk.execute(
-                            "SELECT id, username, suspendido, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE LOWER(username)=LOWER(%s)",
+                            "SELECT id, username, suspendido, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos, tarifa_kwh, comision_pool, api_key FROM usuarios WHERE LOWER(username)=LOWER(%s)",
                             (usr_sesion,)
                         )
                         usr_db = cur_u_chk.fetchone()
@@ -374,28 +381,37 @@ def asegurar_bd():
         tok_check = hashlib.sha256(disp_token_act.encode('utf-8')).hexdigest() if disp_token_act else session.get('trusted_device_hash')
         es_dispositivo_confianza = bool(getattr(g, '_dispositivo_verificado_bd', False))
         if DB_URL and request.path != '/logout' and tok_check and not es_dispositivo_confianza:
-            try:
-                usr_autenticado = session.get('admin_real') or session.get('usuario_real') or session.get('usuario')
-                con_chk_rev = get_db()
-                with con_chk_rev.cursor() as cur_chk_rev:
-                    ahora_s_rev = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-                    cur_chk_rev.execute(
-                        "SELECT id FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s) AND token_hash=%s AND expira_en > %s LIMIT 1",
-                        (usr_autenticado, tok_check, ahora_s_rev)
-                    )
-                    if not cur_chk_rev.fetchone():
-                        session.clear()
-                        resp = redirect('/login')
-                        host_c = (request.host or '').split(':')[0].lower()
-                        cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
-                        resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
-                        resp.delete_cookie('emg_trusted_device', path='/')
-                        resp.delete_cookie('session', path='/', domain=cookie_domain)
-                        resp.delete_cookie('session', path='/')
-                        return resp
-                    es_dispositivo_confianza = True
-            except Exception as e_rev:
-                print(f"[REVOKE CHECK ERROR]: {e_rev}")
+            ahora_chk_t = time.time()
+            if (
+                session.get('trusted_chk_hash') == tok_check
+                and (ahora_chk_t - a_float_seguro(session.get('trusted_chk_ts'), 0.0)) < 45.0
+            ):
+                es_dispositivo_confianza = True
+            else:
+                try:
+                    usr_autenticado = session.get('admin_real') or session.get('usuario_real') or session.get('usuario')
+                    con_chk_rev = get_db()
+                    with con_chk_rev.cursor() as cur_chk_rev:
+                        ahora_s_rev = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+                        cur_chk_rev.execute(
+                            "SELECT id FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s) AND token_hash=%s AND expira_en > %s LIMIT 1",
+                            (usr_autenticado, tok_check, ahora_s_rev)
+                        )
+                        if not cur_chk_rev.fetchone():
+                            session.clear()
+                            resp = redirect('/login')
+                            host_c = (request.host or '').split(':')[0].lower()
+                            cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
+                            resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
+                            resp.delete_cookie('emg_trusted_device', path='/')
+                            resp.delete_cookie('session', path='/', domain=cookie_domain)
+                            resp.delete_cookie('session', path='/')
+                            return resp
+                        session['trusted_chk_hash'] = tok_check
+                        session['trusted_chk_ts'] = ahora_chk_t
+                        es_dispositivo_confianza = True
+                except Exception as e_rev:
+                    print(f"[REVOKE CHECK ERROR]: {e_rev}")
 
         session.permanent = True
 
