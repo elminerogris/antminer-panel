@@ -1148,6 +1148,7 @@
     let elementoTooltipActivo = null;
     let tooltipsInicializados = false;
     let cargandoLiveGrafico = false;
+    let ultimoLiveGraficoOkTs = 0;
 
     let ultimoScrollPaginaTs = 0;
     let zoomRuedaHabilitado = false;
@@ -3917,13 +3918,16 @@
         }
     }
 
-    async function actualizarGraficoEnVivoJSON() {
+    async function actualizarGraficoEnVivoJSON(forzar = false) {
         if (cargandoLiveGrafico) return;
+        const ahoraMs = Date.now();
+        if (forzar !== true && ultimoLiveGraficoOkTs > 0 && (ahoraMs - ultimoLiveGraficoOkTs) < 8000) return;
         cargandoLiveGrafico = true;
         try {
             const r = await fetch('/api/live/minero/{{ ip }}?farm={{ ultimo.farm_id or "" }}&agent={{ ultimo.agent_id or "" }}', { cache: 'no-store' });
             if (!r.ok) return;
             const data = await r.json();
+            ultimoLiveGraficoOkTs = Date.now();
             if (!data.ok || !data.puntos || data.puntos.length === 0) return;
 
             let huboCambio = false;
@@ -3971,9 +3975,9 @@
         chartInstance.update('none');
     });
 
-    window.addEventListener('emg:live-update', actualizarGraficoEnVivoJSON);
+    window.addEventListener('emg:live-update', function() { actualizarGraficoEnVivoJSON(false); });
     document.addEventListener('visibilitychange', function() {
-        if (!document.hidden) actualizarGraficoEnVivoJSON();
+        if (!document.hidden) actualizarGraficoEnVivoJSON(false);
     });
 
     function iniciarModuloGrafico() {

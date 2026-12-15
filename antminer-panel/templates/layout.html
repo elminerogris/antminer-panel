@@ -1539,12 +1539,16 @@
         async function actualizacionSilenciosaEnVivo() {
             if (actualizandoAhora || !navigator.onLine || hayModalAbierto()) return;
             actualizandoAhora = true;
+            const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            const timerAbort = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 12000) : null;
 
             try {
                 const resp = await fetch(window.location.href, {
                     headers: { 'X-Requested-With': 'EMG-Live-Sync' },
-                    cache: 'no-store'
+                    cache: 'no-store',
+                    signal: ctrl ? ctrl.signal : undefined
                 });
+                if (timerAbort) clearTimeout(timerAbort);
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const html = await resp.text();
                 const doc = _domParserLive.parseFromString(html, 'text/html');
@@ -1565,6 +1569,7 @@
             } catch (e) {
                 console.log('Sync en vivo omitido:', e);
             } finally {
+                if (timerAbort) clearTimeout(timerAbort);
                 actualizandoAhora = false;
             }
         }
@@ -1756,7 +1761,9 @@
                         window.EmgAndroid.setTema(document.documentElement.getAttribute('data-theme') || 'dark');
                     }
                 } catch (e) {}
-                setInterval(window.actualizarEstadoAgenteAndroid, 5000);
+                setInterval(() => {
+                    if (!document.hidden) window.actualizarEstadoAgenteAndroid();
+                }, 5000);
             }
             const area = document.getElementById('mainScrollArea');
             if (area) {
@@ -1767,6 +1774,7 @@
                 area.addEventListener('touchstart', () => { dedoEnPantalla = true; ultimoScrollTs = Date.now(); }, { passive: true });
                 area.addEventListener('touchmove', () => { dedoEnPantalla = true; ultimoScrollTs = Date.now(); }, { passive: true });
                 area.addEventListener('touchend', () => { dedoEnPantalla = false; ultimoScrollTs = Date.now(); }, { passive: true });
+                area.addEventListener('touchcancel', () => { dedoEnPantalla = false; ultimoScrollTs = Date.now(); }, { passive: true });
             }
         });
     </script>

@@ -1398,6 +1398,7 @@ def index():
 def detalle_minero(ip):
     usr_actual = session.get('usuario', 'Admin')
     plan_actual = session.get('plan', 'Gratis')
+    es_live_sync = (request.headers.get('X-Requested-With', '') == 'EMG-Live-Sync')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
@@ -1548,43 +1549,45 @@ def detalle_minero(ip):
 
     ips_ocupadas = sorted(list(set(ips_ocupadas)))
 
-    limite_hist = 44000 if es_cuenta_pro(usr_actual, plan_actual) else 1440
-    cur.execute("""
-        SELECT fecha, hashrate, temp_max, temp_amb, errores, cadenas 
-        FROM (
-            SELECT id, fecha, hashrate, temp_max, temp_amb, errores, cadenas 
-            FROM historial_nube 
-            WHERE owner=%s AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
-            ORDER BY id DESC 
-            LIMIT %s
-        ) sub 
-        ORDER BY id ASC
-    """, (usr_actual, ip, fid_actual, ag_actual, limite_hist))
-    hist = cur.fetchall()
-
-    cur.execute("""
-        SELECT tipo, mensaje, fecha
-        FROM registro_alertas
-        WHERE owner=%s AND (ip=%s OR ip='TARIFA_PICO')
-          AND tipo IN (
-            'WATCHDOG_REBOOT', 'WATCHDOG_CUARENTENA', 'CORTE_TERMICO',
-            'HORARIO_PICO', 'HORARIO_NORMAL', 'CMD_SLEEP', 'CMD_NORMAL',
-            'CMD_RESTART', 'CMD_RESET', 'CMD_BLINK', 'APAGON_SEDE', 'GRANJA_CAIDA', 'GRANJA_ONLINE'
-          )
-        ORDER BY id DESC
-        LIMIT 120
-    """, (usr_actual, ip))
+    hist = []
     eventos_graf = []
-    for ev in cur.fetchall():
-        try:
-            ts_ev = calendar.timegm(datetime.strptime(ev['fecha'], "%Y-%m-%d %H:%M:%S").timetuple())
-            eventos_graf.append({
-                "ts": ts_ev,
-                "tipo": str(ev.get('tipo') or ''),
-                "msg": str(ev.get('mensaje') or '')
-            })
-        except Exception:
-            continue
+    if not es_live_sync:
+        limite_hist = 44000 if es_cuenta_pro(usr_actual, plan_actual) else 1440
+        cur.execute("""
+            SELECT fecha, hashrate, temp_max, temp_amb, errores, cadenas
+            FROM (
+                SELECT id, fecha, hashrate, temp_max, temp_amb, errores, cadenas
+                FROM historial_nube
+                WHERE owner=%s AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
+                ORDER BY id DESC
+                LIMIT %s
+            ) sub
+            ORDER BY id ASC
+        """, (usr_actual, ip, fid_actual, ag_actual, limite_hist))
+        hist = cur.fetchall()
+
+        cur.execute("""
+            SELECT tipo, mensaje, fecha
+            FROM registro_alertas
+            WHERE owner=%s AND (ip=%s OR ip='TARIFA_PICO')
+              AND tipo IN (
+                'WATCHDOG_REBOOT', 'WATCHDOG_CUARENTENA', 'CORTE_TERMICO',
+                'HORARIO_PICO', 'HORARIO_NORMAL', 'CMD_SLEEP', 'CMD_NORMAL',
+                'CMD_RESTART', 'CMD_RESET', 'CMD_BLINK', 'APAGON_SEDE', 'GRANJA_CAIDA', 'GRANJA_ONLINE'
+              )
+            ORDER BY id DESC
+            LIMIT 120
+        """, (usr_actual, ip))
+        for ev in cur.fetchall():
+            try:
+                ts_ev = calendar.timegm(datetime.strptime(ev['fecha'], "%Y-%m-%d %H:%M:%S").timetuple())
+                eventos_graf.append({
+                    "ts": ts_ev,
+                    "tipo": str(ev.get('tipo') or ''),
+                    "msg": str(ev.get('mensaje') or '')
+                })
+            except Exception:
+                continue
 
     mod_str = str(m.get('modelo') or 'Antminer')
     algoritmo_val = str(m.get('algoritmo') or ('Equihash' if 'z15' in mod_str.lower() else 'SHA-256'))
@@ -1694,8 +1697,8 @@ def detalle_minero(ip):
             if h.get('cadenas'):
                 try: c_hist_item = json.loads(h['cadenas'])
                 except: pass
-            cad_g.append(c_hist_item if c_hist_item else cadenas)
-    else:
+            cad_g.append(c_hist_item if c_hist_item else None)
+    elif not es_live_sync:
         f_raw = [calendar.timegm(datetime.utcnow().timetuple())]
         hr_g = [hr_val]; tp_g = [t_val]
         tamb_g = [t_amb_val if t_amb_val > 0 else None]
@@ -1787,29 +1790,30 @@ def detalle_minero(ip):
         pass
 
     workers_granja = []
-    try:
-        if farm_id_minero:
-            cur.execute("""
-                SELECT DISTINCT worker1 FROM mineros_activos
-                WHERE owner=%s AND farm_id=%s AND worker1 IS NOT NULL AND worker1 != '' AND ip != %s
-                ORDER BY worker1 ASC LIMIT 15
-            """, (usr_actual, farm_id_minero, ip))
-        else:
-            cur.execute("""
-                SELECT DISTINCT worker1 FROM mineros_activos
-                WHERE owner=%s AND worker1 IS NOT NULL AND worker1 != '' AND ip != %s
-                ORDER BY worker1 ASC LIMIT 15
-            """, (usr_actual, ip))
-        workers_granja = [r['worker1'].strip() for r in (cur.fetchall() or []) if r and r.get('worker1') and r['worker1'].strip()]
-        if not workers_granja:
-            cur.execute("""
-                SELECT DISTINCT worker1 FROM mineros_activos
-                WHERE owner=%s AND worker1 IS NOT NULL AND worker1 != ''
-                ORDER BY worker1 ASC LIMIT 10
-            """, (usr_actual,))
+    if not es_live_sync:
+        try:
+            if farm_id_minero:
+                cur.execute("""
+                    SELECT DISTINCT worker1 FROM mineros_activos
+                    WHERE owner=%s AND farm_id=%s AND worker1 IS NOT NULL AND worker1 != '' AND ip != %s
+                    ORDER BY worker1 ASC LIMIT 15
+                """, (usr_actual, farm_id_minero, ip))
+            else:
+                cur.execute("""
+                    SELECT DISTINCT worker1 FROM mineros_activos
+                    WHERE owner=%s AND worker1 IS NOT NULL AND worker1 != '' AND ip != %s
+                    ORDER BY worker1 ASC LIMIT 15
+                """, (usr_actual, ip))
             workers_granja = [r['worker1'].strip() for r in (cur.fetchall() or []) if r and r.get('worker1') and r['worker1'].strip()]
-    except Exception:
-        workers_granja = []
+            if not workers_granja:
+                cur.execute("""
+                    SELECT DISTINCT worker1 FROM mineros_activos
+                    WHERE owner=%s AND worker1 IS NOT NULL AND worker1 != ''
+                    ORDER BY worker1 ASC LIMIT 10
+                """, (usr_actual,))
+                workers_granja = [r['worker1'].strip() for r in (cur.fetchall() or []) if r and r.get('worker1') and r['worker1'].strip()]
+        except Exception:
+            workers_granja = []
 
     return render_seguro(
         'minero.html', active_page='mineros', ip=ip, nombre=nombre_minero, modelo=mod_str,
