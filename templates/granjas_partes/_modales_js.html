@@ -768,11 +768,11 @@
             if (!document.querySelector('link[href*="leaflet.css"]')) {
                 const css = document.createElement('link');
                 css.rel = 'stylesheet';
-                css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                css.href = '/static/vendor/leaflet.css';
                 document.head.appendChild(css);
             }
             const js = document.createElement('script');
-            js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+            js.src = '/static/vendor/leaflet.js';
             js.onload = () => resolve();
             js.onerror = () => reject(new Error('No se pudo cargar Leaflet'));
             document.head.appendChild(js);

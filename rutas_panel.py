@@ -1552,7 +1552,7 @@ def detalle_minero(ip):
     hist = []
     eventos_graf = []
     if not es_live_sync:
-        limite_hist = 44000 if es_cuenta_pro(usr_actual, plan_actual) else 1440
+        limite_hist = 1600 if es_cuenta_pro(usr_actual, plan_actual) else 1440
         cur.execute("""
             SELECT fecha, hashrate, temp_max, temp_amb, errores, cadenas
             FROM (
@@ -3640,6 +3640,120 @@ def api_live_minero(ip):
         })
 
     return jsonify({"ok": True, "puntos": puntos})
+
+@panel_bp.route('/api/minero/<ip>/historial')
+@login_required
+def api_historial_minero(ip):
+    usr_actual = session.get('usuario', 'Admin')
+    plan_actual = session.get('plan', 'Gratis')
+    rango = request.args.get('rango', '7d').strip().lower()
+    farm_filtro = request.args.get('farm', '').strip()
+    agent_filtro = request.args.get('agent', '').strip()
+
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    if farm_filtro:
+        cur.execute("SELECT farm_id, agent_id FROM mineros_activos WHERE owner=%s AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip, farm_filtro))
+    elif agent_filtro:
+        cur.execute("SELECT farm_id, agent_id FROM mineros_activos WHERE owner=%s AND ip=%s AND agent_id=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip, agent_filtro))
+    else:
+        cur.execute("SELECT farm_id, agent_id FROM mineros_activos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip))
+    m = cur.fetchone()
+    if not m:
+        return jsonify({"ok": False}), 404
+
+    fid_actual = str(m.get('farm_id') or '').strip()
+    ag_actual = str(m.get('agent_id') or 'default').strip()
+
+    es_pro = es_cuenta_pro(usr_actual, plan_actual)
+    if not es_pro:
+        limite_hist = 1440
+        paso_seg = 60
+    elif rango == '30d':
+        limite_hist = 44000
+        paso_seg = 900
+    else:
+        rango = '7d'
+        limite_hist = 10500
+        paso_seg = 300
+
+    cur.execute("""
+        SELECT fecha, hashrate, temp_max, temp_amb, errores, cadenas
+        FROM (
+            SELECT id, fecha, hashrate, temp_max, temp_amb, errores, cadenas
+            FROM historial_nube
+            WHERE owner=%s AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
+            ORDER BY id DESC
+            LIMIT %s
+        ) sub
+        ORDER BY id ASC
+    """, (usr_actual, ip, fid_actual, ag_actual, limite_hist))
+    rows = cur.fetchall() or []
+
+    buckets = {}
+    bucket_order = []
+    prev_err = None
+    for idx, h in enumerate(rows):
+        tot_err = a_int_seguro(h.get('errores'), 0)
+        if idx == 0 and len(rows) > 1:
+            prev_err = tot_err
+            continue
+        try:
+            ts = calendar.timegm(datetime.strptime(h['fecha'], "%Y-%m-%d %H:%M:%S").timetuple())
+        except Exception:
+            continue
+        diff_err = 0 if prev_err is None else max(0, tot_err - prev_err if tot_err >= prev_err else tot_err)
+        prev_err = tot_err
+
+        hr_val = a_float_seguro(h.get('hashrate'), 0.0)
+        t_raw = a_int_seguro(h.get('temp_max'), 0)
+        if t_raw >= 150 or t_raw < 0:
+            t_raw = 0
+        if hr_val == 0.0 and t_raw <= 5:
+            continue
+
+        t_amb_raw = a_int_seguro(h.get('temp_amb'), 0)
+        amb_val = t_amb_raw if 0 < t_amb_raw < 120 else None
+        if hr_val <= 0:
+            diff_err = 0
+
+        try:
+            cads = json.loads(h['cadenas']) if h.get('cadenas') else None
+        except Exception:
+            cads = None
+
+        b_ts = (ts // paso_seg) * paso_seg if paso_seg > 60 else (ts // 60) * 60
+        b = buckets.get(b_ts)
+        if b is None:
+            buckets[b_ts] = {
+                "hr_sum": hr_val if hr_val > 0 else 0.0,
+                "hr_cnt": 1 if hr_val > 0 else 0,
+                "temp": t_raw,
+                "amb": amb_val,
+                "err": diff_err,
+                "cads": cads
+            }
+            bucket_order.append(b_ts)
+        else:
+            if hr_val > 0:
+                b["hr_sum"] += hr_val
+                b["hr_cnt"] += 1
+            if t_raw > b["temp"]:
+                b["temp"] = t_raw
+            if amb_val is not None:
+                b["amb"] = amb_val
+            b["err"] += diff_err
+            if cads:
+                b["cads"] = cads
+
+    puntos = []
+    for b_ts in bucket_order:
+        b = buckets[b_ts]
+        hr_avg = round(b["hr_sum"] / b["hr_cnt"], 2) if b["hr_cnt"] > 0 else 0.0
+        puntos.append([b_ts, hr_avg, b["temp"], b["amb"], b["err"], b["cads"]])
+
+    return jsonify({"ok": True, "rango": rango, "paso_seg": paso_seg, "puntos": puntos})
 
 @panel_bp.route('/api/minero/<ip>/estado_hardware', methods=['GET'])
 @login_required

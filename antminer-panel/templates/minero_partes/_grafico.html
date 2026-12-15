@@ -1,9 +1,9 @@
-<!-- Librerías oficiales para Zoom con 2 dedos (Pinch-to-Zoom) en celular y mouse -->
-<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
-<!-- Leaflet para Mapa Interactivo con capas de Google Maps (sin requerir API Key) -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Librerías locales empaquetadas para Chart.js, Zoom táctil y Mapa Leaflet -->
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/vendor/hammer.min.js"></script>
+<script src="/static/vendor/chartjs-plugin-zoom.min.js"></script>
+<link rel="stylesheet" href="/static/vendor/leaflet.css" />
+<script src="/static/vendor/leaflet.js"></script>
 
 <style>
     /* Botón de Guía Rápida y selector de Zona Horaria */
@@ -1092,12 +1092,16 @@
     const UMBRAL_CRIT_TEMP = esMineroHydro ? 70 : 85;
     let deltaTAguaGlobal = null;
 
-    const rawFechas = {{ graf_fechas_raw | safe }};
-    const rawHr = {{ graf_hashrate | safe }};
-    const rawTemp = {{ graf_temps | safe }};
-    const rawAmb = {{ graf_temp_amb | default('[]') | safe }};
-    const rawErr = {{ graf_errores | default('[]') | safe }};
-    const rawCadHist = {{ graf_cadenas_hist | default('[]') | safe }};
+    let rawFechas = {{ graf_fechas_raw | safe }};
+    let rawHr = {{ graf_hashrate | safe }};
+    let rawTemp = {{ graf_temps | safe }};
+    let rawAmb = {{ graf_temp_amb | default('[]') | safe }};
+    let rawErr = {{ graf_errores | default('[]') | safe }};
+    let rawCadHist = {{ graf_cadenas_hist | default('[]') | safe }};
+    const PRIMER_TS_INICIAL_GRAF = rawFechas.length > 0 ? Number(rawFechas[0]) : 0;
+    let primerTs7dCargado = 0;
+    const rangosHistCargados = { '1h': true, '6h': true, '24h': true };
+    let cargandoRangoHist = false;
     const cadenasActuales = {{ cadenas_json | default('[]') | safe }};
     const eventosGrafico = {{ eventos_graf_json | default('[]') | safe }};
     const tempAmbActual = {{ ultimo.temp_amb | default(0) }};
@@ -3490,9 +3494,14 @@
             if (i > 0) {
                 let brecha = actual.ts - agrupados[i - 1].ts;
                 if (brecha <= 0) continue;
-                deltaS = brecha <= UMBRAL_CORTE_SEG ? brecha : pasoSeg;
+                let umbralCortePunto = UMBRAL_CORTE_SEG;
+                if (PRIMER_TS_INICIAL_GRAF > 0 && actual.ts < PRIMER_TS_INICIAL_GRAF) {
+                    const pasoHistAnt = (primerTs7dCargado > 0 && actual.ts < primerTs7dCargado) ? 900 : 300;
+                    umbralCortePunto = Math.max(umbralCortePunto, Math.round(pasoHistAnt * 2.3));
+                }
+                deltaS = brecha <= umbralCortePunto ? brecha : pasoSeg;
 
-                if (brecha > UMBRAL_CORTE_SEG) {
+                if (brecha > umbralCortePunto) {
                     let tsCorte = agrupados[i - 1].ts + 1;
                     ptsH.push({ x: tsCorte, y: null });
                     ptsT.push({ x: tsCorte, y: null });
@@ -3592,7 +3601,66 @@
         return lista;
     }
 
-    function updateChart(rango, esActualizacionEnVivo = false) {
+    async function cargarHistorialRangoServidor(rango) {
+        if (cargandoRangoHist) return;
+        cargandoRangoHist = true;
+        rangoActual = rango;
+        document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+        const btnR = document.getElementById('btn-' + rango);
+        if (btnR) btnR.classList.add('active');
+        const badgeLod = document.getElementById('lodResolutionBadge');
+        if (badgeLod) badgeLod.innerText = '⏳ ' + rango + '...';
+
+        let okCargaHist = false;
+        try {
+            const resp = await fetch('/api/minero/{{ ip }}/historial?rango=' + encodeURIComponent(rango) + '&farm={{ ultimo.farm_id or "" }}&agent={{ ultimo.agent_id or "" }}', { cache: 'no-store' });
+            if (resp.ok) {
+                const data = await resp.json();
+                if (data && data.ok && Array.isArray(data.puntos) && data.puntos.length > 0) {
+                    const limiteCorteTs = (rango === '30d' && primerTs7dCargado > 0)
+                        ? primerTs7dCargado
+                        : (PRIMER_TS_INICIAL_GRAF > 0 ? PRIMER_TS_INICIAL_GRAF : Infinity);
+                    const nF = [], nH = [], nT = [], nA = [], nE = [], nC = [];
+                    for (let i = 0; i < data.puntos.length; i++) {
+                        const p = data.puntos[i];
+                        const tsP = Number(p[0] || 0);
+                        if (!tsP || tsP >= limiteCorteTs) continue;
+                        nF.push(tsP);
+                        nH.push(Number(p[1] || 0));
+                        nT.push(Number(p[2] || 0));
+                        nA.push(p[3] !== null && p[3] !== undefined ? Number(p[3]) : null);
+                        nE.push(Number(p[4] || 0));
+                        nC.push(p[5] || null);
+                    }
+                    if (nF.length > 0) {
+                        if (rango === '7d') {
+                            primerTs7dCargado = nF[0];
+                        }
+                        rawFechas = nF.concat(rawFechas);
+                        rawHr = nH.concat(rawHr);
+                        rawTemp = nT.concat(rawTemp);
+                        rawAmb = nA.concat(rawAmb);
+                        rawErr = nE.concat(rawErr);
+                        rawCadHist = nC.concat(rawCadHist);
+                    }
+                }
+                okCargaHist = true;
+                rangosHistCargados['7d'] = true;
+                if (rango === '30d') rangosHistCargados['30d'] = true;
+            }
+        } catch (e) {
+            console.log('Historial rango bajo demanda fallback:', e);
+        } finally {
+            cargandoRangoHist = false;
+        }
+        updateChart(rangoActual, false, !okCargaHist);
+    }
+
+    function updateChart(rango, esActualizacionEnVivo = false, omitirFetchHist = false) {
+        if (!esActualizacionEnVivo && !omitirFetchHist && (rango === '7d' || rango === '30d') && !rangosHistCargados[rango]) {
+            cargarHistorialRangoServidor(rango);
+            return;
+        }
         rangoActual = rango;
         if (!esActualizacionEnVivo) {
             document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));

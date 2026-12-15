@@ -157,6 +157,8 @@ def agregar_cabeceras_seguridad(response):
             "object-src 'none'; "
             "frame-ancestors 'none';"
         )
+    if request.path.startswith('/static/vendor/') and response.status_code == 200:
+        response.headers['Cache-Control'] = 'public, max-age=604800, immutable'
     if os.environ.get("RENDER") or os.environ.get("DATABASE_URL"):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
     return response
