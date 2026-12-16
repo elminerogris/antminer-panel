@@ -12,7 +12,7 @@ from utils import (
     calcular_segundos_desconectado, alerta_en_enfriamiento,
     obtener_ubicacion_ip_agente, obtener_clima_coordenadas, ventilador_en_cero,
     enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto,
-    sanitizar_nombre_minero, normalizar_mac, formatear_mac, normalizar_sn,
+    sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro, normalizar_mac, formatear_mac, normalizar_sn,
     migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos,
     obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key
 )
@@ -3519,10 +3519,14 @@ def api_app_dashboard():
         else:
             cont['offline'] += 1
 
-        sg = stats_granja.setdefault(fid, {'total': 0, 'online': 0, 'hr_th': 0.0, 'cw': 0.0, 'nombre': granja_nombre})
+        sg = stats_granja.setdefault(fid, {'total': 0, 'online': 0, 'sleep': 0, 'hr_th': 0.0, 'cw': 0.0, 'temp_max': 0, 'nombre': granja_nombre})
         sg['total'] += 1
         if es_online:
             sg['online'] += 1
+            if es_sleep:
+                sg['sleep'] += 1
+            if t_max > sg['temp_max']:
+                sg['temp_max'] = t_max
             if esta_minando:
                 sg['cw'] += cons_w
                 if unidad == 'TH/s':
@@ -3563,7 +3567,7 @@ def api_app_dashboard():
     todos_fids = list(dict.fromkeys(list(sedes_dict.keys()) + list(stats_granja.keys())))
     for fid in todos_fids:
         s = sedes_dict.get(fid) or {}
-        sg = stats_granja.get(fid) or {'total': 0, 'online': 0, 'hr_th': 0.0, 'cw': 0.0, 'nombre': str(s.get('nombre') or f'Granja ({fid})')}
+        sg = stats_granja.get(fid) or {'total': 0, 'online': 0, 'sleep': 0, 'hr_th': 0.0, 'cw': 0.0, 'temp_max': 0, 'nombre': str(s.get('nombre') or f'Granja ({fid})')}
         lista_ag = []
         vistos = set()
         for ag_r in agentes_por_farm.get(fid, []):
@@ -3580,27 +3584,36 @@ def api_app_dashboard():
             lista_ag.append({
                 "agent_id": ag_id_i,
                 "device": com_i,
+                "device_type": str(ag_r.get('device_type') or ''),
                 "run_mode": str(ag_r.get('run_mode') or 'Agente'),
                 "online": online_i,
                 "tunel_activo": tun_i,
                 "battery_pct": a_int_seguro(ag_r.get('battery_pct'), -1),
                 "charging": bool(a_int_seguro(ag_r.get('charging'), 0) == 1),
+                "battery_temp_c": round(a_float_seguro(ag_r.get('battery_temp_c'), 0.0), 1),
                 "local_ip": str(ag_r.get('local_ip') or ''),
-                "app_version": str(ag_r.get('app_version') or '')
+                "app_version": str(ag_r.get('app_version') or ''),
+                "ultima_act": str(ag_r.get('ultima_act') or '')
             })
         kw_sede = round(a_float_seguro(sg.get('cw'), 0.0) / 1000.0, 2)
         tarifa_sede = max(0.0, a_float_seguro(s.get('tarifa_kwh'), tarifa_kwh))
+        ag_pref = next((a for a in lista_ag if a.get('online') or a.get('tunel_activo')), (lista_ag[0] if lista_ag else None))
         lista_granjas.append({
             "farm_id": fid,
+            "agent_id": str((ag_pref or {}).get('agent_id') or s.get('agent_id') or ''),
             "nombre": str(s.get('nombre') or sg.get('nombre') or f"Granja ({fid})"),
             "ciudad": str(s.get('ciudad') or ''),
             "pais": str(s.get('pais') or ''),
             "subred": str(s.get('subred') or ''),
             "gateway": str(s.get('gateway') or ''),
+            "router_mac": str(s.get('router_mac') or ''),
+            "notas": str(s.get('notas') or ''),
             "cap_kw": round(a_float_seguro(s.get('cap_kw'), 50.0), 1),
             "tarifa_kwh": tarifa_sede,
             "consumo_kw": kw_sede,
             "costo_dia_usd": round(kw_sede * 24.0 * tarifa_sede, 2),
+            "temp_max": a_int_seguro(sg.get('temp_max'), 0),
+            "todos_sleep": bool(sg['online'] > 0 and sg.get('sleep', 0) >= sg['online']),
             "total": sg['total'],
             "online": sg['online'],
             "hashrate_th": round(sg['hr_th'], 1),
@@ -4242,3 +4255,74 @@ def api_app_alertas():
             "fecha": str(r.get('fecha') or '')
         } for r in rows_al]
     }), 200
+
+
+@agente_bp.route('/api/app/granja/guardar', methods=['POST'])
+def api_app_granja_guardar():
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada"}), 401
+    owner = u_row['username']
+    data = request.get_json(silent=True) or {}
+    farm_id = str(data.get('farm_id') or '').strip()
+    nombre = sanitizar_nombre_granja(data.get('nombre'), defecto="")
+    ciudad = sanitizar_texto_seguro(data.get('ciudad'), max_len=60, defecto='Santa Cruz de la Sierra')
+    cap_kw = max(1.0, a_float_seguro(data.get('cap_kw'), 50.0))
+    tarifa_kwh = max(0.0, a_float_seguro(data.get('tarifa_kwh'), 0.06))
+    gateway = str(data.get('gateway') or '').strip()[:60]
+    notas = sanitizar_texto_seguro(data.get('notas'), max_len=200)
+    if not nombre:
+        return jsonify({"ok": False, "msg": "El nombre de la granja es obligatorio"}), 400
+    if not farm_id:
+        farm_id = "SEDE-" + uuid.uuid4().hex[:8].upper()
+
+    cur.execute("""
+        INSERT INTO granjas_sedes (owner, farm_id, nombre, ciudad, gateway, cap_kw, tarifa_kwh, notas)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (owner, farm_id) DO UPDATE SET
+            nombre=EXCLUDED.nombre,
+            ciudad=EXCLUDED.ciudad,
+            gateway=CASE WHEN EXCLUDED.gateway != '' THEN EXCLUDED.gateway ELSE granjas_sedes.gateway END,
+            cap_kw=EXCLUDED.cap_kw,
+            tarifa_kwh=EXCLUDED.tarifa_kwh,
+            notas=EXCLUDED.notas
+    """, (owner, farm_id, nombre, ciudad, gateway, cap_kw, tarifa_kwh, notas))
+    return jsonify({"ok": True, "farm_id": farm_id, "nombre": nombre, "msg": f"Granja '{nombre}' actualizada"}), 200
+
+
+@agente_bp.route('/api/app/granja/eliminar', methods=['POST'])
+def api_app_granja_eliminar():
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada"}), 401
+    owner = u_row['username']
+    data = request.get_json(silent=True) or {}
+    farm_id = str(data.get('farm_id') or '').strip()
+    if not farm_id:
+        return jsonify({"ok": False, "msg": "farm_id requerido"}), 400
+    eliminar_mineros = bool(data.get('eliminar_mineros', True))
+
+    cur.execute("SELECT agent_id FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s LIMIT 1", (owner, farm_id))
+    row_sede = cur.fetchone()
+    ag_ref = str((row_sede or {}).get('agent_id') or farm_id).strip() or farm_id
+
+    if eliminar_mineros:
+        cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))", (owner, farm_id, ag_ref))
+        cur.execute("DELETE FROM racks_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
+        cur.execute("DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
+        cur.execute("DELETE FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
+        if ag_ref:
+            cur.execute(
+                "DELETE FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND NOT EXISTS (SELECT 1 FROM granjas_sedes gs WHERE LOWER(gs.owner)=LOWER(%s) AND gs.agent_id=%s AND gs.farm_id != %s)",
+                (owner, ag_ref, owner, ag_ref, farm_id)
+            )
+    else:
+        cur.execute("UPDATE mineros_activos SET farm_id=agent_id WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
+    cur.execute("DELETE FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
+    return jsonify({"ok": True, "msg": "Granja eliminada correctamente"}), 200
