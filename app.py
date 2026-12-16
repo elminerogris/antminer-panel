@@ -7,7 +7,8 @@ from datetime import datetime, timedelta
 from db import DB_URL, get_db, cerrar_conexion_bd, init_db, asegurar_bd_inicializada
 from utils import (
     LIMITE_MINEROS_GRATIS, es_super_admin, a_int_seguro, a_float_seguro,
-    evaluar_plan_usuario, iniciar_warmup_red, verificar_token_soporte
+    evaluar_plan_usuario, iniciar_warmup_red, verificar_token_soporte,
+    fijar_cookie_dispositivo, limpiar_cookie_dispositivo
 )
 from rutas_admin import admin_bp
 from rutas_panel import panel_bp
@@ -26,8 +27,8 @@ app.session_interface = _TabSafeSessionInterface()
 # Blindar SECRET_KEY: usa variable de entorno de Render o genera clave criptográfica aleatoria en memoria
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
-# Sesiones persistentes por 30 días con cookies blindadas contra XSS y CSRF
-app.permanent_session_lifetime = timedelta(days=30)
+# Sesiones persistentes con renovación deslizante (400 días, máximo estándar HTTP)
+app.permanent_session_lifetime = timedelta(days=400)
 _ES_PROD = bool(os.environ.get("RENDER") or os.environ.get("DATABASE_URL"))
 app.config.update(
     SESSION_REFRESH_EACH_REQUEST=True,
@@ -167,6 +168,11 @@ def agregar_cabeceras_seguridad(response):
             response.headers['Cache-Control'] = 'public, max-age=604800'
     if os.environ.get("RENDER") or os.environ.get("DATABASE_URL"):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+    tok_renovar = getattr(g, '_renovar_cookie_dispositivo', None)
+    if tok_renovar:
+        fijar_cookie_dispositivo(response, tok_renovar)
+    elif getattr(g, '_limpiar_cookie_dispositivo', False):
+        limpiar_cookie_dispositivo(response)
     return response
 
 # Nota: Render y Cloudflare ya comprimen respuestas en el borde (gzip/br).
@@ -276,7 +282,7 @@ def asegurar_bd():
         return None
 
     # 1. Recuperar sesión automáticamente si el dispositivo fue recordado previamente (Dispositivo de Confianza)
-    if 'usuario' not in session and DB_URL:
+    if 'usuario' not in session and DB_URL and not (request.path == '/login' and request.args.get('manual') == '1'):
         disp_token = request.cookies.get('emg_trusted_device')
         if disp_token:
             try:
@@ -297,12 +303,14 @@ def asegurar_bd():
                         session.permanent = True
                         session['usuario'] = usr_obj['username']
                         session['trusted_device_hash'] = tok_h
+                        session['trusted_cookie_refresh_ts'] = time.time()
                         session['plan'] = usr_obj.get('plan', 'Gratis')
                         session['saldo'] = usr_obj.get('saldo', 0.0)
                         session['last_seen_ts'] = time.time()
                         session['admin_last_activity'] = time.time()
                         g._usr_ctx_row = usr_obj
                         g._dispositivo_verificado_bd = True
+                        g._renovar_cookie_dispositivo = disp_token
             except Exception as e_disp:
                 print(f"[TRUSTED DEVICE AUTO-LOGIN]: {e_disp}")
 
@@ -365,29 +373,44 @@ def asegurar_bd():
                         if not usr_db or int(usr_db.get('suspendido') or 0) == 1:
                             session.clear()
                             resp = redirect('/login')
-                            host_c = (request.host or '').split(':')[0].lower()
-                            cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
-                            resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
-                            resp.delete_cookie('emg_trusted_device', path='/')
-                            resp.delete_cookie('session', path='/', domain=cookie_domain)
-                            resp.delete_cookie('session', path='/')
-                            return resp
+                            return limpiar_cookie_dispositivo(resp, limpiar_sesion=True)
                         if str(usr_sesion).lower() == str(session.get('usuario') or '').lower():
                             g._usr_ctx_row = usr_db
                 except Exception as e_uchk:
                     print(f"[USER EXIST CHECK ERROR]: {e_uchk}")
 
         disp_token_act = request.cookies.get('emg_trusted_device')
-        tok_check = hashlib.sha256(disp_token_act.encode('utf-8')).hexdigest() if disp_token_act else session.get('trusted_device_hash')
+        cookie_hash = hashlib.sha256(disp_token_act.encode('utf-8')).hexdigest() if disp_token_act else None
+        sess_trusted_hash = session.get('trusted_device_hash')
         es_dispositivo_confianza = bool(getattr(g, '_dispositivo_verificado_bd', False))
-        if DB_URL and request.path != '/logout' and tok_check and not es_dispositivo_confianza:
+        if DB_URL and request.path != '/logout' and not es_dispositivo_confianza:
             ahora_chk_t = time.time()
-            if (
-                session.get('trusted_chk_hash') == tok_check
-                and (ahora_chk_t - a_float_seguro(session.get('trusted_chk_ts'), 0.0)) < 45.0
-            ):
-                es_dispositivo_confianza = True
-            else:
+            if sess_trusted_hash:
+                if (
+                    session.get('trusted_chk_hash') == sess_trusted_hash
+                    and (ahora_chk_t - a_float_seguro(session.get('trusted_chk_ts'), 0.0)) < 45.0
+                ):
+                    es_dispositivo_confianza = True
+                else:
+                    try:
+                        usr_autenticado = session.get('admin_real') or session.get('usuario_real') or session.get('usuario')
+                        con_chk_rev = get_db()
+                        with con_chk_rev.cursor() as cur_chk_rev:
+                            ahora_s_rev = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+                            cur_chk_rev.execute(
+                                "SELECT id FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s) AND token_hash=%s AND expira_en > %s LIMIT 1",
+                                (usr_autenticado, sess_trusted_hash, ahora_s_rev)
+                            )
+                            if not cur_chk_rev.fetchone():
+                                session.clear()
+                                resp = redirect('/login')
+                                return limpiar_cookie_dispositivo(resp, limpiar_sesion=True)
+                            session['trusted_chk_hash'] = sess_trusted_hash
+                            session['trusted_chk_ts'] = ahora_chk_t
+                            es_dispositivo_confianza = True
+                    except Exception as e_rev:
+                        print(f"[REVOKE CHECK ERROR]: {e_rev}")
+            elif cookie_hash:
                 try:
                     usr_autenticado = session.get('admin_real') or session.get('usuario_real') or session.get('usuario')
                     con_chk_rev = get_db()
@@ -395,23 +418,24 @@ def asegurar_bd():
                         ahora_s_rev = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
                         cur_chk_rev.execute(
                             "SELECT id FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s) AND token_hash=%s AND expira_en > %s LIMIT 1",
-                            (usr_autenticado, tok_check, ahora_s_rev)
+                            (usr_autenticado, cookie_hash, ahora_s_rev)
                         )
-                        if not cur_chk_rev.fetchone():
-                            session.clear()
-                            resp = redirect('/login')
-                            host_c = (request.host or '').split(':')[0].lower()
-                            cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
-                            resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
-                            resp.delete_cookie('emg_trusted_device', path='/')
-                            resp.delete_cookie('session', path='/', domain=cookie_domain)
-                            resp.delete_cookie('session', path='/')
-                            return resp
-                        session['trusted_chk_hash'] = tok_check
-                        session['trusted_chk_ts'] = ahora_chk_t
-                        es_dispositivo_confianza = True
+                        if cur_chk_rev.fetchone():
+                            session['trusted_device_hash'] = cookie_hash
+                            session['trusted_chk_hash'] = cookie_hash
+                            session['trusted_chk_ts'] = ahora_chk_t
+                            es_dispositivo_confianza = True
+                        else:
+                            # Cookie pertenece a otra cuenta o expiró: limpiarla sin expulsar al usuario recién autenticado
+                            g._limpiar_cookie_dispositivo = True
                 except Exception as e_rev:
-                    print(f"[REVOKE CHECK ERROR]: {e_rev}")
+                    print(f"[COOKIE SYNC CHECK ERROR]: {e_rev}")
+
+        if es_dispositivo_confianza and disp_token_act and cookie_hash == session.get('trusted_device_hash'):
+            ahora_ref = time.time()
+            if ahora_ref - a_float_seguro(session.get('trusted_cookie_refresh_ts'), 0.0) > 86400.0:
+                session['trusted_cookie_refresh_ts'] = ahora_ref
+                g._renovar_cookie_dispositivo = disp_token_act
 
         session.permanent = True
 

@@ -382,12 +382,12 @@
 
                 <label style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.82em; color:var(--text-muted); margin:12px 0 16px 0; cursor:pointer; user-select:none;">
                     <input type="checkbox" name="recordar_dispositivo" value="1" checked style="accent-color:#3366ff; width:16px; height:16px; cursor:pointer;">
-                    <span>🛡️ Recordar este dispositivo por 30 días</span>
+                    <span>🛡️ Mantener sesión iniciada (Dispositivo Seguro)</span>
                 </label>
 
                 <button type="submit" class="btn-login">🔓 Verificar e Ingresar</button>
                 <div style="text-align:center; margin-top:16px;">
-                    <a href="/login" style="font-size:0.80em; color:var(--text-muted); text-decoration:none;">← Cancelar y volver al inicio</a>
+                    <a href="/login?manual=1" style="font-size:0.80em; color:var(--text-muted); text-decoration:none;">← Cancelar y volver al inicio</a>
                 </div>
             </form>
         {% else %}
@@ -449,9 +449,12 @@
             {% else %}
                 <label style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.82em; color:var(--text-muted); margin:12px 0 16px 0; cursor:pointer; user-select:none;">
                     <input type="checkbox" name="recordar_dispositivo" value="1" checked style="accent-color:#3366ff; width:16px; height:16px; cursor:pointer;">
-                    <span>🛡️ Recordar este dispositivo por 30 días</span>
+                    <span>🛡️ Mantener sesión iniciada (Dispositivo Seguro)</span>
                 </label>
                 <button type="submit" id="btnSubmitAuth" class="btn-login">⚡ Ingresar al Panel</button>
+                <div style="text-align:center; margin-top:12px;">
+                    <a href="/recuperar" style="font-size:0.78em; color:var(--text-muted); text-decoration:none;">¿Olvidaste tu contraseña? Recuperar acceso</a>
+                </div>
             {% endif %}
         </form>
         {% endif %}

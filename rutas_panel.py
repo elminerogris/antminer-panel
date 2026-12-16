@@ -12,7 +12,7 @@ from utils import (
     clave_granja_minero, nombre_inteligente_minero, calcular_segundos_desconectado,
     ordenar_ip_key, obtener_datos_red, enviar_telegram, render_seguro,
     generar_totp_secret, verificar_totp, notificar_alerta_seguridad,
-    parsear_dispositivo, fijar_cookie_dispositivo, determinar_credenciales_defecto,
+    parsear_dispositivo, fijar_cookie_dispositivo, limpiar_cookie_dispositivo, determinar_credenciales_defecto,
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro,
     enmascarar_email, enviar_email_codigo, calcular_dias_pro_restantes,
     evaluar_plan_usuario,
@@ -2774,10 +2774,7 @@ def api_dispositivo_eliminar():
     if token_actual:
         hash_act = hashlib.sha256(token_actual.encode('utf-8')).hexdigest()
         if hash_act == row.get('token_hash'):
-            host_c = (request.host or '').split(':')[0].lower()
-            cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
-            resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
-            resp.delete_cookie('emg_trusted_device', path='/')
+            limpiar_cookie_dispositivo(resp)
     return resp
 
 @panel_bp.route('/api/dispositivos/revocar_todos', methods=['POST'])
@@ -2787,11 +2784,7 @@ def api_dispositivos_revocar_todos():
     con = get_db(); cur = con.cursor()
     cur.execute("DELETE FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
     resp = jsonify({"status": "ok", "msg": "Todos los dispositivos de confianza fueron olvidados con éxito."})
-    host_c = (request.host or '').split(':')[0].lower()
-    cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
-    resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
-    resp.delete_cookie('emg_trusted_device', path='/')
-    return resp
+    return limpiar_cookie_dispositivo(resp)
 
 @panel_bp.route('/api/dispositivos/actualizar_actual', methods=['POST'])
 @login_required
@@ -2897,7 +2890,7 @@ def plan():
 @panel_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        cod_2fa = (request.form.get('codigo_2fa') or '').strip()
+        cod_2fa = (request.form.get('codigo_2fa') or '').strip().replace(' ', '')
         pending_user = session.get('2fa_pending_user')
         if pending_user and cod_2fa:
             con = get_db(); con.autocommit = True
@@ -2922,8 +2915,9 @@ def login():
                 raw_token = secrets.token_hex(32)
                 tok_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
                 session['trusted_device_hash'] = tok_hash
+                session['trusted_cookie_refresh_ts'] = time.time()
                 ahora_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-                exp_dt = (datetime.utcnow() + timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+                exp_dt = "2099-12-31 23:59:59"
                 hint_c = (request.form.get('device_client_hint') or '').strip()
                 ua_str = parsear_dispositivo(request.headers.get('User-Agent', ''), hint_c)
                 ip_c = _ip_cliente()
@@ -2933,6 +2927,8 @@ def login():
                     (usr['username'], tok_hash, ua_str, ip_c, ahora_str, exp_dt, loc_c)
                 )
                 fijar_cookie_dispositivo(resp, raw_token)
+            elif request.cookies.get('emg_trusted_device'):
+                limpiar_cookie_dispositivo(resp)
             return resp
 
         ip_c = _ip_cliente()
@@ -2994,7 +2990,8 @@ def login():
                 raw_token = secrets.token_hex(32)
                 tok_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
                 session['trusted_device_hash'] = tok_hash
-                exp_dt = (datetime.utcnow() + timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+                session['trusted_cookie_refresh_ts'] = time.time()
+                exp_dt = "2099-12-31 23:59:59"
                 hint_c = (request.form.get('device_client_hint') or '').strip()
                 ua_str = parsear_dispositivo(request.headers.get('User-Agent', ''), hint_c)
                 loc_c = obtener_ubicacion_ip(ip_c, request)
@@ -3003,6 +3000,8 @@ def login():
                     (usr['username'], tok_hash, ua_str, ip_c, ahora_str, exp_dt, loc_c)
                 )
                 fijar_cookie_dispositivo(resp, raw_token)
+            elif request.cookies.get('emg_trusted_device'):
+                limpiar_cookie_dispositivo(resp)
             return resp
 
         if u.lower() in ('admin', 'administrator', 'root', 'soporte'):
@@ -3183,14 +3182,7 @@ def logout():
     session.clear()
 
     resp = redirect('/login')
-    host_c = (request.host or '').split(':')[0].lower()
-    cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
-
-    resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
-    resp.delete_cookie('emg_trusted_device', path='/')
-    resp.delete_cookie('session', path='/', domain=cookie_domain)
-    resp.delete_cookie('session', path='/')
-    return resp
+    return limpiar_cookie_dispositivo(resp, limpiar_sesion=True)
 
 @panel_bp.route('/guardar_nombre', methods=['POST'])
 @login_required

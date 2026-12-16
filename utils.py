@@ -1381,13 +1381,25 @@ def fijar_cookie_dispositivo(resp, raw_token):
     cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
     resp.set_cookie(
         'emg_trusted_device', raw_token,
-        max_age=30 * 86400,
+        max_age=400 * 86400,
         httponly=True,
         secure=bool(os.environ.get("RENDER") or os.environ.get("DATABASE_URL")),
         samesite='Lax',
         path='/',
         domain=cookie_domain
     )
+    return resp
+
+def limpiar_cookie_dispositivo(resp, limpiar_sesion=False):
+    """Elimina la cookie persistente de Dispositivo Seguro (y opcionalmente la de sesión) en host y dominio raíz."""
+    from flask import request
+    host_c = (request.host or '').split(':')[0].lower()
+    cookie_domain = '.elminerogris.com' if 'elminerogris.com' in host_c else None
+    resp.delete_cookie('emg_trusted_device', path='/', domain=cookie_domain)
+    resp.delete_cookie('emg_trusted_device', path='/')
+    if limpiar_sesion:
+        resp.delete_cookie('session', path='/', domain=cookie_domain)
+        resp.delete_cookie('session', path='/')
     return resp
 
 def enmascarar_email(email_str):
