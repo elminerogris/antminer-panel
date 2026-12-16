@@ -8,12 +8,11 @@ from resolver_modelos import resolver_nombre_dispositivo
 from utils import (
     APK_VERSION_CODE, APK_VERSION_NAME, login_required, generar_api_key,
     verificar_password, a_int_seguro, a_float_seguro, evaluar_plan_usuario,
-    es_cuenta_pro, es_super_admin, despachar_comando, marcar_minero_excluido,
-    clave_granja_minero, nombre_inteligente_minero,
+    es_cuenta_pro, clave_granja_minero, nombre_inteligente_minero,
     calcular_segundos_desconectado, alerta_en_enfriamiento,
     obtener_ubicacion_ip_agente, obtener_clima_coordenadas, ventilador_en_cero,
     enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto,
-    sanitizar_nombre_minero, sanitizar_nombre_granja, normalizar_mac, formatear_mac, normalizar_sn,
+    sanitizar_nombre_minero, normalizar_mac, formatear_mac, normalizar_sn,
     migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos,
     obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key
 )
@@ -2643,6 +2642,9 @@ def api_escaner_resultados():
 
         item = {
             "ip": ip_d,
+            "mac": normalizar_mac(d.get('mac')) or str(d.get('mac') or '-'),
+            "hashrate": round(a_float_seguro(d.get('hashrate'), 0.0), 2),
+            "temp_max": a_int_seguro(d.get('temp_max'), 0),
             "agent_id": d_ag,
             "farm_id": farm_asignada,
             "router_farm_id": router_fid,
@@ -3991,7 +3993,7 @@ def api_app_comando_masivo():
             cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_x))
             rows_m = cur.fetchall() or []
             for rm in rows_m:
-                marcar_minero_excluido(cur, owner, ip_x, farm_id=rm.get('farm_id') or '', mac=rm.get('mac') or '')
+                _marcar_minero_excluido(cur, owner, ip_x, farm_id=rm.get('farm_id') or '', mac=rm.get('mac') or '')
             cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_x))
             cur.execute("DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_x))
             eliminados += 1
