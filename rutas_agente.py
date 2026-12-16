@@ -3830,16 +3830,22 @@ def api_app_minero(ip):
         cadenas = []
 
     tun_ok = tunel_esta_activo(owner, agent_id=ag_actual, estricto=True) or tunel_esta_activo(owner, agent_id=ag_actual)
+    marca_m = str(m.get('marca') or '').strip()
+    cred_def = determinar_credenciales_defecto(marca_m, mod_str)
+    if not marca_m:
+        marca_m = str(cred_def.get('marca') or 'Antminer')
+    cred_u = str(m.get('asic_user') or '').strip() or str(u_row.get('miner_user') or cred_def.get('user') or 'root')
+    cred_p = str(m.get('asic_pass') or '').strip() or str(u_row.get('miner_pass') or cred_def.get('pass') or 'root')
+
     pools = []
     for idx_p in (1, 2, 3):
         p_url = str(m.get(f'pool{idx_p}') or '').strip()
-        if idx_p == 3 and (not p_url or p_url == '-' or p_url.lower() == 'none'):
-            continue
         pools.append({
             "idx": idx_p,
             "url": p_url or '-',
             "worker": str(m.get(f'worker{idx_p}') or '-').strip() or '-',
-            "status": str(m.get(f'status{idx_p}') or ('Alive' if p_url else 'Dead')),
+            "pass": str(m.get(f'pass{idx_p}') or '123').strip() or '123',
+            "status": str(m.get(f'status{idx_p}') or ('Alive' if p_url and p_url != '-' else 'Dead')),
             "acc": a_int_seguro(m.get(f'acc{idx_p}'), 0),
             "rej": a_int_seguro(m.get(f'rej{idx_p}'), 0)
         })
@@ -3850,7 +3856,8 @@ def api_app_minero(ip):
         "rango": rango,
         "paso_seg": paso_seg,
         "minero": {
-            "ip": ip, "nombre": nombre_minero, "modelo": mod_str,
+            "ip": ip, "nombre": nombre_minero, "modelo": mod_str, "marca": marca_m,
+            "cred_user": cred_u, "cred_pass": cred_p,
             "farm_id": fid_actual, "agent_id": ag_actual,
             "algoritmo": algo_val, "moneda": mon_val, "unidad": un_hr, "unidad_efi": un_efi,
             "online": es_online, "es_sleep": es_sleep, "tunel_activo": bool(tun_ok),
