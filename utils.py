@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 158
-APK_VERSION_NAME = "1.148"
+APK_VERSION_CODE = 159
+APK_VERSION_NAME = "1.149"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -192,7 +192,7 @@ def deduplicar_mineros_activos(cur, owner, filas, limpiar_db=True):
             continue
         ag_r = str(r.get('agent_id') or 'default').strip() or 'default'
         fid_raw = str(r.get('farm_id') or '').strip()
-        scope_r = fid_raw or ag_r
+        scope_r = f"{fid_raw}|{ag_r}" if (ag_r and ag_r != 'default') else (fid_raw or ag_r)
         mac_n = normalizar_mac(r.get('mac'))
         sn_n = normalizar_sn(r.get('serial'))
 
