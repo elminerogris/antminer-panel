@@ -4128,14 +4128,45 @@ def api_app_comando_masivo():
             if ip_x:
                 targets.append({"ip": ip_x, "agent_id": "", "farm_id": ""})
 
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    ordenes_custom = data.get('ordenes_custom') if isinstance(data.get('ordenes_custom'), list) else None
+    if ordenes_custom:
+        es_pro_oc, _, _ = evaluar_plan_usuario(cur, u_row)
+        if len(ordenes_custom) > 1 and not es_pro_oc and owner.lower() != 'admin':
+            return jsonify({"ok": False, "msg": "Las acciones masivas en múltiples equipos requieren Plan Pro."}), 403
+        enviados_oc = 0
+        for oc in ordenes_custom:
+            if not isinstance(oc, dict):
+                continue
+            ip_oc = str(oc.get('ip') or '').strip()
+            cmd_oc = str(oc.get('comando') or '').strip()
+            if not ip_oc or not cmd_oc:
+                continue
+            ag_req = str(oc.get('agent_id') or '').strip()
+            fid_req = str(oc.get('farm_id') or '').strip()
+            mr = None
+            if ag_req:
+                cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s LIMIT 1", (owner, ip_oc, ag_req))
+                mr = cur.fetchone()
+            if not mr and fid_req:
+                cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_oc, fid_req))
+                mr = cur.fetchone()
+            if not mr:
+                cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_oc))
+                mr = cur.fetchone()
+            if not mr:
+                continue
+            ag_x = str(ag_req or mr.get('agent_id') or 'default').strip() or 'default'
+            _ejecutar_comando_asic_app(cur, owner, ip_oc, cmd_oc, ag_x, data=oc, ahora=ahora)
+            enviados_oc += 1
+        return jsonify({"ok": True, "procesados": enviados_oc, "msg": f"Pools enviadas con éxito a {enviados_oc} ASIC(s)."}), 200
+
     if not targets:
         return jsonify({"ok": False, "msg": "Selecciona al menos un equipo"}), 400
 
     es_pro_u, _, _ = evaluar_plan_usuario(cur, u_row)
     if len(targets) > 1 and not es_pro_u and owner.lower() != 'admin':
         return jsonify({"ok": False, "msg": "Las acciones masivas en múltiples equipos requieren Plan Pro."}), 403
-
-    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     if accion == 'eliminar':
         eliminados = 0
         for tg in targets:
