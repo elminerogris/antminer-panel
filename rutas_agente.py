@@ -1484,7 +1484,12 @@ def recibir_datos():
                 cand = por_ip_solo[ip_m]
                 cand_ag = str(cand.get('agent_id') or 'default')
                 cand_fid = str(cand.get('farm_id') or '').strip()
-                mismo_agente_o_inactivo = (cand_ag == agent_id) or (not es_multi_agente and cand_ag not in agentes_activos_set)
+                cand_offline = calcular_segundos_desconectado(cand.get('ultima_act')) >= 300
+                mismo_agente_o_inactivo = (
+                    (cand_ag == agent_id)
+                    or (cand_offline and cand_fid == farm_id_efectivo and cand_ag not in agentes_activos_set)
+                    or (not es_multi_agente and cand_ag not in agentes_activos_set)
+                )
                 if mismo_agente_o_inactivo and (es_granja_unica or not cand_fid or (farm_id_efectivo and cand_fid == farm_id_efectivo)):
                     cand_mac = normalizar_mac(cand.get('mac'))
                     cand_sn = normalizar_sn(cand.get('serial'))
@@ -1604,7 +1609,8 @@ def recibir_datos():
             omitidos_prev = a_int_seguro(u_cfg.get('mineros_omitidos'), 0) > 0
 
             if es_minero_nuevo:
-                if mineros_este_agente > 0 and (tiene_restriccion_sede or (omitidos_prev and a_float_seguro(m.get('hashrate'), 0.0) <= 0.0)):
+                esta_minando_ahora = a_float_seguro(m.get('hashrate'), 0.0) > 0.0
+                if mineros_este_agente > 0 and (not esta_minando_ahora) and (tiene_restriccion_sede or omitidos_prev):
                     continue
                 if limite_efectivo > 0 and total_existentes >= limite_efectivo:
                     omitidos_por_plan += 1
@@ -1625,9 +1631,9 @@ def recibir_datos():
                 old_ag = str(prev_m.get('agent_id') or 'default')
                 if (old_ip != ip_m or old_ag != agent_id) and (mac_norm or sn_norm):
                     print(f"🔀 [MIGRACION_HW] ASIC migrado {old_ag}:{old_ip} -> {agent_id}:{ip_m} (MAC={mac_norm or '-'}, SN={sn_norm or '-'})")
-                    cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND agent_id=%s AND ip=%s", (owner_user, agent_id, ip_m))
+                    cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s", (owner_user, agent_id, ip_m))
                     cur.execute(
-                        "UPDATE mineros_activos SET ip=%s, agent_id=%s, miner_uid=%s WHERE owner=%s AND agent_id=%s AND ip=%s",
+                        "UPDATE mineros_activos SET ip=%s, agent_id=%s, miner_uid=%s WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s",
                         (ip_m, agent_id, miner_uid, owner_user, old_ag, old_ip)
                     )
                     if old_ip != ip_m:
@@ -2249,10 +2255,17 @@ def recibir_datos():
                 WHERE LOWER(owner)=LOWER(%s)
             """, (owner_user,))
         else:
-            cur.execute("""
-                SELECT ip, asic_user, asic_pass FROM mineros_activos
-                WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR (COALESCE(farm_id, '')='' AND agent_id=%s))
-            """, (owner_user, farm_id_efectivo, agent_id))
+            sub_pref = subred_detectada[:-1] if subred_detectada.endswith('.x') else ''
+            if sub_pref:
+                cur.execute("""
+                    SELECT ip, asic_user, asic_pass FROM mineros_activos
+                    WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR (COALESCE(farm_id, '')='' AND agent_id=%s) OR ip LIKE %s)
+                """, (owner_user, farm_id_efectivo, agent_id, sub_pref + '%'))
+            else:
+                cur.execute("""
+                    SELECT ip, asic_user, asic_pass FROM mineros_activos
+                    WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR (COALESCE(farm_id, '')='' AND agent_id=%s))
+                """, (owner_user, farm_id_efectivo, agent_id))
         vistos_ips_resp = set()
         for r in (cur.fetchall() or []):
             ip_r = str(r.get('ip') or '').strip()
@@ -2265,6 +2278,16 @@ def recibir_datos():
             au = str(r.get('asic_user') or 'root').strip() or 'root'
             if ap:
                 miner_creds_map[ip_r] = {"user": au, "pass": ap}
+        cur.execute("""
+            SELECT ip, asic_user, asic_pass FROM mineros_descubiertos
+            WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR agent_id=%s) AND COALESCE(asic_pass, '') != ''
+        """, (owner_user, farm_id_efectivo, agent_id))
+        for rd in (cur.fetchall() or []):
+            ip_rd = str(rd.get('ip') or '').strip()
+            ap_rd = str(rd.get('asic_pass') or '').strip()
+            au_rd = str(rd.get('asic_user') or 'root').strip() or 'root'
+            if ip_rd and ap_rd and ip_rd not in miner_creds_map:
+                miner_creds_map[ip_rd] = {"user": au_rd, "pass": ap_rd}
     except Exception:
         pass
 
