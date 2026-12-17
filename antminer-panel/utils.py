@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 162
-APK_VERSION_NAME = "1.152"
+APK_VERSION_CODE = 163
+APK_VERSION_NAME = "1.153"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -511,25 +511,41 @@ def ventilador_en_cero(fans_str, modelo_str):
 
 def determinar_credenciales_defecto(marca="", modelo=""):
     """
-    Retorna la marca normalizada, usuario y contraseña por defecto para el acceso
-    web / SSH de cualquier marca de ASIC (Avalon, WhatsMiner, Antminer, Fluminer, IceRiver, etc.)
+    Retorna el fabricante real normalizado, usuario y contraseña por defecto para
+    el acceso web / SSH de cualquier ASIC (Bitmain, MicroBT, Canaan, IceRiver, etc.)
     """
     txt = f"{marca} {modelo}".lower()
-    if any(k in txt for k in ("avalon", "canaan", "q90", "a10", "a11", "a12", "a13", "a14", "a15", "nano")):
+    if any(k in txt for k in ("avalon", "canaan", "q90", "a10", "a11", "a12", "a13", "a14", "a15", "nano3")):
         return {
-            "marca": "Canaan Avalon",
+            "marca": "Canaan",
             "user": "root",
             "pass": "root",
             "alt": "admin / (vacía) o admin / admin",
             "nota": "AvalonMiner · Canaan"
         }
-    if any(k in txt for k in ("whatsminer", "microbt", "btminer", "m20", "m21", "m30", "m31", "m32", "m33", "m50", "m53", "m60", "m63")):
+    if any(k in txt for k in ("whatsminer", "microbt", "btminer", "m20", "m21", "m30", "m31", "m32", "m33", "m50", "m53", "m60", "m63", "m66")):
         return {
-            "marca": "MicroBT WhatsMiner",
+            "marca": "MicroBT",
             "user": "admin",
             "pass": "admin",
             "alt": "",
-            "nota": "BTMiner · WhatsMiner"
+            "nota": "WhatsMiner · MicroBT"
+        }
+    if any(k in txt for k in ("antminer", "bitmain", "bmminer", "s19", "s21", "t19", "t21", "s17", "s9", "l7", "l9", "z15", "ka3", "d7", "d9", "al1")):
+        return {
+            "marca": "Bitmain",
+            "user": "root",
+            "pass": "root",
+            "alt": "root / admin (antiguos) o Braiins: root / root",
+            "nota": "Antminer · Bitmain"
+        }
+    if any(k in txt for k in ("elphapex", "dg1", "dg home")):
+        return {
+            "marca": "ElphaPex",
+            "user": "root",
+            "pass": "root",
+            "alt": "admin / admin",
+            "nota": "ElphaPex Scrypt"
         }
     if any(k in txt for k in ("iceriver", "ks0", "ks1", "ks2", "ks3", "ks5")):
         return {
@@ -537,7 +553,7 @@ def determinar_credenciales_defecto(marca="", modelo=""):
             "user": "admin",
             "pass": "12345678",
             "alt": "",
-            "nota": "IceRiver Kaspa"
+            "nota": "IceRiver"
         }
     if any(k in txt for k in ("goldshell", "box")):
         return {
@@ -553,9 +569,9 @@ def determinar_credenciales_defecto(marca="", modelo=""):
             "user": "root",
             "pass": "root",
             "alt": "admin / admin",
-            "nota": "Fluminer Altcoin"
+            "nota": "Fluminer"
         }
-    if any(k in txt for k in ("jasminer", "x4", "x16")):
+    if any(k in txt for k in ("jasminer", "x4", "x16", "x44")):
         return {
             "marca": "Jasminer",
             "user": "root",
@@ -569,15 +585,47 @@ def determinar_credenciales_defecto(marca="", modelo=""):
             "user": "admin",
             "pass": "admin",
             "alt": "root / root",
-            "nota": "Innosilicon A10/T2T"
+            "nota": "Innosilicon"
         }
-    if any(k in txt for k in ("antminer", "bitmain", "bmminer")):
+    if any(k in txt for k in ("ipollo", "v1", "g1")):
         return {
-            "marca": "Bitmain Antminer",
+            "marca": "iPollo",
             "user": "root",
             "pass": "root",
-            "alt": "root / admin (antiguos) o Braiins: root / root",
-            "nota": "Bitmain Antminer"
+            "alt": "admin / admin",
+            "nota": "iPollo"
+        }
+    if any(k in txt for k in ("bombax", "ez100")):
+        return {
+            "marca": "Bombax",
+            "user": "root",
+            "pass": "root",
+            "alt": "admin / admin",
+            "nota": "Bombax"
+        }
+    if any(k in txt for k in ("ebang", "ebit")):
+        return {
+            "marca": "Ebang",
+            "user": "admin",
+            "pass": "admin",
+            "alt": "root / root",
+            "nota": "Ebit · Ebang"
+        }
+    if any(k in txt for k in ("dragonmint", "halong")):
+        return {
+            "marca": "Halong Mining",
+            "user": "admin",
+            "pass": "dragonadmin",
+            "alt": "admin / admin",
+            "nota": "DragonMint · Halong Mining"
+        }
+    if any(k in txt for k in ("bitaxe", "nerdaxe", "nerdqaxe", "esp-miner")):
+        return {
+            "marca": "OSMU (Bitaxe)",
+            "user": "admin",
+            "pass": "admin",
+            "alt": "Sin autenticación web",
+            "nota": "Open Source Miners United"
         }
     return {
         "marca": "ASIC Estándar",
@@ -586,6 +634,25 @@ def determinar_credenciales_defecto(marca="", modelo=""):
         "alt": "admin / admin",
         "nota": "Acceso de fábrica"
     }
+
+def normalizar_fabricante_marca(marca="", modelo=""):
+    """Convierte nombres comerciales de línea (Antminer, WhatsMiner, Avalon) a su fabricante real."""
+    m_raw = str(marca or "").strip()
+    m_low = m_raw.lower()
+    genericos = (
+        "", "antminer", "bitmain antminer", "whatsminer", "microbt whatsminer",
+        "avalon", "avalonminer", "canaan avalon", "asic oem", "asic estándar",
+        "asic estandar", "desconocido", "-", "miner", "asic"
+    )
+    if m_low in genericos:
+        return determinar_credenciales_defecto(m_raw, modelo)["marca"]
+    if "bitmain" in m_low or "antminer" in m_low:
+        return "Bitmain"
+    if "microbt" in m_low or "whatsminer" in m_low:
+        return "MicroBT"
+    if "canaan" in m_low or "avalon" in m_low:
+        return "Canaan"
+    return m_raw
 
 def enviar_telegram(token, chat_id, texto):
     if not token or not chat_id or not texto: return False

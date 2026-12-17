@@ -414,23 +414,22 @@
         opacity: 0.75;
     }
     .asic-row-chips {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(var(--chips-cols, 12), minmax(0, 1fr));
         align-items: center;
-        gap: 8px;
-    }
-    .asic-block {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
+        justify-items: center;
+        gap: 2px;
+        flex: 1;
+        min-width: 0;
     }
     .asic-chip {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 13px;
-        height: 16px;
+        width: 100%;
+        height: 15px;
         font-family: monospace;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 700;
         cursor: pointer;
         user-select: none;
@@ -471,15 +470,11 @@
             font-size: 10px;
         }
         .asic-row-chips {
-            gap: 6px;
-        }
-        .asic-block {
             gap: 2px;
         }
         .asic-chip {
-            width: 12px;
             height: 14px;
-            font-size: 11.5px;
+            font-size: 11px;
         }
     }
     @keyframes pulseErrChip {
@@ -744,12 +739,12 @@
                     <tr>
                         <td>
                             {% if tiene_chips_bitmain and (c.chips | default(0) | int) > 0 %}
-                                <span class="chain-id-pill" data-chain-chips="1" data-chain-id="{{ c.id }}" data-chips-num="{{ c.chips | default(114) }}" data-chain-hr="{{ '%.2f'|format(hr_c) }}" data-chain-hw="{{ c.hw | default(0) }}" title="Toca o pasa el mouse para inspeccionar los chips individuales de esta placa">
+                                <span class="chain-id-pill" data-chain-chips="1" data-chain-id="{{ c.id }}" data-chips-num="{{ c.chips | int }}" data-chain-hr="{{ '%.2f'|format(hr_c) }}" data-chain-hw="{{ c.hw | default(0) }}">
                                     <span class="chain-dot {{ '' if hr_c > 0 else 'off' }}"></span>
                                     Cadena <span translate="no">#{{ c.id }}</span>
                                 </span>
                             {% else %}
-                                <span class="chain-id-pill no-chip-hover" title="Cadena #{{ c.id }}">
+                                <span class="chain-id-pill no-chip-hover">
                                     <span class="chain-dot {{ '' if hr_c > 0 else 'off' }}"></span>
                                     Cadena <span translate="no">#{{ c.id }}</span>
                                 </span>
@@ -934,11 +929,30 @@
             return box;
         }
 
+        function autoChipsPerRow(numChips) {
+            const ordenPreferido = [16, 14, 15, 12, 18, 19, 11, 10, 9, 8, 13];
+            for (const c of ordenPreferido) {
+                if (numChips % c === 0 && (numChips / c) >= 2) return c;
+            }
+            let mejorC = 12;
+            let menorHuerfanos = 999;
+            for (let c = 10; c <= 16; c++) {
+                const rem = numChips % c;
+                const huecos = rem === 0 ? 0 : (c - rem);
+                if (huecos < menorHuerfanos) {
+                    menorHuerfanos = huecos;
+                    mejorC = c;
+                }
+            }
+            return mejorC;
+        }
+
         function showChipsBitmainTip(target) {
             const chainId = target.getAttribute('data-chain-id') || '1';
-            const numChips = parseInt(target.getAttribute('data-chips-num') || '114') || 114;
+            const numChips = parseInt(target.getAttribute('data-chips-num') || '0', 10) || 0;
+            if (numChips <= 0) return;
             const hrVal = target.getAttribute('data-chain-hr') || '0.00';
-            const hwVal = parseInt(target.getAttribute('data-chain-hw') || '0') || 0;
+            const hwVal = parseInt(target.getAttribute('data-chain-hw') || '0', 10) || 0;
             const esOnline = parseFloat(hrVal) > 0;
 
             const box = getPortal();
@@ -946,21 +960,17 @@
             activeEl = target;
             target.classList.add('btt-active');
 
-            // Formato oficial Bitmain Antminer (BMminer / CGMiner ASIC Status):
-            // Filas ordenadas de 16 chips numeradas al inicio (1:, 17:, 33:, ...),
-            // separadas en bloques simétricos de 8 chips con caracteres 'o' (OK) y 'x' (Error)
             let chipsHtml = '';
             let chipsOk = 0;
             let chipsErr = 0;
 
-            const chipsPerRow = 16;
+            const chipsPerRow = autoChipsPerRow(numChips);
             const totalRows = Math.ceil(numChips / chipsPerRow);
 
             for (let r = 0; r < totalRows; r++) {
                 const startIdx = (r * chipsPerRow) + 1;
                 const endIdx = Math.min(numChips, (r + 1) * chipsPerRow);
-                let b1Html = '';
-                let b2Html = '';
+                let rowHtml = '';
 
                 for (let i = startIdx; i <= endIdx; i++) {
                     let cls = 'chip-ok';
@@ -976,23 +986,12 @@
                         chipsOk++;
                     }
 
-                    const chipSpan = `<span class="asic-chip ${cls}" title="Chip #${i}: ${cls === 'chip-ok' ? 'Activo (OK)' : (cls === 'chip-err' ? 'Falla / Error HW' : 'Apagado')}">${sym}</span>`;
-
-                    if (i - startIdx < 8) {
-                        b1Html += chipSpan;
-                    } else {
-                        b2Html += chipSpan;
-                    }
-                }
-
-                let rowChipsHtml = `<span class="asic-block">${b1Html}</span>`;
-                if (b2Html) {
-                    rowChipsHtml += `<span class="asic-block">${b2Html}</span>`;
+                    rowHtml += `<span class="asic-chip ${cls}" title="Chip #${i}: ${cls === 'chip-ok' ? 'Activo (OK)' : (cls === 'chip-err' ? 'Falla / Error HW' : 'Apagado')}">${sym}</span>`;
                 }
 
                 chipsHtml += `<div class="asic-row">
                     <span class="asic-row-idx">${startIdx}:</span>
-                    <div class="asic-row-chips">${rowChipsHtml}</div>
+                    <div class="asic-row-chips">${rowHtml}</div>
                 </div>`;
             }
 
@@ -1008,7 +1007,7 @@
                         ${chipsErr > 0 ? `<button type="button" class="btn-focus-err" onclick="resaltarChipsFallados()" title="Localizar y hacer parpadear chips defectuosos">🔴 ${chipsErr} Fallo (x) · Ver</button>` : `<span style="color:var(--text-muted); font-family:monospace;">🔴 0 Fallo (x)</span>`}
                         <span>HW: <b style="color:${hwVal > 20 ? '#ff5252' : 'var(--text-main)'}; font-family:monospace;">${hwVal}</b></span>
                     </div>
-                    <div class="asic-status-console">
+                    <div class="asic-status-console" style="--chips-cols:${chipsPerRow};">
                         ${chipsHtml}
                     </div>
                     <div style="font-size:10px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center; margin-top:5px; font-family:monospace;">
@@ -1022,7 +1021,7 @@
             box.style.display = 'block';
 
             const rect = target.getBoundingClientRect();
-            const boxW = Math.min(315, window.innerWidth - 20);
+            const boxW = Math.min(340, window.innerWidth - 20);
             box.style.width = boxW + 'px';
             const boxH = box.offsetHeight || 220;
             const margin = 10;

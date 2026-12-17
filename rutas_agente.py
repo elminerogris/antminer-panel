@@ -11,7 +11,7 @@ from utils import (
     es_cuenta_pro, clave_granja_minero, nombre_inteligente_minero,
     calcular_segundos_desconectado, alerta_en_enfriamiento,
     obtener_ubicacion_ip_agente, obtener_clima_coordenadas, ventilador_en_cero,
-    enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto,
+    enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto, normalizar_fabricante_marca,
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro, normalizar_mac, formatear_mac, normalizar_sn,
     migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos,
     obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key
@@ -1561,8 +1561,7 @@ def recibir_datos():
             es_asic_item = not (m.get('es_asic') is False or m.get('tipo') == 'no_asic' or 'no asic' in mod_m_desc.lower() or 'dispositivo de red' in mod_m_desc.lower())
             es_asic_int = 1 if es_asic_item else 0
             cred_calc = determinar_credenciales_defecto(marca_m, mod_m_desc)
-            if not marca_m:
-                marca_m = cred_calc['marca']
+            marca_m = normalizar_fabricante_marca(marca_m, mod_m_desc)
             cred_def_m = str(m.get('cred_defecto') or f"{cred_calc['user']} / {cred_calc['pass']}").strip()
 
             try:
@@ -3910,10 +3909,9 @@ def api_app_minero(ip):
         cadenas = []
 
     tun_ok = tunel_esta_activo(owner, agent_id=ag_actual, estricto=True) or tunel_esta_activo(owner, agent_id=ag_actual)
-    marca_m = str(m.get('marca') or '').strip()
-    cred_def = determinar_credenciales_defecto(marca_m, mod_str)
-    if not marca_m:
-        marca_m = str(cred_def.get('marca') or 'Antminer')
+    marca_raw = str(m.get('marca') or '').strip()
+    cred_def = determinar_credenciales_defecto(marca_raw, mod_str)
+    marca_m = normalizar_fabricante_marca(marca_raw, mod_str)
     cred_u = str(m.get('asic_user') or '').strip() or str(u_row.get('miner_user') or cred_def.get('user') or 'root')
     cred_p = str(m.get('asic_pass') or '').strip() or str(u_row.get('miner_pass') or cred_def.get('pass') or 'root')
 

@@ -12,7 +12,8 @@ from utils import (
     clave_granja_minero, nombre_inteligente_minero, calcular_segundos_desconectado,
     ordenar_ip_key, obtener_datos_red, enviar_telegram, render_seguro,
     generar_totp_secret, verificar_totp, notificar_alerta_seguridad,
-    parsear_dispositivo, fijar_cookie_dispositivo, limpiar_cookie_dispositivo, determinar_credenciales_defecto,
+    parsear_dispositivo, fijar_cookie_dispositivo, limpiar_cookie_dispositivo,
+    determinar_credenciales_defecto, normalizar_fabricante_marca,
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro,
     enmascarar_email, enviar_email_codigo, calcular_dias_pro_restantes,
     evaluar_plan_usuario,
@@ -1727,7 +1728,7 @@ def detalle_minero(ip):
         'farm_lat': farm_lat, 'farm_lon': farm_lon, 'farm_city': farm_city, 'farm_country': farm_country
     }
     cred_calc = determinar_credenciales_defecto(m.get('marca', ''), mod_str)
-    marca_val = m.get('marca') or cred_calc['marca']
+    marca_val = normalizar_fabricante_marca(m.get('marca', ''), mod_str)
     asic_u_guardado = str(m.get('asic_user') or '').strip()
     asic_p_guardado = str(m.get('asic_pass') or '').strip()
     if asic_p_guardado:
