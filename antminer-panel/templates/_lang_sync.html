@@ -1,5 +1,18 @@
-<div id="google_translate_element" style="display:none;"></div>
+<link rel="dns-prefetch" href="//translate.googleapis.com">
+<link rel="preconnect" href="https://translate.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://translate.google.com" crossorigin>
+<div id="google_translate_element" class="emg-gt-offscreen"></div>
 <style>
+    .emg-gt-offscreen {
+        position: fixed !important;
+        left: -9999px !important;
+        top: -9999px !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
     .skiptranslate iframe,
     .goog-te-banner-frame,
     iframe.goog-te-banner-frame,
@@ -85,6 +98,17 @@
     .emg-lang-icon-wrap.open .emg-lang-icon-btn {
         border-color: #60a5fa;
         color: #60a5fa;
+    }
+    @keyframes emgStLangSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    .emg-lang-icon-btn.is-translating {
+        border-color: #38bdf8;
+    }
+    .emg-lang-icon-btn.is-translating svg {
+        animation: emgStLangSpin 0.75s linear infinite;
+        color: #38bdf8;
     }
     .emg-lang-native-overlay {
         display: none !important;
@@ -247,6 +271,39 @@
         } catch(e) {}
     })();
 
+    let _emgStPendingLang = null;
+    let _emgStBusyTimer = null;
+    let _emgStObserver = null;
+
+    function _marcarStandaloneTranslating(on) {
+        const btn = document.querySelector('.emg-lang-icon-btn');
+        if (!btn) return;
+        if (_emgStBusyTimer) { clearTimeout(_emgStBusyTimer); _emgStBusyTimer = null; }
+        btn.classList.toggle('is-translating', !!on);
+        if (on) {
+            if (!_emgStObserver && typeof MutationObserver !== 'undefined') {
+                _emgStObserver = new MutationObserver(() => {
+                    if (btn.classList.contains('is-translating')) {
+                        clearTimeout(_emgStBusyTimer);
+                        _emgStBusyTimer = setTimeout(() => { btn.classList.remove('is-translating'); }, 140);
+                    }
+                });
+                _emgStObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'lang', 'dir'] });
+            }
+            _emgStBusyTimer = setTimeout(() => { btn.classList.remove('is-translating'); }, 1100);
+        }
+    }
+
+    function _aplicarComboStandalone(target) {
+        const c = document.querySelector('.goog-te-combo');
+        if (!c || !c.options || c.options.length < 2) return false;
+        if (c.value !== target) {
+            c.value = target;
+            c.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return true;
+    }
+
     function googleTranslateElementInit() {
         if (window.google && google.translate) {
             new google.translate.TranslateElement({
@@ -254,6 +311,16 @@
                 includedLanguages: EMG_STANDALONE_IDIOMAS.map(x => x.code).join(','),
                 autoDisplay: false
             }, 'google_translate_element');
+            if (_emgStPendingLang && _emgStPendingLang !== 'es') {
+                let n = 0;
+                const fl = setInterval(() => {
+                    n++;
+                    if (_aplicarComboStandalone(_emgStPendingLang) || n > 40) {
+                        clearInterval(fl);
+                        _emgStPendingLang = null;
+                    }
+                }, 25);
+            }
         }
     }
 
@@ -291,6 +358,7 @@
         if (sel) sel.value = target;
         _actualizarUIStandaloneLang(target);
         _syncStandaloneLangCookie(target);
+        document.documentElement.lang = target;
 
         const menu = document.getElementById('emgStandaloneLangMenu');
         if (menu) menu.style.display = 'none';
@@ -298,27 +366,47 @@
         const estabaTrad = document.documentElement.classList.contains('translated-ltr')
             || document.documentElement.classList.contains('translated-rtl');
         if (target === 'es') {
-            const combo = document.querySelector('.goog-te-combo');
-            if (combo) {
-                combo.value = Array.from(combo.options || []).some(o => o.value === 'es') ? 'es' : '';
-                combo.dispatchEvent(new Event('change'));
+            _emgStPendingLang = null;
+            if (estabaTrad) {
+                _marcarStandaloneTranslating(true);
+                try {
+                    const frames = document.querySelectorAll('iframe.goog-te-banner-frame, iframe.VIpgJd-ZVi9od-ORHb-OEVmcd, .skiptranslate iframe');
+                    for (const fr of frames) {
+                        const doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
+                        if (!doc) continue;
+                        const rest = doc.querySelector('[id$=".restore"], [id$=":restore"], button[id*="restore"], a[id*="restore"], button[onclick*="restore"], a[onclick*="restore"]');
+                        if (rest) { rest.click(); break; }
+                    }
+                } catch(e) {}
+                const combo = document.querySelector('.goog-te-combo');
+                if (combo) {
+                    combo.value = Array.from(combo.options || []).some(o => o.value === 'es') ? 'es' : '';
+                    combo.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                setTimeout(() => {
+                    _marcarStandaloneTranslating(false);
+                    if (document.documentElement.classList.contains('translated-ltr') || document.documentElement.classList.contains('translated-rtl')) {
+                        window.location.reload();
+                    }
+                }, 260);
             }
-            if (estabaTrad) window.location.reload();
             return;
         }
-        const apply = () => {
-            const c = document.querySelector('.goog-te-combo');
-            if (!c) return false;
-            if (c.value !== target) {
-                c.value = target;
-                c.dispatchEvent(new Event('change'));
-            }
-            return true;
-        };
-        if (!apply()) {
-            let n = 0;
-            const iv = setInterval(() => { n++; if (apply() || n > 30) clearInterval(iv); }, 200);
+        _marcarStandaloneTranslating(true);
+        _emgStPendingLang = target;
+        if (_aplicarComboStandalone(target)) {
+            _emgStPendingLang = null;
+            return;
         }
+        let n = 0;
+        const iv = setInterval(() => {
+            n++;
+            if (_aplicarComboStandalone(target) || n > 120) {
+                clearInterval(iv);
+                if (n <= 120) _emgStPendingLang = null;
+                else _marcarStandaloneTranslating(false);
+            }
+        }, 25);
     }
 
     function _construirPopoverStandalone(activeLang) {
@@ -405,17 +493,20 @@
             btnTema.textContent = (t === 'light') ? '🌙' : '☀️';
         }
         if (lang && lang !== 'es') {
+            _emgStPendingLang = lang;
+            if (_aplicarComboStandalone(lang)) {
+                _emgStPendingLang = null;
+                return;
+            }
             let n = 0;
             const iv = setInterval(() => {
                 n++;
-                const c = document.querySelector('.goog-te-combo');
-                if (c) {
+                if (_aplicarComboStandalone(lang) || n > 120) {
                     clearInterval(iv);
-                    if (c.value !== lang) { c.value = lang; c.dispatchEvent(new Event('change')); }
+                    _emgStPendingLang = null;
                 }
-                if (n > 35) clearInterval(iv);
-            }, 200);
+            }, 25);
         }
     });
 </script>
-<script async defer type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<script async type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
