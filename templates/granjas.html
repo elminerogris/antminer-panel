@@ -772,6 +772,31 @@
         });
     };
 
+    function _emgActualizarMetricasGranjasSuave(doc) {
+        if (!doc) return;
+        const cardsNuevas = doc.querySelectorAll('#farmsGridContainer .farm-card[data-farm-id]');
+        cardsNuevas.forEach(nuevaCard => {
+            const fId = nuevaCard.getAttribute('data-farm-id');
+            if (!fId) return;
+            const actualCard = Array.from(document.querySelectorAll('#farmsGridContainer .farm-card[data-farm-id]'))
+                .find(el => el.getAttribute('data-farm-id') === fId);
+            if (!actualCard) return;
+
+            const kpisAct = actualCard.querySelectorAll('.farm-kpis .fk-val[translate="no"]');
+            const kpisNue = nuevaCard.querySelectorAll('.farm-kpis .fk-val[translate="no"]');
+            if (kpisAct.length === kpisNue.length) {
+                for (let i = 0; i < kpisAct.length; i++) {
+                    if (kpisAct[i].textContent !== kpisNue[i].textContent) {
+                        kpisAct[i].textContent = kpisNue[i].textContent;
+                    }
+                    if (kpisAct[i].className !== kpisNue[i].className) {
+                        kpisAct[i].className = kpisNue[i].className;
+                    }
+                }
+            }
+        });
+    }
+
     window.addEventListener('emg:live-update', function(ev) {
         const doc = ev && ev.detail && ev.detail.doc;
         if (!doc) return;
@@ -783,7 +808,13 @@
             }
             return;
         }
-        window._emgAplicarGridGranjas(doc);
+        // Solo reconstruir el grid completo tras acciones explícitas del usuario/escáner;
+        // en sincronización automática en segundo plano evitar destruir nodos ni mover el scroll.
+        if (fromScanner) {
+            window._emgAplicarGridGranjas(doc);
+        } else {
+            _emgActualizarMetricasGranjasSuave(doc);
+        }
     });
 </script>
 {% endblock %}

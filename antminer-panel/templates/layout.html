@@ -53,6 +53,10 @@
                 }
                 if (lang && lang !== 'es') {
                     document.cookie = 'googtrans=/es/' + lang + '; path=/';
+                    document.documentElement.classList.add('emg-i18n-prehide');
+                    setTimeout(function() {
+                        document.documentElement.classList.remove('emg-i18n-prehide');
+                    }, 1600);
                 } else {
                     document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
                 }
@@ -152,6 +156,13 @@
         html, body { top: 0px !important; }
         font { background-color: transparent !important; box-shadow: none !important; }
         .goog-text-highlight { background: transparent !important; box-shadow: none !important; }
+        html.emg-i18n-prehide body > :not(#emgI18nBank):not(#google_translate_element) {
+            opacity: 0.001 !important;
+            pointer-events: none !important;
+        }
+        html.emg-i18n-revealing body > :not(#emgI18nBank):not(#google_translate_element) {
+            transition: opacity 0.12s ease-out;
+        }
         #google_translate_element {
             position: fixed !important;
             left: -9999px !important;
@@ -1553,6 +1564,19 @@
             if (dirty) _emgPersistDiskCache(lang, cache);
         }
 
+        function _emgIntentarRevelarPrehide() {
+            const h = document.documentElement;
+            if (!h.classList.contains('emg-i18n-prehide')) return;
+            const yaTrad = h.classList.contains('translated-ltr') || h.classList.contains('translated-rtl');
+            if (yaTrad || !navigator.onLine) {
+                setTimeout(() => {
+                    h.classList.add('emg-i18n-revealing');
+                    h.classList.remove('emg-i18n-prehide');
+                    setTimeout(() => { h.classList.remove('emg-i18n-revealing'); }, 160);
+                }, 70);
+            }
+        }
+
         function _emgScheduleLangTranslatedEvent() {
             if (_emgBankNotifyTimer) clearTimeout(_emgBankNotifyTimer);
             _emgBankNotifyTimer = setTimeout(() => {
@@ -1560,6 +1584,7 @@
                 window._emgTrRev = (window._emgTrRev || 0) + 1;
                 actualizarUILive(true);
                 window.dispatchEvent(new CustomEvent('emg:lang-translated'));
+                _emgIntentarRevelarPrehide();
             }, 90);
         }
 
@@ -1884,10 +1909,15 @@
         function aplicarIdiomaInicial() {
             const activo = detectarIdiomaAutomatico() || 'es';
             _emgActiveTargetLang = activo;
+            _emgEnsureBankObserver();
             renderizarMenuIdiomas(activo);
             _sincronizarSelectoresIdioma(activo);
             _setGoogTransCookie(activo);
 
+            if (activo === 'es') {
+                document.documentElement.classList.remove('emg-i18n-prehide');
+                return;
+            }
             if (activo !== 'es') {
                 _emgPendingLang = activo;
                 _emgScheduleLangTranslatedEvent();
@@ -2127,12 +2157,16 @@
 
                 if (nuevoMain && actualMain && !hayModalAbierto() && !usuarioEstaEditando() && !usuarioEstaInteractuando()) {
                     const scrollAntes = actualMain.scrollTop;
+                    const winScrollY = window.scrollY || window.pageYOffset || 0;
                     requestAnimationFrame(() => {
                         if (hayModalAbierto()) return;
                         parcharSoloTextos(actualMain, nuevoMain);
                         window.dispatchEvent(new CustomEvent('emg:live-update', { detail: { doc } }));
                         if (Math.abs(actualMain.scrollTop - scrollAntes) > 0) {
                             actualMain.scrollTop = scrollAntes;
+                        }
+                        if (Math.abs((window.scrollY || window.pageYOffset || 0) - winScrollY) > 1) {
+                            window.scrollTo(window.scrollX || 0, winScrollY);
                         }
                     });
                 }
@@ -2211,6 +2245,7 @@
         });
 
         window.addEventListener('offline', function() {
+            document.documentElement.classList.remove('emg-i18n-prehide');
             const b = document.getElementById('netOfflineBar');
             if (b) b.style.display = 'block';
         });
