@@ -1175,9 +1175,13 @@
     </div>
 
     <!-- 3. TEMPERATURA MÁXIMA CHIPS -->
-    {% set col_t = 'var(--accent-red)' if t_max >= 85 else ('var(--accent-gold)' if t_max >= 75 else 'var(--accent-green)') %}
-    {% set col_t_bar = '#ff5252' if t_max >= 85 else ('#ffb300' if t_max >= 75 else '#00e676') %}
-    {% set txt_t = 'Crítica' if t_max >= 85 else ('Alerta' if t_max >= 75 else 'Óptima') %}
+    {% set _cool_top_str = ((modelo | default('')) ~ ' ' ~ (ultimo.fans | default(''))) | lower %}
+    {% set _es_hydro_top = ('hyd' in _cool_top_str or 'water' in _cool_top_str or 'inmers' in _cool_top_str or 'immers' in _cool_top_str or 'm33' in _cool_top_str or 'm53' in _cool_top_str or 'm63' in _cool_top_str) %}
+    {% set _t_crit_top = 70 if _es_hydro_top else 85 %}
+    {% set _t_warn_top = 62 if _es_hydro_top else 75 %}
+    {% set col_t = 'var(--accent-red)' if t_max >= _t_crit_top else ('var(--accent-gold)' if t_max >= _t_warn_top else 'var(--accent-green)') %}
+    {% set col_t_bar = '#ff5252' if t_max >= _t_crit_top else ('#ffb300' if t_max >= _t_warn_top else '#00e676') %}
+    {% set txt_t = 'Crítica' if t_max >= _t_crit_top else ('Alerta' if t_max >= _t_warn_top else 'Óptima') %}
     <div class="kpi-card-pro" data-top-tt="kpi_temp">
         <div class="kpi-top-row">
             <h4 class="kpi-label">
@@ -1264,8 +1268,6 @@
     </div>
 
     <!-- 6. REFRIGERACIÓN (VENTILADORES / HYDRO) -->
-    {% set _cool_top_str = ((modelo | default('')) ~ ' ' ~ (ultimo.fans | default(''))) | lower %}
-    {% set _es_hydro_top = ('hyd' in _cool_top_str or 'water' in _cool_top_str or 'inmers' in _cool_top_str or 'immers' in _cool_top_str or 'm33' in _cool_top_str or 'm53' in _cool_top_str or 'm63' in _cool_top_str) %}
     <div class="kpi-card-pro" data-top-tt="kpi_cooling">
         <div class="kpi-top-row">
             <h4 class="kpi-label">
@@ -1332,6 +1334,7 @@
 
 <script>
     const SVG_TOP_CHECK = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    const ES_MINERO_HYDRO_TOP = {{ 'true' if _es_hydro_top else 'false' }};
 
     const INFO_TOOLTIPS_TOP = {
         'btn_volver': {
@@ -1401,8 +1404,12 @@
         },
         'kpi_temp': {
             titulo: '🌡️ Temperatura Pico del Silicio',
-            desc: 'Lectura del chip más caliente entre todas las placas hash del equipo.',
-            rango: '🟢 < 75°C Óptima | 🟠 75-84°C Alerta | 🔴 ≥ 85°C Crítica'
+            desc: ES_MINERO_HYDRO_TOP
+                ? 'Lectura del chip más caliente en las placas hash refrigeradas por circuito líquido.'
+                : 'Lectura del chip más caliente entre todas las placas hash del equipo.',
+            rango: ES_MINERO_HYDRO_TOP
+                ? '🟢 < 62°C Óptima | 🟠 62-69°C Alerta | 🔴 ≥ 70°C Crítica (Hydro)'
+                : '🟢 < 75°C Óptima | 🟠 75-84°C Alerta | 🔴 ≥ 85°C Crítica'
         },
         'kpi_consumo': {
             titulo: '🔌 Potencia Eléctrica y Eficiencia',
@@ -1414,9 +1421,13 @@
             desc: 'Total de nonces defectuosos desde que el minero se encendió. En el gráfico inferior puedes ver exactamente cuántos ocurrieron por minuto.',
             rango: 'Se reinicia a 0 al reiniciar el equipo'
         },
-        'kpi_cooling': {
-            titulo: '🌀 Sistema de Enfriamiento (RPM / Hydro)',
-            desc: 'Velocidad en revoluciones por minuto (RPM) de los ventiladores o temperaturas de agua en modelos Hydro.',
+        'kpi_cooling': ES_MINERO_HYDRO_TOP ? {
+            titulo: '💧 Refrigeración Líquida (Hydro)',
+            desc: 'Mide la temperatura del refrigerante que entra al bloque frío (Entrada) y el agua caliente que sale hacia el radiador (Salida).',
+            rango: 'Entrada segura: 20°C–42°C | Salida saludable: < 58°C | ΔT sano: ≤ 12°C'
+        } : {
+            titulo: '🌀 Velocidad de Ventiladores (RPM)',
+            desc: 'Velocidad en revoluciones por minuto (RPM) de cada turbina de enfriamiento del equipo.',
             rango: 'Rango normal fans: 3.500 a 6.200 RPM'
         }
     };

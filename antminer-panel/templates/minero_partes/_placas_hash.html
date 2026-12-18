@@ -682,8 +682,10 @@
 {% set freq_prom = (ns.freq_sum // ns.freq_cnt) if ns.freq_cnt > 0 else 0 %}
 {% set dt_prom = (ns.dt_sum // ns.dt_cnt) if ns.dt_cnt > 0 else 0 %}
 {% set t_max_val = ultimo.temp_max | int %}
+{% set _cool_pl_str = ((modelo | default('')) ~ ' ' ~ (ultimo.fans | default(''))) | lower %}
+{% set _es_hydro_pl = ('hyd' in _cool_pl_str or 'water' in _cool_pl_str or 'inmers' in _cool_pl_str or 'immers' in _cool_pl_str or 'm33' in _cool_pl_str or 'm53' in _cool_pl_str or 'm63' in _cool_pl_str) %}
 {% set corte_on = ultimo.corte_activo | default(false) %}
-{% set corte_val = ultimo.corte_temp | default(85) | int %}
+{% set corte_val = ultimo.corte_temp | default(70 if _es_hydro_pl else 85) | int %}
 
 <div class="boards-card-pro">
     <div class="boards-header-pro">
@@ -863,6 +865,7 @@
     (function() {
         if (window.__boardsTooltipsInit) return;
         window.__boardsTooltipsInit = true;
+        const ES_MINERO_HYDRO_PL = {{ 'true' if _es_hydro_pl else 'false' }};
 
         const TIPS_PLACAS = {
             guia: {
@@ -875,12 +878,16 @@
             estado_temp: {
                 titulo: '🌡️ Estado Térmico del Equipo',
                 desc: 'Resume la temperatura más alta entre todas las placas en este momento.',
-                rango: '🟢 < 75°C Óptima | 🟠 75-81°C Elevada | 🔴 ≥ 82°C Crítica'
+                rango: ES_MINERO_HYDRO_PL
+                    ? '🟢 < 62°C Óptima | 🟠 62-69°C Elevada | 🔴 ≥ 70°C Crítica'
+                    : '🟢 < 75°C Óptima | 🟠 75-81°C Elevada | 🔴 ≥ 82°C Crítica'
             },
             corte_termico: {
                 titulo: '🛡️ Protección por Corte Térmico',
                 desc: 'Si activas este interruptor, el sistema detendrá el minero automáticamente cuando cualquier chip alcance la temperatura que elijas, evitando daños por sobrecalentamiento.',
-                rango: 'Recomendado: activar entre 82°C y 85°C'
+                rango: ES_MINERO_HYDRO_PL
+                    ? 'Recomendado Hydro: activar entre 68°C y 72°C'
+                    : 'Recomendado: activar entre 82°C y 85°C'
             },
             chips_tot: {
                 titulo: '🧩 Chips Activos (ASICs)',
@@ -893,9 +900,11 @@
                 rango: 'Normal: todas las placas deben tener una frecuencia parecida'
             },
             disipacion: {
-                titulo: '💨 Disipación Térmica (Chip - PCB)',
-                desc: 'Diferencia de calor entre el chip interno y la entrada de aire de la placa. Indica qué tan bien está saliendo el calor.',
-                rango: 'Óptimo: +10°C a +18°C | > +22°C: revisar polvo o pasta térmica'
+                titulo: ES_MINERO_HYDRO_PL ? '💧 Disipación Térmica (Chip - Agua)' : '💨 Disipación Térmica (Chip - PCB)',
+                desc: ES_MINERO_HYDRO_PL
+                    ? 'Diferencia de temperatura entre el chip interno y la placa/bloque de enfriamiento líquido.'
+                    : 'Diferencia de calor entre el chip interno y la entrada de aire de la placa. Indica qué tan bien está saliendo el calor.',
+                rango: 'Óptimo: +10°C a +18°C | > +22°C: revisar flujo o pasta térmica'
             },
             errores_tot: {
                 titulo: '⚠️ Errores Totales de Placas (HW)',
@@ -925,11 +934,15 @@
             col_tchip: {
                 titulo: '🔥 Temperatura del Chip',
                 desc: 'Calor interno en el núcleo de los chips. Es la temperatura más importante que debes vigilar.',
-                rango: '🟢 < 75°C Óptima | 🟠 75-81°C Alerta | 🔴 ≥ 82°C Crítica'
+                rango: ES_MINERO_HYDRO_PL
+                    ? '🟢 < 62°C Óptima | 🟠 62-69°C Alerta | 🔴 ≥ 70°C Crítica'
+                    : '🟢 < 75°C Óptima | 🟠 75-81°C Alerta | 🔴 ≥ 82°C Crítica'
             },
             col_tpcb: {
-                titulo: '❄️ Temperatura PCB (Entrada)',
-                desc: 'Temperatura en la placa base por donde entra el aire fresco de los ventiladores.',
+                titulo: ES_MINERO_HYDRO_PL ? '💧 Temperatura PCB / Bloque Frío' : '❄️ Temperatura PCB (Entrada)',
+                desc: ES_MINERO_HYDRO_PL
+                    ? 'Temperatura medida en la placa base junto al circuito de refrigeración líquida.'
+                    : 'Temperatura en la placa base por donde entra el aire fresco de los ventiladores.',
                 rango: 'Siempre debe ser más baja que la Temp del Chip'
             },
             col_dthw: {
