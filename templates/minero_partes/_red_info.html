@@ -546,6 +546,27 @@
         flex-wrap: wrap;
         border-top: 1px solid var(--border-subtle);
     }
+    @media (min-width: 769px) {
+        .net-footer-bar.net-footer-bar-lan {
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            gap: 12px;
+        }
+        .net-footer-bar.net-footer-bar-lan .net-footer-actions-row {
+            order: 1;
+            flex-shrink: 0;
+        }
+        .net-footer-bar.net-footer-bar-lan #estadoRedMsg {
+            order: 2;
+            flex: 1 1 auto;
+            min-width: 0;
+            line-height: 1.3;
+        }
+        .net-footer-bar.net-footer-bar-lan .btn-save-net-pro {
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+    }
     .btn-save-net-pro {
         background: linear-gradient(135deg, rgba(51, 102, 255, 0.22) 0%, rgba(37, 99, 235, 0.12) 100%);
         border: 1px solid rgba(82, 140, 255, 0.65);
@@ -907,7 +928,7 @@
             </div>
         </div>
 
-        <div class="net-footer-bar">
+        <div class="net-footer-bar net-footer-bar-lan">
             <span style="font-size:0.74em; color:var(--text-muted); display:inline-flex; align-items:center; gap:5px;" id="estadoRedMsg">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -1122,15 +1143,11 @@
             ? IP_ACTUAL_MINERO_RED
             : buscarSiguienteIpLibre(prefijo, 35);
 
-        const octeto = ipLibre.split('.')[3] || '50';
-        const elHost = document.getElementById('net_host');
         const elIp = document.getElementById('net_ip');
         const elMask = document.getElementById('net_mask');
         const elGw = document.getElementById('net_gw');
         const elDns = document.getElementById('net_dns');
-        const msg = document.getElementById('estadoRedMsg');
 
-        if (elHost && (!elHost.value || elHost.value === 'Antminer')) elHost.value = `Antminer-${octeto}`;
         if (elIp) elIp.value = ipLibre;
         if (elMask) elMask.value = '255.255.255.0';
         if (elGw) elGw.value = routerIp;
