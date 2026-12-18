@@ -1236,7 +1236,10 @@
         function mostrar(el, info) {
             if (!box || !info) return;
             const tr = (s) => (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, true) : s;
-            box.innerHTML = `<div class="wd-tt-title">${tr(info.titulo)}</div><div>${tr(info.desc)}</div>` +
+            const hdrHtml = (typeof window.emgFormatTooltipHeader === 'function')
+                ? window.emgFormatTooltipHeader(info.titulo, tr(info.titulo))
+                : tr(info.titulo);
+            box.innerHTML = `<div class="wd-tt-title">${hdrHtml}</div><div>${tr(info.desc)}</div>` +
                 (info.rango ? `<div class="wd-tt-range">${tr(info.rango)}</div>` : '');
             box.style.display = 'block';
             const r = el.getBoundingClientRect();

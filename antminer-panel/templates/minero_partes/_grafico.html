@@ -1546,10 +1546,16 @@
         document.querySelectorAll('.tt-active').forEach(el => el.classList.remove('tt-active'));
         targetEl.classList.add('tt-active');
 
-        let html = `<div class="pill-tt-header"><span>${_trGrafHtml(infoObj.titulo, true)}</span></div>`;
+        const hdrHtml = (typeof window.emgFormatTooltipHeader === 'function')
+            ? window.emgFormatTooltipHeader(infoObj.titulo, _trGrafHtml(infoObj.titulo, true))
+            : _trGrafHtml(infoObj.titulo, true);
+        let html = `<div class="pill-tt-header"><span>${hdrHtml}</span></div>`;
         html += `<div>${_trGrafHtml(infoObj.desc, true)}</div>`;
         if (infoObj.rango) html += `<div class="pill-tt-range">${_trGrafHtml(infoObj.rango, true)}</div>`;
-        if (infoObj.accion) html += `<div class="pill-tt-action">💡 ${_trGrafHtml(infoObj.accion, true)}</div>`;
+        if (infoObj.accion) {
+            const tipIco = window.EMG_SVG_TT_TIP || '';
+            html += `<div class="pill-tt-action" style="display:flex;align-items:flex-start;gap:5px;">${tipIco}<span>${_trGrafHtml(infoObj.accion, true)}</span></div>`;
+        }
         html += `<div id="smartTtArrow" class="smart-tt-arrow bottom"></div>`;
 
         box.innerHTML = html;

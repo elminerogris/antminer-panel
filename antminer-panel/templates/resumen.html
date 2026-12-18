@@ -1893,7 +1893,10 @@
         const info = RESUMEN_TOOLTIPS[el.getAttribute('data-rtt')];
         if (!info) return;
         const tr = (s) => (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, true) : s;
-        box.innerHTML = `<div class="res-tt-title">${tr(info.t)}</div><div>${tr(info.d)}</div>`;
+        const hdrHtml = (typeof window.emgFormatTooltipHeader === 'function')
+            ? window.emgFormatTooltipHeader(info.t, tr(info.t))
+            : tr(info.t);
+        box.innerHTML = `<div class="res-tt-title">${hdrHtml}</div><div>${tr(info.d)}</div>`;
         box.style.display = 'block';
         const r = el.getBoundingClientRect();
         const bw = box.offsetWidth || 255;

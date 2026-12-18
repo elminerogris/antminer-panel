@@ -221,6 +221,40 @@
         }
         a { text-decoration: none; color: inherit; }
 
+        .emg-tt-head-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+        }
+        .emg-tt-ico {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            background: rgba(56, 189, 248, 0.13);
+            border: 1px solid rgba(56, 189, 248, 0.30);
+            color: #38bdf8;
+            flex-shrink: 0;
+        }
+        .emg-tt-ico.tt-amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.36); color: #fbbf24; }
+        .emg-tt-ico.tt-red { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.36); color: #f87171; }
+        .emg-tt-ico.tt-green { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.36); color: #34d399; }
+        .emg-tt-ico.tt-purple { background: rgba(168, 85, 247, 0.14); border-color: rgba(192, 132, 252, 0.36); color: #c084fc; }
+        .emg-tt-ico.tt-blue { background: rgba(59, 130, 246, 0.14); border-color: rgba(96, 165, 250, 0.36); color: #60a5fa; }
+        .emg-tt-ico svg {
+            width: 13px;
+            height: 13px;
+            display: block;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
         .support-mode-bar {
             background: rgba(255, 179, 0, 0.18);
             border-bottom: 1px solid rgba(255, 179, 0, 0.55);
@@ -1682,6 +1716,45 @@
             return isHtml ? s : _emgEscHtml(s);
         };
 
+        const _EMG_TT_ICON_DEFS = [
+            { re: /^(⚡|✨)/, cls: 'tt-amber', svg: '<svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" fill="currentColor" fill-opacity="0.18"/></svg>' },
+            { re: /^🔌/, cls: 'tt-purple', svg: '<svg viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 7V3m6 4V3"/><path d="M7 7h10v4a5 5 0 0 1-10 0V7Z" fill="currentColor" fill-opacity="0.16"/></svg>' },
+            { re: /^💧/, cls: '', svg: '<svg viewBox="0 0 24 24"><path d="M12 2.6C12 2.6 5.8 10 5.8 14.6a6.2 6.2 0 1 0 12.4 0C18.2 10 12 2.6 12 2.6Z" fill="currentColor" fill-opacity="0.20"/><path d="M9.5 15.2c.8 1 2.2 1.3 3.4.9"/></svg>' },
+            { re: /^🌀/, cls: '', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" opacity="0.45"/><path d="M12 12c0-2.6 1.7-4.5 3.8-4.3 1.5.1 2.3 1.5 1.5 2.8-.9 1.4-2.9 1.5-5.3 1.5Z"/><path d="M12 12c2.6 0 4.5 1.7 4.3 3.8-.1 1.5-1.5 2.3-2.8 1.5-1.4-.9-1.5-2.9-1.5-5.3Z"/><path d="M12 12c0 2.6-1.7 4.5-3.8 4.3-1.5-.1-2.3-1.5-1.5-2.8.9-1.4 2.9-1.5 5.3-1.5Z"/><path d="M12 12c-2.6 0-4.5-1.7-4.3-3.8.1-1.5 1.5-2.3 2.8-1.5 1.4.9 1.5 2.9 1.5 5.3Z"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></svg>' },
+            { re: /^(❄️|🧊|🍃)/, cls: '', svg: '<svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><line x1="4" y1="7" x2="20" y2="17"/><line x1="20" y1="7" x2="4" y2="17"/><circle cx="12" cy="12" r="2.2" fill="currentColor" fill-opacity="0.2"/></svg>' },
+            { re: /^(🌡️|🔥)/, cls: 'tt-red', svg: '<svg viewBox="0 0 24 24"><path d="M14 14.76V4.5a2 2 0 0 0-4 0v10.26a4 4 0 1 0 4 0Z" fill="currentColor" fill-opacity="0.18"/><circle cx="12" cy="17.5" r="1.5" fill="currentColor"/></svg>' },
+            { re: /^(📊|📈|📉)/, cls: '', svg: '<svg viewBox="0 0 24 24"><rect x="3" y="13" width="4" height="8" rx="1" fill="currentColor" fill-opacity="0.2"/><rect x="10" y="8" width="4" height="13" rx="1" fill="currentColor" fill-opacity="0.25"/><rect x="17" y="4" width="4" height="17" rx="1" fill="currentColor" fill-opacity="0.35"/></svg>' },
+            { re: /^(⚠️|❌|🔴|⏸️)/, cls: 'tt-red', svg: '<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="currentColor" fill-opacity="0.15"/><line x1="12" y1="9" x2="12" y2="13.5"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>' },
+            { re: /^(🛡️|🔒|🔑)/, cls: 'tt-green', svg: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="currentColor" fill-opacity="0.15"/><path d="M9 12l2 2 4-4"/></svg>' },
+            { re: /^(✅|🟢)/, cls: 'tt-green', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.15"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>' },
+            { re: /^🌙/, cls: 'tt-purple', svg: '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill="currentColor" fill-opacity="0.18"/></svg>' },
+            { re: /^(☀️|🌤️|🌅)/, cls: 'tt-amber', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.22"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>' },
+            { re: /^(🌐|📡|📶|🔗|🚪)/, cls: '', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.12"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/><line x1="3.5" y1="14.5" x2="20.5" y2="14.5"/></svg>' },
+            { re: /^(🔄|🔀)/, cls: '', svg: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/><polyline points="3 3 3 8 8 8"/><path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/><polyline points="21 21 21 16 16 16"/></svg>' },
+            { re: /^(📍|🏭)/, cls: '', svg: '<svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" fill="currentColor" fill-opacity="0.15"/><circle cx="12" cy="10" r="2.8"/></svg>' },
+            { re: /^💡/, cls: 'tt-amber', svg: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.2 1.5 1.3 2.4h5c.1-.9.6-1.8 1.3-2.4A6 6 0 0 0 12 3Z" fill="currentColor" fill-opacity="0.16"/></svg>' },
+            { re: /^(🕒|⏰|⏱️|⏳|📅|🗓️)/, cls: 'tt-purple', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/><polyline points="12 7 12 12 15.5 14"/></svg>' },
+            { re: /^(🔍|🔎|📷|⛶|↕)/, cls: '', svg: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="currentColor" fill-opacity="0.14"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>' },
+            { re: /^(💾|💿|📄|📜|📖)/, cls: 'tt-blue', svg: '<svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" fill="currentColor" fill-opacity="0.14"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>' },
+            { re: /^(🖥️|🔲|🧩|⚙️|🔢|📛|🏷️|⛏️|⛏|💨)/, cls: 'tt-blue', svg: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.2" fill="currentColor" fill-opacity="0.16"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8"/><path d="M9 2.5V5.5M15 2.5V5.5M9 18.5V21.5M15 18.5V21.5M2.5 9H5.5M2.5 15H5.5M18.5 9H21.5M18.5 15H21.5"/></svg>' },
+            { re: /^(✏️|←|▶|📲|👷|🥇|🥈|🥉)/, cls: 'tt-blue', svg: '<svg viewBox="0 0 24 24"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3" fill="currentColor" fill-opacity="0.14"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/></svg>' }
+        ];
+        const _EMG_TT_FALLBACK_SVG = '<svg viewBox="0 0 24 24"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3" fill="currentColor" fill-opacity="0.14"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>';
+        window.EMG_SVG_TT_TIP = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:-2px;"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.2 1.5 1.3 2.4h5c.1-.9.6-1.8 1.3-2.4A6 6 0 0 0 12 3Z"/></svg>';
+
+        window.emgFormatTooltipHeader = function(rawEsTitle, renderedTitleHtml) {
+            const rawTrim = String(rawEsTitle || '').trim();
+            let chosen = { cls: 'tt-blue', svg: _EMG_TT_FALLBACK_SVG };
+            for (const def of _EMG_TT_ICON_DEFS) {
+                if (def.re.test(rawTrim)) { chosen = def; break; }
+            }
+            const cleanHtml = String(renderedTitleHtml || rawEsTitle || '').replace(
+                /^((?:<[^>]+>\s*)*)(?:[\u2190-\u2BFF\uFE0F\u200D]|[\uD83C-\uDBFF][\uDC00-\uDFFF][\uFE0F\u200D]*)+\s*/u,
+                '$1'
+            );
+            return `<span class="emg-tt-head-wrap"><span class="emg-tt-ico ${chosen.cls}" aria-hidden="true">${chosen.svg}</span><span>${cleanHtml}</span></span>`;
+        };
+
         let _emgPendingLang = null;
         let _emgLangBusyTimer = null;
         let _emgLangObserver = null;
@@ -2287,9 +2360,10 @@
             if (titulo) {
                 const hdr = document.createElement('div');
                 hdr.className = 'emg-save-tt-header';
-                const trT = window.emgTr(titulo);
-                if (trT !== titulo) hdr.setAttribute('translate', 'no');
-                hdr.textContent = trT;
+                const trT = window.emgHtmlTr(titulo, true);
+                hdr.innerHTML = (typeof window.emgFormatTooltipHeader === 'function')
+                    ? window.emgFormatTooltipHeader(titulo, trT)
+                    : trT;
                 box.appendChild(hdr);
             }
             if (desc) {

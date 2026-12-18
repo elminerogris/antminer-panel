@@ -1836,7 +1836,10 @@
         if (box.parentNode !== document.body) document.body.appendChild(box);
 
         const tr = (s) => (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, true) : s;
-        let html = `<div class="fleet-tt-title">${tr(info.t)}</div><div>${tr(info.d)}</div>`;
+        const hdrHtml = (typeof window.emgFormatTooltipHeader === 'function')
+            ? window.emgFormatTooltipHeader(info.t, tr(info.t))
+            : tr(info.t);
+        let html = `<div class="fleet-tt-title">${hdrHtml}</div><div>${tr(info.d)}</div>`;
         if (info.r) html += `<div class="fleet-tt-range">${tr(info.r)}</div>`;
         html += `<div id="fleetTtArrow" class="fleet-tt-arrow bottom"></div>`;
 
