@@ -273,7 +273,14 @@
     <div class="terminal-section-pro">
         <div class="terminal-toolbar">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <span style="font-weight:bold; font-size:0.9em; color:var(--text-main);">🖥️ Consola de Diagnóstico:</span>
+                <span data-ctrl-tt="consola_info" style="font-weight:bold; font-size:0.9em; color:var(--text-main); display:inline-flex; align-items:center; gap:6px; cursor:help;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2" fill="rgba(56,189,248,0.10)"/>
+                        <polyline points="7 9 11 12 7 15"/>
+                        <line x1="13" y1="15" x2="17" y2="15"/>
+                    </svg>
+                    <span>Consola de Diagnóstico:</span>
+                </span>
                 <div class="terminal-tabs">
                     <button type="button" class="btn-log-tab" id="tab-get_log" data-ctrl-tt="log_kernel" onclick="abrirLogUnificado('get_log')">Kernel Log</button>
                     <button type="button" class="btn-log-tab" id="tab-hlog" data-ctrl-tt="log_hlog" onclick="abrirLogUnificado('hlog')">hlog (Placas)</button>
@@ -283,10 +290,18 @@
             </div>
 
             <div class="terminal-actions" id="terminalActionsBar">
-                <input type="text" id="inputFiltroLog" class="input-log-filter" placeholder="🔍 Filtrar (ej: error, temp, water)..." oninput="filtrarTextoTerminal()">
-                <button type="button" class="btn-term-mini" onclick="filtrarSoloErroresLog()" title="Mostrar solo líneas con errores o advertencias">⚠️ Solo Errores</button>
-                <button type="button" class="btn-term-mini" onclick="copiarLogPortapapeles(this)" title="Copiar log completo">📋 Copiar</button>
-                <button type="button" class="btn-term-mini" onclick="cerrarConsolaLog()" title="Ocultar consola">✖</button>
+                <input type="text" id="inputFiltroLog" class="input-log-filter" data-ctrl-tt="filtro_log" placeholder="Filtrar (ej: error, temp, water)..." oninput="filtrarTextoTerminal()">
+                <button type="button" class="btn-term-mini" data-ctrl-tt="btn_solo_errores" onclick="filtrarSoloErroresLog()" style="display:inline-flex; align-items:center; gap:5px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffb300" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <span>Solo Errores</span>
+                </button>
+                <button type="button" class="btn-term-mini" data-ctrl-tt="btn_copiar_log" onclick="copiarLogPortapapeles(this)" style="display:inline-flex; align-items:center; gap:5px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copiar</span>
+                </button>
+                <button type="button" class="btn-term-mini" data-ctrl-tt="btn_cerrar_log" onclick="cerrarConsolaLog()" style="display:inline-flex; align-items:center; justify-content:center;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
         </div>
 
@@ -349,6 +364,31 @@
             titulo: '🔍 dlog (Debug Hardware Log)',
             desc: 'Registro detallado de bajo nivel de comunicación I2C/UART entre la controladora, sensores de temperatura y PSU.',
             rango: 'Para soporte electrónico avanzado'
+        },
+        'consola_info': {
+            titulo: '🖥️ Consola de Diagnóstico en Vivo',
+            desc: 'Permite leer los archivos de registro internos del minero en tiempo real sin entrar por SSH.',
+            rango: 'Toca Kernel Log para iniciar el diagnóstico'
+        },
+        'filtro_log': {
+            titulo: '🔍 Buscador de Eventos en Log',
+            desc: 'Escribe palabras clave como error, fan, temp, water o fail para filtrar instantáneamente las líneas importantes.',
+            rango: 'Borra el texto para volver a ver el registro completo'
+        },
+        'btn_solo_errores': {
+            titulo: '⚠️ Filtrar Solo Fallos y Alertas',
+            desc: 'Muestra únicamente las líneas que contienen advertencias, desconexiones o errores críticos de hardware.',
+            rango: 'Ahorra tiempo al buscar la causa de una caída'
+        },
+        'btn_copiar_log': {
+            titulo: '📋 Copiar Registro Completo',
+            desc: 'Copia todo el contenido visible en la consola al portapapeles para compartirlo con soporte técnico.',
+            rango: 'Listo para pegar en WhatsApp o correo'
+        },
+        'btn_cerrar_log': {
+            titulo: '⚙️ Ocultar Consola de Diagnóstico',
+            desc: 'Cierra la ventana de texto del log sin interrumpir el monitoreo del equipo.',
+            rango: 'Toca cualquier pestaña de log para abrirla otra vez'
         }
     };
 
@@ -529,7 +569,9 @@
                 'LED Parpadeando', '🌙 Activar Modo Reposo', '▶ Reanudar Modo Normal',
                 '¿Poner en modo Reposo (Sleep) este minero? Las placas hash se apagarán reduciendo el consumo al mínimo y NO se enviarán alertas de 0 TH.',
                 '¿Reanudar minado en Modo Normal? Las placas hash volverán a encenderse.',
-                'Modo Reposo activado', 'Modo Normal activado'
+                'Modo Reposo activado', 'Modo Normal activado',
+                'Filtrar (ej: error, temp, water)...', 'Consola de Diagnóstico:',
+                'Solo Errores', 'Copiar'
             ], false);
         }
     });

@@ -739,7 +739,7 @@
                         <div class="spec-copy-row">
                             <span class="spec-copy-val" translate="no">{{ extra.mac }}</span>
                             {% if extra.mac and extra.mac != '-' %}
-                            <button type="button" class="btn-copy-pro" onclick="copiarTextoSpec('{{ extra.mac }}', this)" title="Copiar dirección MAC">
+                            <button type="button" class="btn-copy-pro" data-net-tt="btn_copy_mac" onclick="copiarTextoSpec('{{ extra.mac }}', this)">
                                 <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 <span>Copiar</span>
                             </button>
@@ -753,7 +753,7 @@
                         <div class="spec-copy-row">
                             <span class="spec-copy-val" translate="no">{{ extra.serial }}</span>
                             {% if extra.serial and extra.serial != '-' %}
-                            <button type="button" class="btn-copy-pro" onclick="copiarTextoSpec('{{ extra.serial }}', this)" title="Copiar número de serie">
+                            <button type="button" class="btn-copy-pro" data-net-tt="btn_copy_serial" onclick="copiarTextoSpec('{{ extra.serial }}', this)">
                                 <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 <span>Copiar</span>
                             </button>
@@ -811,7 +811,7 @@
         </div>
         <div class="net-footer-bar" style="font-size:0.75em; color:var(--text-muted);">
             <span style="display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap;"><span>Tiempo activo:</span> <b style="color:var(--text-main); font-family:monospace;" translate="no">{{ ultimo.uptime }}</b></span>
-            <button type="button" class="btn-copy-pro" onclick="copiarFichaCompleta(this)" title="Copiar todos los datos técnicos para soporte">
+            <button type="button" class="btn-copy-pro" data-net-tt="btn_copy_ficha" onclick="copiarFichaCompleta(this)">
                 <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                 <span>Copiar Datos</span>
             </button>
@@ -857,7 +857,7 @@
                 <label class="net-field-label" data-net-tt="net_proto">Protocolo IP (Toca para cambiar)</label>
                 <input type="hidden" id="net_proto" value="{{ '1' if es_dhcp else '2' }}">
                 <div class="proto-segmented-wrap">
-                    <button type="button" id="btnProtoStatic" class="btn-proto-opt {{ '' if es_dhcp else 'active-static' }}" onclick="seleccionarProtocoloRed('2', true)">
+                    <button type="button" id="btnProtoStatic" class="btn-proto-opt {{ '' if es_dhcp else 'active-static' }}" data-net-tt="net_proto_static" onclick="seleccionarProtocoloRed('2', true)">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="4" y="10" width="16" height="11" rx="2"/>
                             <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
@@ -865,7 +865,7 @@
                         </svg>
                         <span>IP Fija (Static)</span>
                     </button>
-                    <button type="button" id="btnProtoDhcp" class="btn-proto-opt {{ 'active-dhcp' if es_dhcp else '' }}" onclick="seleccionarProtocoloRed('1', true)">
+                    <button type="button" id="btnProtoDhcp" class="btn-proto-opt {{ 'active-dhcp' if es_dhcp else '' }}" data-net-tt="net_proto_dhcp" onclick="seleccionarProtocoloRed('1', true)">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/>
                             <polyline points="3 3 3 8 8 8"/>
@@ -1017,10 +1017,25 @@
             desc: 'Datos físicos extraídos directamente de la tarjeta de control y las placas hash del minero.',
             rango: 'Usa los botones Copiar para llevarlos al portapapeles'
         },
+        'spec_marca': {
+            titulo: '🏭 Fabricante / Marca del Equipo',
+            desc: 'Compañía que diseñó y ensambló este minero ASIC (Bitmain, MicroBT, Canaan, IceRiver, etc.).',
+            rango: 'Detectado automáticamente según hardware y API'
+        },
         'spec_modelo': {
             titulo: '🖥️ Modelo y Algoritmo del Minero',
             desc: 'Serie comercial detectada por el firmware (Antminer S19/S21/S23/L7/Z15, WhatsMiner M30/M50/M60).',
             rango: 'Determina el perfil de eficiencia nominal'
+        },
+        'spec_algo': {
+            titulo: '⚙️ Algoritmo Criptográfico y Moneda',
+            desc: 'Algoritmo matemático que procesa el hardware (ej. SHA-256 para Bitcoin, Scrypt para Litecoin/Dogecoin, kHeavyHash para Kaspa).',
+            rango: 'Solo puedes conectar pools compatibles con este algoritmo'
+        },
+        'spec_cred': {
+            titulo: '🔑 Credenciales del Portal Web Local',
+            desc: 'Usuario y contraseña necesarios para iniciar sesión directamente en el panel original del minero vía "Abrir Web Local".',
+            rango: 'Valores estándar de fábrica: root / root o admin / admin'
         },
         'spec_fw': {
             titulo: '💿 Versión de Firmware Instalada',
@@ -1051,6 +1066,21 @@
             desc: 'Muestra las revoluciones por minuto (RPM) de cada turbina de enfriamiento del ASIC.',
             rango: 'Falla de un ventilador detiene el minado por seguridad'
         },
+        'btn_copy_mac': {
+            titulo: '📋 Copiar Dirección MAC',
+            desc: 'Copia la dirección física Ethernet al portapapeles para pegarla en tu router o planilla de inventario.',
+            rango: 'Formato estándar: XX:XX:XX:XX:XX:XX'
+        },
+        'btn_copy_serial': {
+            titulo: '📋 Copiar N° de Serie',
+            desc: 'Copia el código serial de hardware para reclamos de garantía o seguimiento técnico.',
+            rango: 'Registro único de fábrica'
+        },
+        'btn_copy_ficha': {
+            titulo: '📋 Copiar Ficha Técnica Completa',
+            desc: 'Copia de una sola vez Modelo, IP, MAC, N° de Serie y Firmware listo para enviarlo por WhatsApp o soporte.',
+            rango: 'Incluye los 5 datos esenciales del equipo'
+        },
         'net_proto_badge': {
             titulo: '🌐 Protocolo de Asignación IP',
             desc: 'En granjas profesionales se recomienda IP Fija (Static) para que el minero nunca cambie de dirección tras un corte de luz.',
@@ -1065,6 +1095,16 @@
             titulo: '🔀 IP Fija (Static) vs Automática (DHCP)',
             desc: 'Toca "IP Fija" para que el minero nunca cambie de IP, o "Automática (DHCP)" para que el router le asigne una sola.',
             rango: 'Recomendado para minería: IP Fija (Static)'
+        },
+        'net_proto_static': {
+            titulo: '🔒 Modo IP Fija (Static)',
+            desc: 'El minero conservará siempre la misma dirección IP aunque se reinicie o haya un corte eléctrico.',
+            rango: 'Estándar profesional para monitoreo sin cortes'
+        },
+        'net_proto_dhcp': {
+            titulo: '🔄 Modo Automático (DHCP)',
+            desc: 'Tu router le asigna automáticamente una dirección IP libre, puerta de enlace y DNS al encender el equipo.',
+            rango: 'Útil si cambiaste el equipo de router o subred'
         },
         'net_ip': {
             titulo: '📍 Dirección IPv4 Local',

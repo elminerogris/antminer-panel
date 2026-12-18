@@ -1749,7 +1749,7 @@
                 if (def.re.test(rawTrim)) { chosen = def; break; }
             }
             const cleanHtml = String(renderedTitleHtml || rawEsTitle || '').replace(
-                /^((?:<[^>]+>\s*)*)(?:[\u2190-\u2BFF\uFE0F\u200D]|[\uD83C-\uDBFF][\uDC00-\uDFFF][\uFE0F\u200D]*)+\s*/u,
+                /^((?:<[^>]+>\s*)*)(?:\p{Extended_Pictographic}|[\u2190-\u2BFF\u2600-\u27BF\uFE0E\uFE0F\u200D\u{1F000}-\u{1FAFF}])+\s*/u,
                 '$1'
             );
             return `<span class="emg-tt-head-wrap"><span class="emg-tt-ico ${chosen.cls}" aria-hidden="true">${chosen.svg}</span><span>${cleanHtml}</span></span>`;

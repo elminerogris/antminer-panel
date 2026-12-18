@@ -771,8 +771,18 @@
     <!-- Cabecera principal -->
     <div class="pools-header-pro">
         <div class="pools-title-group">
-            <span class="pools-title-txt">⛏ Pools de Minería <span class="pools-title-stratum">(Stratum)</span></span>
-            <button type="button" class="btn-guia-pools" onclick="toggleGuiaPools()">💡 ¿Cómo configurar?</button>
+            <span class="pools-title-txt" style="display:inline-flex; align-items:center; gap:7px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;">
+                    <ellipse cx="12" cy="5" rx="8.5" ry="3" fill="rgba(56,189,248,0.14)"/>
+                    <path d="M3.5 5v6c0 1.66 3.8 3 8.5 3s8.5-1.34 8.5-3V5"/>
+                    <path d="M3.5 11v6c0 1.66 3.8 3 8.5 3s8.5-1.34 8.5-3v-6"/>
+                </svg>
+                <span>Pools de Minería <span class="pools-title-stratum">(Stratum)</span></span>
+            </span>
+            <button type="button" class="btn-guia-pools" data-pool-tt="guia_pools" onclick="toggleGuiaPools()" style="display:inline-flex; align-items:center; gap:5px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>¿Cómo configurar?</span>
+            </button>
         </div>
         <button type="button" class="btn-guardar-pools" id="btnGuardarPoolsPro" data-pool-tt="btn_guardar" onclick="guardarTodasPools()">
             <span class="icono-guardar-pools" id="iconoGuardarPools">
@@ -791,7 +801,7 @@
 
     <!-- Mini Guía Rápida para Principiantes -->
     <div id="poolsBeginnerGuide" class="pools-beginner-guide">
-        <b>👋 Guía rápida en 3 pasos:</b><br>
+        <b style="display:inline-flex; align-items:center; gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Guía rápida en 3 pasos:</b><br>
 1. Toca una <b>Plantilla BTC</b> abajo (ej. <i>ViaBTC</i>, <i>NiceHash</i> o <i>F2Pool</i>) para rellenar automáticamente los 3 servidores oficiales.<br>
 2. En la fila <b>1 (Primario)</b>, escribe tu <b>Worker (Usuario)</b> con el formato <code>TuUsuario.001</code> (en NiceHash usa tu <code>MiningAddress.001</code>).<br>
 3. Presiona <b>Guardar Todos los Pools</b>. Si el servidor #1 falla alguna vez, tu minero cambiará automáticamente al #2 o #3 sin dejar de minar.
@@ -809,13 +819,14 @@
             <div class="pool-stat-item" data-pool-tt="stat_eficiencia">
                 Calidad Stratum: <b style="color:{{ 'var(--accent-green)' if pct_acc_global >= 98.5 else 'var(--accent-gold)' }};" translate="no">{{ "%.2f"|format(pct_acc_global) }}%</b>
             </div>
-            <div class="sync-toggle-pill" id="btnSyncWorkerToggle" data-pool-tt="sync_toggle" onclick="alternarAutoSyncWorker()">
-                🔗 Auto-copiar Worker: <span id="txtSyncEstado" translate="no">ON</span>
+            <div class="sync-toggle-pill" id="btnSyncWorkerToggle" data-pool-tt="sync_toggle" onclick="alternarAutoSyncWorker()" style="display:inline-flex; align-items:center; gap:5px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span>Auto-copiar Worker: <span id="txtSyncEstado" translate="no">ON</span></span>
             </div>
         </div>
 
         <div class="pools-presets-outer" id="poolsPresetsOuter">
-            <div class="pools-presets-bar" id="poolsPresetsBar">
+            <div class="pools-presets-bar" id="poolsPresetsBar" data-pool-tt="presets_info">
                 <span class="preset-pill" data-preset="viabtc" onclick="aplicarPlantillaPool('viabtc')"><span class="preset-dot"></span><span translate="no">ViaBTC</span><span class="preset-tag">En uso</span></span>
                 <span class="preset-pill" data-preset="nicehash" onclick="aplicarPlantillaPool('nicehash')"><span class="preset-dot"></span><span translate="no">NiceHash</span><span class="preset-tag">En uso</span></span>
                 <span class="preset-pill" data-preset="f2pool" onclick="aplicarPlantillaPool('f2pool')"><span class="preset-dot"></span><span translate="no">F2Pool</span><span class="preset-tag">En uso</span></span>
@@ -826,7 +837,7 @@
     </div>
 
     <!-- Indicador de deslizamiento horizontal en celular -->
-    <div class="mobile-scroll-hint" id="poolsMobileHint">↔ Desliza la tabla hacia la derecha para ver Worker, Pass y Estado</div>
+    <div class="mobile-scroll-hint" id="poolsMobileHint" style="display:flex; align-items:center; justify-content:center; gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg><span>Desliza la tabla hacia la derecha para ver Worker, Pass y Estado</span></div>
 
     <!-- Envoltorio con sombra lateral derecha (Fade-out) + Scroll Horizontal -->
     <div class="pools-table-outer" id="poolsTableOuter">
@@ -855,7 +866,7 @@
                         <td>
                             <div class="input-pool-wrap">
                                 <input type="text" id="url_1" value="{{ extra.pool1 }}" class="input-pool-pro" placeholder="stratum+tcp://btc.viabtc.io:3333" oninput="marcarPoolEditado(this); actualizarPlantillaActiva();" translate="no">
-                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('url_1', this)" title="Copiar URL del Pool 1">
+                                <button type="button" class="btn-copy-inline" data-pool-tt="btn_copy_url" onclick="copiarValorInput('url_1', this)">
                                     <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 </button>
                             </div>
@@ -863,7 +874,7 @@
                         <td>
                             <div class="input-pool-wrap">
                                 <input type="text" id="user_1" value="{{ extra.worker1 }}" class="input-pool-pro" placeholder="Cuenta.001" oninput="sincronizarWorker(this.value); marcarPoolEditado(this)" translate="no">
-                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('user_1', this)" title="Copiar Worker">
+                                <button type="button" class="btn-copy-inline" data-pool-tt="btn_copy_worker" onclick="copiarValorInput('user_1', this)">
                                     <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 </button>
                             </div>
@@ -905,7 +916,7 @@
                         <td>
                             <div class="input-pool-wrap">
                                 <input type="text" id="url_2" value="{{ extra.pool2 }}" class="input-pool-pro" placeholder="stratum+tcp://btc.viabtc.io:443" oninput="marcarPoolEditado(this); actualizarPlantillaActiva();" translate="no">
-                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('url_2', this)" title="Copiar URL del Pool 2">
+                                <button type="button" class="btn-copy-inline" data-pool-tt="btn_copy_url" onclick="copiarValorInput('url_2', this)">
                                     <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 </button>
                             </div>
@@ -913,7 +924,7 @@
                         <td>
                             <div class="input-pool-wrap">
                                 <input type="text" id="user_2" value="{{ extra.worker2 }}" class="input-pool-pro" placeholder="Cuenta.001" oninput="marcarPoolEditado(this)" translate="no">
-                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('user_2', this)" title="Copiar Worker">
+                                <button type="button" class="btn-copy-inline" data-pool-tt="btn_copy_worker" onclick="copiarValorInput('user_2', this)">
                                     <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 </button>
                             </div>
@@ -956,7 +967,7 @@
                         <td>
                             <div class="input-pool-wrap">
                                 <input type="text" id="url_3" value="{{ extra.pool3 if has_p3 else '' }}" class="input-pool-pro" placeholder="Opcional (stratum+tcp://...)" oninput="marcarPoolEditado(this); actualizarPlantillaActiva();" translate="no">
-                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('url_3', this)" title="Copiar URL del Pool 3">
+                                <button type="button" class="btn-copy-inline" data-pool-tt="btn_copy_url" onclick="copiarValorInput('url_3', this)">
                                     <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 </button>
                             </div>
@@ -964,7 +975,7 @@
                         <td>
                             <div class="input-pool-wrap">
                                 <input type="text" id="user_3" value="{{ extra.worker3 if has_p3 else '' }}" class="input-pool-pro" placeholder="Opcional" oninput="marcarPoolEditado(this)" translate="no">
-                                <button type="button" class="btn-copy-inline" onclick="copiarValorInput('user_3', this)" title="Copiar Worker">
+                                <button type="button" class="btn-copy-inline" data-pool-tt="btn_copy_worker" onclick="copiarValorInput('user_3', this)">
                                     <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                 </button>
                             </div>
@@ -979,7 +990,7 @@
                                     {{ extra.status3 }}
                                 </span>
                             {% else %}
-                                <span class="pool-status-pill unconfigured" title="Pool no configurado (opcional)">
+                                <span class="pool-status-pill unconfigured" data-pool-tt="status_empty">
                                     <span style="opacity:0.6; margin-right:2px;">—</span> Vacío
                                 </span>
                             {% endif %}
@@ -1035,6 +1046,26 @@
             titulo: '🔴 Estado: Dead (Sin conexión)',
             desc: 'El minero no recibe respuesta de este servidor. Es totalmente normal si dejaste esta fila vacía; si es tu Pool #1, revisa que la URL esté bien escrita o que tengas internet.',
             rango: 'Verifica la dirección Stratum y el puerto'
+        },
+        'status_empty': {
+            titulo: '⚪ Pool #3 Sin Configurar (Opcional)',
+            desc: 'No hay ningún servidor asignado en la fila #3. Puedes dejarlo vacío o rellenarlo desde las plantillas rápidas como respaldo de emergencia.',
+            rango: 'No afecta el rendimiento de los Pools #1 y #2'
+        },
+        'guia_pools': {
+            titulo: '💡 Guía Rápida de Configuración Stratum',
+            desc: 'Muestra u oculta el instructivo paso a paso para elegir una plantilla de pool, escribir tu Worker correlativo y aplicar los cambios.',
+            rango: 'Ideal para primera configuración del minero'
+        },
+        'btn_copy_url': {
+            titulo: '📋 Copiar Dirección Stratum',
+            desc: 'Copia la URL y puerto exactos de esta fila al portapapeles para replicarla fácilmente.',
+            rango: 'Formato: stratum+tcp://servidor:puerto'
+        },
+        'btn_copy_worker': {
+            titulo: '📋 Copiar Nombre de Worker',
+            desc: 'Copia el usuario de cuenta + número de trabajador configurado en esta fila.',
+            rango: 'Ejemplo: MiCuenta.001'
         },
         'pool_activo': {
             titulo: '⛏ Servidor Stratum Primario',

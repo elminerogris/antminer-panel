@@ -1013,7 +1013,7 @@
 
                     <!-- Modo Vista: Nombre y botón Editar -->
                     <div id="nombreVistaWrap" class="nombre-inline-box">
-                        <h1 class="miner-name-h1" id="nombreTexto" translate="no" onclick="activarEdicionNombreInline()" style="cursor:pointer;" title="Clic para renombrar">{{ nombre }}</h1>
+                        <h1 class="miner-name-h1" id="nombreTexto" data-top-tt="btn_editar_nombre" translate="no" onclick="activarEdicionNombreInline()" style="cursor:pointer;">{{ nombre }}</h1>
                         <button type="button" class="btn-edit-name-pro" data-top-tt="btn_editar_nombre" onclick="activarEdicionNombreInline()" aria-label="Editar nombre">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M12 20h9"></path>
@@ -1025,11 +1025,11 @@
                     <!-- Modo Edición In-Place: Input moderado y compacto profesional -->
                     <div id="nombreEdicionWrap" class="nombre-inline-box" style="display: none;">
                         <input type="text" id="inputNombreInline" class="input-name-inline" maxlength="40" value="{{ nombre }}" placeholder="Nombre del minero..." onkeydown="manejarTeclaNombreInline(event)">
-                        <button type="button" id="btnGuardarNombreInline" class="btn-save-inline" onclick="guardarNombreInline()" title="Guardar (Enter)" style="display:inline-flex; align-items:center; gap:5px;">
+                        <button type="button" id="btnGuardarNombreInline" class="btn-save-inline" data-top-tt="btn_guardar_nombre" onclick="guardarNombreInline()" style="display:inline-flex; align-items:center; gap:5px;">
                             <svg class="emg-save-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                             <span>Guardar</span>
                         </button>
-                        <button type="button" class="btn-cancel-inline" onclick="cancelarEdicionNombreInline()" title="Cancelar (Esc)">✕</button>
+                        <button type="button" class="btn-cancel-inline" data-top-tt="btn_cancelar_nombre" onclick="cancelarEdicionNombreInline()" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                         <span id="feedbackNombreInline" style="font-size:0.78em; font-family:monospace; font-weight:bold;"></span>
                     </div>
                 </div>
@@ -1039,7 +1039,7 @@
                     <span class="meta-pill-tag ip-pill-top" data-top-tt="ip_asic">
                         <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                         <span translate="no">{{ ip }}</span>
-                        <button type="button" class="btn-copy-ip-top" onclick="copiarIpCabecera('{{ ip }}', this)" title="Copiar dirección IP">
+                        <button type="button" class="btn-copy-ip-top" data-top-tt="btn_copy_ip" onclick="copiarIpCabecera('{{ ip }}', this)">
                             <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                             <span>Copiar</span>
                         </button>
@@ -1133,9 +1133,12 @@
 
 <!-- Banner de Advertencia si está desconectado -->
 <div class="offline-alert-pro">
-    <div>
-        <b style="color:var(--accent-red);">⛔ Este minero no responde en la red local</b>
-        <span style="color:var(--text-muted); margin-left:6px;">Mostrando los últimos registros históricos almacenados en la base de datos.</span>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <b style="color:var(--accent-red); display:inline-flex; align-items:center; gap:6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Este minero no responde en la red local</span>
+        </b>
+        <span style="color:var(--text-muted);">Mostrando los últimos registros históricos almacenados en la base de datos.</span>
     </div>
     <span style="font-family:monospace; font-size:0.9em; color:var(--accent-gold);">Verifica alimentación o cable Ethernet</span>
 </div>
@@ -1229,13 +1232,13 @@
             </h4>
             {% if efi_val > 0 %}
                 {% if efi_val < 22 %}
-                    <span class="kpi-mini-badge" style="background:rgba(0,230,118,0.15); color:var(--accent-green); border:1px solid rgba(0,230,118,0.35);" title="Eficiencia de vanguardia (< 22 J/TH)" translate="no">🟢 {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span>
+                    <span class="kpi-mini-badge" data-top-tt="efi_vanguardia" style="background:rgba(0,230,118,0.15); color:var(--accent-green); border:1px solid rgba(0,230,118,0.35); display:inline-flex; align-items:center; gap:4px;" translate="no"><span style="width:7px; height:7px; border-radius:50%; background:#00e676; display:inline-block;"></span><span>{{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span></span>
                 {% elif efi_val <= 31 %}
-                    <span class="kpi-mini-badge" style="background:rgba(56,189,248,0.15); color:#38bdf8; border:1px solid rgba(56,189,248,0.35);" title="Eficiencia óptima (22-31 J/TH)" translate="no">🔵 {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span>
+                    <span class="kpi-mini-badge" data-top-tt="efi_optima" style="background:rgba(56,189,248,0.15); color:#38bdf8; border:1px solid rgba(56,189,248,0.35); display:inline-flex; align-items:center; gap:4px;" translate="no"><span style="width:7px; height:7px; border-radius:50%; background:#38bdf8; display:inline-block;"></span><span>{{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span></span>
                 {% elif efi_val <= 42 %}
-                    <span class="kpi-mini-badge" style="background:rgba(245,158,11,0.15); color:#f59e0b; border:1px solid rgba(245,158,11,0.35);" title="Eficiencia estándar (31-42 J/TH)" translate="no">🟡 {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span>
+                    <span class="kpi-mini-badge" data-top-tt="efi_estandar" style="background:rgba(245,158,11,0.15); color:#f59e0b; border:1px solid rgba(245,158,11,0.35); display:inline-flex; align-items:center; gap:4px;" translate="no"><span style="width:7px; height:7px; border-radius:50%; background:#f59e0b; display:inline-block;"></span><span>{{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span></span>
                 {% else %}
-                    <span class="kpi-mini-badge" style="background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.35);" title="Consumo alto (> 42 J/TH)" translate="no">🔴 {{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span>
+                    <span class="kpi-mini-badge" data-top-tt="efi_alta" style="background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.35); display:inline-flex; align-items:center; gap:4px;" translate="no"><span style="width:7px; height:7px; border-radius:50%; background:#ef4444; display:inline-block;"></span><span>{{ "%.1f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</span></span>
                 {% endif %}
             {% else %}
                 <span class="kpi-mini-badge kpi-purple-txt" style="background:rgba(192,132,252,0.12);" translate="no">
@@ -1382,6 +1385,41 @@
             titulo: '✏️ Cambiar Nombre o Apodo',
             desc: 'Ponle un nombre fácil de recordar a este equipo (por ejemplo "Rack A-01" o "Cliente Juan") para ubicarlo al instante.',
             rango: 'Solo cambia cómo lo ves en el panel, no afecta el minado'
+        },
+        'btn_copy_ip': {
+            titulo: '📋 Copiar Dirección IP',
+            desc: 'Copia al portapapeles la dirección IP local del minero para pegarla en otro navegador, router o herramienta de soporte.',
+            rango: 'También puedes usar "Abrir Web Local" al lado'
+        },
+        'btn_guardar_nombre': {
+            titulo: '💾 Guardar Nuevo Nombre',
+            desc: 'Confirma y guarda el apodo escrito para este equipo (atajo rápido: tecla Enter).',
+            rango: 'Se sincroniza al instante en toda tu cuenta'
+        },
+        'btn_cancelar_nombre': {
+            titulo: '⚙️ Cancelar Edición de Nombre',
+            desc: 'Descarta el cambio y mantiene el nombre anterior del minero (atajo rápido: tecla Esc).',
+            rango: 'No modifica ningún dato del equipo'
+        },
+        'efi_vanguardia': {
+            titulo: '🟢 Eficiencia de Vanguardia (< 22 J/TH)',
+            desc: 'Consumo eléctrico por terahash de última generación (equipos tipo S21 / M60). Máxima rentabilidad por cada dólar de electricidad.',
+            rango: 'Rango excelente: menos de 22 J/TH'
+        },
+        'efi_optima': {
+            titulo: '🔵 Eficiencia Óptima (22 – 31 J/TH)',
+            desc: 'Relación equilibrada entre potencia y consumo eléctrico (equipos tipo S19 Pro / S19k Pro / S19 Hydro).',
+            rango: 'Rango saludable: 22 a 31 J/TH'
+        },
+        'efi_estandar': {
+            titulo: '🟡 Eficiencia Estándar (31 – 42 J/TH)',
+            desc: 'Consumo moderadamente alto por unidad de potencia. Revisa si conviene activar perfil Eco o verificar la tarifa eléctrica.',
+            rango: 'Rango intermedio: 31 a 42 J/TH'
+        },
+        'efi_alta': {
+            titulo: '🔴 Consumo Energético Alto (> 42 J/TH)',
+            desc: 'El minero está consumiendo demasiados vatios para el hashrate actual, o acaba de arrancar/reiniciar.',
+            rango: 'Si persiste > 15m, revisa placas caídas u overclock'
         },
         'cmd_reiniciar': {
             titulo: '🔄 Reiniciar Minero',
@@ -1677,7 +1715,8 @@
             });
             el.addEventListener('click', function(e) {
                 if (e.target && e.target.closest('a, button, label, input')) return;
-                if (el.tagName !== 'A' && el.tagName !== 'BUTTON' && typeof mostrarSmartTooltip === 'function') {
+                if (el.id === 'nombreTexto' || el.tagName === 'A' || el.tagName === 'BUTTON') return;
+                if (typeof mostrarSmartTooltip === 'function') {
                     e.stopPropagation();
                     mostrarSmartTooltip(el, info);
                 }

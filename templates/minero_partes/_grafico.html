@@ -1012,7 +1012,10 @@
         <div class="farm-loc-input-row">
             <input type="text" id="farmLocSearchInput" class="farm-loc-input" placeholder="Ej: Santa Cruz, Miami, Asunción..." onkeydown="if(event.key==='Enter') buscarCiudadGranja()">
             <button type="button" class="btn-filter active" onclick="buscarCiudadGranja()">Buscar</button>
-            <button type="button" class="btn-filter" onclick="usarMiGpsActual()" title="Usar GPS de este dispositivo">🎯 Mi GPS</button>
+            <button type="button" class="btn-filter" onclick="usarMiGpsActual()" title="Usar GPS de este dispositivo" style="display:inline-flex; align-items:center; gap:5px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+                <span>Mi GPS</span>
+            </button>
         </div>
         <div id="farmLocResults" class="farm-loc-results"></div>
 
@@ -1041,10 +1044,10 @@
     <div class="panel-title" style="margin-bottom: 10px;">
         <div class="chart-hdr-bar">
             <div class="chart-hdr-row-mob">
-                <span id="tituloTelemetriaGraf" class="chart-title-main"><span class="chart-hdr-ico">📈 </span>Telemetría e Historial</span>
-                <span id="hydroModeBadge" class="hydro-mode-badge"><span class="chart-hdr-ico">💧 </span>Modo Hydro</span>
+                <span id="tituloTelemetriaGraf" class="chart-title-main" style="display:inline-flex; align-items:center; gap:6px;"><span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue-light)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><polyline points="7 14 11 10 15 13 20 7"/></svg></span><span>Telemetría e Historial</span></span>
+                <span id="hydroModeBadge" class="hydro-mode-badge" style="display:inline-flex; align-items:center; gap:4px;"><span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z" fill="rgba(56,189,248,0.28)"/></svg></span><span>Modo Hydro</span></span>
                 <span id="btnGuiaGrafico" class="btn-help-guide">? Cómo leer</span>
-                <span id="btnToggleTimezone" class="btn-tz-toggle" onclick="alternarZonaHorariaGrafico()"><span class="chart-hdr-ico">🕒 </span>Hora Granja</span>
+                <span id="btnToggleTimezone" class="btn-tz-toggle" onclick="alternarZonaHorariaGrafico()" style="display:inline-flex; align-items:center; gap:5px;"><span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span><span>Hora Granja</span></span>
             </div>
             <button type="button" id="climaUbicacionBadge" class="farm-gps-btn" onclick="abrirModalUbicacionGranja()"></button>
         </div>
@@ -1078,8 +1081,8 @@
         <div class="chart-CustomLegends" id="customLegendsBar"></div>
         <div class="chart-floating-toolbar" style="margin-left: auto;">
             <div class="chart-filters" style="margin-left: auto;">
-                <button class="btn-reset-zoom" id="btnResetZoom" data-filter-key="reset_zoom" onclick="resetearZoomGrafico()">🔍 <span translate="no">100%</span></button>
-                <span id="lodResolutionBadge" class="lod-badge" translate="no">⚡ 3m</span>
+                <button class="btn-reset-zoom" id="btnResetZoom" data-filter-key="reset_zoom" onclick="resetearZoomGrafico()" style="align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span translate="no">100%</span></button>
+                <span id="lodResolutionBadge" class="lod-badge" translate="no" style="display:inline-flex; align-items:center; gap:3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 4.5 13.5 11.5 13.5 10.5 22 19.5 10.5 12.5 10.5 13 2"/></svg><span>3m</span></span>
                 <span class="filter-divider"></span>
                 <button class="btn-filter" id="btn-1h" data-filter-key="1h" onclick="updateChart('1h')" translate="no">1 h</button>
                 <button class="btn-filter" id="btn-6h" data-filter-key="6h" onclick="updateChart('6h')" translate="no">6 h</button>
@@ -1087,8 +1090,8 @@
                 <button class="btn-filter" id="btn-7d" data-filter-key="7d" onclick="updateChart('7d')" translate="no">7 d</button>
                 <button class="btn-filter" id="btn-30d" data-filter-key="30d" onclick="updateChart('30d')" translate="no">30 d</button>
                 <span class="filter-divider"></span>
-                <button class="btn-filter" id="btnCamara" data-filter-key="camara" onclick="descargarCapturaGrafico()" title="Guardar foto">📷</button>
-                <button class="btn-filter" id="btnFullscreenChart" data-filter-key="fullscreen" onclick="toggleFullscreenGrafico()" title="Pantalla completa horizontal">⛶</button>
+                <button class="btn-filter" id="btnCamara" data-filter-key="camara" onclick="descargarCapturaGrafico()" style="display:inline-flex; align-items:center; justify-content:center;" aria-label="Guardar foto"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+                <button class="btn-filter" id="btnFullscreenChart" data-filter-key="fullscreen" onclick="toggleFullscreenGrafico()" style="display:inline-flex; align-items:center; justify-content:center;" aria-label="Pantalla completa"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
             </div>
         </div>
     </div>
@@ -1098,10 +1101,10 @@
         <div class="chart-canvas-box">
             <canvas id="hashrateChart"></canvas>
             <div id="edgeStartGlow" class="edge-start-glow"></div>
-            <div id="edgeStartPill" class="edge-start-pill">⏮️ Inicio del periodo</div>
+            <div id="edgeStartPill" class="edge-start-pill" style="display:inline-flex; align-items:center; gap:5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg><span>Inicio del periodo</span></div>
             <div id="edgeLiveGlow" class="edge-live-glow"></div>
-            <div id="edgeLivePill" class="edge-live-pill">🟢 En vivo (hora actual)</div>
-            <button type="button" id="btnIrAhora" class="btn-ir-ahora" onclick="irAHoraActualGrafico()">⏭️ Ir a Ahora</button>
+            <div id="edgeLivePill" class="edge-live-pill" style="display:inline-flex; align-items:center; gap:5px;"><span style="width:7px; height:7px; border-radius:50%; background:#00e676; display:inline-block; box-shadow:0 0 6px #00e676;"></span><span>En vivo (hora actual)</span></div>
+            <button type="button" id="btnIrAhora" class="btn-ir-ahora" data-filter-key="ir_ahora" onclick="irAHoraActualGrafico()" style="align-items:center; gap:5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg><span>Ir a Ahora</span></button>
             <div id="customChartTooltip" class="custom-chart-tooltip"></div>
         </div>
     </div>
@@ -1235,7 +1238,7 @@
         const estaConZoom = estaGraficoConZoom(chart);
 
         const btnReset = document.getElementById('btnResetZoom');
-        if (btnReset) btnReset.style.display = estaConZoom ? 'inline-block' : 'none';
+        if (btnReset) btnReset.style.display = estaConZoom ? 'inline-flex' : 'none';
 
         const btnAhora = document.getElementById('btnIrAhora');
         const lejosDeAhora = estaConZoom && (limiteDatosDerGlobal - chart.scales.x.max) > 180;
@@ -1306,8 +1309,8 @@
         const btnTz = document.getElementById('btnToggleTimezone');
         if (btnTz) {
             btnTz.innerHTML = usarHoraGranja
-                ? `<span class="chart-hdr-ico">🕒 </span>Hora Granja`
-                : `<span class="chart-hdr-ico">🏠 </span>Mi Hora`;
+                ? `<span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span><span>Hora Granja</span>`
+                : `<span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span>Mi Hora</span>`;
         }
     }
 
@@ -1468,7 +1471,8 @@
             '30d': { titulo: '🗓️ Últimos 30 Días (Mes)', desc: 'Resumen mensual completo para detectar desgaste gradual, suciedad o tendencias de calor.', rango: `Detalle cada 30 min | ${txtHist}` },
             'reset_zoom': { titulo: '🔍 Volver al Tamaño Normal (100%)', desc: 'Quita el acercamiento actual y vuelve a mostrar todo el periodo seleccionado.', rango: 'Atajo rápido: doble clic o doble toque sobre el gráfico' },
             'camara': { titulo: '📷 Guardar Foto del Gráfico', desc: 'Descarga una imagen limpia (PNG) lista para compartir por WhatsApp o enviar a soporte técnico.', rango: 'Se guarda automáticamente en tus descargas' },
-            'fullscreen': { titulo: '⛶ Pantalla Completa', desc: 'Amplía el gráfico a toda la pantalla en tu celular o PC para un análisis panorámico y detallado.', rango: 'Toca de nuevo para volver a la vista normal' }
+            'fullscreen': { titulo: '⛶ Pantalla Completa', desc: 'Amplía el gráfico a toda la pantalla en tu celular o PC para un análisis panorámico y detallado.', rango: 'Toca de nuevo para volver a la vista normal' },
+            'ir_ahora': { titulo: '⏩ Saltar al Tiempo Actual (En Vivo)', desc: 'Desplaza el zoom directamente hasta los últimos minutos recibidos del minero sin tener que arrastrar el gráfico.', rango: 'Aparece solo cuando estás mirando horas anteriores' }
         };
         return dicFiltros[key];
     }
@@ -1529,7 +1533,7 @@
         ].filter(Boolean), false);
         ['guia_rapida', 'tz_toggle', 'gps_btn', 'prom', 'temp_pico', 'clima_hoy', 'uptime', 'delta_t_agua', 'lod_info']
             .forEach(k => _regGrafObj(obtenerInfoTooltipStat(k)));
-        ['1h', '6h', '24h', '7d', '30d', 'reset_zoom', 'camara', 'fullscreen']
+        ['1h', '6h', '24h', '7d', '30d', 'reset_zoom', 'camara', 'fullscreen', 'ir_ahora']
             .forEach(k => _regGrafObj(obtenerInfoTooltipFiltro(k)));
         ['hr', 'tmax', 'tmin', 'tamb', 'clima', 'sensacion', 'err'].forEach(id => {
             _regGrafObj(obtenerInfoTooltipCurva(id, false));
@@ -1759,7 +1763,7 @@
         const el = document.getElementById('lodResolutionBadge');
         if (!el) return;
         const mins = Math.round(pasoSeg / 60);
-        let txtRes = mins >= 60 ? `⚡ ${Math.round(mins / 60)}h` : `⚡ ${mins}m`;
+        let txtRes = mins >= 60 ? `${Math.round(mins / 60)}h` : `${mins}m`;
         if (rangoActual === '7d' || rangoActual === '30d') {
             const diasMeta = rangoActual === '30d' ? 30 : 7;
             if (diasRealesGrabados < diasMeta) txtRes += ` (${diasRealesGrabados}d/${diasMeta}d)`;
@@ -1767,7 +1771,7 @@
             const horasMeta = rangoActual === '24h' ? 24 : 6;
             if (horasRealesGrabadas > 0 && horasRealesGrabadas < horasMeta - 0.3) txtRes += ` (${horasRealesGrabadas}h/${horasMeta}h)`;
         }
-        el.innerText = txtRes;
+        el.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 4.5 13.5 11.5 13.5 10.5 22 19.5 10.5 12.5 10.5 13 2"/></svg><span>${txtRes}</span>`;
     }
 
     function fijarEscalaExactaEnChart(chart, minX, maxX) {

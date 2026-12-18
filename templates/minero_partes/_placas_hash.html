@@ -705,12 +705,13 @@
         </div>
 
         <div class="thermal-cut-box {{ 'active' if corte_on else '' }}" id="thermalCutBox" data-no-live-patch="1">
-            <span class="thermal-cut-lbl" data-board-tip="corte_termico">
-                <span>🛡️ Corte<span class="thermal-cut-lbl-extra"> Térmico</span>:</span>
+            <span class="thermal-cut-lbl" data-board-tip="corte_termico" style="display:inline-flex; align-items:center; gap:5px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Corte<span class="thermal-cut-lbl-extra"> Térmico</span>:</span>
             </span>
             <input type="number" id="corteTempInput" class="thermal-cut-input" min="60" max="105" value="{{ corte_val }}" onchange="guardarCorteTermico()" translate="no">
             <span translate="no">°C</span>
-            <label class="thermal-switch" title="Activar o desactivar apagado automático por temperatura">
+            <label class="thermal-switch" data-board-tip="corte_switch">
                 <input type="checkbox" id="corteActivoSwitch" {{ 'checked' if corte_on else '' }} onchange="guardarCorteTermico()">
                 <span class="thermal-slider"></span>
             </label>
@@ -732,7 +733,7 @@
         </span>
     </div>
 
-    <div class="boards-scroll-hint" id="boardsMobileHint">↔ Desliza la tabla hacia la derecha para ver Temps, Chips y Errores</div>
+    <div class="boards-scroll-hint" id="boardsMobileHint" style="display:flex; align-items:center; justify-content:center; gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg><span>Desliza la tabla hacia la derecha para ver Temps, Chips y Errores</span></div>
 
     <div class="boards-table-outer" id="boardsTableOuter">
         <div class="boards-table-scroll" id="boardsTableScroll">
@@ -787,7 +788,7 @@
                         <td>
                             {% set c_chips = c.chips | int %}
                             {% if ns.max_chips > 0 and c_chips > 0 and c_chips < ns.max_chips %}
-                                <span class="chips-pill chips-warn" title="⚠️ Placa incompleta: detecta {{ c_chips }} de {{ ns.max_chips }} chips (faltan {{ ns.max_chips - c_chips }} chips)" translate="no">⚠️ {{ c_chips }}/{{ ns.max_chips }}</span>
+                                <span class="chips-pill chips-warn" data-board-tip="chips_incompletos" translate="no" style="display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>{{ c_chips }}/{{ ns.max_chips }}</span></span>
                             {% else %}
                                 <span class="chips-pill">● <span translate="no">{{ c.chips }}</span> chips</span>
                             {% endif %}
@@ -821,7 +822,7 @@
                         </td>
                         <td>
                             {% if dt_c >= 22 %}
-                                <span class="delta-pill delta-warn" title="🔥 Alerta Térmica: ΔT elevado (+{{ dt_c }}°C). La pasta térmica o thermal pads están perdiendo conductividad"><span translate="no">🔥 ΔT +{{ dt_c }}°C</span> (Pasta)</span>
+                                <span class="delta-pill delta-warn" data-board-tip="delta_alerta" style="display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span translate="no">ΔT +{{ dt_c }}°C</span> (Pasta)</span>
                             {% else %}
                                 <span class="delta-pill" translate="no">ΔT {{ '+' if dt_c >= 0 else '' }}{{ dt_c }}°C</span>
                             {% endif %}
@@ -949,6 +950,21 @@
                 titulo: '📊 ΔT y Errores HW',
                 desc: '<b>ΔT:</b> Diferencia entre Chip y PCB (buena refrigeración = +10°C a +18°C).<br><b>HW:</b> Errores de cálculo de esa placa.',
                 rango: 'HW normal: 0 a 20 por placa'
+            },
+            corte_switch: {
+                titulo: '🛡️ Activar o Desactivar Protección Térmica',
+                desc: 'Enciende o apaga el resguardo automático. Con el interruptor encendido, el sistema pone el minero en reposo si supera la temperatura límite.',
+                rango: 'Recomendado dejarlo siempre activo en climas cálidos'
+            },
+            chips_incompletos: {
+                titulo: '⚠️ Placa con Chips Incompletos',
+                desc: 'Esta placa detecta menos chips ASIC que las demás cadenas del minero. Suele indicar un chip dañado, soldadura fría o falta de voltaje.',
+                rango: 'Compara el número contra las otras placas de la tabla'
+            },
+            delta_alerta: {
+                titulo: '🔥 Alerta Térmica (ΔT Elevado)',
+                desc: 'La diferencia entre el núcleo del chip y la placa PCB supera los 22°C. Indica pasta térmica seca, disipador sucio o flujo de aire/agua insuficiente.',
+                rango: 'ΔT saludable: +10°C a +18°C'
             }
         };
 
@@ -1129,8 +1145,12 @@
             activeEl = target;
             target.classList.add('btt-active');
 
+            const hdrHtml = (typeof window.emgFormatTooltipHeader === 'function')
+                ? window.emgFormatTooltipHeader(info.titulo, _trPlHtml(info.titulo, true))
+                : _trPlHtml(info.titulo, true);
+
             box.innerHTML = `
-                <div class="btt-header">${_trPlHtml(info.titulo, true)}</div>
+                <div class="btt-header">${hdrHtml}</div>
                 <div>${_trPlHtml(info.desc, true)}</div>
                 ${info.rango ? `<div class="btt-range">${_trPlHtml(info.rango, true)}</div>` : ''}
                 <div id="bttArrow" class="btt-arrow bottom"></div>
@@ -1210,6 +1230,7 @@
             const target = e.target.closest('[data-board-tip]');
             if (target) {
                 if (target.id === 'boardsTitleBtn' && window.innerWidth > 768) return;
+                if (target.classList.contains('thermal-switch')) return;
                 e.stopPropagation();
                 if (activeEl === target) hideTip();
                 else showTip(target);
