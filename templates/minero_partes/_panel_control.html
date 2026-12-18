@@ -290,7 +290,7 @@
             </div>
         </div>
 
-        <div id="terminalUnificadaBox" class="terminal-window-pro" translate="no">Seleccione una pestaña de log arriba...</div>
+        <div id="terminalUnificadaBox" class="terminal-window-pro">Seleccione una pestaña de log arriba...</div>
     </div>
 </div>
 
@@ -352,13 +352,17 @@
         }
     };
 
+    function _trCtrl(s) {
+        return (typeof window.emgTr === 'function') ? window.emgTr(s, false) : s;
+    }
+
     function ejecutarComandoPro(titulo, mensajeConfirm, urlCmd, textoExito, recargar = false, onConfirm = null, onCancel = null) {
         accionCtrlPendiente = { urlCmd, textoExito, recargar, onConfirm, onCancel };
         const modal = document.getElementById('ctrlConfirmModal');
         const tEl = document.getElementById('ctrlConfirmTitle');
         const mEl = document.getElementById('ctrlConfirmText');
-        if (tEl) tEl.innerText = titulo;
-        if (mEl) mEl.innerText = mensajeConfirm;
+        if (tEl) tEl.innerText = _trCtrl(titulo);
+        if (mEl) mEl.innerText = _trCtrl(mensajeConfirm);
         if (modal) modal.style.display = 'flex';
     }
 
@@ -383,13 +387,13 @@
             const badge = document.getElementById('estadoComandoBadge');
             if (badge) {
                 badge.style.color = '#38bdf8';
-                badge.innerText = '⏳ Enviando orden...';
+                badge.innerText = _trCtrl('⏳ Enviando orden...');
             }
             fetch(urlCmd)
                 .then(() => {
                     if (badge) {
                         badge.style.color = '#00e676';
-                        badge.innerText = '✅ ' + (textoExito || 'En cola (15-30s)');
+                        badge.innerText = '✅ ' + _trCtrl(textoExito || 'En cola (15-30s)');
                     }
                     if (recargar) {
                         setTimeout(() => location.reload(), 2200);
@@ -397,7 +401,7 @@
                         setTimeout(() => {
                             if (badge) {
                                 badge.style.color = 'var(--text-muted)';
-                                badge.innerText = '● Listo';
+                                badge.innerText = _trCtrl('● Listo');
                             }
                         }, 5000);
                     }
@@ -405,7 +409,7 @@
                 .catch(() => {
                     if (badge) {
                         badge.style.color = '#ff5252';
-                        badge.innerText = '❌ Error de red';
+                        badge.innerText = _trCtrl('❌ Error de red');
                     }
                 });
         });
@@ -441,18 +445,26 @@
 
         box.style.display = 'block';
         actions.style.display = 'flex';
-        box.innerText = `⏳ Solicitando [${tipo}] al minero {{ ip }} a través del Agente...\nEsperando respuesta (2-4 segundos)...`;
+        box.removeAttribute('translate');
+        box.innerText = `⏳ [${tipo}] ${_trCtrl('Solicitando log al minero')} {{ ip }}...\n${_trCtrl('Esperando respuesta (2-4 segundos)...')}`;
 
         fetch('/cmd/{{ ip }}/' + tipo).then(() => {
             setTimeout(async () => {
                 try {
                     let r = await fetch('/api/ver_log/{{ ip }}', { cache: 'no-store' });
                     let txt = await r.text();
-                    contenidoLogOriginalCache = txt || 'Sin datos devueltos por el minero.';
-                    box.innerText = contenidoLogOriginalCache;
+                    contenidoLogOriginalCache = txt || '';
+                    if (contenidoLogOriginalCache) {
+                        box.setAttribute('translate', 'no');
+                        box.innerText = contenidoLogOriginalCache;
+                    } else {
+                        box.removeAttribute('translate');
+                        box.innerText = _trCtrl('Sin datos devueltos por el minero.');
+                    }
                     box.scrollTop = box.scrollHeight;
                 } catch (e) {
-                    box.innerText = 'Error al recuperar el log desde el servidor.';
+                    box.removeAttribute('translate');
+                    box.innerText = _trCtrl('Error al recuperar el log desde el servidor.');
                 }
             }, 2400);
         });
@@ -493,7 +505,7 @@
         if (!box || !box.innerText) return;
         navigator.clipboard.writeText(box.innerText).then(() => {
             const orig = btnEl.innerText;
-            btnEl.innerText = '✅ Copiado';
+            btnEl.innerText = _trCtrl('✅ Copiado');
             setTimeout(() => { btnEl.innerText = orig; }, 1400);
         });
     }
@@ -509,6 +521,16 @@
             Object.values(INFO_TOOLTIPS_CTRL).forEach(o => {
                 window.emgRegTr([o.titulo, o.desc, o.rango].filter(Boolean), true);
             });
+            window.emgRegTr([
+                '⏳ Enviando orden...', 'En cola (15-30s)', '● Listo', '❌ Error de red',
+                '✅ Copiado', 'Solicitando log al minero', 'Esperando respuesta (2-4 segundos)...',
+                'Sin datos devueltos por el minero.', 'Error al recuperar el log desde el servidor.',
+                '💡 Localizar con LED', '¿Hacer parpadear el LED físico de este minero para ubicarlo en el rack?',
+                'LED Parpadeando', '🌙 Activar Modo Reposo', '▶ Reanudar Modo Normal',
+                '¿Poner en modo Reposo (Sleep) este minero? Las placas hash se apagarán reduciendo el consumo al mínimo y NO se enviarán alertas de 0 TH.',
+                '¿Reanudar minado en Modo Normal? Las placas hash volverán a encenderse.',
+                'Modo Reposo activado', 'Modo Normal activado'
+            ], false);
         }
     });
 

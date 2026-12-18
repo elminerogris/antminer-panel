@@ -782,12 +782,12 @@
                                 </div>
                             </div>
                         </td>
-                        <td translate="no">
+                        <td>
                             {% set c_chips = c.chips | int %}
                             {% if ns.max_chips > 0 and c_chips > 0 and c_chips < ns.max_chips %}
-                                <span class="chips-pill chips-warn" title="⚠️ Placa incompleta: detecta {{ c_chips }} de {{ ns.max_chips }} chips (faltan {{ ns.max_chips - c_chips }} chips)">⚠️ {{ c_chips }}/{{ ns.max_chips }}</span>
+                                <span class="chips-pill chips-warn" title="⚠️ Placa incompleta: detecta {{ c_chips }} de {{ ns.max_chips }} chips (faltan {{ ns.max_chips - c_chips }} chips)" translate="no">⚠️ {{ c_chips }}/{{ ns.max_chips }}</span>
                             {% else %}
-                                <span class="chips-pill">● {{ c.chips }} chips</span>
+                                <span class="chips-pill">● <span translate="no">{{ c.chips }}</span> chips</span>
                             {% endif %}
                         </td>
                         <td style="font-family:monospace; font-weight:bold; color:var(--text-main);" translate="no">
@@ -817,13 +817,13 @@
                                 </div>
                             </div>
                         </td>
-                        <td translate="no">
+                        <td>
                             {% if dt_c >= 22 %}
-                                <span class="delta-pill delta-warn" title="🔥 Alerta Térmica: ΔT elevado (+{{ dt_c }}°C). La pasta térmica o thermal pads están perdiendo conductividad">🔥 ΔT +{{ dt_c }}°C (Pasta)</span>
+                                <span class="delta-pill delta-warn" title="🔥 Alerta Térmica: ΔT elevado (+{{ dt_c }}°C). La pasta térmica o thermal pads están perdiendo conductividad"><span translate="no">🔥 ΔT +{{ dt_c }}°C</span> (Pasta)</span>
                             {% else %}
-                                <span class="delta-pill">ΔT {{ '+' if dt_c >= 0 else '' }}{{ dt_c }}°C</span>
+                                <span class="delta-pill" translate="no">ΔT {{ '+' if dt_c >= 0 else '' }}{{ dt_c }}°C</span>
                             {% endif %}
-                            <span style="font-family:monospace; color:{{ '#ff5252' if (c.hw | int) > 20 else 'var(--text-muted)' }}; font-weight:bold;">{{ c.hw }} HW</span>
+                            <span style="font-family:monospace; color:{{ '#ff5252' if (c.hw | int) > 20 else 'var(--text-muted)' }}; font-weight:bold;" translate="no">{{ c.hw }} HW</span>
                         </td>
                     </tr>
                     {% endfor %}

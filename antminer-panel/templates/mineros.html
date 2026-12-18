@@ -756,7 +756,7 @@
                 <option value="ip_full">Agregar IP completa (Ej: cuenta.192x168x0x12)</option>
                 <option value="exact">No agregar sufijo (Usar exactamente el mismo texto en todos)</option>
             </select>
-            <div class="preview-worker" id="workerPreviewTxt" translate="no">Vista previa: usuario.12</div>
+            <div class="preview-worker" id="workerPreviewTxt"><span>Vista previa:</span> <span id="workerPreviewVal" translate="no">usuario.12</span></div>
         </div>
 
         <div class="pool-grid-form" style="font-size: 0.72em; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.35px;">
@@ -1087,15 +1087,14 @@
                     data-amb="{{ m.temp_amb }}"
                     data-on="{{ '1' if m.online else '0' }}"
                     onmouseenter="mostrarTooltipTempAsic(this)"
-                    onmouseleave="ocultarTooltipFlota()"
-                    translate="no">
+                    onmouseleave="ocultarTooltipFlota()">
                     {% if m.online %}
-                        <span class="{{ m_t_cls }}">{{ tm }}°C</span>
+                        <span class="{{ m_t_cls }}" translate="no">{{ tm }}°C</span>
                         {% if m.temp_amb > 0 %}
-                            <div class="sub-txt">Amb: {{ m.temp_amb }}°C</div>
+                            <div class="sub-txt">Amb: <span translate="no">{{ m.temp_amb }}°C</span></div>
                         {% endif %}
                     {% else %}
-                        <span style="color:var(--text-muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">0°C</span>
+                        <span style="color:var(--text-muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;" translate="no">0°C</span>
                     {% endif %}
                 </td>
 
@@ -1574,28 +1573,29 @@
         const [cErrA, cErrB] = clsMejor(a.err, b.err, false);
         const [cRejA, cRejB] = clsMejor(a.rej, b.rej, false);
 
+        const _trCmp = (s) => (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, false) : escapeHTML(s);
         const html = `
             <table class="cmp-table">
                 <thead>
                     <tr>
-                        <th>Métrica</th>
+                        <th>${_trCmp('Métrica')}</th>
                         <th translate="no"><a href="/minero/${encodeURIComponent(a.ip)}" class="miner-link">${escapeHTML(a.nombre)}</a><div class="sub-txt">${escapeHTML(a.ip)}</div></th>
                         <th translate="no"><a href="/minero/${encodeURIComponent(b.ip)}" class="miner-link">${escapeHTML(b.nombre)}</a><div class="sub-txt">${escapeHTML(b.ip)}</div></th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td>Estado</td><td style="color:${a.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${a.online ? '● En línea' : '● Desconectado'}</td><td style="color:${b.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${b.online ? '● En línea' : '● Desconectado'}</td></tr>
-                    <tr><td>Modelo</td><td translate="no">${escapeHTML(a.modelo)}</td><td translate="no">${escapeHTML(b.modelo)}</td></tr>
-                    <tr><td>Hashrate (5s / 30m)</td><td translate="no" class="${cHrA}">${a.hr} / ${a.hr30} ${escapeHTML(a.unidad)}</td><td translate="no" class="${cHrB}">${b.hr} / ${b.hr30} ${escapeHTML(b.unidad)}</td></tr>
-                    <tr><td>Temp. Máx Chips</td><td translate="no" class="${a.temp >= 85 ? 'cmp-warn' : cTA}">${a.temp}°C</td><td translate="no" class="${b.temp >= 85 ? 'cmp-warn' : cTB}">${b.temp}°C</td></tr>
-                    <tr><td>Temp. Ambiente</td><td translate="no">${a.tamb > 0 ? a.tamb + '°C' : '-'}</td><td translate="no">${b.tamb > 0 ? b.tamb + '°C' : '-'}</td></tr>
-                    <tr><td>Consumo</td><td translate="no">${a.kw} kW</td><td translate="no">${b.kw} kW</td></tr>
-                    <tr><td>Eficiencia</td><td translate="no" class="${cEfiA}">${a.efi} ${escapeHTML(a.uefi)}</td><td translate="no" class="${cEfiB}">${b.efi} ${escapeHTML(b.uefi)}</td></tr>
-                    <tr><td>Placas / Chips</td><td translate="no">${a.placas} pl. · ${a.chips} ch.</td><td translate="no">${b.placas} pl. · ${b.chips} ch.</td></tr>
-                    <tr><td>Errores HW</td><td translate="no" class="${a.err > 50 ? 'cmp-warn' : cErrA}">${a.err}</td><td translate="no" class="${b.err > 50 ? 'cmp-warn' : cErrB}">${b.err}</td></tr>
-                    <tr><td>Rechazos (%)</td><td translate="no" class="${a.rej > 1.5 ? 'cmp-warn' : cRejA}">${a.rej.toFixed(2)}%</td><td translate="no" class="${b.rej > 1.5 ? 'cmp-warn' : cRejB}">${b.rej.toFixed(2)}%</td></tr>
-                    <tr><td>Refrigeración</td><td translate="no" style="font-size:0.88em;">${escapeHTML(a.fans)}</td><td translate="no" style="font-size:0.88em;">${escapeHTML(b.fans)}</td></tr>
-                    <tr><td>Tiempo Activo</td><td translate="no">${escapeHTML(a.uptime)}</td><td translate="no">${escapeHTML(b.uptime)}</td></tr>
+                    <tr><td>${_trCmp('Estado')}</td><td style="color:${a.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${_trCmp(a.online ? '● En línea' : '● Desconectado')}</td><td style="color:${b.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${_trCmp(b.online ? '● En línea' : '● Desconectado')}</td></tr>
+                    <tr><td>${_trCmp('Modelo')}</td><td translate="no">${escapeHTML(a.modelo)}</td><td translate="no">${escapeHTML(b.modelo)}</td></tr>
+                    <tr><td>${_trCmp('Hashrate (5s / 30m)')}</td><td translate="no" class="${cHrA}">${a.hr} / ${a.hr30} ${escapeHTML(a.unidad)}</td><td translate="no" class="${cHrB}">${b.hr} / ${b.hr30} ${escapeHTML(b.unidad)}</td></tr>
+                    <tr><td>${_trCmp('Temp. Máx Chips')}</td><td translate="no" class="${a.temp >= 85 ? 'cmp-warn' : cTA}">${a.temp}°C</td><td translate="no" class="${b.temp >= 85 ? 'cmp-warn' : cTB}">${b.temp}°C</td></tr>
+                    <tr><td>${_trCmp('Temp. Ambiente')}</td><td translate="no">${a.tamb > 0 ? a.tamb + '°C' : '-'}</td><td translate="no">${b.tamb > 0 ? b.tamb + '°C' : '-'}</td></tr>
+                    <tr><td>${_trCmp('Consumo')}</td><td translate="no">${a.kw} kW</td><td translate="no">${b.kw} kW</td></tr>
+                    <tr><td>${_trCmp('Eficiencia')}</td><td translate="no" class="${cEfiA}">${a.efi} ${escapeHTML(a.uefi)}</td><td translate="no" class="${cEfiB}">${b.efi} ${escapeHTML(b.uefi)}</td></tr>
+                    <tr><td>${_trCmp('Placas / Chips')}</td><td><span translate="no">${a.placas}</span> ${_trCmp('pl.')} · <span translate="no">${a.chips}</span> ${_trCmp('ch.')}</td><td><span translate="no">${b.placas}</span> ${_trCmp('pl.')} · <span translate="no">${b.chips}</span> ${_trCmp('ch.')}</td></tr>
+                    <tr><td>${_trCmp('Errores HW')}</td><td translate="no" class="${a.err > 50 ? 'cmp-warn' : cErrA}">${a.err}</td><td translate="no" class="${b.err > 50 ? 'cmp-warn' : cErrB}">${b.err}</td></tr>
+                    <tr><td>${_trCmp('Rechazos (%)')}</td><td translate="no" class="${a.rej > 1.5 ? 'cmp-warn' : cRejA}">${a.rej.toFixed(2)}%</td><td translate="no" class="${b.rej > 1.5 ? 'cmp-warn' : cRejB}">${b.rej.toFixed(2)}%</td></tr>
+                    <tr><td>${_trCmp('Refrigeración')}</td><td style="font-size:0.88em;">${escapeHTML(a.fans)}</td><td style="font-size:0.88em;">${escapeHTML(b.fans)}</td></tr>
+                    <tr><td>${_trCmp('Tiempo Activo')}</td><td translate="no">${escapeHTML(a.uptime)}</td><td translate="no">${escapeHTML(b.uptime)}</td></tr>
                 </tbody>
             </table>
         `;
@@ -1766,7 +1766,9 @@
         if (filas.length > 0) {
             let ej1 = armarWorkerParaFila(base, filas[0]);
             let ej2 = filas.length > 1 ? ', ' + armarWorkerParaFila(base, filas[1]) : '';
-            document.getElementById('workerPreviewTxt').innerText = `Vista previa de Workers: ${ej1}${ej2}`;
+            const lbl = (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr('Vista previa de Workers:', false) : 'Vista previa de Workers:';
+            const box = document.getElementById('workerPreviewTxt');
+            if (box) box.innerHTML = `${lbl} <span translate="no">${escapeHTML(ej1 + ej2)}</span>`;
         }
     }
 
@@ -1928,6 +1930,12 @@
     window.addEventListener('DOMContentLoaded', function() {
         if (typeof window.emgRegTr === 'function') {
             Object.values(FLEET_TOOLTIPS).forEach(o => window.emgRegTr([o.t, o.d, o.r].filter(Boolean), true));
+            window.emgRegTr([
+                'Métrica', 'Estado', '● En línea', '● Desconectado', 'Modelo', 'Hashrate (5s / 30m)',
+                'Temp. Máx Chips', 'Temp. Ambiente', 'Consumo', 'Eficiencia', 'Placas / Chips',
+                'pl.', 'ch.', 'Errores HW', 'Rechazos (%)', 'Refrigeración', 'Tiempo Activo',
+                'Vista previa de Workers:'
+            ], false);
         }
     });
 
