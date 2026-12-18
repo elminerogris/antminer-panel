@@ -268,7 +268,15 @@
             if (lang && lang !== 'es') {
                 document.cookie = 'googtrans=/es/' + lang + '; path=/';
             } else {
-                document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+                const h = window.location.hostname || '';
+                const pts = h.split('.');
+                const rd = pts.length >= 2 ? '.' + pts.slice(-2).join('.') : '';
+                const exp = 'expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0';
+                ['', h, h ? '.' + h : '', rd].forEach(d => {
+                    if (d === '' || d) {
+                        document.cookie = 'googtrans=; ' + exp + '; path=/' + (d ? '; domain=' + d : '');
+                    }
+                });
             }
         } catch(e) {}
     })();
@@ -332,11 +340,17 @@
         const host = window.location.hostname || '';
         const parts = host.split('.');
         const rootDomain = parts.length >= 2 ? '.' + parts.slice(-2).join('.') : '';
+        const subRootDomain = parts.length >= 3 ? '.' + parts.slice(-3).join('.') : '';
         if (!lang || lang === 'es') {
-            const exp = 'expires=Thu, 01 Jan 1970 00:00:00 GMT';
-            document.cookie = `googtrans=; ${exp}; path=/`;
-            if (host) document.cookie = `googtrans=; ${exp}; path=/; domain=${host}`;
-            if (rootDomain) document.cookie = `googtrans=; ${exp}; path=/; domain=${rootDomain}`;
+            const exp = 'expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0';
+            const pNow = window.location.pathname || '/';
+            const domains = Array.from(new Set(['', host, host ? '.' + host : '', rootDomain, subRootDomain].filter(x => x === '' || Boolean(x))));
+            const paths = Array.from(new Set(['/', pNow]));
+            for (const p of paths) {
+                for (const d of domains) {
+                    document.cookie = `googtrans=; ${exp}; path=${p}${d ? '; domain=' + d : ''}`;
+                }
+            }
         } else {
             const val = `/es/${lang}`;
             document.cookie = `googtrans=${val}; path=/`;
@@ -370,7 +384,9 @@
             || document.documentElement.classList.contains('translated-rtl');
         if (target === 'es') {
             _emgStPendingLang = null;
-            if (estabaTrad) {
+            _syncStandaloneLangCookie('es');
+            document.documentElement.setAttribute('lang', 'es');
+            if (estabaTrad || document.querySelector('font')) {
                 _marcarStandaloneTranslating(true);
                 try {
                     const frames = document.querySelectorAll('iframe.goog-te-banner-frame, iframe.VIpgJd-ZVi9od-ORHb-OEVmcd, .skiptranslate iframe');
@@ -383,15 +399,16 @@
                 } catch(e) {}
                 const combo = document.querySelector('.goog-te-combo');
                 if (combo) {
-                    combo.value = Array.from(combo.options || []).some(o => o.value === 'es') ? 'es' : '';
+                    combo.value = '';
+                    combo.selectedIndex = 0;
                     combo.dispatchEvent(new Event('change', { bubbles: true }));
                 }
+                _syncStandaloneLangCookie('es');
                 setTimeout(() => {
+                    _syncStandaloneLangCookie('es');
                     _marcarStandaloneTranslating(false);
-                    if (document.documentElement.classList.contains('translated-ltr') || document.documentElement.classList.contains('translated-rtl')) {
-                        window.location.reload();
-                    }
-                }, 260);
+                    window.location.reload();
+                }, 90);
             }
             return;
         }

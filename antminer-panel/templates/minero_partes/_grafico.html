@@ -1525,7 +1525,7 @@
             'Tu navegador no soporta GPS directo. Busca tu ciudad o mueve el pin en el mapa.',
             'No se pudo obtener el GPS (permiso denegado). Puedes buscar la ciudad o tocar el mapa.',
             '⏳ Guardando en toda la granja...', '📍 Guardar para Toda la Granja',
-            'Ubicación actualizada', 'mineros sincronizados'
+            'Ubicación actualizada', 'mineros sincronizados', 'Chips / Agua Salida:'
         ].filter(Boolean), false);
         ['guia_rapida', 'tz_toggle', 'gps_btn', 'prom', 'temp_pico', 'clima_hoy', 'uptime', 'delta_t_agua', 'lod_info']
             .forEach(k => _regGrafObj(obtenerInfoTooltipStat(k)));
@@ -4148,6 +4148,10 @@
         preRegistrarTraduccionesGrafico();
         renderizarBadgeClimaGps();
         _sincronizarModalUbicacionGrafI18n();
+        if (esMineroHydro) {
+            const lblTp = document.getElementById('lblStatTempPico');
+            if (lblTp) lblTp.innerText = _trGraf('Chips / Agua Salida:');
+        }
         ultimoKeyTooltipRenderizado = null;
         if (chartInstance) chartInstance.update('none');
     });
@@ -4157,7 +4161,7 @@
             const hb = document.getElementById('hydroModeBadge');
             if (hb) hb.style.display = 'inline-flex';
             const lblTp = document.getElementById('lblStatTempPico');
-            if (lblTp) lblTp.innerText = 'Chips / Agua Salida:';
+            if (lblTp) lblTp.innerText = _trGraf('Chips / Agua Salida:');
             const elDeltaBox = document.getElementById('statItemDeltaTAgua');
             if (elDeltaBox) elDeltaBox.style.display = 'inline-flex';
         }

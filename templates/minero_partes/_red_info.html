@@ -106,7 +106,7 @@
         font-weight: bold;
         cursor: help;
         user-select: none;
-        width: 42%;
+        width: 1%;
         white-space: nowrap;
     }
     .specs-list-pro td:first-child:hover { color: var(--text-main); }
@@ -115,6 +115,22 @@
         color: var(--text-main);
         font-family: monospace;
         font-size: 0.92em;
+    }
+    .specs-list-pro td.spec-hydro-cell {
+        white-space: nowrap;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-size: clamp(11px, 1.05vw, 13px);
+    }
+    .spec-hydro-inline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        white-space: nowrap;
+        flex-wrap: nowrap;
+    }
+    .spec-hydro-inline b {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     /* Contenedor de valor + Botón Profesional de Copiar (SVG + Texto) */
@@ -545,19 +561,23 @@
     @media (max-width: 768px) {
         .info-header-pro { padding: 11px 12px; }
         .specs-list-pro td {
-            padding: 8px 10px;
-            font-size: clamp(11px, 3vw, 12.5px);
+            padding: 8px 9px;
+            font-size: clamp(10.5px, 2.75vw, 12.2px);
         }
         .specs-list-pro td:first-child {
-            width: auto;
+            width: 1%;
             white-space: nowrap;
         }
         .specs-list-pro td:last-child {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 58vw;
-            font-size: clamp(10.5px, 2.85vw, 12.2px);
+            font-size: clamp(10.2px, 2.7vw, 12px);
+        }
+        .specs-list-pro td.spec-hydro-cell {
+            overflow: visible;
+            text-overflow: clip;
+            font-size: clamp(10px, 2.65vw, 12px);
         }
         .spec-hydro-ico { display: none !important; }
         .proto-switch-section { padding: 10px 12px 6px 12px; }
@@ -713,12 +733,12 @@
                             <path d="M9.6 10.5C9.1 11.4 8.7 12.4 8.6 13.4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/>
                         </svg>
                     </span>{% else %}Ventiladores{% endif %}</td>
-                    <td style="color:var(--text-main);" {% if not _es_hydro %}translate="no"{% endif %}>
+                    <td class="{{ 'spec-hydro-cell' if _es_hydro else '' }}" style="color:var(--text-main);" {% if not _es_hydro %}translate="no"{% endif %}>
                         {% if _es_hydro and '/' in _fans_clean %}
                             {% set _rp_h = _fans_clean.split('/') %}
                             {% set _r_ent = _rp_h[0] | replace('Entrada', '') | replace('entrada', '') | replace(':', '') | trim %}
                             {% set _r_sal = _rp_h[1] | replace('Salida', '') | replace('salida', '') | replace(':', '') | trim %}
-                            <span data-emg-hydro-lbl="Entrada">Entrada</span> <b translate="no">{{ _r_ent }}</b> <span style="opacity:0.5;">/</span> <span data-emg-hydro-lbl="Salida">Salida</span> <b translate="no">{{ _r_sal }}</b>
+                            <span class="spec-hydro-inline"><span data-emg-hydro-lbl="Entrada">Entrada</span> <b translate="no">{{ _r_ent }}</b> <span style="opacity:0.5;">/</span> <span data-emg-hydro-lbl="Salida">Salida</span> <b translate="no">{{ _r_sal }}</b></span>
                         {% else %}
                             {{ _fans_clean }}
                         {% endif %}
@@ -1170,7 +1190,7 @@
             if (data.ok && data.ocupada) {
                 if (data.tipo === 'router') {
                     verificarConflictoIp();
-                    actualizarBadgeLiveIp('err', '🛡️ Router Gateway');
+                    actualizarBadgeLiveIp('err', _trNet('Router Gateway', false));
                     return;
                 }
                 if (!IPS_OCUPADAS_RED.includes(ipConsultar)) {
@@ -1178,7 +1198,7 @@
                 }
                 MAPA_DISPOSITIVOS_RED[ipConsultar] = {
                     tipo: data.tipo || 'lan_device',
-                    nombre: data.nombre || 'Dispositivo en red local'
+                    nombre: data.nombre || _trNet('Dispositivo en red local', false)
                 };
                 verificarConflictoIp();
             } else if (data.ok && !data.ocupada) {
@@ -1193,9 +1213,9 @@
                     return;
                 }
                 if (data.minero_offline) {
-                    actualizarBadgeLiveIp('ok', '🟢 Libre (Anterior apagado)');
+                    actualizarBadgeLiveIp('ok', _trNet('Libre (Anterior apagado)', false));
                 } else {
-                    actualizarBadgeLiveIp('ok', '🟢 100% Libre');
+                    actualizarBadgeLiveIp('ok', _trNet('100% Libre', false));
                 }
             }
         })
@@ -1207,9 +1227,9 @@
         if (!badge) return;
         badge.className = 'ip-live-badge ' + estado;
         if (estado === 'checking') {
-            badge.innerHTML = '<svg class="spinner-icon-pro" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" opacity="0.25"></circle><path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>Comprobando<span class="dots-loading"><span>.</span><span>.</span><span>.</span></span>';
+            badge.innerHTML = `<svg class="spinner-icon-pro" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" opacity="0.25"></circle><path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>${_trNetHtml('Comprobando', false)}<span class="dots-loading"><span>.</span><span>.</span><span>.</span></span>`;
         } else {
-            badge.innerHTML = texto || '';
+            badge.innerHTML = texto ? `${estado === 'ok' ? SVG_NET_OK : SVG_NET_SHIELD}<span>${_trNetHtml(texto, false)}</span>` : '';
         }
         badge.style.display = (estado === 'none' || (!texto && estado !== 'checking')) ? 'none' : 'inline-flex';
     }
@@ -1286,9 +1306,9 @@
         if (esRouter) {
             elIp.classList.add('conflict');
             banner.style.display = 'block';
-            msgDiv.innerHTML = `🛡️ <b>Conflicto con la Puerta de Enlace:</b> La dirección <code>${ipVal}</code> pertenece a tu router. No se le puede asignar a un minero.`;
-            actDiv.innerHTML = `<button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Libre)</button>`;
-            actualizarBadgeLiveIp('err', '🛡️ Router Gateway');
+            msgDiv.innerHTML = `${SVG_NET_SHIELD} <b>${_trNetHtml('Conflicto con la Puerta de Enlace:', false)}</b> ${_trNetHtml('Esta dirección pertenece a tu router y no se puede asignar a un minero:', false)} <code translate="no">${ipVal}</code>`;
+            actDiv.innerHTML = `<button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">${SVG_NET_SPARK} ${_trNetHtml('Usar IP libre:', false)} <span translate="no">${sugerida}</span></button>`;
+            actualizarBadgeLiveIp('err', 'Router Gateway');
             return 'router';
         }
 
@@ -1298,19 +1318,19 @@
 
             const dispInfo = MAPA_DISPOSITIVOS_RED[ipVal] || {};
             const esMinero = (dispInfo.tipo === 'minero' || (dispInfo.nombre && dispInfo.nombre.toLowerCase().includes('minero')));
-            const nomDisp = dispInfo.nombre || 'Dispositivo en red local';
+            const nomDisp = dispInfo.nombre || _trNet('Dispositivo en red local', false);
 
             if (esMinero) {
-                msgDiv.innerHTML = `⛏️ <b>IP ocupada por otro minero:</b><br>La dirección <code>${ipVal}</code> ya está asignada a <b>${nomDisp}</b> en este router.`;
-                actualizarBadgeLiveIp('err', '⛏️ Minero en uso');
+                msgDiv.innerHTML = `${SVG_NET_WARN} <b>${_trNetHtml('IP ocupada por otro minero:', false)}</b><br><code translate="no">${ipVal}</code> — <b translate="no">${nomDisp}</b>`;
+                actualizarBadgeLiveIp('err', 'Minero en uso');
             } else {
-                msgDiv.innerHTML = `🔴 <b>IP en uso en tu red local:</b><br>La dirección <code>${ipVal}</code> ya está asignada a un dispositivo activo en tu red (móvil, Smart TV, equipo domótico o PC). Si se la asignas a este ASIC, habrá un conflicto de IP y ambos perderán conexión.`;
-                actualizarBadgeLiveIp('err', '🔴 IP Ocupada');
+                msgDiv.innerHTML = `${SVG_NET_WARN} <b>${_trNetHtml('IP en uso en tu red local:', false)}</b><br><code translate="no">${ipVal}</code> — ${_trNetHtml('Si se la asignas a este ASIC, habrá conflicto de IP y perderán conexión.', false)}`;
+                actualizarBadgeLiveIp('err', 'IP Ocupada');
             }
 
             actDiv.innerHTML = `
-                <button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">✨ Usar ${sugerida} (Libre recomendada)</button>
-                <button type="button" class="btn-force-ip" onclick="forzarIpOcupada('${ipVal}')">⚠️ Forzar asignación</button>
+                <button type="button" class="btn-fix-ip" onclick="aplicarIpSugerida('${sugerida}')">${SVG_NET_SPARK} ${_trNetHtml('Usar IP libre recomendada:', false)} <span translate="no">${sugerida}</span></button>
+                <button type="button" class="btn-force-ip" onclick="forzarIpOcupada('${ipVal}')">${SVG_NET_WARN} ${_trNetHtml('Forzar asignación', false)}</button>
             `;
             return 'occupied';
         }
@@ -1318,7 +1338,7 @@
         elIp.classList.remove('conflict');
         banner.style.display = 'none';
         if (validarFormatoIpv4(ipVal)) {
-            actualizarBadgeLiveIp('ok', '🟢 IP Libre');
+            actualizarBadgeLiveIp('ok', 'IP Libre');
         } else {
             actualizarBadgeLiveIp('none', '');
         }
@@ -1508,16 +1528,16 @@
 
         if (proto === '2') {
             if (!validarFormatoIpv4(nip) || !validarFormatoIpv4(mask) || !validarFormatoIpv4(gw)) {
-                alert('⚠️ Verifica que la Dirección IP, Máscara de Subred y Puerta de Enlace tengan un formato IPv4 válido (ej: 192.168.0.14).');
+                alert(_trNet('Verifica que la Dirección IP, Máscara de Subred y Puerta de Enlace tengan un formato IPv4 válido (ej: 192.168.0.14).', false));
                 return;
             }
             const conflicto = verificarConflictoIp();
             if (conflicto === 'router') {
-                alert('⛔ No puedes usar la misma IP del router. Toca el botón verde para usar una IP libre.');
+                alert(_trNet('No puedes usar la misma IP del router. Toca el botón verde para usar una IP libre.', false));
                 return;
             }
             if (conflicto === 'occupied') {
-                alert('⚠️ Esa IP ya está ocupada. Elige la IP libre sugerida o toca "Forzar" en el aviso rojo.');
+                alert(_trNet('Esa IP ya está ocupada. Elige la IP libre sugerida o toca "Forzar asignación" en el aviso rojo.', false));
                 return;
             }
         }
@@ -1726,7 +1746,18 @@
                     'Enviando orden DHCP al minero...', 'Aplicando IP Fija en el minero...',
                     'Minero cambiado a DHCP automático. El router le asignará IP en ~20s.',
                     'Configuración de IP Fija guardada con éxito.',
-                    'No se pudo enviar la orden de red. Revisa la conexión con el servidor.'
+                    'No se pudo enviar la orden de red. Revisa la conexión con el servidor.',
+                    'Router Gateway', 'Minero en uso', 'IP Ocupada', 'IP Libre',
+                    '100% Libre', 'Libre (Anterior apagado)', 'Comprobando',
+                    'Dispositivo en red local', 'Conflicto con la Puerta de Enlace:',
+                    'Esta dirección pertenece a tu router y no se puede asignar a un minero:',
+                    'Usar IP libre:', 'IP ocupada por otro minero:',
+                    'IP en uso en tu red local:',
+                    'Si se la asignas a este ASIC, habrá conflicto de IP y perderán conexión.',
+                    'Usar IP libre recomendada:', 'Forzar asignación',
+                    'Verifica que la Dirección IP, Máscara de Subred y Puerta de Enlace tengan un formato IPv4 válido (ej: 192.168.0.14).',
+                    'No puedes usar la misma IP del router. Toca el botón verde para usar una IP libre.',
+                    'Esa IP ya está ocupada. Elige la IP libre sugerida o toca "Forzar asignación" en el aviso rojo.'
                 ], false);
             }
             syncRedMobileButtonsPlacement();
