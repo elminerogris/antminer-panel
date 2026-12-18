@@ -2747,12 +2747,7 @@
                 }
                 if (meta.amb && meta.amb > 0) {
                     const lblAmb = esMineroHydro ? 'Agua Entrada' : 'Entrada/Amb';
-                    let extraHydro = '';
-                    if (esMineroHydro && meta.tempMin > 0) {
-                        const dA = Math.max(0, meta.tempMin - meta.amb);
-                        extraHydro = ` <span style="color:${dA >= 12 ? '#ffb300' : '#00e676'};">(ΔT ${dA}°C)</span>`;
-                    }
-                    html += `<div class="${clsRow('tamb')}"><span class="tt-box" style="background:#00e676;"></span>${ttRowIcon('tamb')} ${lblAmb}: <b translate="no">${meta.amb}°C</b>${extraHydro}${flechaFocus('tamb')}</div>`;
+                    html += `<div class="${clsRow('tamb')}"><span class="tt-box" style="background:#00e676;"></span>${ttRowIcon('tamb')} ${lblAmb}: <b translate="no">${meta.amb}°C</b>${flechaFocus('tamb')}</div>`;
                 }
                 if (visibilidadCurvas['sensacion'] !== false && meta.sensacion !== null && meta.sensacion !== undefined) {
                     html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>${ttRowIcon('sensacion')} Sensación: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;

@@ -966,7 +966,7 @@
                             </svg>
                         </span>
                         <span class="cp-quick-lbl">Contraseña:</span>
-                        <input type="text" id="cp_quick_pass" class="cp-input cp-quick-pass-inp" value="123" oninput="sincronizarPasswordsGlobal(this.value)">
+                        <input type="text" id="cp_quick_pass" class="cp-input cp-quick-pass-inp" value="x" oninput="sincronizarPasswordsGlobal(this.value)">
                     </div>
                     <button type="button" id="cpBtnToggleAutoNum" class="cp-toggle-autonum on" onclick="toggleAutoNumerar()" title="Prender / Apagar autonumeración">
                         <span class="cp-autonum-led"></span>
@@ -1021,32 +1021,37 @@
     let _scrollTopFondo = 0;
     let _oldViewportContent = '';
 
-    // Presets oficiales sin Binance
+    // Presets oficiales verificados (sin Binance)
     const _CP_PRESETS = {
         viabtc: {
             s1: "stratum+tcp://btc.viabtc.io:3333",
             s2: "stratum+tcp://btc.viabtc.io:443",
-            s3: "stratum+tcp://btc.viabtc.io:25"
+            s3: "stratum+tcp://btc.viabtc.io:25",
+            pass: "x"
         },
         braiins: {
             s1: "stratum+tcp://stratum.braiins.com:3333",
-            s2: "stratum+tcp://stratum.braiins.com:443",
-            s3: "stratum+tcp://stratum.braiins.com:80"
+            s2: "stratum+tcp://us-east.stratum.braiins.com:3333",
+            s3: "stratum+ssl://stratum.braiins.com:3443",
+            pass: "x"
         },
         f2pool: {
-            s1: "stratum+tcp://btc.f2pool.com:3333",
-            s2: "stratum+tcp://btc.f2pool.com:13333",
-            s3: "stratum+tcp://btc.f2pool.com:25"
+            s1: "stratum+tcp://btc.f2pool.com:1314",
+            s2: "stratum+tcp://btc.f2pool.com:3333",
+            s3: "stratum+tcp://btc.f2pool.com:25",
+            pass: "x"
         },
         nicehash: {
             s1: "stratum+tcp://sha256asicboost.auto.nicehash.com:9200",
-            s2: "stratum+tcp://sha256.auto.nicehash.com:9200",
-            s3: "stratum+tcp://sha256.eu.nicehash.com:3334"
+            s2: "stratum+tcp://sha256asicboost.auto.nicehash.com:9200#xnsub",
+            s3: "stratum+ssl://sha256asicboost.auto.nicehash.com:443",
+            pass: "x"
         },
         antpool: {
-            s1: "stratum+tcp://stratum.antpool.com:3333",
-            s2: "stratum+tcp://stratum.antpool.com:443",
-            s3: "stratum+tcp://stratum.antpool.com:25"
+            s1: "stratum+tcp://ss.antpool.com:3333",
+            s2: "stratum+tcp://ss.antpool.com:443",
+            s3: "stratum+tcp://ss.antpool.com:25",
+            pass: "123"
         }
     };
 
@@ -1195,6 +1200,15 @@
                     if (d.pool1) document.getElementById('cp_stratum1').value = d.pool1;
                     if (d.pool2) document.getElementById('cp_stratum2').value = d.pool2;
                     if (d.pool3) document.getElementById('cp_stratum3').value = d.pool3;
+                    if (d.pool1) {
+                        const lp = String(d.pool1).toLowerCase();
+                        const matchK = Object.keys(_CP_PRESETS).find(k => lp.includes(k));
+                        document.querySelectorAll('.cp-preset-btn').forEach(b => b.classList.remove('active'));
+                        if (matchK) {
+                            const autoBtn = document.querySelector(`.cp-preset-btn[onclick*="${matchK}"]`);
+                            if (autoBtn) autoBtn.classList.add('active');
+                        }
+                    }
                     if (d.worker1) {
                         document.getElementById('cp_quick_worker').value = d.worker1;
                         if (_autoNumerarActivo) generarSecuenciaWorkersAuto();
@@ -1292,6 +1306,18 @@
         document.getElementById('cp_stratum2').value = p.s2;
         document.getElementById('cp_stratum3').value = p.s3;
 
+        const qPassEl = document.getElementById('cp_quick_pass');
+        const curPass = (qPassEl?.value || '').trim();
+        if (qPassEl && (!curPass || curPass === '123' || curPass === 'x')) {
+            qPassEl.value = p.pass || 'x';
+            document.querySelectorAll('.cp-row-pass').forEach(inp => {
+                const v = (inp.value || '').trim();
+                if (!v || v === '123' || v === 'x' || _autoNumerarActivo) {
+                    inp.value = qPassEl.value;
+                }
+            });
+        }
+
         document.querySelectorAll('.cp-preset-btn').forEach(b => b.classList.remove('active'));
         if (btnEl) btnEl.classList.add('active');
         else {
@@ -1308,7 +1334,7 @@
         if (!container) return;
         container.innerHTML = '';
 
-        const defPass = document.getElementById('cp_quick_pass')?.value || '123';
+        const defPass = document.getElementById('cp_quick_pass')?.value || 'x';
         const baseWorker = document.getElementById('cp_quick_worker')?.value.trim() || 'ElMineroGris.001';
 
         _cpContext.asics.forEach((asic, idx) => {

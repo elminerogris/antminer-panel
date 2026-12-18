@@ -1088,8 +1088,8 @@
         },
         'col_pass': {
             titulo: '🔑 Contraseña del Pool',
-            desc: 'Por estándar casi todos los pools usan "123" o "x". NO pongas aquí la contraseña real de tu cuenta web ni de tu correo.',
-            rango: 'Estándar: 123 o x'
+            desc: 'Por estándar ViaBTC, NiceHash, F2Pool y Braiins usan "x", mientras que AntPool usa "123". Se asigna automáticamente al elegir plantilla.',
+            rango: 'Estándar: x (o 123 en AntPool)'
         },
         'col_estado': {
             titulo: '📶 Estado de Conexión',
@@ -1116,8 +1116,8 @@
         ],
         'nicehash': [
             'stratum+tcp://sha256asicboost.auto.nicehash.com:9200',
-            'stratum+tcp://sha256asicboost.usa-east.nicehash.com:3368',
-            'stratum+tcp://sha256asicboost.eu-west.nicehash.com:3368'
+            'stratum+tcp://sha256asicboost.auto.nicehash.com:9200#xnsub',
+            'stratum+ssl://sha256asicboost.auto.nicehash.com:443'
         ],
         'f2pool': [
             'stratum+tcp://btc.f2pool.com:1314',
@@ -1132,8 +1132,16 @@
         'braiins': [
             'stratum+tcp://stratum.braiins.com:3333',
             'stratum+tcp://us-east.stratum.braiins.com:3333',
-            'stratum+tcp://stratum.braiins.com:443'
+            'stratum+ssl://stratum.braiins.com:3443'
         ]
+    };
+
+    const PASS_OFICIAL_POOL = {
+        'viabtc': 'x',
+        'nicehash': 'x',
+        'f2pool': 'x',
+        'antpool': '123',
+        'braiins': 'x'
     };
 
     function detectarPresetDesdeUrl(urlStr) {
@@ -1255,17 +1263,30 @@
         evaluarEstadoPoolsDirty();
     }
 
-    function asegurarPasswordsPools() {
+    function asegurarPasswordsPools(nombrePreset) {
+        const presetActual = nombrePreset || detectarPresetDesdeUrl(document.getElementById('url_1')?.value || '');
+        const passOficial = PASS_OFICIAL_POOL[presetActual] || 'x';
+        const presetBaseline = baselinePoolsSnapshot ? detectarPresetDesdeUrl(baselinePoolsSnapshot.url_1 || '') : '';
+        const esRetornoABaseline = Boolean(presetBaseline && presetActual && presetBaseline === presetActual);
+
         const p1 = document.getElementById('pass_1');
         const p2 = document.getElementById('pass_2');
         const p3 = document.getElementById('pass_3');
-        const pBase = (p1?.value || '').trim() || (p2?.value || '').trim() || '123';
-        [p1, p2, p3].forEach(el => {
+        const pBaseCustom = [p1, p2, p3]
+            .map(el => (el?.value || '').trim())
+            .find(v => v && v !== '123' && v !== 'x');
+
+        [p1, p2, p3].forEach((el, idx) => {
             if (!el) return;
-            if (!el.value.trim() || autoSyncWorkersActivo) {
-                if (el.value !== pBase) {
-                    el.value = pBase;
-                }
+            const cur = (el.value || '').trim();
+            const esPlaceholder = (!cur || cur === '123' || cur === 'x');
+            if (esRetornoABaseline && esPlaceholder && baselinePoolsSnapshot) {
+                const orig = baselinePoolsSnapshot['pass_' + (idx + 1)] || passOficial;
+                el.value = orig;
+            } else if (esPlaceholder) {
+                el.value = pBaseCustom || passOficial;
+            } else if (autoSyncWorkersActivo && pBaseCustom) {
+                el.value = pBaseCustom;
             }
         });
         evaluarEstadoPoolsDirty();
@@ -1292,7 +1313,7 @@
         if (w1 && w1.value) {
             sincronizarWorker(w1.value);
         }
-        asegurarPasswordsPools();
+        asegurarPasswordsPools(nombrePreset);
         evaluarEstadoPoolsDirty();
         actualizarPlantillaActiva();
     }
@@ -1336,15 +1357,18 @@
             return;
         }
 
+        const presetActivoSave = detectarPresetDesdeUrl(elU1.value);
+        const defPassSave = PASS_OFICIAL_POOL[presetActivoSave] || 'x';
+
         let u1 = encodeURIComponent(elU1.value);
         let w1 = encodeURIComponent(document.getElementById('user_1').value.replace(/\s+/g, '').trim());
-        let p1 = encodeURIComponent(document.getElementById('pass_1').value.trim() || '123');
+        let p1 = encodeURIComponent(document.getElementById('pass_1').value.trim() || defPassSave);
         let u2 = encodeURIComponent(elU2.value);
         let w2 = encodeURIComponent(document.getElementById('user_2').value.replace(/\s+/g, '').trim());
-        let p2 = encodeURIComponent(document.getElementById('pass_2').value.trim() || '123');
+        let p2 = encodeURIComponent(document.getElementById('pass_2').value.trim() || defPassSave);
         let u3 = encodeURIComponent(elU3.value);
         let w3 = encodeURIComponent(document.getElementById('user_3').value.replace(/\s+/g, '').trim());
-        let p3 = encodeURIComponent(document.getElementById('pass_3').value.trim() || '123');
+        let p3 = encodeURIComponent(document.getElementById('pass_3').value.trim() || defPassSave);
 
         if (confirm('¿Guardar y aplicar la configuración de Pools en el minero?')) {
             const btns = document.querySelectorAll('.btn-guardar-pools');

@@ -741,6 +741,7 @@
         <div class="modal-presets-row">
             <span style="color:var(--text-muted); font-weight:700;">Plantillas BTC:</span>
             <span class="modal-preset-pill" onclick="aplicarPresetMasivo('viabtc')">ViaBTC</span>
+            <span class="modal-preset-pill" onclick="aplicarPresetMasivo('nicehash')">NiceHash</span>
             <span class="modal-preset-pill" onclick="aplicarPresetMasivo('f2pool')">F2Pool</span>
             <span class="modal-preset-pill" onclick="aplicarPresetMasivo('braiins')">Braiins</span>
             <span class="modal-preset-pill" onclick="aplicarPresetMasivo('antpool')">AntPool</span>
@@ -766,19 +767,19 @@
             <div style="font-weight:700; color:#60a5fa;">P1</div>
             <input type="text" id="bp_u1" class="input-modal" placeholder="stratum+tcp://btc.viabtc.io:3333" translate="no">
             <input type="text" id="bp_w1" class="input-modal" placeholder="tu_cuenta" oninput="sincronizarBulkWorkers(this.value)" translate="no">
-            <input type="text" id="bp_p1" class="input-modal" value="123" oninput="sincronizarBulkPass(this.value)" translate="no">
+            <input type="text" id="bp_p1" class="input-modal" value="x" oninput="sincronizarBulkPass(this.value)" translate="no">
         </div>
         <div class="pool-grid-form">
             <div style="font-weight:700; color:var(--text-muted);">P2</div>
             <input type="text" id="bp_u2" class="input-modal" placeholder="stratum+tcp://btc.viabtc.io:443" translate="no">
             <input type="text" id="bp_w2" class="input-modal" placeholder="tu_cuenta" translate="no">
-            <input type="text" id="bp_p2" class="input-modal" value="123" translate="no">
+            <input type="text" id="bp_p2" class="input-modal" value="x" translate="no">
         </div>
         <div class="pool-grid-form">
             <div style="font-weight:700; color:var(--text-muted);">P3</div>
             <input type="text" id="bp_u3" class="input-modal" placeholder="stratum+tcp://btc.viabtc.io:25" translate="no">
             <input type="text" id="bp_w3" class="input-modal" placeholder="tu_cuenta" translate="no">
-            <input type="text" id="bp_p3" class="input-modal" value="123" translate="no">
+            <input type="text" id="bp_p3" class="input-modal" value="x" translate="no">
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
@@ -1164,11 +1165,13 @@
 
     const PLANTILLAS_MASIVAS_BTC = {
         'viabtc': ['stratum+tcp://btc.viabtc.io:3333', 'stratum+tcp://btc.viabtc.io:443', 'stratum+tcp://btc.viabtc.io:25'],
+        'nicehash': ['stratum+tcp://sha256asicboost.auto.nicehash.com:9200', 'stratum+tcp://sha256asicboost.auto.nicehash.com:9200#xnsub', 'stratum+ssl://sha256asicboost.auto.nicehash.com:443'],
         'f2pool': ['stratum+tcp://btc.f2pool.com:1314', 'stratum+tcp://btc.f2pool.com:3333', 'stratum+tcp://btc.f2pool.com:25'],
-        'braiins': ['stratum+tcp://stratum.braiins.com:3333', 'stratum+tcp://us-east.stratum.braiins.com:3333', 'stratum+tcp://stratum.braiins.com:443'],
+        'braiins': ['stratum+tcp://stratum.braiins.com:3333', 'stratum+tcp://us-east.stratum.braiins.com:3333', 'stratum+ssl://stratum.braiins.com:3443'],
         'antpool': ['stratum+tcp://ss.antpool.com:3333', 'stratum+tcp://ss.antpool.com:443', 'stratum+tcp://ss.antpool.com:25'],
         'luxor': ['stratum+tcp://btc.global.luxor.tech:700', 'stratum+tcp://btc.global.luxor.tech:443', 'stratum+tcp://btc.global.luxor.tech:3333']
     };
+    const PASS_MASIVO_POOL = { 'viabtc': 'x', 'nicehash': 'x', 'f2pool': 'x', 'braiins': 'x', 'antpool': '123', 'luxor': '123' };
 
     const FLEET_TOOLTIPS = {
         'kpi_hashrate': { t: 'Hashrate de la Flota', d: 'Potencia total combinada de todos tus mineros que están trabajando ahora mismo.', r: 'Clic para mostrar todos los equipos sin filtro' },
@@ -1715,6 +1718,14 @@
         document.getElementById('bp_u1').value = urls[0];
         document.getElementById('bp_u2').value = urls[1];
         document.getElementById('bp_u3').value = urls[2];
+        const passOficial = PASS_MASIVO_POOL[nombre] || 'x';
+        ['bp_p1', 'bp_p2', 'bp_p3'].forEach(id => {
+            const el = document.getElementById(id);
+            const cur = (el?.value || '').trim();
+            if (el && (!cur || cur === '123' || cur === 'x')) {
+                el.value = passOficial;
+            }
+        });
     }
 
     function cerrarModalPools() {
@@ -1770,16 +1781,22 @@
         if (filas.length === 0) return;
 
         let u1 = normalizarStratumMasivo(document.getElementById('bp_u1').value);
+        const pDefMasivo = (() => {
+            const s = (u1 || '').toLowerCase();
+            if (s.includes('antpool') || s.includes('luxor')) return '123';
+            return 'x';
+        })();
+
         let b1 = document.getElementById('bp_w1').value.trim();
-        let p1 = document.getElementById('bp_p1').value.trim() || '123';
+        let p1 = document.getElementById('bp_p1').value.trim() || pDefMasivo;
 
         let u2 = normalizarStratumMasivo(document.getElementById('bp_u2').value);
         let b2 = document.getElementById('bp_w2').value.trim();
-        let p2 = document.getElementById('bp_p2').value.trim() || '123';
+        let p2 = document.getElementById('bp_p2').value.trim() || pDefMasivo;
 
         let u3 = normalizarStratumMasivo(document.getElementById('bp_u3').value);
         let b3 = document.getElementById('bp_w3').value.trim();
-        let p3 = document.getElementById('bp_p3').value.trim() || '123';
+        let p3 = document.getElementById('bp_p3').value.trim() || pDefMasivo;
 
         if (!u1) {
             mostrarToastFlota('El Pool #1 no puede estar vacío.', true);
