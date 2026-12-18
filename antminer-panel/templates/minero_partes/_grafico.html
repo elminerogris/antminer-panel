@@ -2147,6 +2147,7 @@
                 }
                 updateChart(rangoActual, true);
                 construirLeyendasPildora();
+                preRegistrarTraduccionesGrafico();
             }
         } catch (err) {
             console.log("Clima de la granja no disponible:", err);
@@ -2708,7 +2709,7 @@
         }
 
         const focusId = detectarCurvaEnfocada(chart, tooltip.dataPoints);
-        const renderKey = tsSegundos + '|' + (focusId || '') + '|' + ((lineasCongeladas || tooltipFijado) ? 'pin' : 'no');
+        const renderKey = tsSegundos + '|' + (focusId || '') + '|' + ((lineasCongeladas || tooltipFijado) ? 'pin' : 'no') + '|' + (window._emgTrRev || 0);
 
         function clsRow(ids) {
             if (!focusId) return 'tt-row';
@@ -4032,6 +4033,7 @@
             construirLeyendasPildora();
             actualizarControlesZoomYScroll(chartInstance);
         }
+        preRegistrarTraduccionesGrafico();
     }
 
     async function actualizarGraficoEnVivoJSON(forzar = false) {

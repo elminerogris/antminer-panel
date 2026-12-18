@@ -152,8 +152,7 @@
         html, body { top: 0px !important; }
         font { background-color: transparent !important; box-shadow: none !important; }
         .goog-text-highlight { background: transparent !important; box-shadow: none !important; }
-        #google_translate_element,
-        #emgI18nBank {
+        #google_translate_element {
             position: fixed !important;
             left: -9999px !important;
             top: -9999px !important;
@@ -162,6 +161,30 @@
             overflow: hidden !important;
             opacity: 0 !important;
             pointer-events: none !important;
+        }
+        #emgI18nBank {
+            position: fixed !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 240px !important;
+            height: 16px !important;
+            overflow: visible !important;
+            opacity: 0.001 !important;
+            z-index: -1 !important;
+            pointer-events: none !important;
+            user-select: none !important;
+        }
+        #emgI18nBank .emg-tr-item {
+            position: fixed !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 240px !important;
+            min-height: 14px !important;
+            font-size: 12px !important;
+            line-height: 14px !important;
+            opacity: 0.001 !important;
+            pointer-events: none !important;
+            white-space: normal !important;
         }
         [translate="no"], .notranslate, input, code, pre,
         .kpi-val-main, .hydro-temps-stack, .ip-pill-top,
@@ -1039,7 +1062,7 @@
 </head>
 <body>
     <div id="google_translate_element"></div>
-    <div id="emgI18nBank" aria-hidden="true"></div>
+    <div id="emgI18nBank"></div>
     <div id="layoutToast" class="layout-toast" translate="no"></div>
     <div id="emgSaveTooltip" class="emg-save-tooltip"></div>
     <div class="overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
@@ -1431,9 +1454,13 @@
         ];
 
         const _emgBankMap = new Map();
+        const _emgMemTrCache = Object.create(null);
         let _emgBankObs = null;
         let _emgHtmlClassObs = null;
         let _emgBankNotifyTimer = null;
+        let _emgDiskSaveTimer = null;
+        let _emgActiveTargetLang = 'es';
+        window._emgTrRev = 0;
 
         function _emgLimpiarFontTags(htmlStr) {
             return String(htmlStr || '').replace(/<\/?font[^>]*>/gi, '');
@@ -1447,12 +1474,97 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function _emgGetActiveLang() {
+            if (_emgActiveTargetLang && _emgActiveTargetLang !== 'es') {
+                return _emgActiveTargetLang;
+            }
+            const combo = document.querySelector('.goog-te-combo');
+            if (combo && combo.value && combo.value !== 'es') return combo.value;
+            const hLang = (document.documentElement.getAttribute('lang') || '').trim();
+            if (hLang && hLang !== 'es' && !hLang.startsWith('es-') && hLang !== 'auto') {
+                return hLang;
+            }
+            try {
+                const saved = localStorage.getItem('emg_lang');
+                if (saved && saved !== 'es') return saved;
+            } catch (e) {}
+            return 'es';
+        }
+
+        function _emgLangMismatch(targetLang) {
+            const hLang = (document.documentElement.getAttribute('lang') || '').trim().toLowerCase();
+            if (!hLang || hLang === 'es' || hLang === 'es-419' || hLang === 'auto') return false;
+            const tBase = String(targetLang || '').toLowerCase().split('-')[0];
+            const hBase = hLang.split('-')[0];
+            return Boolean(tBase && hBase && tBase !== hBase);
+        }
+
+        function _emgLoadDiskCache(lang) {
+            if (!lang || lang === 'es') return null;
+            if (_emgMemTrCache[lang]) return _emgMemTrCache[lang];
+            try {
+                const raw = localStorage.getItem('emg_i18n_v1_' + lang);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        _emgMemTrCache[lang] = parsed;
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
+            _emgMemTrCache[lang] = Object.create(null);
+            return _emgMemTrCache[lang];
+        }
+
+        function _emgPersistDiskCache(lang, cacheObj) {
+            if (!lang || lang === 'es' || !cacheObj) return;
+            if (_emgDiskSaveTimer) clearTimeout(_emgDiskSaveTimer);
+            _emgDiskSaveTimer = setTimeout(() => {
+                try {
+                    const keys = Object.keys(cacheObj);
+                    if (keys.length > 450) {
+                        for (let i = 0; i < keys.length - 400; i++) delete cacheObj[keys[i]];
+                    }
+                    localStorage.setItem('emg_i18n_v1_' + lang, JSON.stringify(cacheObj));
+                } catch (e) {}
+            }, 140);
+        }
+
+        function _emgSyncBankToCache() {
+            const yaTrad = document.documentElement.classList.contains('translated-ltr')
+                || document.documentElement.classList.contains('translated-rtl');
+            if (!yaTrad) return;
+            const lang = _emgGetActiveLang();
+            if (!lang || lang === 'es' || _emgLangMismatch(lang)) return;
+            const cache = _emgLoadDiskCache(lang);
+            if (!cache) return;
+            let dirty = false;
+            for (const [key, entry] of _emgBankMap.entries()) {
+                if (!entry || !entry.el) continue;
+                const rawOut = entry.isHtml
+                    ? _emgLimpiarFontTags(entry.el.innerHTML).trim()
+                    : (entry.el.textContent || '').trim();
+                if (rawOut && rawOut !== entry.es && cache[key] !== rawOut) {
+                    cache[key] = rawOut;
+                    dirty = true;
+                }
+            }
+            if (dirty) _emgPersistDiskCache(lang, cache);
+        }
+
         function _emgScheduleLangTranslatedEvent() {
             if (_emgBankNotifyTimer) clearTimeout(_emgBankNotifyTimer);
             _emgBankNotifyTimer = setTimeout(() => {
+                _emgSyncBankToCache();
+                window._emgTrRev = (window._emgTrRev || 0) + 1;
                 actualizarUILive(true);
                 window.dispatchEvent(new CustomEvent('emg:lang-translated'));
             }, 90);
+        }
+
+        function _emgProgramarResyncsIdioma() {
+            setTimeout(_emgScheduleLangTranslatedEvent, 700);
+            setTimeout(_emgScheduleLangTranslatedEvent, 1600);
         }
 
         function _emgEnsureBankObserver() {
@@ -1463,7 +1575,7 @@
             }
             if (!_emgHtmlClassObs && typeof MutationObserver !== 'undefined') {
                 _emgHtmlClassObs = new MutationObserver(_emgScheduleLangTranslatedEvent);
-                _emgHtmlClassObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+                _emgHtmlClassObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'lang'] });
             }
         }
 
@@ -1477,7 +1589,8 @@
                 const s = String(raw);
                 const key = (isHtml ? 'H:' : 'T:') + s;
                 if (_emgBankMap.has(key)) continue;
-                const sp = document.createElement('span');
+                const sp = document.createElement('div');
+                sp.className = 'emg-tr-item';
                 if (isHtml) sp.innerHTML = s;
                 else sp.textContent = s;
                 bank.appendChild(sp);
@@ -1494,14 +1607,29 @@
                 window.emgRegTr(s, isHtml);
                 entry = _emgBankMap.get(key);
             }
+            const lang = _emgGetActiveLang();
             const yaTrad = document.documentElement.classList.contains('translated-ltr')
                 || document.documentElement.classList.contains('translated-rtl');
-            if (!yaTrad) return s;
-            if (!entry || !entry.el) return s;
-            const out = isHtml
-                ? _emgLimpiarFontTags(entry.el.innerHTML).trim()
-                : (entry.el.textContent || '').trim();
-            return out || s;
+            if (lang === 'es' && !yaTrad) return s;
+
+            if (yaTrad && entry && entry.el && !_emgLangMismatch(lang)) {
+                const out = isHtml
+                    ? _emgLimpiarFontTags(entry.el.innerHTML).trim()
+                    : (entry.el.textContent || '').trim();
+                if (out && out !== s) {
+                    const cache = _emgLoadDiskCache(lang);
+                    if (cache && cache[key] !== out) {
+                        cache[key] = out;
+                        _emgPersistDiskCache(lang, cache);
+                    }
+                    return out;
+                }
+            }
+            if (lang && lang !== 'es') {
+                const cache = _emgLoadDiskCache(lang);
+                if (cache && cache[key]) return cache[key];
+            }
+            return s;
         };
 
         window.emgHtmlTr = function(esTxt, isHtml = false) {
@@ -1541,12 +1669,14 @@
             const combo = document.querySelector(".goog-te-combo");
             if (!combo || !combo.options || combo.options.length < 2) return false;
             const val = target || '';
+            _emgActiveTargetLang = val || 'es';
             const yaTrad = document.documentElement.classList.contains('translated-ltr')
                 || document.documentElement.classList.contains('translated-rtl');
             if (combo.value !== val || (val && val !== 'es' && !yaTrad)) {
                 combo.value = val;
                 combo.dispatchEvent(new Event("change", { bubbles: true }));
             }
+            _emgProgramarResyncsIdioma();
             return true;
         }
 
@@ -1686,6 +1816,7 @@
 
         function cambiarIdioma(lang) {
             const target = lang || 'es';
+            _emgActiveTargetLang = target;
             try { localStorage.setItem('emg_lang', target); } catch(e) {}
             _sincronizarSelectoresIdioma(target);
             _setGoogTransCookie(target);
@@ -1699,11 +1830,13 @@
                     _marcarIdiomaTranslating(true);
                     _restaurarEspanolRapido();
                 }
+                _emgScheduleLangTranslatedEvent();
                 return;
             }
 
             _marcarIdiomaTranslating(true);
             _emgPendingLang = target;
+            _emgScheduleLangTranslatedEvent();
             if (_aplicarEnComboGT(target)) {
                 _emgPendingLang = null;
                 return;
@@ -1749,12 +1882,14 @@
 
         function aplicarIdiomaInicial() {
             const activo = detectarIdiomaAutomatico() || 'es';
+            _emgActiveTargetLang = activo;
             renderizarMenuIdiomas(activo);
             _sincronizarSelectoresIdioma(activo);
             _setGoogTransCookie(activo);
 
             if (activo !== 'es') {
                 _emgPendingLang = activo;
+                _emgScheduleLangTranslatedEvent();
                 if (_aplicarEnComboGT(activo)) {
                     _emgPendingLang = null;
                     return;

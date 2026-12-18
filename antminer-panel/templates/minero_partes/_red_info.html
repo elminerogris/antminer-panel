@@ -1440,6 +1440,8 @@
                 });
             }
             document.querySelectorAll('[data-net-tt]').forEach(el => {
+                if (el.dataset.netTtBound === '1') return;
+                el.dataset.netTtBound = '1';
                 const key = el.getAttribute('data-net-tt');
                 const info = INFO_TOOLTIPS_NET[key];
                 if (!info) return;
