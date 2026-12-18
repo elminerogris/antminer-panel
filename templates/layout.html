@@ -1384,12 +1384,13 @@
                 });
         }
 
-        const EMG_IDIOMAS_TOP15 = [
+        const EMG_IDIOMAS_TOP16 = [
             { code: 'es', iso: 'ES', name: 'Español' },
             { code: 'en', iso: 'EN', name: 'English' },
             { code: 'zh-CN', iso: 'ZH', name: '简体中文' },
             { code: 'ru', iso: 'RU', name: 'Русский' },
             { code: 'kk', iso: 'KK', name: 'Қазақша' },
+            { code: 'am', iso: 'AM', name: 'አማርኛ' },
             { code: 'ar', iso: 'AR', name: 'العربية' },
             { code: 'pt', iso: 'PT', name: 'Português' },
             { code: 'fr', iso: 'FR', name: 'Français' },
@@ -1405,7 +1406,7 @@
         function googleTranslateElementInit() {
             new google.translate.TranslateElement({
                 pageLanguage: 'es',
-                includedLanguages: EMG_IDIOMAS_TOP15.map(x => x.code).join(','),
+                includedLanguages: EMG_IDIOMAS_TOP16.map(x => x.code).join(','),
                 autoDisplay: false
             }, 'google_translate_element');
         }
@@ -1431,7 +1432,7 @@
         function _sincronizarSelectoresIdioma(lang) {
             const activeCode = lang || 'es';
             const badge = document.getElementById('langPickerBadge');
-            const found = EMG_IDIOMAS_TOP15.find(x => x.code === activeCode) || EMG_IDIOMAS_TOP15[0];
+            const found = EMG_IDIOMAS_TOP16.find(x => x.code === activeCode) || EMG_IDIOMAS_TOP16[0];
             if (badge && found) badge.textContent = found.iso;
             document.querySelectorAll('#langPopoverGrid .lang-opt-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.getAttribute('data-lang') === activeCode);
@@ -1441,7 +1442,7 @@
         function renderizarMenuIdiomas(activeCode) {
             const grid = document.getElementById('langPopoverGrid');
             if (!grid) return;
-            grid.innerHTML = EMG_IDIOMAS_TOP15.map(it => {
+            grid.innerHTML = EMG_IDIOMAS_TOP16.map(it => {
                 const cls = (it.code === (activeCode || 'es')) ? 'lang-opt-btn active' : 'lang-opt-btn';
                 return `<button type="button" class="${cls}" data-lang="${it.code}" onclick="seleccionarIdiomaPopover('${it.code}')">
                     <span class="lang-opt-left">
@@ -1543,7 +1544,7 @@
             const navList = (navigator.languages && navigator.languages.length) ? Array.from(navigator.languages) : [navigator.language || navigator.userLanguage || 'es'];
             const mapeo = {
                 'en': 'en', 'zh': 'zh-CN', 'hi': 'hi', 'ar': 'ar',
-                'pt': 'pt', 'ru': 'ru', 'kk': 'kk', 'fr': 'fr',
+                'pt': 'pt', 'ru': 'ru', 'kk': 'kk', 'am': 'am', 'fr': 'fr',
                 'de': 'de', 'id': 'id', 'ms': 'ms', 'tr': 'tr',
                 'vi': 'vi', 'ja': 'ja'
             };

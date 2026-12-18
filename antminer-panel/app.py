@@ -519,6 +519,7 @@ def inyectar_globales():
         'CN': 'zh-CN', 'HK': 'zh-CN', 'TW': 'zh-CN', 'MO': 'zh-CN', 'SG': 'zh-CN',
         'RU': 'ru', 'BY': 'ru', 'KG': 'ru', 'AM': 'ru', 'GE': 'ru',
         'KZ': 'kk',
+        'ET': 'am',
         'AE': 'ar', 'SA': 'ar', 'OM': 'ar', 'QA': 'ar', 'KW': 'ar', 'BH': 'ar', 'EG': 'ar', 'JO': 'ar', 'MA': 'ar', 'IQ': 'ar',
         'BR': 'pt', 'PT': 'pt', 'AO': 'pt', 'MZ': 'pt',
         'FR': 'fr', 'BE': 'fr', 'SN': 'fr', 'CI': 'fr', 'CM': 'fr',
