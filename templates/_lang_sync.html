@@ -1,6 +1,8 @@
 <link rel="dns-prefetch" href="//translate.googleapis.com">
 <link rel="preconnect" href="https://translate.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://translate-pa.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://translate.google.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <div id="google_translate_element" class="emg-gt-offscreen"></div>
 <style>
     .emg-gt-offscreen {
@@ -297,7 +299,9 @@
     function _aplicarComboStandalone(target) {
         const c = document.querySelector('.goog-te-combo');
         if (!c || !c.options || c.options.length < 2) return false;
-        if (c.value !== target) {
+        const yaTrad = document.documentElement.classList.contains('translated-ltr')
+            || document.documentElement.classList.contains('translated-rtl');
+        if (c.value !== target || (target && target !== 'es' && !yaTrad)) {
             c.value = target;
             c.dispatchEvent(new Event('change', { bubbles: true }));
         }
@@ -358,7 +362,6 @@
         if (sel) sel.value = target;
         _actualizarUIStandaloneLang(target);
         _syncStandaloneLangCookie(target);
-        document.documentElement.lang = target;
 
         const menu = document.getElementById('emgStandaloneLangMenu');
         if (menu) menu.style.display = 'none';

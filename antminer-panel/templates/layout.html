@@ -14,7 +14,9 @@
     <title>El Minero Gris</title>
     <link rel="dns-prefetch" href="//translate.googleapis.com">
     <link rel="preconnect" href="https://translate.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://translate-pa.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://translate.google.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <script>
         (function() {
             try {
@@ -57,7 +59,6 @@
             } catch(e) {}
         })();
     </script>
-    <script async type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
     <style>
         :root[data-theme="dark"] {
             --bg-body: #0d0f17;
@@ -1454,7 +1455,9 @@
             const combo = document.querySelector(".goog-te-combo");
             if (!combo || !combo.options || combo.options.length < 2) return false;
             const val = target || '';
-            if (combo.value !== val) {
+            const yaTrad = document.documentElement.classList.contains('translated-ltr')
+                || document.documentElement.classList.contains('translated-rtl');
+            if (combo.value !== val || (val && val !== 'es' && !yaTrad)) {
                 combo.value = val;
                 combo.dispatchEvent(new Event("change", { bubbles: true }));
             }
@@ -1600,7 +1603,6 @@
             try { localStorage.setItem('emg_lang', target); } catch(e) {}
             _sincronizarSelectoresIdioma(target);
             _setGoogTransCookie(target);
-            document.documentElement.lang = target;
 
             const estabaTraducido = document.documentElement.classList.contains('translated-ltr')
                 || document.documentElement.classList.contains('translated-rtl');
@@ -2187,6 +2189,7 @@
             }
         });
     </script>
+    <script async type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 {% include "_nav_movil.html" %}
 </body>
 </html>
