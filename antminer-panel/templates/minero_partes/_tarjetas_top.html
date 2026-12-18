@@ -986,7 +986,7 @@
                     <!-- Modo Vista: Nombre y botón Editar -->
                     <div id="nombreVistaWrap" class="nombre-inline-box">
                         <h1 class="miner-name-h1" id="nombreTexto" translate="no" onclick="activarEdicionNombreInline()" style="cursor:pointer;" title="Clic para renombrar">{{ nombre }}</h1>
-                        <button type="button" class="btn-edit-name-pro" data-top-tt="btn_editar_nombre" onclick="activarEdicionNombreInline()" title="Editar nombre de este minero" aria-label="Editar nombre">
+                        <button type="button" class="btn-edit-name-pro" data-top-tt="btn_editar_nombre" onclick="activarEdicionNombreInline()" aria-label="Editar nombre">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M12 20h9"></path>
                                 <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
@@ -1005,7 +1005,7 @@
 
                 <div class="hdr-right-ip-online">
                     <!-- Dirección IP y botón copiar -->
-                    <span class="meta-pill-tag ip-pill-top">
+                    <span class="meta-pill-tag ip-pill-top" data-top-tt="ip_asic">
                         <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                         <span translate="no">{{ ip }}</span>
                         <button type="button" class="btn-copy-ip-top" onclick="copiarIpCabecera('{{ ip }}', this)" title="Copiar dirección IP">
@@ -1022,7 +1022,7 @@
             </div>
 
             <div class="hdr-row-model-web">
-                <span class="meta-pill-tag model-pill-top" translate="no" title="{{ modelo }}">
+                <span class="meta-pill-tag model-pill-top" data-top-tt="modelo_asic" translate="no">
                     <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
                     <span class="model-pill-txt">{{ modelo }}</span>
                 </span>
@@ -1031,17 +1031,17 @@
 
                 <div class="hdr-tunnel-web-wrap">
                     {% if tunel_activo %}
-                        <span class="tunnel-pill on" data-no-live-patch="1" title="Túnel WebSocket conectado en tiempo real">
+                        <span class="tunnel-pill on" data-top-tt="tunel_estado" data-no-live-patch="1">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                             <span>Túnel Activo</span>
                         </span>
                     {% else %}
-                        <span class="tunnel-pill off" data-no-live-patch="1" title="El agente de esta sede no tiene túnel WebSocket conectado">
+                        <span class="tunnel-pill off" data-top-tt="tunel_estado" data-no-live-patch="1">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                             <span>Sin Túnel</span>
                         </span>
                     {% endif %}
-                    <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open" data-no-live-patch="1">
+                    <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open" data-top-tt="abrir_web_local" data-no-live-patch="1">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                         <span>Abrir Web Local ↗</span>
                     </a>
@@ -1055,14 +1055,14 @@
 
             <!-- Acciones Rápidas de Hardware: Reiniciar, Formatear, Interruptor LED, Interruptor Reposo (movidas a esta fila) -->
             <div class="miner-header-actions">
-                <button type="button" class="btn-hdr-reboot" onclick="confirmarReinicioCabecera()" title="Reiniciar minero (Reboot)">
+                <button type="button" class="btn-hdr-reboot" data-top-tt="cmd_reiniciar" onclick="confirmarReinicioCabecera()">
                     <svg class="hdr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21.5 2v6h-6"></path>
                         <path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
                     </svg>
                     <span>Reiniciar</span>
                 </button>
-                <button type="button" class="btn-hdr-reset" onclick="confirmarFormateoCabecera()" title="Restablecer minero a valores de fábrica (Factory Reset)">
+                <button type="button" class="btn-hdr-reset" data-top-tt="cmd_formatear" onclick="confirmarFormateoCabecera()">
                     <svg class="hdr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                         <path d="M3 3v5h5"></path>
@@ -1072,7 +1072,7 @@
                     <span>Formatear</span>
                 </button>
 
-                <div class="hdr-switch-box" title="Localizar minero haciendo parpadear sus luces LED">
+                <div class="hdr-switch-box" data-top-tt="switch_led">
                     <svg class="hdr-switch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
                         <path d="M9 18h6"></path>
@@ -1085,7 +1085,7 @@
                     </label>
                 </div>
 
-                <div class="hdr-switch-box" title="Modo Reposo (Sleep): detiene el minado sin alertas de 0 TH">
+                <div class="hdr-switch-box" data-top-tt="switch_reposo">
                     <svg class="hdr-switch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
                     </svg>
@@ -1272,18 +1272,58 @@
     const INFO_TOOLTIPS_TOP = {
         'btn_volver': {
             titulo: '← Volver al Resumen General',
-            desc: 'Regresa al panel principal con la tabla completa de todos los mineros de la granja.',
+            desc: 'Regresa al panel principal con la lista de todos los mineros de tu granja.',
             rango: 'Atajo rápido de navegación'
         },
+        'ip_asic': {
+            titulo: '🌐 Dirección IP Local del Minero',
+            desc: 'Es el número único que identifica a este equipo dentro de tu red o router de internet (por ejemplo 192.168.0.14).',
+            rango: 'Úsala para reconocer el equipo en la red física'
+        },
         'badge_estado': {
-            titulo: '🟢 Estado de Enlace en Tiempo Real',
-            desc: 'Indica si el agente local se comunicó con el puerto 4028/HTTP del minero en los últimos 5 minutos.',
-            rango: 'En línea = Transmisión activa cada 25s'
+            titulo: '🟢 Estado de Conexión en Vivo',
+            desc: 'Muestra si el minero está encendido, en modo Reposo o sin respuesta. "EN LÍNEA" indica que envía datos reales cada pocos segundos.',
+            rango: 'Si sale SIN CONEXIÓN, revisa la corriente o el cable de red'
+        },
+        'modelo_asic': {
+            titulo: '🔲 Modelo del Equipo ASIC',
+            desc: 'Modelo de fábrica detectado automáticamente por el agente. Define su potencia máxima, consumo y tipo de refrigeración.',
+            rango: 'Detectado en tiempo real desde el firmware del ASIC'
+        },
+        'tunel_estado': {
+            titulo: '⚡ Estado del Túnel Remoto',
+            desc: 'Puente seguro entre el agente de tu granja y esta página. Cuando dice "Túnel Activo", puedes controlar el minero desde cualquier país sin abrir puertos en el router.',
+            rango: 'Requiere el Agente encendido en tu granja'
+        },
+        'abrir_web_local': {
+            titulo: '🌐 Abrir Portal Web del Minero',
+            desc: 'Abre el panel original del fabricante (Antminer, WhatsMiner, etc.) de forma remota y segura como si estuvieras conectado al mismo Wi-Fi.',
+            rango: 'Se abre en una pestaña nueva vía túnel seguro'
         },
         'btn_editar_nombre': {
-            titulo: '✏️ Personalizar Nombre o Ubicación',
-            desc: 'Permite asignar un alias personalizado al minero (ej: "Rack A-04" o "S19k Cliente Juan") para identificarlo rápido.',
-            rango: 'Se guarda en la base de datos de Render'
+            titulo: '✏️ Cambiar Nombre o Apodo',
+            desc: 'Ponle un nombre fácil de recordar a este equipo (por ejemplo "Rack A-01" o "Cliente Juan") para ubicarlo al instante.',
+            rango: 'Solo cambia cómo lo ves en el panel, no afecta el minado'
+        },
+        'cmd_reiniciar': {
+            titulo: '🔄 Reiniciar Minero (Reboot)',
+            desc: 'Apaga el sistema del equipo y lo vuelve a encender automáticamente (demora unos 2 minutos). Ideal si una placa bajó potencia o se congeló.',
+            rango: 'Seguro: NO borra tus pools ni tus configuraciones'
+        },
+        'cmd_formatear': {
+            titulo: '⚠️ Formatear de Fábrica (Factory Reset)',
+            desc: 'Restaura el equipo exactamente como venía nuevo de caja: borra pools, workers, contraseña personalizada e IP fija.',
+            rango: 'Úsalo solo si quieres reconfigurarlo desde cero'
+        },
+        'switch_led': {
+            titulo: '💡 Luz Parpadeante (LED Localizador)',
+            desc: 'Enciende o apaga el bombillo parpadeante en el frente físico del minero para ubicarlo rápidamente caminando entre los racks.',
+            rango: 'No interrumpe el minado'
+        },
+        'switch_reposo': {
+            titulo: '🌙 Modo Reposo (Sleep)',
+            desc: 'Pausa las placas de minado para ahorrar electricidad o bajar el calor al instante, manteniendo el equipo conectado sin generar falsas alarmas de 0 TH/s.',
+            rango: 'Vuelve a minar normal al desactivar el interruptor'
         },
         'kpi_hr5s': {
             titulo: '⚡ Hashrate Instantáneo (Últimos 5 Segundos)',
@@ -1523,6 +1563,7 @@
                 }
             });
             el.addEventListener('click', function(e) {
+                if (e.target && e.target.closest('a, button, label, input')) return;
                 if (el.tagName !== 'A' && el.tagName !== 'BUTTON' && typeof mostrarSmartTooltip === 'function') {
                     e.stopPropagation();
                     mostrarSmartTooltip(el, info);

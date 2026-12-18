@@ -218,32 +218,6 @@
         color: var(--text-main);
         border-bottom-color: #3b82f6;
     }
-    .board-info-dot {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 13px;
-        height: 13px;
-        border-radius: 50%;
-        background: var(--border-subtle);
-        color: var(--text-muted);
-        font-size: 9px;
-        font-family: serif;
-        font-style: italic;
-        font-weight: bold;
-        text-transform: none;
-        letter-spacing: 0;
-        flex-shrink: 0;
-        transition: 0.15s;
-    }
-    .board-tip-item:hover .board-info-dot,
-    .board-tip-item.btt-active .board-info-dot,
-    .boards-table-pro th:hover .board-info-dot,
-    .boards-table-pro th.btt-active .board-info-dot,
-    .thermal-cut-lbl:hover .board-info-dot {
-        background: #2563eb;
-        color: #fff;
-    }
 
     /* Aviso discreto de scroll lateral en móvil (se oculta al deslizar) */
     .boards-scroll-hint {
@@ -643,8 +617,7 @@
             text-underline-offset: 3px;
         }
         .boards-title-extra,
-        .boards-help-btn,
-        .thermal-cut-lbl .board-info-dot {
+        .boards-help-btn {
             display: none !important;
         }
         .boards-temp-pill { font-size: 0.70em; padding: 3px 8px; }
@@ -712,7 +685,6 @@
         <div class="thermal-cut-box {{ 'active' if corte_on else '' }}" id="thermalCutBox" data-no-live-patch="1">
             <span class="thermal-cut-lbl" data-board-tip="corte_termico">
                 <span>🛡️ Corte<span class="thermal-cut-lbl-extra"> Térmico</span>:</span>
-                <span class="board-info-dot">i</span>
             </span>
             <input type="number" id="corteTempInput" class="thermal-cut-input" min="60" max="105" value="{{ corte_val }}" onchange="guardarCorteTermico()" translate="no">
             <span translate="no">°C</span>
@@ -726,19 +698,15 @@
     <div class="boards-subbar">
         <span class="board-tip-item" data-board-tip="chips_tot">
             Chips Activos: <b style="color:#00e676;" translate="no">{{ ns.chips_tot }} ASICs</b>
-            <span class="board-info-dot">i</span>
         </span>
         <span class="board-tip-item" data-board-tip="freq_prom">
             Frecuencia Prom: <b style="color:#60a5fa;" translate="no">{{ freq_prom }} MHz</b>
-            <span class="board-info-dot">i</span>
         </span>
         <span class="board-tip-item" data-board-tip="disipacion">
             Disipación (Chip-PCB): <b style="color:#38bdf8;" translate="no">+{{ dt_prom }}°C</b>
-            <span class="board-info-dot">i</span>
         </span>
         <span class="board-tip-item" data-board-tip="errores_tot">
             Errores Placas: <b style="color:{{ '#ff5252' if ns.hw_tot > 50 else 'var(--text-main)' }};" translate="no">{{ ns.hw_tot }}</b>
-            <span class="board-info-dot">i</span>
         </span>
     </div>
 
@@ -749,13 +717,13 @@
             <table class="boards-table-pro">
                 <thead>
                     <tr>
-                        <th data-board-tip="col_placa"><span class="boards-th-inner">Placa Hash <span class="board-info-dot">i</span></span></th>
-                        <th data-board-tip="col_hr"><span class="boards-th-inner">Hashrate Real <span class="board-info-dot">i</span></span></th>
-                        <th data-board-tip="col_chips"><span class="boards-th-inner">Chips ASIC <span class="board-info-dot">i</span></span></th>
-                        <th data-board-tip="col_freq"><span class="boards-th-inner">Frecuencia <span class="board-info-dot">i</span></span></th>
-                        <th data-board-tip="col_tchip"><span class="boards-th-inner">Temp Chip <span class="board-info-dot">i</span></span></th>
-                        <th data-board-tip="col_tpcb"><span class="boards-th-inner">Temp PCB <span class="board-info-dot">i</span></span></th>
-                        <th data-board-tip="col_dthw"><span class="boards-th-inner">ΔT / Errores HW <span class="board-info-dot">i</span></span></th>
+                        <th data-board-tip="col_placa"><span class="boards-th-inner">Placa Hash</span></th>
+                        <th data-board-tip="col_hr"><span class="boards-th-inner">Hashrate Real</span></th>
+                        <th data-board-tip="col_chips"><span class="boards-th-inner">Chips ASIC</span></th>
+                        <th data-board-tip="col_freq"><span class="boards-th-inner">Frecuencia</span></th>
+                        <th data-board-tip="col_tchip"><span class="boards-th-inner">Temp Chip</span></th>
+                        <th data-board-tip="col_tpcb"><span class="boards-th-inner">Temp PCB</span></th>
+                        <th data-board-tip="col_dthw"><span class="boards-th-inner">ΔT / Errores HW</span></th>
                     </tr>
                 </thead>
                 <tbody>

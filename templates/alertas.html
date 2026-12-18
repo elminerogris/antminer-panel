@@ -323,23 +323,6 @@
         gap: 6px;
         flex-shrink: 0;
     }
-    .info-dot {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 15px;
-        height: 15px;
-        border-radius: 50%;
-        background: var(--border-subtle);
-        color: var(--text-muted);
-        font-size: 9.5px;
-        font-family: serif;
-        font-style: italic;
-        font-weight: bold;
-        cursor: help;
-        flex-shrink: 0;
-    }
-    .info-dot:hover { background: #2563eb; color: #fff; }
 
     .input-pro-dark {
         width: 100%;
@@ -753,20 +736,18 @@
             </div>
 
             <div class="wd-body">
-                <div class="rule-row-pro" style="border-color: {{ 'rgba(0,230,118,0.45)' if wd.prot_activo else 'var(--border-color)' }};">
+                <div class="rule-row-pro" data-wd-tt="prot_master" style="border-color: {{ 'rgba(0,230,118,0.45)' if wd.prot_activo else 'var(--border-color)' }};">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_activo" id="prot_activo" value="1" {% if wd.prot_activo %}checked{% endif %} onchange="marcarAutoEditado()">
                         <span>Activar Módulo de Protección</span>
                     </label>
-                    <span class="info-dot" data-wd-tt="prot_master">i</span>
                 </div>
 
-                <div class="rule-row-pro">
+                <div class="rule-row-pro" data-wd-tt="prot_temp">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_temp_on" id="prot_temp_on" value="1" {% if wd.prot_temp_on %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
                         <span>Temp. ASIC ≥</span>
-                        <span class="info-dot" data-wd-tt="prot_temp">i</span>
                     </label>
                     <div class="rule-controls">
                         <input type="number" name="prot_temp_val" id="prot_temp_val" class="input-num-sm" min="60" max="105" value="{{ wd.prot_temp_val }}" oninput="marcarAutoEditado()">
@@ -778,12 +759,11 @@
                     </div>
                 </div>
 
-                <div class="rule-row-pro">
+                <div class="rule-row-pro" data-wd-tt="prot_clima">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_clima_on" id="prot_clima_on" value="1" {% if wd.prot_clima_on %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/></svg>
                         <span>Clima Ext. ≥</span>
-                        <span class="info-dot" data-wd-tt="prot_clima">i</span>
                     </label>
                     <div class="rule-controls">
                         <input type="number" name="prot_clima_val" id="prot_clima_val" class="input-num-sm" min="20" max="55" value="{{ wd.prot_clima_val }}" oninput="marcarAutoEditado()">
@@ -795,12 +775,11 @@
                     </div>
                 </div>
 
-                <div class="rule-row-pro">
+                <div class="rule-row-pro" data-wd-tt="prot_net">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_net_on" id="prot_net_on" value="1" {% if wd.prot_net_on %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
                         <span>Red Inestable ≥</span>
-                        <span class="info-dot" data-wd-tt="prot_net">i</span>
                     </label>
                     <div class="rule-controls">
                         <input type="number" step="0.5" name="prot_net_rej_pct" id="prot_net_rej_pct" class="input-num-sm" min="0.5" max="50" value="{{ wd.prot_net_rej_pct }}" oninput="marcarAutoEditado()">
@@ -812,12 +791,11 @@
                     </div>
                 </div>
 
-                <div class="rule-row-pro">
+                <div class="rule-row-pro" data-wd-tt="prot_fan">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_fan_on" id="prot_fan_on" value="1" {% if wd.prot_fan_on %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M12 12c0-3 2.5-5 5-5s4 2 4 4-2 3-4 3-5-2-5-2z"/><path d="M12 12c0 3-2.5 5-5 5s-4-2-4-4 2-3 4-3 5 2 5 2z"/></svg>
                         <span>Fan en 0 RPM</span>
-                        <span class="info-dot" data-wd-tt="prot_fan">i</span>
                     </label>
                     <div class="rule-controls">
                         <select name="prot_fan_accion" id="prot_fan_accion" class="select-acc-sm" onchange="marcarAutoEditado()">
@@ -827,12 +805,11 @@
                     </div>
                 </div>
 
-                <div class="rule-row-pro" style="margin-bottom:0;">
+                <div class="rule-row-pro" data-wd-tt="prot_wakeup" style="margin-bottom:0;">
                     <label class="rule-left">
                         <input type="checkbox" name="prot_wakeup_on" id="prot_wakeup_on" value="1" {% if wd.prot_wakeup_on %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="2" y1="18" x2="22" y2="18"/></svg>
                         <span>Auto-Despertar</span>
-                        <span class="info-dot" data-wd-tt="prot_wakeup">i</span>
                     </label>
                     <div class="rule-controls">
                         <input type="number" name="prot_wakeup_min" id="prot_wakeup_min" class="input-num-sm" min="5" max="360" value="{{ wd.prot_wakeup_min }}" oninput="marcarAutoEditado()">
@@ -859,30 +836,27 @@
             </div>
 
             <div class="wd-body">
-                <div class="rule-row-pro" style="border-color: {{ 'rgba(0,230,118,0.45)' if wd.activo else 'var(--border-color)' }};">
+                <div class="rule-row-pro" data-wd-tt="wd_master" style="border-color: {{ 'rgba(0,230,118,0.45)' if wd.activo else 'var(--border-color)' }};">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_activo" id="wd_activo" value="1" {% if wd.activo %}checked{% endif %} onchange="marcarAutoEditado()">
                         <span>Activar Watchdog de Reinicio</span>
                     </label>
-                    <span class="info-dot" data-wd-tt="wd_master">i</span>
                 </div>
 
-                <div class="rule-row-pro">
+                <div class="rule-row-pro" data-wd-tt="rule_zero">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_zero_hr" id="wd_zero_hr" value="1" {% if wd.zero_hr %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                         <span>Hashrate en 0 TH/s</span>
-                        <span class="info-dot" data-wd-tt="rule_zero">i</span>
                     </label>
                     <span style="font-family:monospace; color:#60a5fa; font-size:0.80em;">0.00</span>
                 </div>
 
-                <div class="rule-row-pro">
+                <div class="rule-row-pro" data-wd-tt="rule_cold">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_cold_on" id="wd_cold_on" value="1" {% if wd.cold_on %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="m17 7-5 5-5-5"/><path d="m17 17-5-5-5 5"/></svg>
                         <span>Temp. Chips ≤</span>
-                        <span class="info-dot" data-wd-tt="rule_cold">i</span>
                     </label>
                     <div class="rule-controls">
                         <input type="number" name="wd_cold_temp" id="wd_cold_temp" class="input-num-sm" min="15" max="60" value="{{ wd.cold_temp }}" oninput="marcarAutoEditado()">
@@ -890,12 +864,11 @@
                     </div>
                 </div>
 
-                <div class="rule-row-pro">
+                <div class="rule-row-pro" data-wd-tt="rule_amb_cold">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_amb_cold_on" id="wd_amb_cold_on" value="1" {% if wd.amb_cold_on %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
                         <span>Temp. Ambiente ≤</span>
-                        <span class="info-dot" data-wd-tt="rule_amb_cold">i</span>
                     </label>
                     <div class="rule-controls">
                         <input type="number" name="wd_amb_cold_temp" id="wd_amb_cold_temp" class="input-num-sm" min="5" max="45" value="{{ wd.amb_cold_temp }}" oninput="marcarAutoEditado()">
@@ -903,37 +876,35 @@
                     </div>
                 </div>
 
-                <div class="rule-row-pro">
+                <div class="rule-row-pro" data-wd-tt="rule_board">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_dead_board" id="wd_dead_board" value="1" {% if wd.dead_board %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
                         <span>Placa Caída</span>
-                        <span class="info-dot" data-wd-tt="rule_board">i</span>
                     </label>
                     <span style="font-family:monospace; color:var(--accent-green); font-size:0.80em;">Auto</span>
                 </div>
 
                 <div class="two-col" style="margin-top:10px; margin-bottom:10px;">
-                    <div>
+                    <div data-wd-tt="rule_gracia">
                         <div style="font-size:0.73em; color:var(--text-muted); margin-bottom:4px; display:flex; align-items:center; gap:5px;">
-                            Gracia (min) <span class="info-dot" data-wd-tt="rule_gracia">i</span>
+                            Gracia (min)
                         </div>
                         <input type="number" name="wd_gracia_min" id="wd_gracia_min" class="input-pro-dark" min="1" max="60" value="{{ wd.gracia_min }}" oninput="marcarAutoEditado()">
                     </div>
-                    <div>
+                    <div data-wd-tt="rule_cooldown">
                         <div style="font-size:0.73em; color:var(--text-muted); margin-bottom:4px; display:flex; align-items:center; gap:5px;">
-                            Espera (min) <span class="info-dot" data-wd-tt="rule_cooldown">i</span>
+                            Espera (min)
                         </div>
                         <input type="number" name="wd_cooldown_min" id="wd_cooldown_min" class="input-pro-dark" min="5" max="180" value="{{ wd.cooldown_min }}" oninput="marcarAutoEditado()">
                     </div>
                 </div>
 
-                <div class="rule-row-pro" style="margin-bottom:12px;">
+                <div class="rule-row-pro" data-wd-tt="rule_cuarentena" style="margin-bottom:12px;">
                     <label class="rule-left">
                         <input type="checkbox" name="wd_cuarentena_on" id="wd_cuarentena_on" value="1" {% if wd.cuarentena_on %}checked{% endif %} onchange="marcarAutoEditado()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                         <span>Cuarentena Anti-Bucle</span>
-                        <span class="info-dot" data-wd-tt="rule_cuarentena">i</span>
                     </label>
                     <input type="number" name="wd_max_reinicios" id="wd_max_reinicios" class="input-num-sm" min="1" max="10" value="{{ wd.max_reinicios }}" oninput="marcarAutoEditado()">
                 </div>
@@ -976,12 +947,11 @@
         </div>
 
         <div class="wd-body">
-            <div class="rule-row-pro" style="border-color: {{ 'rgba(255,179,0,0.45)' if wd.curt_activo else 'var(--border-color)' }}; margin-bottom:12px;">
+            <div class="rule-row-pro" data-wd-tt="curt_master" style="border-color: {{ 'rgba(255,179,0,0.45)' if wd.curt_activo else 'var(--border-color)' }}; margin-bottom:12px;">
                 <label class="rule-left">
                     <input type="checkbox" name="curt_activo" id="curt_activo" value="1" {% if wd.curt_activo %}checked{% endif %} onchange="marcarAutoEditado()">
                     <span>Activar ahorro automático en Horario de Tarifa Pico (Hora Bolivia, UTC-4)</span>
                 </label>
-                <span class="info-dot" data-wd-tt="curt_master">i</span>
             </div>
 
             <div class="three-col">
@@ -1061,12 +1031,11 @@
         </div>
 
         <div class="wd-body">
-            <div class="rule-row-pro">
+            <div class="rule-row-pro" data-wd-tt="tg_info">
                 <label class="rule-left">
                     <input type="checkbox" name="alertas_activas" value="1" {% if cfg.activas %}checked{% endif %}>
                     <span>Enviar notificaciones por Telegram</span>
                 </label>
-                <span class="info-dot" data-wd-tt="tg_info">i</span>
             </div>
 
             <div class="two-col" style="margin-bottom:12px;">
