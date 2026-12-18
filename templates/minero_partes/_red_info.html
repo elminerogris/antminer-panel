@@ -31,17 +31,23 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         background: var(--bg-well-soft);
         border-bottom: 1px solid var(--border-subtle);
     }
+    .info-header-pro.has-actions-wrap {
+        flex-wrap: wrap;
+    }
     .info-header-title {
         font-weight: bold;
-        font-size: 1.02em;
+        font-size: clamp(0.90em, 1.3vw, 1.02em);
         color: var(--text-main);
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 7px;
+        flex: 1 1 auto;
+        min-width: 0;
+        line-height: 1.25;
     }
     .proto-badge-pro {
         font-size: 0.72em;
@@ -50,6 +56,8 @@
         padding: 2px 9px;
         border-radius: 12px;
         cursor: help;
+        flex-shrink: 0;
+        white-space: nowrap;
     }
     .proto-badge-pro.static {
         background: rgba(56, 189, 248, 0.12);
@@ -85,29 +93,44 @@
         transform: translateY(-1px);
     }
 
-    /* Lista de Especificaciones Técnicas */
+    /* Lista de Especificaciones Técnicas (Flex por fila para evitar cualquier desborde lateral) */
     .specs-list-pro {
         width: 100%;
+        display: block;
         border-collapse: collapse;
     }
+    .specs-list-pro tbody {
+        display: block;
+        width: 100%;
+    }
     .specs-list-pro tr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 9px 14px;
         border-bottom: 1px solid var(--border-subtle);
         transition: background 0.15s ease;
     }
     .specs-list-pro tr:last-child { border-bottom: none; }
     .specs-list-pro tr:hover { background: var(--hover-bg); }
     .specs-list-pro td {
-        padding: 10px 16px;
+        padding: 0;
         font-size: 0.84em;
         vertical-align: middle;
+        min-width: 0;
     }
     .specs-list-pro td:first-child {
         color: var(--text-muted);
         font-weight: bold;
         cursor: help;
         user-select: none;
-        width: 1%;
-        white-space: nowrap;
+        flex: 1 1 auto;
+        white-space: normal;
+        overflow-wrap: break-word;
+        line-height: 1.28;
     }
     .specs-list-pro td:first-child:hover { color: var(--text-main); }
     .specs-list-pro td:last-child {
@@ -115,11 +138,17 @@
         color: var(--text-main);
         font-family: monospace;
         font-size: 0.92em;
+        flex: 0 1 auto;
+        max-width: 62%;
+        overflow-wrap: anywhere;
+        line-height: 1.3;
     }
     .specs-list-pro td.spec-hydro-cell {
+        flex: 0 0 auto;
+        max-width: none;
         white-space: nowrap;
         font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-        font-size: clamp(11px, 1.05vw, 13px);
+        font-size: clamp(11px, 1.05vw, 12.8px);
     }
     .spec-hydro-inline {
         display: inline-flex;
@@ -138,13 +167,17 @@
         display: inline-flex;
         align-items: center;
         justify-content: flex-end;
-        gap: 8px;
-        flex-wrap: wrap;
+        gap: 6px;
+        flex-wrap: nowrap;
+        max-width: 100%;
     }
     .spec-copy-val {
         color: var(--text-main);
         font-family: monospace;
-        word-break: break-all;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .btn-copy-pro {
         display: inline-flex;
@@ -405,11 +438,11 @@
         background: var(--bg-well-deep);
         border: 1px solid rgba(192, 132, 252, 0.28);
         border-radius: 8px;
-        padding: 10px 12px;
+        padding: 9px 12px;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        gap: 9px;
+        justify-content: center;
+        gap: 7px;
         box-sizing: border-box;
     }
     .net-mode-hidden {
@@ -420,49 +453,36 @@
     .dhcp-panel-head {
         display: flex;
         align-items: center;
-        gap: 7px;
-        font-size: 0.80em;
+        gap: 6px;
+        font-size: 0.78em;
         font-weight: 700;
         color: #c084fc;
     }
-    .dhcp-mini-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 7px 10px;
+    .dhcp-chips-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
     }
-    .dhcp-mini-cell {
+    .dhcp-chip-pill {
         background: var(--bg-well-soft);
         border: 1px solid var(--border-subtle);
         border-radius: 6px;
-        padding: 6px 8px;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        min-width: 0;
+        padding: 4px 8px;
+        font-size: 0.71em;
+        color: var(--text-secondary);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
     }
-    .dhcp-mini-lbl {
-        font-size: 0.67em;
-        color: var(--text-muted);
-        text-transform: uppercase;
-        font-weight: 700;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .dhcp-mini-val {
-        font-size: 0.78em;
+    .dhcp-chip-pill b {
         color: var(--text-main);
         font-family: monospace;
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
     .dhcp-panel-note {
         margin: 0;
-        font-size: 0.73em;
+        font-size: 0.71em;
         color: var(--text-muted);
-        line-height: 1.38;
+        line-height: 1.32;
     }
     .net-header-actions-slot {
         display: inline-flex;
@@ -559,24 +579,27 @@
     :root[data-theme="light"] .dhcp-panel-head { color: #7e22ce; }
 
     @media (max-width: 768px) {
-        .info-header-pro { padding: 11px 12px; }
+        .info-header-pro { padding: 10px 12px; }
+        .specs-list-pro tr {
+            padding: 8px 10px;
+            gap: 8px;
+        }
         .specs-list-pro td {
-            padding: 8px 9px;
             font-size: clamp(10.5px, 2.75vw, 12.2px);
         }
         .specs-list-pro td:first-child {
-            width: 1%;
-            white-space: nowrap;
+            flex: 1 1 auto;
+            min-width: 0;
+            white-space: normal;
         }
         .specs-list-pro td:last-child {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            flex: 0 1 auto;
+            max-width: 64%;
             font-size: clamp(10.2px, 2.7vw, 12px);
         }
         .specs-list-pro td.spec-hydro-cell {
-            overflow: visible;
-            text-overflow: clip;
+            flex: 0 0 auto;
+            max-width: none;
             font-size: clamp(10px, 2.65vw, 12px);
         }
         .spec-hydro-ico { display: none !important; }
@@ -586,8 +609,7 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px 8px;
         }
-        .net-static-panel,
-        .dhcp-mini-grid { gap: 8px 8px; }
+        .net-static-panel { gap: 8px 8px; }
         .net-header-actions-slot { display: none !important; }
         .net-footer-bar { padding: 10px 12px 12px 12px; gap: 8px; }
         .net-footer-actions-row {
@@ -685,7 +707,7 @@
                     </td>
                 </tr>
                 <tr>
-                    <td data-net-tt="spec_serial">N° de Serie (PSU/HB)</td>
+                    <td data-net-tt="spec_serial">N° de Serie</td>
                     <td>
                         <div class="spec-copy-row">
                             <span class="spec-copy-val" translate="no">{{ extra.serial }}</span>
@@ -747,10 +769,10 @@
             </table>
         </div>
         <div class="net-footer-bar" style="font-size:0.75em; color:var(--text-muted);">
-            <span>Tiempo activo: <b style="color:var(--text-main); font-family:monospace;" translate="no">{{ ultimo.uptime }}</b></span>
+            <span style="display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap;"><span>Tiempo activo:</span> <b style="color:var(--text-main); font-family:monospace;" translate="no">{{ ultimo.uptime }}</b></span>
             <button type="button" class="btn-copy-pro" onclick="copiarFichaCompleta(this)" title="Copiar todos los datos técnicos para soporte">
                 <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                <span>Copiar Ficha</span>
+                <span>Copiar Datos</span>
             </button>
         </div>
     </div>
@@ -758,7 +780,7 @@
     <!-- TARJETA 2: CONFIGURACIÓN REMOTA DE RED (IP ESTÁTICA / DHCP) -->
     <div class="info-card-pro" data-no-live-patch="1">
         <div>
-            <div class="info-header-pro">
+            <div class="info-header-pro has-actions-wrap">
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <span class="info-header-title">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;">
@@ -868,31 +890,17 @@
 
                     <div id="netDhcpInfoPanel" class="net-dhcp-panel {{ '' if es_dhcp else 'net-mode-hidden' }}">
                         <div class="dhcp-panel-head">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/><polyline points="3 3 3 8 8 8"/><path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/><polyline points="21 21 21 16 16 16"/>
                             </svg>
-                            <span>Asignación automática por el Router (DHCP)</span>
+                            <span>Asignación automática por Router (DHCP)</span>
                         </div>
-                        <div class="dhcp-mini-grid">
-                            <div class="dhcp-mini-cell">
-                                <span class="dhcp-mini-lbl">Dirección IPv4</span>
-                                <span class="dhcp-mini-val">Automática</span>
-                            </div>
-                            <div class="dhcp-mini-cell">
-                                <span class="dhcp-mini-lbl">Máscara de Subred</span>
-                                <span class="dhcp-mini-val">Por el router</span>
-                            </div>
-                            <div class="dhcp-mini-cell">
-                                <span class="dhcp-mini-lbl">Puerta de Enlace</span>
-                                <span class="dhcp-mini-val">Automática</span>
-                            </div>
-                            <div class="dhcp-mini-cell">
-                                <span class="dhcp-mini-lbl">Servidor DNS</span>
-                                <span class="dhcp-mini-val">Por el router</span>
-                            </div>
+                        <div class="dhcp-chips-row">
+                            <span class="dhcp-chip-pill">IP / Máscara: <b>Automática</b></span>
+                            <span class="dhcp-chip-pill">Gateway / DNS: <b>Por el router</b></span>
                         </div>
                         <p class="dhcp-panel-note">
-                            El router asignará estos parámetros automáticamente cada vez que el minero arranque. Para evitar cambios de IP tras un corte eléctrico, usa IP Fija o reserva su dirección MAC en el router.
+                            El router asignará la dirección al iniciar el ASIC. Si quieres evitar cambios de IP tras cortes de luz, usa IP Fija.
                         </p>
                     </div>
                 </div>
@@ -1049,7 +1057,7 @@
         navigator.clipboard.writeText(txt).then(() => {
             const origHtml = btnEl.innerHTML;
             btnEl.classList.add('copied');
-            btnEl.innerHTML = `${SVG_CHECK_ICON}<span>Copiado</span>`;
+            btnEl.innerHTML = `${SVG_CHECK_ICON}<span>${_trNetHtml('Copiado', false)}</span>`;
             setTimeout(() => {
                 btnEl.classList.remove('copied');
                 btnEl.innerHTML = origHtml;
@@ -1757,7 +1765,8 @@
                     'Usar IP libre recomendada:', 'Forzar asignación',
                     'Verifica que la Dirección IP, Máscara de Subred y Puerta de Enlace tengan un formato IPv4 válido (ej: 192.168.0.14).',
                     'No puedes usar la misma IP del router. Toca el botón verde para usar una IP libre.',
-                    'Esa IP ya está ocupada. Elige la IP libre sugerida o toca "Forzar asignación" en el aviso rojo.'
+                    'Esa IP ya está ocupada. Elige la IP libre sugerida o toca "Forzar asignación" en el aviso rojo.',
+                    'Copiado'
                 ], false);
             }
             syncRedMobileButtonsPlacement();
