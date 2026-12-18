@@ -625,7 +625,13 @@
                 🔒 Evita duplicar IPs en la misma subred
             </span>
             <button type="button" class="btn-save-net-pro" id="btnGuardarRedPro" data-net-tt="btn_guardar_red" onclick="guardarConfiguracionRed()">
-                <span id="icoGuardarRed">💾</span>
+                <span id="icoGuardarRed" style="display:inline-flex; align-items:center;">
+                    <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                </span>
                 <span id="txtGuardarRed">Guardar Red</span>
             </button>
         </div>
@@ -806,11 +812,12 @@
         const msg = document.getElementById('estadoRedMsg');
 
         if (elHost && (!elHost.value || elHost.value === 'Antminer')) elHost.value = `Antminer-${octeto}`;
-        if (elIp) { elIp.value = ipLibre; elIp.classList.add('edited'); }
-        if (elMask) { elMask.value = '255.255.255.0'; elMask.classList.add('edited'); }
-        if (elGw) { elGw.value = routerIp; elGw.classList.add('edited'); }
-        if (elDns) { elDns.value = '8.8.8.8'; elDns.classList.add('edited'); }
+        if (elIp) elIp.value = ipLibre;
+        if (elMask) elMask.value = '255.255.255.0';
+        if (elGw) elGw.value = routerIp;
+        if (elDns) elDns.value = '8.8.8.8';
 
+        evaluarEstadoRedDirty();
         verificarConflictoIpConDebounce();
         if (msg) {
             msg.style.color = '#00e676';
@@ -1055,9 +1062,91 @@
         }
     }
 
+    let baselineRedSnapshot = null;
+    let lastStaticRedBackup = null;
+
+    function _svgSaveRed() {
+        return window.EMG_SVG_SAVE || '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
+    }
+
+    function _leerSnapshotRedActual() {
+        return {
+            proto: (document.getElementById('net_proto')?.value || '2').trim(),
+            host: (document.getElementById('net_host')?.value || '').trim(),
+            ip: (document.getElementById('net_ip')?.value || '').trim(),
+            mask: (document.getElementById('net_mask')?.value || '').trim(),
+            gw: (document.getElementById('net_gw')?.value || '').trim(),
+            dns: (document.getElementById('net_dns')?.value || '').trim()
+        };
+    }
+
+    function capturarBaselineRed() {
+        baselineRedSnapshot = _leerSnapshotRedActual();
+        if (baselineRedSnapshot.proto === '2') {
+            lastStaticRedBackup = { ...baselineRedSnapshot };
+        }
+        evaluarEstadoRedDirty();
+    }
+
+    function evaluarEstadoRedDirty() {
+        if (!baselineRedSnapshot) return false;
+        const cur = _leerSnapshotRedActual();
+        const esDhcp = (cur.proto === '1');
+        const mapCampos = {
+            host: 'net_host',
+            ip: 'net_ip',
+            mask: 'net_mask',
+            gw: 'net_gw',
+            dns: 'net_dns'
+        };
+
+        let hayCambios = (cur.proto !== baselineRedSnapshot.proto);
+        Object.entries(mapCampos).forEach(([k, id]) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (esDhcp && k !== 'host') {
+                el.classList.remove('edited');
+                return;
+            }
+            const changed = (cur[k] !== (baselineRedSnapshot[k] || ''));
+            el.classList.toggle('edited', changed);
+            if (changed) hayCambios = true;
+        });
+
+        const btn = document.getElementById('btnGuardarRedPro');
+        const txt = document.getElementById('txtGuardarRed');
+        const ico = document.getElementById('icoGuardarRed');
+        const msg = document.getElementById('estadoRedMsg');
+
+        if (btn && !btn.disabled) {
+            btn.classList.toggle('unsaved-pulse', hayCambios);
+            if (hayCambios) {
+                if (ico) ico.innerHTML = esDhcp ? (window.EMG_SVG_BOLT || _svgSaveRed()) : _svgSaveRed();
+                if (txt) txt.innerText = esDhcp ? 'Aplicar Modo DHCP' : (cur.proto !== baselineRedSnapshot.proto ? 'Aplicar IP Fija' : 'Aplicar Cambios de Red');
+            } else {
+                if (ico) ico.innerHTML = _svgSaveRed();
+                if (txt) txt.innerText = 'Guardar Red';
+                if (msg && !msg.dataset.keepStatus) {
+                    msg.style.color = 'var(--text-muted)';
+                    msg.innerText = '🔒 Evita duplicar IPs en la misma subred';
+                }
+            }
+        }
+        return hayCambios;
+    }
+
     function seleccionarProtocoloRed(valor, fueClicUsuario) {
         const inpProto = document.getElementById('net_proto');
         const protoPrevio = inpProto ? inpProto.value : '2';
+
+        // Si el usuario estaba en IP Fija y pasa a DHCP, respaldar los campos para restaurarlos si vuelve
+        if (fueClicUsuario && protoPrevio === '2' && valor === '1') {
+            const snapPrev = _leerSnapshotRedActual();
+            if (snapPrev.ip || snapPrev.mask || snapPrev.gw || snapPrev.dns) {
+                lastStaticRedBackup = snapPrev;
+            }
+        }
+
         if (inpProto) inpProto.value = valor;
 
         const esDhcp = (valor === '1');
@@ -1066,9 +1155,6 @@
         const btnDhcp = document.getElementById('btnProtoDhcp');
         const hint = document.getElementById('protoHelperHint');
         const badge = document.getElementById('badgeProtoRed');
-        const btnGuardar = document.getElementById('btnGuardarRedPro');
-        const txtGuardar = document.getElementById('txtGuardarRed');
-        const icoGuardar = document.getElementById('icoGuardarRed');
         const estadoMsg = document.getElementById('estadoRedMsg');
 
         if (staticWrap) staticWrap.style.display = esDhcp ? 'none' : 'contents';
@@ -1085,13 +1171,18 @@
                 : '📌 <b>Recomendado:</b> El minero conservará siempre esta misma IP fija permanente aunque se corte la luz o se reinicie el router.';
         }
 
+        const staticKeyMap = { net_ip: 'ip', net_mask: 'mask', net_gw: 'gw', net_dns: 'dns' };
         ['net_ip', 'net_mask', 'net_gw', 'net_dns'].forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
             el.disabled = esDhcp;
             if (!esDhcp && fueClicUsuario && protoPrevio === '1') {
-                el.value = '';
-                el.classList.remove('edited');
+                const key = staticKeyMap[id];
+                if (lastStaticRedBackup && lastStaticRedBackup[key]) {
+                    el.value = lastStaticRedBackup[key];
+                } else {
+                    el.value = '';
+                }
             }
         });
 
@@ -1101,10 +1192,8 @@
             if (!esDhcp) {
                 mostrarAvisoEscaneoRouter();
             }
-            if (btnGuardar) btnGuardar.classList.add('unsaved-pulse');
-            if (icoGuardar) icoGuardar.innerText = esDhcp ? '⚡' : '💾';
-            if (txtGuardar) txtGuardar.innerText = esDhcp ? 'Aplicar Modo DHCP' : 'Aplicar IP Fija';
-            if (estadoMsg) {
+            const dirty = evaluarEstadoRedDirty();
+            if (estadoMsg && dirty) {
                 estadoMsg.style.color = esDhcp ? '#c084fc' : '#38bdf8';
                 estadoMsg.innerText = esDhcp
                     ? '🔄 DHCP seleccionado. Presiona "Aplicar Modo DHCP" para guardar.'
@@ -1115,14 +1204,7 @@
 
     function marcarRedEditada(inputEl) {
         if (inputEl && inputEl.id === 'net_ip') permitirIpForzada = false;
-        if (inputEl) inputEl.classList.add('edited');
-        const btn = document.getElementById('btnGuardarRedPro');
-        const txt = document.getElementById('txtGuardarRed');
-        const ico = document.getElementById('icoGuardarRed');
-        const proto = document.getElementById('net_proto')?.value || '2';
-        if (btn) btn.classList.add('unsaved-pulse');
-        if (ico) ico.innerText = (proto === '1') ? '⚡' : '💾';
-        if (txt) txt.innerText = (proto === '1') ? 'Aplicar Modo DHCP' : 'Aplicar Cambios de Red';
+        evaluarEstadoRedDirty();
     }
 
     function validarFormatoIpv4(ipStr) {
@@ -1160,7 +1242,7 @@
         const msg = document.getElementById('estadoRedMsg');
 
         if (btn) btn.disabled = true;
-        if (ico) ico.innerText = '⏳';
+        if (ico) ico.innerHTML = window.EMG_SVG_WAIT || _svgSaveRed();
         if (txt) txt.innerText = 'Aplicando...';
         if (msg) {
             msg.style.color = 'var(--accent-blue-light)';
@@ -1175,7 +1257,6 @@
         })
         .then(r => {
             if (!r.ok) throw new Error('Error de red');
-            document.querySelectorAll('.input-net-pro.edited').forEach(el => el.classList.remove('edited'));
             if (typeof window.emgEmitirCambioGlobal === 'function') {
                 window.emgEmitirCambioGlobal('red');
             }
@@ -1183,9 +1264,11 @@
                 btn.classList.remove('unsaved-pulse');
                 btn.disabled = false;
             }
-            if (ico) ico.innerText = '✅';
+            capturarBaselineRed();
+            if (ico) ico.innerHTML = window.EMG_SVG_CHECK || _svgSaveRed();
             if (txt) txt.innerText = (proto === '1') ? '¡DHCP Aplicado!' : '¡Red Guardada!';
             if (msg) {
+                msg.dataset.keepStatus = '1';
                 if (proto === '1') {
                     msg.style.color = '#00e676';
                     msg.innerText = '✅ Minero cambiado a DHCP automático. El router le asignará IP en ~20s.';
@@ -1202,21 +1285,22 @@
                 }
             }
             setTimeout(() => {
-                if (ico) ico.innerText = '💾';
-                if (txt) txt.innerText = 'Guardar Red';
+                if (msg) delete msg.dataset.keepStatus;
+                evaluarEstadoRedDirty();
             }, 4500);
         })
         .catch(err => {
             if (btn) btn.disabled = false;
-            if (ico) ico.innerText = '⚠️';
+            if (ico) ico.innerHTML = window.EMG_SVG_WARN || _svgSaveRed();
             if (txt) txt.innerText = 'Error';
             if (msg) {
+                msg.dataset.keepStatus = '1';
                 msg.style.color = '#ff5252';
                 msg.innerText = '⚠️ No se pudo enviar la orden de red. Revisa la conexión con el servidor.';
             }
             setTimeout(() => {
-                if (ico) ico.innerText = '💾';
-                if (txt) txt.innerText = 'Guardar Red';
+                if (msg) delete msg.dataset.keepStatus;
+                evaluarEstadoRedDirty();
             }, 4500);
         });
     }
@@ -1323,6 +1407,9 @@
         try {
             const valInp = document.getElementById('net_proto')?.value || '2';
             seleccionarProtocoloRed(valInp, false);
+            if (!baselineRedSnapshot) {
+                capturarBaselineRed();
+            }
         } catch (e) {
             console.error('Error al inicializar protocolo de red:', e);
         }

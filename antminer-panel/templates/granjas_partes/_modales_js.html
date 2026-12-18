@@ -446,7 +446,10 @@
             <button type="button" id="btnEliminarGranja" class="btn-farm-cmd reboot" style="flex:0 0 auto; padding:8px 12px; display:none;" onclick="eliminarGranjaActual()">🗑️ Eliminar</button>
             <div style="display:flex; gap:10px; margin-left:auto;">
                 <button type="button" class="btn-farm-cmd" style="flex:0 0 auto; padding:8px 14px;" onclick="cerrarFarmModal()">Cancelar</button>
-                <button type="button" id="btnGuardarConfigGranja" class="btn-emg-save" onclick="guardarConfigGranja()">💾 Guardar</button>
+                <button type="button" id="btnGuardarConfigGranja" class="btn-emg-save" onclick="guardarConfigGranja()">
+                    <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                    <span>Guardar</span>
+                </button>
             </div>
         </div>
     </div>
@@ -478,7 +481,10 @@
         </div>
         <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
             <button type="button" class="btn-farm-cmd" style="flex:0 0 auto; padding:8px 14px;" onclick="cerrarMineroModal()">Cancelar</button>
-            <button type="button" id="btnGuardarEdicionMinero" class="btn-emg-save" onclick="guardarEdicionMinero()">💾 Guardar Cambios</button>
+            <button type="button" id="btnGuardarEdicionMinero" class="btn-emg-save" onclick="guardarEdicionMinero()">
+                <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <span>Guardar Cambios</span>
+            </button>
         </div>
     </div>
 </div>
@@ -826,7 +832,8 @@
         }
 
         const btn = document.getElementById('btnGuardarConfigGranja');
-        if (btn) { btn.disabled = true; btn.innerText = '⏳ Guardando...'; }
+        const svgSave = window.EMG_SVG_SAVE || '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
+        if (btn) { btn.disabled = true; btn.innerHTML = (window.EMG_SVG_WAIT || '') + '<span>Guardando...</span>'; }
 
         fetch('/api/granjas/guardar', {
             method: 'POST',
@@ -846,12 +853,12 @@
                 }
             } else {
                 mostrarFarmToast(d.msg || 'No se pudo guardar la granja.', false);
-                if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar'; }
+                if (btn) { btn.disabled = false; btn.innerHTML = svgSave + '<span>Guardar</span>'; }
             }
         })
         .catch(() => {
             mostrarFarmToast('Error de conexión al guardar la granja.', false);
-            if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar'; }
+            if (btn) { btn.disabled = false; btn.innerHTML = svgSave + '<span>Guardar</span>'; }
         });
     }
 
@@ -1256,7 +1263,8 @@
         const sel = document.getElementById('mm_farm_id');
         if (sel && farmId) sel.value = farmId;
         const btn = document.getElementById('btnGuardarEdicionMinero');
-        if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Cambios'; }
+        const svgSaveMin = window.EMG_SVG_SAVE || '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
+        if (btn) { btn.disabled = false; btn.innerHTML = svgSaveMin + '<span>Guardar Cambios</span>'; }
         document.getElementById('mineroMoveModal').style.display = 'flex';
     }
 
@@ -1271,7 +1279,8 @@
         if (!ip) return;
 
         const btn = document.getElementById('btnGuardarEdicionMinero');
-        if (btn) { btn.disabled = true; btn.innerText = '⏳ Guardando...'; }
+        const svgSaveMin = window.EMG_SVG_SAVE || '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
+        if (btn) { btn.disabled = true; btn.innerHTML = (window.EMG_SVG_WAIT || '') + '<span>Guardando...</span>'; }
 
         fetch('/api/granjas/editar_minero', {
             method: 'POST',
@@ -1291,12 +1300,12 @@
                 }
             } else {
                 mostrarFarmToast(d.msg || 'No se pudo actualizar el ASIC.', false);
-                if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Cambios'; }
+                if (btn) { btn.disabled = false; btn.innerHTML = svgSaveMin + '<span>Guardar Cambios</span>'; }
             }
         })
         .catch(() => {
             mostrarFarmToast('Error de conexión al actualizar el ASIC.', false);
-            if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Cambios'; }
+            if (btn) { btn.disabled = false; btn.innerHTML = svgSaveMin + '<span>Guardar Cambios</span>'; }
         });
     }
 

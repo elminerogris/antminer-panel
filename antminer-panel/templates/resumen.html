@@ -1142,7 +1142,7 @@
                     data-save-title="Guardar Tarifa y Comisión"
                     data-save-desc="Guarda en tu cuenta el precio de electricidad (USD/kWh) y la comisión del pool (%) para calcular siempre tu ganancia neta real."
                     data-save-note="También se aplica a los reportes CSV">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                 <span>Guardar</span>
             </button>
         </div>
@@ -1533,16 +1533,42 @@
         } catch (e) {}
     }
 
+    let calcBaselineSnapshot = null;
+
+    function capturarBaselineCalc() {
+        const tarifaEl = document.getElementById('tarifaKwh');
+        const feeEl = document.getElementById('calcPoolFee');
+        calcBaselineSnapshot = {
+            tarifa: tarifaEl ? (parseFloat(tarifaEl.value) || 0) : 0,
+            fee: feeEl ? (parseFloat(feeEl.value) || 0) : 0
+        };
+    }
+
     function marcarCalcPendiente() {
         const btn = document.getElementById('btnGuardarCalc');
         if (!btn) return;
+        if (!calcBaselineSnapshot) capturarBaselineCalc();
+        const tarifaEl = document.getElementById('tarifaKwh');
+        const feeEl = document.getElementById('calcPoolFee');
+        const curTarifa = tarifaEl ? (parseFloat(tarifaEl.value) || 0) : 0;
+        const curFee = feeEl ? (parseFloat(feeEl.value) || 0) : 0;
+        const dirty = (Math.abs(curTarifa - calcBaselineSnapshot.tarifa) > 1e-6) || (Math.abs(curFee - calcBaselineSnapshot.fee) > 1e-4);
+
+        if (tarifaEl) tarifaEl.classList.toggle('edited', Math.abs(curTarifa - calcBaselineSnapshot.tarifa) > 1e-6);
+        if (feeEl) feeEl.classList.toggle('edited', Math.abs(curFee - calcBaselineSnapshot.fee) > 1e-4);
+
         const stEl = document.getElementById('tarifaSaveStatus');
-        if (stEl) {
-            stEl.style.color = '#38bdf8';
-            stEl.innerText = 'Sin guardar';
+        if (dirty) {
+            if (stEl) {
+                stEl.style.color = '#38bdf8';
+                stEl.innerText = 'Sin guardar';
+            }
+            btn.classList.remove('saved');
+            btn.classList.add('unsaved', 'unsaved-pulse');
+        } else {
+            if (stEl && stEl.innerText === 'Sin guardar') stEl.innerText = '';
+            btn.classList.remove('unsaved', 'unsaved-pulse');
         }
-        btn.classList.remove('saved');
-        btn.classList.add('unsaved');
     }
 
     async function guardarConfigCalculadora() {
@@ -1579,13 +1605,16 @@
             }
 
             recalcularCalculadora();
+            capturarBaselineCalc();
+            if (tarifaEl) tarifaEl.classList.remove('edited');
+            if (feeEl) feeEl.classList.remove('edited');
             if (stEl) {
                 stEl.style.color = '#00e676';
                 stEl.innerText = 'Guardado';
                 setTimeout(() => { if (stEl.innerText === 'Guardado') stEl.innerText = ''; }, 2500);
             }
             if (btn) {
-                btn.classList.remove('unsaved');
+                btn.classList.remove('unsaved', 'unsaved-pulse');
                 btn.classList.add('saved');
                 btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Guardado</span>';
                 setTimeout(() => {
@@ -1886,6 +1915,7 @@
     });
 
     document.addEventListener('DOMContentLoaded', function() {
+        capturarBaselineCalc();
         aplicarDatosRedEnDOM();
         sincronizarRedBitcoinEnVivo();
         ordenarTablaResumen(1, true);

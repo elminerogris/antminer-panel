@@ -629,8 +629,8 @@
                     data-save-title="Guardar Automatización Completa"
                     data-save-desc="Guarda en la nube el alcance, las reglas de Protección, el Watchdog de auto-reinicio y el horario de tarifa pico."
                     data-save-note="Aplica al instante para la vigilancia 24/7">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
-                <span class="txt-guardar-auto">Guardar Todo</span>
+                <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <span class="txt-guardar-auto" data-orig-label="Guardar Todo">Guardar Todo</span>
             </button>
         </div>
 
@@ -913,8 +913,8 @@
                         data-save-title="Guardar Reglas de Watchdog"
                         data-save-desc="Aplica las condiciones de auto-reinicio (0 TH/s, chips fríos, placa caída y cuarentena anti-bucle)."
                         data-save-note="Guarda todo el formulario de automatización">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
-                    <span class="txt-guardar-auto">Guardar Reglas</span>
+                    <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                    <span class="txt-guardar-auto" data-orig-label="Guardar Reglas">Guardar Reglas</span>
                 </button>
             </div>
         </div>
@@ -941,8 +941,8 @@
                     data-save-title="Guardar Horario de Tarifa Pico"
                     data-save-desc="Guarda la franja horaria y el modo automático (Low Power o Sleep) para reducir consumo en horas caras."
                     data-save-note="Sincronizado con hora Bolivia (UTC-4)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
-                <span class="txt-guardar-auto">Guardar Horario</span>
+                <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <span class="txt-guardar-auto" data-orig-label="Guardar Horario">Guardar Horario</span>
             </button>
         </div>
 
@@ -1025,7 +1025,7 @@
                     data-save-title="Guardar Configuración de Telegram"
                     data-save-desc="Guarda tu Bot Token, Chat ID y umbrales de temperatura/hashrate para recibir alertas en tiempo real."
                     data-save-note="Luego puedes probar la conexión con el botón de prueba">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                 <span>Guardar Telegram</span>
             </button>
         </div>
@@ -1164,10 +1164,28 @@
         document.getElementById('boxMineros').style.display = (sel === 'miners') ? 'block' : 'none';
     }
 
-    function marcarAutoEditado() {
-        document.querySelectorAll('.btn-neon-save').forEach(b => b.classList.add('unsaved-pulse'));
-        document.querySelectorAll('.txt-guardar-auto').forEach(t => t.innerText = 'Guardar Cambios');
+    function actualizarEtiquetasAutoDirty(isDirty) {
+        document.querySelectorAll('.txt-guardar-auto').forEach(t => {
+            t.innerText = isDirty ? 'Guardar Cambios' : (t.dataset.origLabel || 'Guardar Todo');
+        });
     }
+
+    function marcarAutoEditado() {
+        const f = document.getElementById('formAutomatizacion');
+        if (f && typeof window.emgSyncFormDirty === 'function') {
+            window.emgSyncFormDirty(f);
+            return;
+        }
+        document.querySelectorAll('#formAutomatizacion .btn-neon-save').forEach(b => b.classList.add('unsaved-pulse'));
+        actualizarEtiquetasAutoDirty(true);
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+        const f = document.getElementById('formAutomatizacion');
+        if (f) {
+            f._emgOnDirtyChange = actualizarEtiquetasAutoDirty;
+        }
+    });
 
     function aplicarPerfilAuto(tipo) {
         if (tipo === 'apagar_todo') {

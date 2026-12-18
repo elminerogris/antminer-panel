@@ -661,7 +661,7 @@
                         data-save-title="Guardar y Publicar Anuncio"
                         data-save-desc="Guarda este mensaje y lo muestra en la barra superior de todos los usuarios conectados al panel."
                         data-save-note="Déjalo vacío y guarda para ocultar el anuncio">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                    <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                     <span>Publicar</span>
                 </button>
             </form>
@@ -911,7 +911,7 @@
                     data-save-title="Guardar Cambios de Usuario"
                     data-save-desc="Guarda plan, estado de suspensión, contraseña temporal o nota administrativa de esta cuenta."
                     data-save-note="Aplica inmediatamente al guardar">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                 <span>Guardar Cambios</span>
             </button>
         </form>
@@ -1018,6 +1018,10 @@
         document.getElementById('ed_susp').checked = (susp === 1);
         document.getElementById('ed_susp').disabled = esAdmin;
         document.getElementById('modalEditarUsr').style.display = 'flex';
+        const formEd = document.querySelector('#modalEditarUsr form');
+        if (formEd && typeof window.emgResetFormBaseline === 'function') {
+            window.emgResetFormBaseline(formEd);
+        }
     }
 
     function generarClaveTemporal() {
@@ -1029,7 +1033,10 @@
         const clave = 'EMG-' + suf;
         const inp = document.getElementById('ed_pass');
         const hint = document.getElementById('tempPassHint');
-        if (inp) inp.value = clave;
+        if (inp) {
+            inp.value = clave;
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         if (navigator.clipboard) {
             navigator.clipboard.writeText(clave).catch(() => {});
         }

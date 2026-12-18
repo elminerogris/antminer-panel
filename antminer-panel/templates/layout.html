@@ -837,6 +837,14 @@
             color: #ffffff;
         }
 
+        .btn-emg-save .emg-save-ico,
+        .emg-save-ico {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            display: inline-block;
+            vertical-align: middle;
+        }
         .emg-save-tooltip {
             position: fixed;
             display: none;
@@ -1976,10 +1984,85 @@
             } catch (e) {}
         };
 
+        window.EMG_SVG_SAVE = '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
+        window.EMG_SVG_CHECK = '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        window.EMG_SVG_WAIT = '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>';
+        window.EMG_SVG_WARN = '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+        window.EMG_SVG_BOLT = '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>';
+
+        function _emgFormControls(form) {
+            if (!form) return [];
+            return Array.from(form.querySelectorAll('input, select, textarea')).filter(el => {
+                const t = (el.type || '').toLowerCase();
+                return t !== 'hidden' && t !== 'submit' && t !== 'button' && t !== 'reset' && t !== 'file';
+            });
+        }
+
+        function _emgControlVal(el) {
+            const t = (el.type || '').toLowerCase();
+            if (t === 'checkbox' || t === 'radio') return el.checked ? '1' : '0';
+            return String(el.value == null ? '' : el.value);
+        }
+
+        window.emgResetFormBaseline = function(formOrSel) {
+            const form = typeof formOrSel === 'string' ? document.querySelector(formOrSel) : formOrSel;
+            if (!form) return;
+            const snap = {};
+            _emgFormControls(form).forEach((el, idx) => {
+                const k = idx + ':' + (el.id || el.name || el.tagName);
+                el.dataset.emgDirtyKey = k;
+                snap[k] = _emgControlVal(el);
+                el.classList.remove('edited');
+            });
+            form._emgBaseline = snap;
+            form.querySelectorAll('.btn-emg-save').forEach(b => {
+                b.classList.remove('unsaved-pulse', 'unsaved');
+            });
+            if (typeof form._emgOnDirtyChange === 'function') {
+                try { form._emgOnDirtyChange(false); } catch (e) {}
+            }
+        };
+
+        window.emgSyncFormDirty = function(formOrEl) {
+            const form = typeof formOrEl === 'string'
+                ? document.querySelector(formOrEl)
+                : (formOrEl && formOrEl.tagName === 'FORM' ? formOrEl : (formOrEl && formOrEl.closest ? formOrEl.closest('form') : null));
+            if (!form || !form._emgBaseline) return false;
+            const base = form._emgBaseline;
+            let isDirty = false;
+            _emgFormControls(form).forEach((el, idx) => {
+                const k = el.dataset.emgDirtyKey || (idx + ':' + (el.id || el.name || el.tagName));
+                if (!(k in base)) return;
+                const changed = (_emgControlVal(el) !== base[k]);
+                el.classList.toggle('edited', changed);
+                if (changed) isDirty = true;
+            });
+            form.querySelectorAll('.btn-emg-save').forEach(b => {
+                b.classList.toggle('unsaved-pulse', isDirty);
+            });
+            if (typeof form._emgOnDirtyChange === 'function') {
+                try { form._emgOnDirtyChange(isDirty); } catch (e) {}
+            }
+            return isDirty;
+        };
+
+        window.emgInitFormDirtyTrackers = function() {
+            document.querySelectorAll('form').forEach(form => {
+                if (form.dataset.skipGlobalDirty === '1' || form.dataset.emgDirtyBound === '1') return;
+                if (!form.querySelector('.btn-emg-save')) return;
+                form.dataset.emgDirtyBound = '1';
+                window.emgResetFormBaseline(form);
+                const handler = () => window.emgSyncFormDirty(form);
+                form.addEventListener('input', handler);
+                form.addEventListener('change', handler);
+            });
+        };
+
         window.addEventListener('DOMContentLoaded', function() {
             sincronizarIconoTema();
             actualizarUILive();
             aplicarIdiomaInicial();
+            window.emgInitFormDirtyTrackers();
             window.actualizarEstadoAgenteAndroid();
             if (window.EmgAndroid) {
                 try {

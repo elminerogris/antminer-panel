@@ -83,10 +83,13 @@
         letter-spacing: 0.2px;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
         transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
         box-shadow: 0 0 10px rgba(51, 102, 255, 0.2);
         user-select: none;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
     .btn-guardar-pools:hover {
         color: #ffffff;
@@ -99,16 +102,22 @@
         background: #2563eb;
         color: #fff;
         border-color: #38bdf8;
-        box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.72);
     }
-
-    /* Contenedor del botón Guardar debajo de la 3ra pool (solo celular) */
-    .pools-mobile-footer {
-        display: none;
-        padding: 12px 14px;
-        border-top: 1px solid var(--border-subtle);
-        background: var(--bg-well);
+    .btn-guardar-pools.is-saved {
+        background: linear-gradient(135deg, rgba(0, 230, 118, 0.25) 0%, rgba(16, 185, 129, 0.16) 100%);
+        color: #69f0ae;
+        border-color: rgba(0, 230, 118, 0.65);
+        box-shadow: 0 0 16px rgba(0, 230, 118, 0.45);
     }
+    .btn-guardar-pools .icono-guardar-pools {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .btn-guardar-pools .txt-save-short { display: none; }
+    .btn-guardar-pools .txt-save-full { display: inline; }
 
     /* Barra de estadísticas rápidas y plantillas de Pools */
     .pools-subbar {
@@ -687,17 +696,31 @@
         .pools-table-pro td:first-child {
             display: none !important;
         }
-        .btn-guardar-pools-desktop {
-            display: none !important;
+        .pools-header-pro {
+            padding: 10px 12px;
+            flex-wrap: nowrap;
+            gap: 8px;
         }
-        .pools-mobile-footer {
-            display: block;
+        .pools-title-group {
+            flex: 1;
+            min-width: 0;
+            flex-wrap: nowrap;
+            overflow: hidden;
         }
-        .pools-mobile-footer .btn-guardar-pools {
-            width: 100%;
-            justify-content: center;
-            padding: 10px 14px;
+        .pools-title-txt {
+            font-size: clamp(0.88em, 3.6vw, 1.02em);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
         }
+        .btn-guardar-pools {
+            padding: 6px 11px;
+            font-size: 0.78em;
+            gap: 5px;
+        }
+        .btn-guardar-pools .txt-save-full { display: none !important; }
+        .btn-guardar-pools .txt-save-short { display: inline !important; }
         .pools-table-pro th,
         .pools-table-pro td {
             padding: 7px 6px;
@@ -719,6 +742,16 @@
             white-space: normal;
         }
     }
+    @media (max-width: 480px) {
+        .pools-title-stratum {
+            display: none;
+        }
+    }
+    @media (max-width: 420px) {
+        .btn-guardar-pools:not(.is-saving):not(.is-saved) .icono-guardar-pools {
+            display: none;
+        }
+    }
 </style>
 
 {% set tot1 = extra.acc1 + extra.rej1 %}
@@ -738,12 +771,21 @@
     <!-- Cabecera principal -->
     <div class="pools-header-pro">
         <div class="pools-title-group">
-            <span class="pools-title-txt">⛏ Pools de Minería (Stratum)</span>
+            <span class="pools-title-txt">⛏ Pools de Minería <span class="pools-title-stratum">(Stratum)</span></span>
             <button type="button" class="btn-guia-pools" onclick="toggleGuiaPools()">💡 ¿Cómo configurar?</button>
         </div>
-        <button class="btn-guardar-pools btn-guardar-pools-desktop" id="btnGuardarPoolsPro" data-pool-tt="btn_guardar" onclick="guardarTodasPools()">
-            <span class="icono-guardar-pools" id="iconoGuardarPools">💾</span>
-            <span class="texto-guardar-pools" id="textoGuardarPools">Guardar Todos los Pools</span>
+        <button type="button" class="btn-guardar-pools" id="btnGuardarPoolsPro" data-pool-tt="btn_guardar" onclick="guardarTodasPools()">
+            <span class="icono-guardar-pools" id="iconoGuardarPools">
+                <svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+            </span>
+            <span class="texto-guardar-pools" id="textoGuardarPools">
+                <span class="txt-save-full">Guardar Todos los Pools</span>
+                <span class="txt-save-short">Guardar</span>
+            </span>
         </button>
     </div>
 
@@ -752,7 +794,7 @@
         <b>👋 Guía rápida en 3 pasos:</b><br>
 1. Toca una <b>Plantilla BTC</b> abajo (ej. <i>ViaBTC</i>, <i>NiceHash</i> o <i>F2Pool</i>) para rellenar automáticamente los 3 servidores oficiales.<br>
 2. En la fila <b>1 (Primario)</b>, escribe tu <b>Worker (Usuario)</b> con el formato <code>TuUsuario.001</code> (en NiceHash usa tu <code>MiningAddress.001</code>).<br>
-3. Presiona <b>💾 Guardar Todos los Pools</b>. Si el servidor #1 falla alguna vez, tu minero cambiará automáticamente al #2 o #3 sin dejar de minar.
+3. Presiona <b>Guardar Todos los Pools</b>. Si el servidor #1 falla alguna vez, tu minero cambiará automáticamente al #2 o #3 sin dejar de minar.
     </div>
 
     <!-- Barra de métricas globales de Shares + Plantillas Rápidas 1-Clic -->
@@ -962,14 +1004,6 @@
             </table>
         </div>
     </div>
-
-    <!-- Botón Guardar debajo de la 3ra Pool (visible solo en celular) -->
-    <div class="pools-mobile-footer">
-        <button class="btn-guardar-pools" id="btnGuardarPoolsMobile" data-pool-tt="btn_guardar" onclick="guardarTodasPools()">
-            <span class="icono-guardar-pools">💾</span>
-            <span class="texto-guardar-pools">Guardar Todos los Pools</span>
-        </button>
-    </div>
 </div>
 
 <script>
@@ -1140,20 +1174,85 @@
         }
     }
 
+    const POOLS_FIELD_IDS = ['url_1', 'url_2', 'url_3', 'user_1', 'user_2', 'user_3', 'pass_1', 'pass_2', 'pass_3'];
+    let baselinePoolsSnapshot = null;
+
+    function _normalizarPoolValCompare(id, raw) {
+        const v = String(raw == null ? '' : raw).replace(/\s+/g, '').trim();
+        if (id.startsWith('url_')) {
+            return v.replace(/^stratum\+tcp:\/\//i, '').toLowerCase();
+        }
+        return v;
+    }
+
+    function capturarBaselinePools() {
+        const snap = {};
+        POOLS_FIELD_IDS.forEach(id => {
+            const el = document.getElementById(id);
+            snap[id] = _normalizarPoolValCompare(id, el ? el.value : '');
+        });
+        baselinePoolsSnapshot = snap;
+        evaluarEstadoPoolsDirty();
+    }
+
+    function setTextoBtnGuardarPools(fullTxt, shortTxt) {
+        document.querySelectorAll('.texto-guardar-pools').forEach(t => {
+            const spFull = t.querySelector('.txt-save-full');
+            const spShort = t.querySelector('.txt-save-short');
+            if (spFull) spFull.textContent = fullTxt;
+            if (spShort) spShort.textContent = shortTxt || fullTxt;
+            if (!spFull && !spShort) t.textContent = fullTxt;
+        });
+    }
+
+    function setIconoBtnGuardarPools(svgHtml) {
+        document.querySelectorAll('.icono-guardar-pools').forEach(ic => {
+            ic.innerHTML = svgHtml;
+        });
+    }
+
+    function evaluarEstadoPoolsDirty() {
+        if (!baselinePoolsSnapshot) return false;
+        let hayCambios = false;
+        POOLS_FIELD_IDS.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const cur = _normalizarPoolValCompare(id, el.value);
+            const changed = (cur !== (baselinePoolsSnapshot[id] || ''));
+            el.classList.toggle('edited', changed);
+            if (changed) hayCambios = true;
+        });
+        document.querySelectorAll('.btn-guardar-pools').forEach(b => {
+            if (!b.classList.contains('is-saving') && !b.classList.contains('is-saved')) {
+                b.classList.toggle('unsaved-pulse', hayCambios);
+            }
+        });
+        const btn = document.getElementById('btnGuardarPoolsPro');
+        if (btn && !btn.classList.contains('is-saving') && !btn.classList.contains('is-saved')) {
+            setTextoBtnGuardarPools(
+                hayCambios ? 'Guardar Cambios Pendientes' : 'Guardar Todos los Pools',
+                'Guardar'
+            );
+        }
+        return hayCambios;
+    }
+
     function sincronizarWorker(valor) {
         if (!autoSyncWorkersActivo) return;
         let u2 = document.getElementById('user_2');
         let u3 = document.getElementById('user_3');
-        if (u2) { u2.value = valor; u2.classList.add('edited'); }
-        if (u3) { u3.value = valor; u3.classList.add('edited'); }
+        if (u2) u2.value = valor;
+        if (u3) u3.value = valor;
+        evaluarEstadoPoolsDirty();
     }
 
     function sincronizarPass(valor) {
         if (!autoSyncWorkersActivo) return;
         let p2 = document.getElementById('pass_2');
         let p3 = document.getElementById('pass_3');
-        if (p2) { p2.value = valor; p2.classList.add('edited'); }
-        if (p3) { p3.value = valor; p3.classList.add('edited'); }
+        if (p2) p2.value = valor;
+        if (p3) p3.value = valor;
+        evaluarEstadoPoolsDirty();
     }
 
     function asegurarPasswordsPools() {
@@ -1166,19 +1265,17 @@
             if (!el.value.trim() || autoSyncWorkersActivo) {
                 if (el.value !== pBase) {
                     el.value = pBase;
-                    el.classList.add('edited');
                 }
             }
         });
+        evaluarEstadoPoolsDirty();
     }
 
     function marcarPoolEditado(inputEl) {
         if (inputEl) {
-            inputEl.classList.add('edited');
             inputEl.classList.remove('invalid-url');
         }
-        document.querySelectorAll('.btn-guardar-pools').forEach(b => b.classList.add('unsaved-pulse'));
-        document.querySelectorAll('.texto-guardar-pools').forEach(t => t.innerText = 'Guardar Cambios Pendientes');
+        evaluarEstadoPoolsDirty();
     }
 
     function aplicarPlantillaPool(nombrePreset) {
@@ -1188,7 +1285,7 @@
             const el = document.getElementById('url_' + i);
             if (el) {
                 el.value = urls[i - 1];
-                marcarPoolEditado(el);
+                el.classList.remove('invalid-url');
             }
         }
         const w1 = document.getElementById('user_1');
@@ -1196,6 +1293,7 @@
             sincronizarWorker(w1.value);
         }
         asegurarPasswordsPools();
+        evaluarEstadoPoolsDirty();
         actualizarPlantillaActiva();
     }
 
@@ -1250,21 +1348,29 @@
 
         if (confirm('¿Guardar y aplicar la configuración de Pools en el minero?')) {
             const btns = document.querySelectorAll('.btn-guardar-pools');
-            const txts = document.querySelectorAll('.texto-guardar-pools');
-            const icos = document.querySelectorAll('.icono-guardar-pools');
-            txts.forEach(t => t.innerText = 'Enviando al Agente...');
-            icos.forEach(i => i.innerText = '⏳');
+            const svgSave = window.EMG_SVG_SAVE || '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
+            const svgWait = window.EMG_SVG_WAIT || svgSave;
+            const svgOk = window.EMG_SVG_CHECK || svgSave;
+            btns.forEach(b => { b.classList.remove('unsaved-pulse'); b.classList.add('is-saving'); b.disabled = true; });
+            setTextoBtnGuardarPools('Enviando al Agente...', 'Enviando...');
+            setIconoBtnGuardarPools(svgWait);
 
             fetch(`/cmd/{{ ip }}/guardar_pools?u1=${u1}&w1=${w1}&p1=${p1}&u2=${u2}&w2=${w2}&p2=${p2}&u3=${u3}&w3=${w3}&p3=${p3}`)
             .then(() => {
-                document.querySelectorAll('.input-pool-pro.edited').forEach(inp => inp.classList.remove('edited'));
-                btns.forEach(b => b.classList.remove('unsaved-pulse'));
-                icos.forEach(i => i.innerText = '✅');
-                txts.forEach(t => t.innerText = '¡Pools en Cola (15-30s)!');
+                btns.forEach(b => { b.classList.remove('is-saving'); b.classList.add('is-saved'); b.disabled = false; });
+                capturarBaselinePools();
+                setIconoBtnGuardarPools(svgOk);
+                setTextoBtnGuardarPools('¡Pools en Cola (15-30s)!', 'En cola');
                 setTimeout(() => {
-                    icos.forEach(i => i.innerText = '💾');
-                    txts.forEach(t => t.innerText = 'Guardar Todos los Pools');
+                    btns.forEach(b => b.classList.remove('is-saved'));
+                    setIconoBtnGuardarPools(svgSave);
+                    evaluarEstadoPoolsDirty();
                 }, 4000);
+            })
+            .catch(() => {
+                btns.forEach(b => { b.classList.remove('is-saving'); b.disabled = false; });
+                setIconoBtnGuardarPools(svgSave);
+                evaluarEstadoPoolsDirty();
             });
         }
     }
@@ -1479,7 +1585,10 @@
         window.addEventListener('scroll', ocultarPopover, { passive: true });
     }
 
+    capturarBaselinePools();
+
     window.addEventListener('load', function() {
+        if (!baselinePoolsSnapshot) capturarBaselinePools();
         actualizarPlantillaActiva();
         configurarPeekYSombra('poolsPresetsBar', 'poolsPresetsOuter', null, 52, 260);
         configurarPeekYSombra('poolsTableScroll', 'poolsTableOuter', 'poolsMobileHint', 58, 420);
