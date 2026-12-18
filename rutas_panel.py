@@ -1796,26 +1796,82 @@ def detalle_minero(ip):
     workers_granja = []
     if not es_live_sync:
         try:
-            if farm_id_minero:
-                cur.execute("""
-                    SELECT DISTINCT worker1 FROM mineros_activos
-                    WHERE owner=%s AND farm_id=%s AND worker1 IS NOT NULL AND worker1 != '' AND ip != %s
-                    ORDER BY worker1 ASC LIMIT 15
-                """, (usr_actual, farm_id_minero, ip))
-            else:
-                cur.execute("""
-                    SELECT DISTINCT worker1 FROM mineros_activos
-                    WHERE owner=%s AND worker1 IS NOT NULL AND worker1 != '' AND ip != %s
-                    ORDER BY worker1 ASC LIMIT 15
-                """, (usr_actual, ip))
-            workers_granja = [r['worker1'].strip() for r in (cur.fetchall() or []) if r and r.get('worker1') and r['worker1'].strip()]
-            if not workers_granja:
-                cur.execute("""
-                    SELECT DISTINCT worker1 FROM mineros_activos
-                    WHERE owner=%s AND worker1 IS NOT NULL AND worker1 != ''
-                    ORDER BY worker1 ASC LIMIT 10
-                """, (usr_actual,))
-                workers_granja = [r['worker1'].strip() for r in (cur.fetchall() or []) if r and r.get('worker1') and r['worker1'].strip()]
+            cur.execute("""
+                SELECT ip, COALESCE(farm_id, '') AS farm_id, worker1, worker2, worker3
+                FROM mineros_activos
+                WHERE LOWER(owner)=LOWER(%s)
+            """, (usr_actual,))
+            filas_wk = cur.fetchall() or []
+
+            ocupados_otros = set()
+            grupos_wk = {}
+
+            for r_wk in filas_wk:
+                es_mismo_equipo = (
+                    str(r_wk.get('ip') or '').strip() == ip
+                    and str(r_wk.get('farm_id') or '').strip() == farm_id_minero
+                )
+                for campo_w in ('worker1', 'worker2', 'worker3'):
+                    w_val = str(r_wk.get(campo_w) or '').strip()
+                    if not w_val or w_val in ('-', 'None', 'null'):
+                        continue
+                    if not es_mismo_equipo:
+                        ocupados_otros.add(w_val.lower())
+
+                w_prim = str(r_wk.get('worker1') or '').strip()
+                if not w_prim or w_prim in ('-', 'None', 'null'):
+                    continue
+                m_num = re.match(r'^(.+?)([._-])(\d+)$', w_prim)
+                if m_num:
+                    base_w = m_num.group(1).strip()
+                    sep_w = m_num.group(2)
+                    num_str = m_num.group(3)
+                    num_w = int(num_str)
+                    width_w = len(num_str)
+                else:
+                    base_w = w_prim
+                    sep_w = '.'
+                    num_w = 0
+                    width_w = 3
+
+                key_w = base_w.lower()
+                if key_w not in grupos_wk:
+                    grupos_wk[key_w] = {
+                        'base': base_w,
+                        'sep': sep_w,
+                        'max_num': num_w,
+                        'width': width_w,
+                        'con_num': bool(m_num),
+                    }
+                else:
+                    g_w = grupos_wk[key_w]
+                    if num_w > g_w['max_num']:
+                        g_w['max_num'] = num_w
+                    if bool(m_num) and not g_w['con_num']:
+                        g_w['sep'] = sep_w
+                        g_w['width'] = width_w
+                        g_w['con_num'] = True
+                    elif bool(m_num) and width_w > g_w['width']:
+                        g_w['width'] = width_w
+
+            for key_w, g_w in grupos_wk.items():
+                cand_num = g_w['max_num'] + 1 if g_w['max_num'] > 0 else 1
+                width_use = max(g_w['width'], len(str(cand_num)))
+                sep_use = g_w['sep'] or '.'
+                base_use = g_w['base']
+                cand_worker = f"{base_use}{sep_use}{str(cand_num).zfill(width_use)}"
+                intentos = 0
+                while cand_worker.lower() in ocupados_otros and intentos < 500:
+                    cand_num += 1
+                    width_use = max(g_w['width'], len(str(cand_num)))
+                    cand_worker = f"{base_use}{sep_use}{str(cand_num).zfill(width_use)}"
+                    intentos += 1
+                workers_granja.append({
+                    'worker': cand_worker,
+                    'base': base_use,
+                    'libre': (cand_worker.lower() not in ocupados_otros),
+                    'estado': f"{cand_worker} está libre para usarlo"
+                })
         except Exception:
             workers_granja = []
 

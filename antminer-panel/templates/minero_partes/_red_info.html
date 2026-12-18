@@ -14,6 +14,9 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
     }
     .info-header-pro {
         padding: 13px 16px;
@@ -202,11 +205,18 @@
         border-color: rgba(192, 132, 252, 0.55);
         box-shadow: 0 0 12px rgba(192, 132, 252, 0.2);
     }
+    .proto-status-slot {
+        margin-top: 6px;
+        min-height: 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
     .proto-helper-hint {
         font-size: 0.74em;
         color: var(--text-muted);
-        margin-top: 6px;
         line-height: 1.35;
+        margin: 0;
     }
 
     /* Alerta Inteligente de Conflicto de IP */
@@ -252,19 +262,24 @@
     }
     .btn-force-ip:hover { background: #d97706; color: #fff; }
 
-    /* Indicador de escaneo en vivo de router */
+    /* Indicador de escaneo en vivo de router (ocupa el mismo espacio encima/en lugar de Recomendado) */
     .router-scan-pill {
         display: none;
         align-items: center;
         gap: 8px;
-        margin: 8px 16px 2px 16px;
-        padding: 6px 12px;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 6px 10px;
         border-radius: 6px;
         background: rgba(0, 230, 118, 0.08);
         border: 1px solid rgba(0, 230, 118, 0.35);
         color: var(--accent-green);
-        font-size: 0.78em;
+        font-size: 0.74em;
         font-weight: 600;
+        line-height: 1.3;
+        white-space: normal;
+        word-break: break-word;
         animation: fadeInScan 0.25s ease;
     }
     .scan-pulse-dot {
@@ -365,10 +380,10 @@
     .net-form-body {
         padding: 10px 16px 12px 16px;
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px 12px;
     }
-    .net-field-group { display: flex; flex-direction: column; gap: 4px; }
+    .net-field-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .net-field-group.full-row { grid-column: 1 / -1; }
     .net-field-label {
         font-size: 0.72em;
@@ -456,7 +471,12 @@
         .info-header-pro { padding: 11px 12px; }
         .specs-list-pro td { padding: 8px 12px; font-size: 0.80em; }
         .specs-list-pro td:first-child { width: 38%; }
-        .net-form-body { grid-template-columns: 1fr; }
+        .proto-switch-section { padding: 10px 12px 6px 12px; }
+        .net-form-body {
+            padding: 8px 12px 10px 12px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 8px;
+        }
         .btn-save-net-pro, .btn-auto-ip-pro { width: 100%; justify-content: center; }
     }
 </style>
@@ -537,9 +557,16 @@
                 </tr>
                 {% set _cool_str = ((modelo | default('')) ~ ' ' ~ (ultimo.fans | default(''))) | lower %}
                 {% set _es_hydro = ('hyd' in _cool_str or 'water' in _cool_str or 'inmers' in _cool_str or 'immers' in _cool_str or 'm33' in _cool_str or 'm53' in _cool_str or 'm63' in _cool_str) %}
+                {% set _fans_clean = (ultimo.fans | default('') | string) %}
+                {% if _es_hydro %}
+                    {% set _fans_clean = _fans_clean | replace('💧 Hydro (', '') | replace('💧Hydro (', '') | replace('Hydro (', '') | replace('💧 ', '') | replace('💧', '') | trim %}
+                    {% if _fans_clean.endswith(')') and '(' not in _fans_clean %}
+                        {% set _fans_clean = _fans_clean[:-1] | trim %}
+                    {% endif %}
+                {% endif %}
                 <tr>
-                    <td data-net-tt="spec_cooling">{{ 'Refrigeración Hydro' if _es_hydro else 'Ventiladores' }}</td>
-                    <td translate="no" style="color:var(--text-main);">{{ ultimo.fans }}</td>
+                    <td data-net-tt="spec_cooling">{{ 'Refrigeración Hydro 💧' if _es_hydro else 'Ventiladores' }}</td>
+                    <td translate="no" style="color:var(--text-main);">{{ _fans_clean }}</td>
                 </tr>
             </table>
         </div>
@@ -579,10 +606,12 @@
                         🔄 Automática (DHCP)
                     </button>
                 </div>
-                <div id="protoHelperHint" class="proto-helper-hint"></div>
-                <div id="routerScanPill" class="router-scan-pill">
-                    <span class="scan-pulse-dot"></span>
-                    <span id="routerScanTxt">🟢 📡 Sincronizando router local... Buscando IPs libres y celulares activos.</span>
+                <div class="proto-status-slot">
+                    <div id="routerScanPill" class="router-scan-pill">
+                        <span class="scan-pulse-dot"></span>
+                        <span id="routerScanTxt">🟢 📡 Sincronizando router local... Buscando IPs libres y celulares activos.</span>
+                    </div>
+                    <div id="protoHelperHint" class="proto-helper-hint"></div>
                 </div>
             </div>
 
@@ -924,13 +953,20 @@
         badge.style.display = (estado === 'none' || (!texto && estado !== 'checking')) ? 'none' : 'inline-flex';
     }
 
+    let timerScanPillFade = null;
+    let timerScanPillHide = null;
+
     function mostrarAvisoEscaneoRouter() {
         const pill = document.getElementById('routerScanPill');
         const txt = document.getElementById('routerScanTxt');
+        const hint = document.getElementById('protoHelperHint');
+        if (timerScanPillFade) clearTimeout(timerScanPillFade);
+        if (timerScanPillHide) clearTimeout(timerScanPillHide);
         if (pill && txt) {
             const gw = (document.getElementById('net_gw')?.value || GATEWAY_DETECTADO || '192.168.0.1');
             txt.innerHTML = `🟢 📡 <b>Escaneando red en este router (${gw})...</b> Sincronizando dispositivos en red local.`;
-            pill.style.display = 'inline-flex';
+            if (hint) hint.style.display = 'none';
+            pill.style.display = 'flex';
             pill.style.opacity = '1';
         }
 
@@ -972,13 +1008,17 @@
         .catch(() => {});
 
         verificarConflictoIpConDebounce();
-        setTimeout(() => {
+        timerScanPillFade = setTimeout(() => {
             if (pill) {
                 pill.style.opacity = '0';
-                pill.style.transition = 'opacity 0.6s ease';
-                setTimeout(() => { pill.style.display = 'none'; pill.style.opacity = '1'; }, 600);
+                pill.style.transition = 'opacity 0.5s ease';
+                timerScanPillHide = setTimeout(() => {
+                    pill.style.display = 'none';
+                    pill.style.opacity = '1';
+                    if (hint) hint.style.display = 'block';
+                }, 520);
             }
-        }, 5000);
+        }, 4500);
     }
 
     function verificarConflictoIp() {
@@ -1095,6 +1135,11 @@
         if (staticWrap) staticWrap.style.display = esDhcp ? 'none' : 'contents';
         if (btnStatic) btnStatic.className = 'btn-proto-opt' + (esDhcp ? '' : ' active-static');
         if (btnDhcp) btnDhcp.className = 'btn-proto-opt' + (esDhcp ? ' active-dhcp' : '');
+        if (esDhcp) {
+            const pillScan = document.getElementById('routerScanPill');
+            if (pillScan) pillScan.style.display = 'none';
+            if (hint) hint.style.display = 'block';
+        }
 
         if (badge) {
             badge.className = 'proto-badge-pro ' + (esDhcp ? 'dhcp' : 'static');
