@@ -93,17 +93,28 @@
         transform: translateY(-1px);
     }
 
-    /* Lista de Especificaciones Técnicas (Flex por fila para evitar cualquier desborde lateral) */
+    .info-card-pro > div:first-child {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+    }
+
+    /* Lista de Especificaciones Técnicas (Flex por fila para evitar cualquier desborde lateral y sin huecos abajo) */
     .specs-list-pro {
         width: 100%;
-        display: block;
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
         border-collapse: collapse;
     }
     .specs-list-pro tbody {
-        display: block;
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
         width: 100%;
     }
     .specs-list-pro tr {
+        flex: 1 1 auto;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -237,17 +248,26 @@
         background: transparent;
         border: 1px solid transparent;
         color: var(--text-muted);
-        padding: 9px 10px;
+        padding: 9px 8px;
         border-radius: 6px;
-        font-size: 0.80em;
+        font-size: clamp(10.5px, 1.15vw, 12.8px);
         font-weight: bold;
         cursor: pointer;
         transition: all 0.2s ease;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
+        gap: 5px;
+        min-width: 0;
+        overflow: hidden;
         user-select: none;
+    }
+    .btn-proto-opt svg { flex-shrink: 0; }
+    .btn-proto-opt span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .btn-proto-opt:hover { color: var(--text-main); background: var(--hover-bg); }
     .btn-proto-opt.active-static {

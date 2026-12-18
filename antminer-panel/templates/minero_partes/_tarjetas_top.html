@@ -576,11 +576,11 @@
     }
     .kpi-label {
         margin: 0;
-        font-size: 0.67em;
+        font-size: clamp(9.5px, 2.4vw, 11.2px);
         color: var(--text-muted);
         text-transform: uppercase;
         font-weight: 700;
-        letter-spacing: 0.25px;
+        letter-spacing: 0.2px;
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -891,12 +891,21 @@
         .miner-header-actions .btn-hdr-reboot,
         .miner-header-actions .btn-hdr-reset,
         .miner-header-actions .hdr-switch-box {
-            flex: 1 1 auto;
+            flex: 1 1 0%;
             min-width: 0;
+            overflow: hidden;
             justify-content: center;
-            padding: 5px 5px;
-            gap: 4px;
-            font-size: clamp(9.8px, 2.65vw, 11.5px);
+            padding: 5px 4px;
+            gap: 3px;
+            font-size: clamp(9.2px, 2.45vw, 11.5px);
+            white-space: nowrap;
+        }
+        .miner-header-actions .btn-hdr-reboot span,
+        .miner-header-actions .btn-hdr-reset span,
+        .miner-header-actions .hdr-switch-title {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
             white-space: nowrap;
         }
         .miner-header-actions .hdr-btn-svg,
