@@ -1446,8 +1446,8 @@
                 titulo: '💧 ΔT del Agua (Salida − Entrada)',
                 desc: 'Es la diferencia entre la temperatura del agua caliente que sale del minero y el agua fría que entra (Salida − Entrada). Mide con qué eficacia el circuito líquido está retirando el calor de los chips.',
                 rango: deltaTAguaGlobal !== null
-                    ? `<b>Estado actual:</b> ${deltaTAguaGlobal}°C (${deltaTAguaGlobal <= 10 ? '✅ Óptimo / Excelente disipación' : (deltaTAguaGlobal <= 13 ? '⚠️ Atención: flujo lento o radiador caliente' : '🚨 Crítico: revisar bomba o aire')})<br>• <b>Óptimo:</b> 6°C a 10°C (Flujo OK)<br>• <b>Alerta:</b> > 12°C (Revisar bomba/aire en circuito)`
-                    : '• <b>Óptimo:</b> 6°C a 10°C (Flujo OK)<br>• <b>Alerta:</b> > 12°C (Revisar velocidad de bomba o purgar aire del circuito)'
+                    ? `<b>Estado actual:</b> ${deltaTAguaGlobal}°C (${deltaTAguaGlobal <= 10 ? '✅ Óptimo' : (deltaTAguaGlobal <= 13 ? '⚠️ Atención' : '🚨 Crítico')})<br>• <b>Óptimo:</b> 6°C a 10°C<br>• <b>Alerta:</b> > 12°C (revisar bomba o purgar aire)`
+                    : '• <b>Óptimo:</b> 6°C a 10°C<br>• <b>Alerta:</b> > 12°C (revisar bomba o purgar aire)'
             },
             'lod_info': {
                 titulo: '⚡ Nivel de Detalle del Gráfico',
@@ -2726,23 +2726,6 @@
                 html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#3366ff;"></span>${ttRowIcon('hr')} Hashrate: <b translate="no">${meta.hr} ${unidadMinero}</b>${flechaFocus('hr')}</div>`;
                 if (meta.temp > 0) {
                     html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>${ttRowIcon('tmax')} Temp Máx: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
-                }
-                if (meta.tempMin && meta.tempMin > 0) {
-                    const lblSec = esMineroHydro ? 'Agua Salida' : 'Temp Mín (PCB)';
-                    html += `<div class="${clsRow('tmin')}"><span class="tt-box" style="background:#fb923c;"></span>${ttRowIcon('tmin')} ${lblSec}: <b translate="no">${meta.tempMin}°C</b>${flechaFocus('tmin')}</div>`;
-                }
-                if (meta.amb && meta.amb > 0) {
-                    const lblAmb = esMineroHydro ? 'Agua Entrada' : 'Entrada/Amb';
-                    let extraHydro = '';
-                    if (esMineroHydro && meta.tempMin > 0) {
-                        const dA = Math.max(0, meta.tempMin - meta.amb);
-                        extraHydro = dA >= 12
-                            ? ` <span style="color:#ffb300;">(ΔT ${dA}°C · Revisar flujo)</span>`
-                            : ` <span style="color:#00e676;">(ΔT ${dA}°C · Flujo OK)</span>`;
-                    }
-                    html += `<div class="${clsRow('tamb')}"><span class="tt-box" style="background:#00e676;"></span>${ttRowIcon('tamb')} ${lblAmb}: <b translate="no">${meta.amb}°C</b>${extraHydro}${flechaFocus('tamb')}</div>`;
-                }
-                if (meta.temp > 0) {
                     let cads = meta.cadenas || cadenasActuales;
                     const subDim = (focusId && focusId !== 'tmax' && focusId !== 'tmin') ? ' tt-dim' : '';
                     if (cads && cads.length > 0) {
@@ -2757,6 +2740,19 @@
                             }
                         }
                     }
+                }
+                if (meta.tempMin && meta.tempMin > 0) {
+                    const lblSec = esMineroHydro ? 'Agua Salida' : 'Temp Mín (PCB)';
+                    html += `<div class="${clsRow('tmin')}"><span class="tt-box" style="background:#fb923c;"></span>${ttRowIcon('tmin')} ${lblSec}: <b translate="no">${meta.tempMin}°C</b>${flechaFocus('tmin')}</div>`;
+                }
+                if (meta.amb && meta.amb > 0) {
+                    const lblAmb = esMineroHydro ? 'Agua Entrada' : 'Entrada/Amb';
+                    let extraHydro = '';
+                    if (esMineroHydro && meta.tempMin > 0) {
+                        const dA = Math.max(0, meta.tempMin - meta.amb);
+                        extraHydro = ` <span style="color:${dA >= 12 ? '#ffb300' : '#00e676'};">(ΔT ${dA}°C)</span>`;
+                    }
+                    html += `<div class="${clsRow('tamb')}"><span class="tt-box" style="background:#00e676;"></span>${ttRowIcon('tamb')} ${lblAmb}: <b translate="no">${meta.amb}°C</b>${extraHydro}${flechaFocus('tamb')}</div>`;
                 }
                 if (visibilidadCurvas['sensacion'] !== false && meta.sensacion !== null && meta.sensacion !== undefined) {
                     html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>${ttRowIcon('sensacion')} Sensación: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;

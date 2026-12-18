@@ -24,10 +24,27 @@
             } catch(e) {}
             try {
                 let lang = localStorage.getItem('emg_lang');
+                const paisSrv = "{{ auto_lang_pais | default('') }}";
+                const map = { 'en':'en','zh':'zh-CN','hi':'hi','ar':'ar','pt':'pt','ru':'ru','kk':'kk','fr':'fr','de':'de','id':'id','ms':'ms','tr':'tr','vi':'vi','ja':'ja' };
                 if (!lang) {
-                    const bl = (navigator.language || navigator.userLanguage || 'es').toLowerCase().split('-')[0];
-                    const map = { 'en':'en','zh':'zh-CN','hi':'hi','ar':'ar','pt':'pt','bn':'bn','ru':'ru','fr':'fr','de':'de','ja':'zh-CN','ko':'zh-CN' };
-                    lang = (bl === 'es') ? 'es' : (map[bl] || 'es');
+                    if (paisSrv) {
+                        lang = paisSrv;
+                    } else {
+                        const navList = (navigator.languages && navigator.languages.length) ? Array.from(navigator.languages) : [navigator.language || navigator.userLanguage || 'es'];
+                        for (const rawL of navList) {
+                            const bl = String(rawL || '').toLowerCase().split('-')[0];
+                            if (bl === 'es') { lang = 'es'; break; }
+                            if (map[bl]) { lang = map[bl]; break; }
+                        }
+                        if (!lang) {
+                            const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+                            if (/america\/(new_york|chicago|denver|los_angeles|phoenix|anchorage|detroit|toronto|vancouver)|pacific\/honolulu|europe\/london|australia\//.test(tz)) {
+                                lang = 'en';
+                            } else {
+                                lang = 'es';
+                            }
+                        }
+                    }
                 }
                 if (lang && lang !== 'es') {
                     document.cookie = 'googtrans=/es/' + lang + '; path=/';
@@ -121,11 +138,30 @@
         .skiptranslate iframe,
         .goog-te-banner-frame,
         iframe.goog-te-banner-frame,
+        #goog-gt-tt,
+        .goog-te-balloon-frame,
+        .goog-tooltip,
         .VIpgJd-ZVi9od-ORHb-OEVmcd,
-        .VIpgJd-ZVi9od-aZ2wEe-wOHMyf { display: none !important; }
+        .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+        .VIpgJd-ZVi9od-l4eHX-hSRGPd { display: none !important; visibility: hidden !important; }
         body > .skiptranslate { display: none !important; }
+        html, body { top: 0px !important; }
         font { background-color: transparent !important; box-shadow: none !important; }
+        .goog-text-highlight { background: transparent !important; box-shadow: none !important; }
         #google_translate_element { display: none; }
+        [translate="no"], .notranslate, input, code, pre,
+        .kpi-val-main, .hydro-temps-stack, .ip-pill-top,
+        .boards-table-pro, .pools-table-pro, .chart-edge-container {
+            unicode-bidi: isolate;
+        }
+        html.translated-rtl [translate="no"],
+        html.translated-rtl .notranslate,
+        html.translated-rtl .ip-pill-top,
+        html.translated-rtl .kpi-val-main,
+        html.translated-rtl .hydro-temps-stack,
+        html.translated-rtl .chart-edge-container {
+            direction: ltr;
+        }
         a { text-decoration: none; color: inherit; }
 
         .support-mode-bar {
@@ -485,40 +521,144 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 36px;
             height: 36px;
             flex-shrink: 0;
         }
         .lang-picker-btn {
-            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
             height: 100%;
-            pointer-events: none;
+            width: auto !important;
+            padding: 0 9px;
+            cursor: pointer;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 0.78em;
+            font-weight: 700;
+            transition: all 0.2s ease;
         }
-        .lang-picker-wrap:hover .lang-picker-btn,
-        .lang-picker-wrap:focus-within .lang-picker-btn {
+        .lang-picker-code {
+            font-family: monospace;
+            font-size: 0.92em;
+            color: var(--accent-cyan);
+            letter-spacing: 0.3px;
+        }
+        .lang-picker-btn:hover,
+        .lang-picker-wrap.open .lang-picker-btn {
             border-color: #3b82f6;
-            color: var(--accent-blue-light);
+            color: var(--text-main);
             box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
         }
-        .lang-native-overlay {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0;
-            cursor: pointer;
-            margin: 0;
-            padding: 0;
-            border: 0;
-            appearance: none;
-            -webkit-appearance: none;
-            background: transparent;
-            color: var(--text-main);
-            font-size: 16px;
+        .lang-popover-menu {
+            position: fixed;
+            top: 56px;
+            right: 12px;
+            width: min(355px, calc(100vw - 20px));
+            background: rgba(15, 19, 32, 0.97);
+            border: 1px solid rgba(59, 130, 246, 0.42);
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.60), 0 0 20px rgba(59, 130, 246, 0.16);
+            backdrop-filter: blur(16px);
+            z-index: 99999;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            box-sizing: border-box;
         }
-        .lang-native-overlay option {
-            background: var(--bg-card);
+        :root[data-theme="light"] .lang-popover-menu {
+            background: rgba(255, 255, 255, 0.98);
+            border-color: #cbd5e1;
+            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+        }
+        .lang-popover-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2px 4px 6px 4px;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.76em;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .lang-popover-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px;
+            max-height: 62vh;
+            overflow-y: auto;
+        }
+        .lang-opt-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 7px 8px;
+            border-radius: 8px;
+            background: var(--bg-well-soft);
+            border: 1px solid transparent;
             color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: left;
+            min-width: 0;
+        }
+        .lang-opt-btn:hover {
+            background: rgba(51, 102, 255, 0.14);
+            border-color: rgba(59, 130, 246, 0.45);
+        }
+        .lang-opt-btn.active {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: rgba(56, 189, 248, 0.65);
+            color: var(--accent-cyan);
+        }
+        .lang-opt-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+        .lang-opt-iso {
+            font-family: monospace;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 5px;
+            border-radius: 5px;
+            background: rgba(148, 163, 184, 0.14);
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .lang-opt-btn.active .lang-opt-iso {
+            background: rgba(56, 189, 248, 0.22);
+            color: var(--accent-cyan);
+        }
+        .lang-opt-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 12px;
+        }
+        .lang-opt-chk {
+            font-size: 11px;
+            color: var(--accent-cyan);
+            flex-shrink: 0;
+            display: none;
+        }
+        .lang-opt-btn.active .lang-opt-chk { display: inline; }
+        @media (max-width: 350px) {
+            .lang-popover-grid { grid-template-columns: 1fr; }
         }
 
         @media (max-width: 768px) {
@@ -853,7 +993,8 @@
                 z-index: 500;
             }
             .top-lang-select { padding: 0 6px; font-size: 0.80em; max-width: 66px; height: 32px; text-align: center; display: flex; }
-            .lang-picker-wrap { width: 34px; height: 32px; }
+            .lang-picker-wrap { height: 32px; }
+            .lang-picker-btn { padding: 0 7px; font-size: 0.72em; gap: 4px; }
             .sidebar-mobile-lang { display: none; }
             #relojTop { display: none; }
             .top-status { padding: 0 9px; gap: 5px; font-size: 0.74em; height: 32px; }
@@ -890,20 +1031,7 @@
             <div class="logo-text" translate="no">El Minero <span>Gris</span></div>
         </div>
 
-        <div class="sidebar-mobile-lang notranslate" translate="no">
-            <select class="top-lang-select notranslate" translate="no" id="langSelectorMobile" style="width:100%; display:flex;" onchange="cambiarIdioma(this.value)">
-                <option value="es" translate="no">Español</option>
-                <option value="en" translate="no">English</option>
-                <option value="pt" translate="no">Português</option>
-                <option value="ru" translate="no">Русский</option>
-                <option value="zh-CN" translate="no">中文 (简体)</option>
-                <option value="hi" translate="no">हिन्दी</option>
-                <option value="ar" translate="no">العربية</option>
-                <option value="bn" translate="no">বাংলা</option>
-                <option value="fr" translate="no">Français</option>
-                <option value="de" translate="no">Deutsch</option>
-            </select>
-        </div>
+        <div class="sidebar-mobile-lang notranslate" translate="no"></div>
 
         <nav class="menu">
             <div class="menu-section-label">Operación</div>
@@ -1049,26 +1177,22 @@
                 <button type="button" class="top-btn" onclick="toggleTheme()" id="themeIcon" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
                     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                 </button>
-                <div class="lang-picker-wrap notranslate" translate="no" title="Idioma / Language">
-                    <button type="button" class="top-btn lang-picker-btn" aria-label="Idioma / Language" tabindex="-1">
-                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <div class="lang-picker-wrap notranslate" id="langPickerWrap" translate="no" title="Idioma / Language">
+                    <button type="button" class="top-btn lang-picker-btn" id="btnLangPicker" onclick="toggleLangPopover(event)" aria-label="Idioma / Language">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="10"></circle>
                             <line x1="2" y1="12" x2="22" y2="12"></line>
                             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
                         </svg>
+                        <span class="lang-picker-code" id="langPickerBadge">ES</span>
                     </button>
-                    <select class="lang-native-overlay notranslate" translate="no" id="langSelector" onchange="cambiarIdioma(this.value)" title="Idioma / Language" aria-label="Idioma / Language">
-                        <option value="es" translate="no">Español</option>
-                        <option value="en" translate="no">English</option>
-                        <option value="pt" translate="no">Português</option>
-                        <option value="ru" translate="no">Русский</option>
-                        <option value="zh-CN" translate="no">中文 (简体)</option>
-                        <option value="hi" translate="no">हिन्दी</option>
-                        <option value="ar" translate="no">العربية</option>
-                        <option value="bn" translate="no">বাংলা</option>
-                        <option value="fr" translate="no">Français</option>
-                        <option value="de" translate="no">Deutsch</option>
-                    </select>
+                    <div id="langPopoverMenu" class="lang-popover-menu notranslate" translate="no">
+                        <div class="lang-popover-hdr">
+                            <span>🌐 Idioma / Language</span>
+                            <span style="cursor:pointer; padding:2px 5px;" onclick="cerrarLangPopover()">✕</span>
+                        </div>
+                        <div id="langPopoverGrid" class="lang-popover-grid"></div>
+                    </div>
                 </div>
                 <div class="top-status" id="liveStatusPill" onclick="toggleAutoLive()" title="Conexión en vivo activa (toca para refrescar)">
                     <span id="relojTop" translate="no">00:00</span>
@@ -1252,8 +1376,30 @@
                 });
         }
 
+        const EMG_IDIOMAS_TOP15 = [
+            { code: 'es', iso: 'ES', name: 'Español' },
+            { code: 'en', iso: 'EN', name: 'English' },
+            { code: 'zh-CN', iso: 'ZH', name: '简体中文' },
+            { code: 'ru', iso: 'RU', name: 'Русский' },
+            { code: 'kk', iso: 'KK', name: 'Қазақша' },
+            { code: 'ar', iso: 'AR', name: 'العربية' },
+            { code: 'pt', iso: 'PT', name: 'Português' },
+            { code: 'fr', iso: 'FR', name: 'Français' },
+            { code: 'de', iso: 'DE', name: 'Deutsch' },
+            { code: 'id', iso: 'ID', name: 'Indonesia' },
+            { code: 'ms', iso: 'MS', name: 'Melayu' },
+            { code: 'tr', iso: 'TR', name: 'Türkçe' },
+            { code: 'vi', iso: 'VI', name: 'Tiếng Việt' },
+            { code: 'hi', iso: 'HI', name: 'हिन्दी' },
+            { code: 'ja', iso: 'JA', name: '日本語' }
+        ];
+
         function googleTranslateElementInit() {
-            new google.translate.TranslateElement({pageLanguage: 'es', autoDisplay: false}, 'google_translate_element');
+            new google.translate.TranslateElement({
+                pageLanguage: 'es',
+                includedLanguages: EMG_IDIOMAS_TOP15.map(x => x.code).join(','),
+                autoDisplay: false
+            }, 'google_translate_element');
         }
 
         function _setGoogTransCookie(lang) {
@@ -1275,11 +1421,67 @@
         }
 
         function _sincronizarSelectoresIdioma(lang) {
-            const d = document.getElementById('langSelector');
-            const m = document.getElementById('langSelectorMobile');
-            if (d) d.value = lang;
-            if (m) m.value = lang;
+            const activeCode = lang || 'es';
+            const badge = document.getElementById('langPickerBadge');
+            const found = EMG_IDIOMAS_TOP15.find(x => x.code === activeCode) || EMG_IDIOMAS_TOP15[0];
+            if (badge && found) badge.textContent = found.iso;
+            document.querySelectorAll('#langPopoverGrid .lang-opt-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-lang') === activeCode);
+            });
         }
+
+        function renderizarMenuIdiomas(activeCode) {
+            const grid = document.getElementById('langPopoverGrid');
+            if (!grid) return;
+            grid.innerHTML = EMG_IDIOMAS_TOP15.map(it => {
+                const cls = (it.code === (activeCode || 'es')) ? 'lang-opt-btn active' : 'lang-opt-btn';
+                return `<button type="button" class="${cls}" data-lang="${it.code}" onclick="seleccionarIdiomaPopover('${it.code}')">
+                    <span class="lang-opt-left">
+                        <span class="lang-opt-iso">${it.iso}</span>
+                        <span class="lang-opt-name">${it.name}</span>
+                    </span>
+                    <span class="lang-opt-chk">✓</span>
+                </button>`;
+            }).join('');
+        }
+
+        function toggleLangPopover(ev) {
+            if (ev) ev.stopPropagation();
+            const menu = document.getElementById('langPopoverMenu');
+            const wrap = document.getElementById('langPickerWrap');
+            const btn = document.getElementById('btnLangPicker');
+            if (!menu) return;
+            const visible = menu.style.display === 'flex';
+            if (visible) {
+                cerrarLangPopover();
+                return;
+            }
+            if (btn) {
+                const rect = btn.getBoundingClientRect();
+                menu.style.top = (rect.bottom + 8) + 'px';
+                const rightGap = Math.max(10, window.innerWidth - rect.right);
+                menu.style.right = rightGap + 'px';
+            }
+            menu.style.display = 'flex';
+            if (wrap) wrap.classList.add('open');
+        }
+
+        function cerrarLangPopover() {
+            const menu = document.getElementById('langPopoverMenu');
+            const wrap = document.getElementById('langPickerWrap');
+            if (menu) menu.style.display = 'none';
+            if (wrap) wrap.classList.remove('open');
+        }
+
+        function seleccionarIdiomaPopover(code) {
+            cerrarLangPopover();
+            cambiarIdioma(code);
+        }
+
+        document.addEventListener('click', function(ev) {
+            const wrap = document.getElementById('langPickerWrap');
+            if (wrap && !wrap.contains(ev.target)) cerrarLangPopover();
+        });
 
         function cambiarIdioma(lang) {
             const target = lang || 'es';
@@ -1316,7 +1518,7 @@
                 let n = 0;
                 const t = setInterval(() => {
                     n++;
-                    if (aplicarEnCombo() || n > 25) clearInterval(t);
+                    if (aplicarEnCombo() || n > 30) clearInterval(t);
                 }, 200);
             }
         }
@@ -1327,24 +1529,31 @@
                 if (guardado) return guardado === 'es' ? null : guardado;
             } catch(e) {}
 
-            const browserLang = (navigator.language || navigator.userLanguage || 'es').toLowerCase();
+            const paisSrv = "{{ auto_lang_pais | default('') }}";
+            if (paisSrv) return paisSrv === 'es' ? null : paisSrv;
+
+            const navList = (navigator.languages && navigator.languages.length) ? Array.from(navigator.languages) : [navigator.language || navigator.userLanguage || 'es'];
             const mapeo = {
                 'en': 'en', 'zh': 'zh-CN', 'hi': 'hi', 'ar': 'ar',
-                'pt': 'pt', 'bn': 'bn', 'ru': 'ru', 'fr': 'fr', 'de': 'de',
-                'ja': 'zh-CN', 'ko': 'zh-CN'
+                'pt': 'pt', 'ru': 'ru', 'kk': 'kk', 'fr': 'fr',
+                'de': 'de', 'id': 'id', 'ms': 'ms', 'tr': 'tr',
+                'vi': 'vi', 'ja': 'ja'
             };
-            const prefijo = browserLang.split('-')[0];
-            if (prefijo === 'es') return null;
-            return mapeo[prefijo] || null;
-        }
-
-        function ajustarEtiquetasIdioma() {
-            // Cada opción muestra siempre su nombre completo en el idioma nativo.
+            for (const rawL of navList) {
+                const prefijo = String(rawL || '').toLowerCase().split('-')[0];
+                if (prefijo === 'es') return null;
+                if (mapeo[prefijo]) return mapeo[prefijo];
+            }
+            const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+            if (/america\/(new_york|chicago|denver|los_angeles|phoenix|anchorage|detroit|toronto|vancouver)|pacific\/honolulu|europe\/london|australia\//.test(tz)) {
+                return 'en';
+            }
+            return null;
         }
 
         function aplicarIdiomaInicial() {
-            ajustarEtiquetasIdioma();
             const activo = detectarIdiomaAutomatico() || 'es';
+            renderizarMenuIdiomas(activo);
             _sincronizarSelectoresIdioma(activo);
             _setGoogTransCookie(activo);
 
@@ -1360,7 +1569,7 @@
                             combo.dispatchEvent(new Event("change"));
                         }
                     }
-                    if (intentos > 30) clearInterval(intervalo);
+                    if (intentos > 35) clearInterval(intervalo);
                 }, 200);
             }
         }

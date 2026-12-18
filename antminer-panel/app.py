@@ -508,6 +508,33 @@ def inyectar_globales():
                     omitidos_u = 0
     except:
         pass
+    cf_country = (
+        request.headers.get('CF-IPCountry')
+        or request.headers.get('X-Country-Code')
+        or request.headers.get('X-Vercel-IP-Country')
+        or ''
+    ).strip().upper()
+    mapa_pais_lang = {
+        'US': 'en', 'CA': 'en', 'GB': 'en', 'UK': 'en', 'AU': 'en', 'NZ': 'en', 'IE': 'en', 'NG': 'en', 'ZA': 'en', 'KE': 'en',
+        'CN': 'zh-CN', 'HK': 'zh-CN', 'TW': 'zh-CN', 'MO': 'zh-CN', 'SG': 'zh-CN',
+        'RU': 'ru', 'BY': 'ru', 'KG': 'ru', 'AM': 'ru', 'GE': 'ru',
+        'KZ': 'kk',
+        'AE': 'ar', 'SA': 'ar', 'OM': 'ar', 'QA': 'ar', 'KW': 'ar', 'BH': 'ar', 'EG': 'ar', 'JO': 'ar', 'MA': 'ar', 'IQ': 'ar',
+        'BR': 'pt', 'PT': 'pt', 'AO': 'pt', 'MZ': 'pt',
+        'FR': 'fr', 'BE': 'fr', 'SN': 'fr', 'CI': 'fr', 'CM': 'fr',
+        'DE': 'de', 'AT': 'de', 'CH': 'de',
+        'ID': 'id',
+        'MY': 'ms',
+        'TR': 'tr', 'AZ': 'tr',
+        'VN': 'vi',
+        'IN': 'hi',
+        'JP': 'ja',
+        'BO': 'es', 'AR': 'es', 'PY': 'es', 'ES': 'es', 'MX': 'es', 'CO': 'es', 'CL': 'es', 'PE': 'es',
+        'VE': 'es', 'EC': 'es', 'UY': 'es', 'CR': 'es', 'PA': 'es', 'DO': 'es', 'GT': 'es', 'HN': 'es',
+        'SV': 'es', 'NI': 'es', 'CU': 'es', 'PR': 'es'
+    }
+    auto_lang_pais = mapa_pais_lang.get(cf_country, '')
+
     return {
         'anuncio_global': anuncio,
         'en_modo_soporte': bool(str(session.get('admin_real') or '').lower() == 'admin'),
@@ -519,7 +546,8 @@ def inyectar_globales():
         'limite_gratis': LIMITE_MINEROS_GRATIS,
         'limite_efectivo': limite_efectivo_u,
         'saldo_bonus_actual': saldo_bonus_u,
-        'pro_dias_restantes': pro_dias_u
+        'pro_dias_restantes': pro_dias_u,
+        'auto_lang_pais': auto_lang_pais
     }
 
 @app.route('/sup/', defaults={'sub': ''})
