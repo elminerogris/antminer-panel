@@ -205,18 +205,11 @@
         border-color: rgba(192, 132, 252, 0.55);
         box-shadow: 0 0 12px rgba(192, 132, 252, 0.2);
     }
-    .proto-status-slot {
-        margin-top: 6px;
-        min-height: 36px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
     .proto-helper-hint {
         font-size: 0.74em;
         color: var(--text-muted);
         line-height: 1.35;
-        margin: 0;
+        margin: 6px 0 0 0;
     }
 
     /* Alerta Inteligente de Conflicto de IP */
@@ -262,43 +255,7 @@
     }
     .btn-force-ip:hover { background: #d97706; color: #fff; }
 
-    /* Indicador de escaneo en vivo de router (ocupa el mismo espacio encima/en lugar de Recomendado) */
-    .router-scan-pill {
-        display: none;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        box-sizing: border-box;
-        margin: 0;
-        padding: 6px 10px;
-        border-radius: 6px;
-        background: rgba(0, 230, 118, 0.08);
-        border: 1px solid rgba(0, 230, 118, 0.35);
-        color: var(--accent-green);
-        font-size: 0.74em;
-        font-weight: 600;
-        line-height: 1.3;
-        white-space: normal;
-        word-break: break-word;
-        animation: fadeInScan 0.25s ease;
-    }
-    .scan-pulse-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--accent-green);
-        box-shadow: 0 0 8px var(--accent-green);
-        animation: pulse-scan 1s infinite alternate;
-        flex-shrink: 0;
-    }
-    @keyframes pulse-scan {
-        0% { transform: scale(0.8); opacity: 0.5; }
-        100% { transform: scale(1.25); opacity: 1; }
-    }
-    @keyframes fadeInScan {
-        from { opacity: 0; transform: translateY(-3px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
+    /* Badges live de verificación de IP */
     .ip-live-badge {
         font-size: 0.78em;
         font-weight: bold;
@@ -620,13 +577,7 @@
                         🔄 Automática (DHCP)
                     </button>
                 </div>
-                <div class="proto-status-slot">
-                    <div id="routerScanPill" class="router-scan-pill">
-                        <span class="scan-pulse-dot"></span>
-                        <span id="routerScanTxt">🟢 📡 Sincronizando router local... Buscando IPs libres y celulares activos.</span>
-                    </div>
-                    <div id="protoHelperHint" class="proto-helper-hint"></div>
-                </div>
+                <div id="protoHelperHint" class="proto-helper-hint"></div>
             </div>
 
             <!-- Alerta Inteligente si la IP escrita ya está ocupada -->
@@ -967,24 +918,8 @@
         badge.style.display = (estado === 'none' || (!texto && estado !== 'checking')) ? 'none' : 'inline-flex';
     }
 
-    let timerScanPillFade = null;
-    let timerScanPillHide = null;
-
     function mostrarAvisoEscaneoRouter() {
-        const pill = document.getElementById('routerScanPill');
-        const txt = document.getElementById('routerScanTxt');
-        const hint = document.getElementById('protoHelperHint');
-        if (timerScanPillFade) clearTimeout(timerScanPillFade);
-        if (timerScanPillHide) clearTimeout(timerScanPillHide);
-        if (pill && txt) {
-            const gw = (document.getElementById('net_gw')?.value || GATEWAY_DETECTADO || '192.168.0.1');
-            txt.innerHTML = `🟢 📡 <b>Escaneando red en este router (${gw})...</b> Sincronizando dispositivos en red local.`;
-            if (hint) hint.style.display = 'none';
-            pill.style.display = 'flex';
-            pill.style.opacity = '1';
-        }
-
-        // Enviar orden real de escaneo al agente de este router
+        // Sincroniza dispositivos LAN en segundo plano sin mostrar anuncio visual
         fetch('/api/escaner/iniciar', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -994,7 +929,7 @@
             })
         })
         .then(r => r.json())
-        .then(data => {
+        .then(() => {
             setTimeout(() => {
                 const urlResultados = FARM_ID_MINERO ? `/api/escaner/resultados?farm_id=${encodeURIComponent(FARM_ID_MINERO)}` : '/api/escaner/resultados';
                 fetch(urlResultados)
@@ -1022,17 +957,6 @@
         .catch(() => {});
 
         verificarConflictoIpConDebounce();
-        timerScanPillFade = setTimeout(() => {
-            if (pill) {
-                pill.style.opacity = '0';
-                pill.style.transition = 'opacity 0.5s ease';
-                timerScanPillHide = setTimeout(() => {
-                    pill.style.display = 'none';
-                    pill.style.opacity = '1';
-                    if (hint) hint.style.display = 'block';
-                }, 520);
-            }
-        }, 4500);
     }
 
     function verificarConflictoIp() {
@@ -1149,11 +1073,6 @@
         if (staticWrap) staticWrap.style.display = esDhcp ? 'none' : 'contents';
         if (btnStatic) btnStatic.className = 'btn-proto-opt' + (esDhcp ? '' : ' active-static');
         if (btnDhcp) btnDhcp.className = 'btn-proto-opt' + (esDhcp ? ' active-dhcp' : '');
-        if (esDhcp) {
-            const pillScan = document.getElementById('routerScanPill');
-            if (pillScan) pillScan.style.display = 'none';
-            if (hint) hint.style.display = 'block';
-        }
 
         if (badge) {
             badge.className = 'proto-badge-pro ' + (esDhcp ? 'dhcp' : 'static');

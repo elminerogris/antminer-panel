@@ -6,6 +6,18 @@
 <script src="/static/vendor/leaflet.js"></script>
 
 <style>
+    /* Cabecera Telemetría desktop */
+    .chart-hdr-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    .chart-hdr-row-mob {
+        display: contents;
+    }
+
     /* Botón de Guía Rápida y selector de Zona Horaria */
     .btn-help-guide, .btn-tz-toggle {
         display: inline-flex;
@@ -940,10 +952,9 @@
             margin-bottom: 8px !important;
         }
         .chart-hdr-bar {
-            display: flex !important;
             flex-direction: column;
-            align-items: stretch !important;
-            gap: 6px !important;
+            align-items: stretch;
+            gap: 6px;
             width: 100%;
         }
         .chart-hdr-row-mob {
@@ -951,12 +962,12 @@
             align-items: center;
             justify-content: space-between;
             flex-wrap: nowrap;
-            gap: 4px;
+            gap: 5px;
             width: 100%;
             min-width: 0;
         }
         .chart-title-main {
-            font-size: clamp(11px, 3.25vw, 14px);
+            font-size: clamp(10.5px, 3.15vw, 13.5px);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -967,16 +978,33 @@
             text-underline-offset: 3px;
         }
         .hydro-mode-badge {
-            font-size: clamp(8.8px, 2.4vw, 10.8px);
+            font-size: clamp(8.5px, 2.35vw, 10.8px);
             padding: 2px 6px;
             white-space: nowrap;
             flex-shrink: 0;
+            margin-left: auto;
         }
         .btn-tz-toggle {
-            font-size: clamp(8.8px, 2.4vw, 10.8px);
+            font-size: clamp(8.5px, 2.35vw, 10.8px);
             padding: 2px 7px;
             white-space: nowrap;
             flex-shrink: 0;
+        }
+    }
+    @media (max-width: 420px) {
+        .chart-hdr-ico {
+            display: none !important;
+        }
+        .chart-hdr-row-mob {
+            gap: 4px;
+        }
+        .chart-title-main {
+            font-size: clamp(11px, 3.25vw, 13px);
+        }
+        .hydro-mode-badge,
+        .btn-tz-toggle {
+            font-size: clamp(8.8px, 2.4vw, 10.2px);
+            padding: 2px 6px;
         }
     }
     @media (max-width: 360px) {
@@ -1054,12 +1082,12 @@
 
 <div class="card chart-main-card" data-no-live-patch="1">
     <div class="panel-title" style="margin-bottom: 10px;">
-        <div class="chart-hdr-bar" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <div class="chart-hdr-row-mob" style="display:contents;">
-                <span id="tituloTelemetriaGraf" class="chart-title-main">📈 Telemetría e Historial</span>
-                <span id="hydroModeBadge" class="hydro-mode-badge">💧 Modo Hydro</span>
+        <div class="chart-hdr-bar">
+            <div class="chart-hdr-row-mob">
+                <span id="tituloTelemetriaGraf" class="chart-title-main"><span class="chart-hdr-ico">📈 </span>Telemetría e Historial</span>
+                <span id="hydroModeBadge" class="hydro-mode-badge"><span class="chart-hdr-ico">💧 </span>Modo Hydro</span>
                 <span id="btnGuiaGrafico" class="btn-help-guide">? Cómo leer</span>
-                <span id="btnToggleTimezone" class="btn-tz-toggle" onclick="alternarZonaHorariaGrafico()">🕒 Hora Granja</span>
+                <span id="btnToggleTimezone" class="btn-tz-toggle" onclick="alternarZonaHorariaGrafico()"><span class="chart-hdr-ico">🕒 </span>Hora Granja</span>
             </div>
             <button type="button" id="climaUbicacionBadge" class="farm-gps-btn" onclick="abrirModalUbicacionGranja()"></button>
         </div>
@@ -1325,7 +1353,9 @@
         }
         const btnTz = document.getElementById('btnToggleTimezone');
         if (btnTz) {
-            btnTz.innerText = usarHoraGranja ? `🕒 Hora Granja` : `🕒 Mi Hora`;
+            btnTz.innerHTML = usarHoraGranja
+                ? `<span class="chart-hdr-ico">🕒 </span>Hora Granja`
+                : `<span class="chart-hdr-ico">🏠 </span>Mi Hora`;
         }
     }
 

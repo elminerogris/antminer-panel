@@ -546,14 +546,14 @@
         gap: 8px;
         margin-bottom: 14px;
     }
-    @media (max-width: 1120px) and (min-width: 769px) {
+    @media (max-width: 1320px) and (min-width: 769px) {
         .kpi-grid-pro {
             grid-template-columns: repeat(3, minmax(0, 1fr));
         }
     }
     .kpi-card-pro {
         background: var(--bg-card);
-        padding: 9px 12px;
+        padding: 9px 11px;
         border-radius: 8px;
         border: 1px solid var(--border-color);
         position: relative;
@@ -561,6 +561,7 @@
         cursor: help;
         transition: all 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
         user-select: none;
+        min-width: 0;
     }
     .kpi-card-pro:hover, .kpi-card-pro.tt-active {
         border-color: rgba(82, 140, 255, 0.65);
@@ -571,15 +572,53 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
+        gap: 5px;
     }
     .kpi-label {
         margin: 0;
-        font-size: 0.68em;
+        font-size: 0.67em;
         color: var(--text-muted);
         text-transform: uppercase;
         font-weight: 700;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.25px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .kpi-water-svg {
+        width: 15px;
+        height: 15px;
+        flex: 0 0 auto;
+        filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.45));
+    }
+    .hydro-temps-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        width: 100%;
+        margin-top: 6px;
+    }
+    .hydro-temp-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+        width: 100%;
+        font-family: monospace;
+    }
+    .hydro-temp-lbl {
+        font-size: 0.78em;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+    .hydro-temp-val {
+        font-size: 0.98em;
+        color: var(--text-main);
+        font-weight: 700;
     }
     .kpi-label-icon {
         width: 14px;
@@ -682,6 +721,16 @@
             font-size: clamp(10px, 2.75vw, 12.5px) !important;
             line-height: 1.25 !important;
             word-break: break-word;
+        }
+        [data-top-tt="kpi_cooling"] .hydro-temps-stack {
+            margin-top: 4px;
+            gap: 2px;
+        }
+        [data-top-tt="kpi_cooling"] .hydro-temp-lbl {
+            font-size: clamp(9.5px, 2.5vw, 11px);
+        }
+        [data-top-tt="kpi_cooling"] .hydro-temp-val {
+            font-size: clamp(10.5px, 2.85vw, 12.5px);
         }
         .fans-val-desktop { display: none; }
         .fans-val-mobile { display: inline; }
@@ -1161,19 +1210,59 @@
     </div>
 
     <!-- 6. REFRIGERACIÓN (VENTILADORES / HYDRO) -->
+    {% set _cool_top_str = ((modelo | default('')) ~ ' ' ~ (ultimo.fans | default(''))) | lower %}
+    {% set _es_hydro_top = ('hyd' in _cool_top_str or 'water' in _cool_top_str or 'inmers' in _cool_top_str or 'immers' in _cool_top_str or 'm33' in _cool_top_str or 'm53' in _cool_top_str or 'm63' in _cool_top_str) %}
     <div class="kpi-card-pro" data-top-tt="kpi_cooling">
         <div class="kpi-top-row">
-            <h4 class="kpi-label">🌀 Refrigeración</h4>
+            <h4 class="kpi-label">
+                {% if _es_hydro_top %}
+                    <svg class="kpi-water-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="mgWaterDropGrad" x1="12" y1="2.5" x2="12" y2="21.5" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#7dd3fc"/>
+                                <stop offset="55%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#0284c7"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M12 2.4C12 2.4 5.5 10.1 5.5 14.8C5.5 18.6 8.4 21.6 12 21.6C15.6 21.6 18.5 18.6 18.5 14.8C18.5 10.1 12 2.4 12 2.4Z" fill="url(#mgWaterDropGrad)" stroke="#bae6fd" stroke-width="1.2"/>
+                        <path d="M8.8 15.2C9.5 16.3 10.8 16.8 12.2 16.4C13.3 16.1 14.4 15.5 15.4 16.1" stroke="#e0f2fe" stroke-width="1.35" stroke-linecap="round" opacity="0.85"/>
+                        <path d="M9.6 10.5C9.1 11.4 8.7 12.4 8.6 13.4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/>
+                    </svg>
+                {% else %}
+                    🌀
+                {% endif %}
+                <span>Refrigeración</span>
+            </h4>
             <span class="kpi-mini-badge" style="background:rgba(56,189,248,0.12); color:var(--accent-cyan);">Activa</span>
         </div>
-        <div class="kpi-val-main" style="font-size:0.95em; margin-top:11px; color:var(--text-main); line-height:1.25;" translate="no">
-            <span class="fans-val-desktop">{{ ultimo.fans }}</span>
-            <span class="fans-val-mobile">{{ (ultimo.fans | default('') | string) | replace(' / ', '/') | replace(' RPM', 'RPM') }}</span>
-        </div>
-        <div class="kpi-sub-row" style="margin-top:8px;">
-            <span>Flujo Térmico:</span>
-            <b style="color:var(--accent-green);" translate="no">100% OK</b>
-        </div>
+        {% if _es_hydro_top %}
+            {% set _fans_raw = (ultimo.fans | default('') | string) %}
+            {% set _fans_nopref = _fans_raw | replace('💧 Hydro (', '') | replace('💧Hydro (', '') | replace('Hydro (', '') | replace('💧', '') | replace(')', '') | trim %}
+            {% set _partes_h = _fans_nopref.split('/') %}
+            {% if _partes_h | length >= 2 %}
+                {% set _ent_v = _partes_h[0] | replace('Entrada', '') | replace('entrada', '') | replace(':', '') | trim %}
+                {% set _sal_v = _partes_h[1] | replace('Salida', '') | replace('salida', '') | replace(':', '') | trim %}
+                <div class="hydro-temps-stack" translate="no">
+                    <div class="hydro-temp-line">
+                        <span class="hydro-temp-lbl">Entrada</span>
+                        <b class="hydro-temp-val">{{ _ent_v }}</b>
+                    </div>
+                    <div class="hydro-temp-line">
+                        <span class="hydro-temp-lbl">Salida</span>
+                        <b class="hydro-temp-val">{{ _sal_v }}</b>
+                    </div>
+                </div>
+            {% else %}
+                <div class="kpi-val-main" style="font-size:0.92em; margin-top:8px; color:var(--text-main); line-height:1.25;" translate="no">
+                    {{ _fans_nopref }}
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="kpi-val-main" style="font-size:0.95em; margin-top:11px; color:var(--text-main); line-height:1.25;" translate="no">
+                <span class="fans-val-desktop">{{ ultimo.fans }}</span>
+                <span class="fans-val-mobile">{{ (ultimo.fans | default('') | string) | replace(' / ', '/') | replace(' RPM', 'RPM') }}</span>
+            </div>
+        {% endif %}
     </div>
 </div>
 
