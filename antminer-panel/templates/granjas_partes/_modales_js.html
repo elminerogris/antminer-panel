@@ -879,20 +879,43 @@
 
         if (hacerReverse) {
             const st = document.getElementById('floc_status_txt');
-            if (st) st.innerText = 'Detectando ciudad...';
-            fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latNum}&longitude=${lonNum}&localityLanguage=es`)
+            if (st) st.innerText = _trFarmGps('Detectando ciudad...');
+            const langApi = encodeURIComponent(_langApiFarmGps());
+            fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latNum}&longitude=${lonNum}&localityLanguage=${langApi}`)
                 .then(r => r.json())
                 .then(d => {
                     const c = d.city || d.locality || d.principalSubdivision || '';
                     const p = d.countryName || '';
                     if (c) document.getElementById('floc_ciudad').value = c;
                     if (p) document.getElementById('floc_pais').value = p;
-                    if (st) st.innerText = `${c || 'Ubicación seleccionada'}${p ? ', ' + p : ''}`;
+                    if (st) st.innerText = `${c ? _trFarmGps(c) : _trFarmGps('Ubicación seleccionada')}${p ? ', ' + _trFarmGps(p) : ''}`;
                 })
                 .catch(() => {
                     if (st) st.innerText = `${latNum.toFixed(5)}, ${lonNum.toFixed(5)}`;
                 });
         }
+    }
+
+    function _trFarmGps(s) {
+        return (typeof window.emgTr === 'function') ? window.emgTr(s, false) : s;
+    }
+    function _langApiFarmGps() {
+        const l = (typeof window.emgGetActiveLang === 'function') ? window.emgGetActiveLang() : 'es';
+        return (l && l !== 'es') ? l : 'es';
+    }
+    function _preRegistrarTraduccionesFarmGps() {
+        if (typeof window.emgRegTr !== 'function') return;
+        window.emgRegTr([
+            'Detectando ciudad...', 'Ubicación seleccionada', 'Buscar ciudad o dirección...',
+            'Buscar en el mapa', 'Usar GPS actual', 'Toca el mapa o arrastra el pin',
+            'Guardar Ubicación', 'Guardando...', 'Sin resultados en la búsqueda',
+            'Error buscando la ciudad.', 'Tu navegador no soporta geolocalización.',
+            'Obteniendo GPS del dispositivo...', 'Permiso de ubicación denegado',
+            'No se pudo obtener tu GPS. Marca el punto manualmente en el mapa.',
+            'No se pudo cargar el mapa interactivo.', 'Selecciona un punto válido en el mapa.',
+            'No se pudo guardar la ubicación GPS.', 'Error de conexión al guardar ubicación GPS.',
+            'Ubicación GPS guardada', 'Granja Local'
+        ], false);
     }
 
     function _inicializarMapaGps(lat, lon) {
@@ -905,7 +928,8 @@
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap'
             });
-            _gpsLayerSat = L.tileLayer('https://mt0.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}', {
+            const hlMap = encodeURIComponent(_langApiFarmGps());
+            _gpsLayerSat = L.tileLayer(`https://mt0.google.com/vt/lyrs=y&hl=${hlMap}&x={x}&y={y}&z={z}`, {
                 maxZoom: 20,
                 attribution: '&copy; Google'
             });
@@ -958,9 +982,10 @@
         const q = (textoForzado !== null ? textoForzado : document.getElementById('floc_buscar').value).trim();
         if (!q) return;
         const st = document.getElementById('floc_status_txt');
-        if (st && !silencioso) st.innerText = `Buscando "${q}"...`;
+        if (st && !silencioso) st.innerText = `${_trFarmGps('Buscando...')} "${q}"`;
         try {
-            const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=es&format=json`);
+            const langGeo = encodeURIComponent(_langApiFarmGps());
+            const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=${langGeo}&format=json`);
             const j = await r.json();
             const item = (j && j.results && j.results[0]) ? j.results[0] : null;
             if (item) {
@@ -969,28 +994,28 @@
                 _setGpsCoords(item.latitude, item.longitude, 13, false);
                 if (st) st.innerText = `${item.name}${item.country ? ', ' + item.country : ''}`;
             } else if (!silencioso) {
-                mostrarFarmToast(`No se encontró "${q}". Puedes marcar el punto directo en el mapa.`, false);
-                if (st) st.innerText = 'Sin resultados en la búsqueda';
+                mostrarFarmToast(`${_trFarmGps('Sin resultados en la búsqueda')}: "${q}"`, false);
+                if (st) st.innerText = _trFarmGps('Sin resultados en la búsqueda');
             }
         } catch (e) {
-            if (!silencioso) mostrarFarmToast('Error buscando la ciudad.', false);
+            if (!silencioso) mostrarFarmToast(_trFarmGps('Error buscando la ciudad.'), false);
         }
     }
 
     function usarMiUbicacionActual() {
         if (!navigator.geolocation) {
-            mostrarFarmToast('Tu navegador no soporta geolocalización.', false);
+            mostrarFarmToast(_trFarmGps('Tu navegador no soporta geolocalización.'), false);
             return;
         }
         const st = document.getElementById('floc_status_txt');
-        if (st) st.innerText = 'Obteniendo GPS del dispositivo...';
+        if (st) st.innerText = _trFarmGps('Obteniendo GPS del dispositivo...');
         navigator.geolocation.getCurrentPosition(
             (pos) => {
                 _setGpsCoords(pos.coords.latitude, pos.coords.longitude, 15, true);
             },
             () => {
-                if (st) st.innerText = 'Permiso de ubicación denegado';
-                mostrarFarmToast('No se pudo obtener tu GPS. Marca el punto manualmente en el mapa.', false);
+                if (st) st.innerText = _trFarmGps('Permiso de ubicación denegado');
+                mostrarFarmToast(_trFarmGps('No se pudo obtener tu GPS. Marca el punto manualmente en el mapa.'), false);
             },
             { enableHighAccuracy: true, timeout: 8000 }
         );
@@ -1003,16 +1028,20 @@
             nombre: nombre || farmId || 'Granja'
         };
         document.getElementById('floc_farm_label').innerText = _locModalCtx.nombre;
-        document.getElementById('floc_buscar').value = '';
+        const inpBuscar = document.getElementById('floc_buscar');
+        if (inpBuscar) {
+            inpBuscar.value = '';
+            inpBuscar.placeholder = _trFarmGps('Buscar ciudad o dirección...');
+        }
         document.getElementById('floc_ciudad').value = ciudad || '';
         document.getElementById('floc_pais').value = 'Bolivia';
-        document.getElementById('floc_status_txt').innerText = 'Toca el mapa o arrastra el pin';
+        document.getElementById('floc_status_txt').innerText = _trFarmGps('Toca el mapa o arrastra el pin');
 
         const btn = document.getElementById('btnGuardarUbicacionGranja');
         if (btn) {
             btn.disabled = false;
             const sp = btn.querySelector('span');
-            if (sp) sp.innerText = 'Guardar Ubicación';
+            if (sp) sp.innerText = _trFarmGps('Guardar Ubicación');
         }
 
         document.getElementById('farmLocationModal').style.display = 'flex';
@@ -1033,7 +1062,7 @@
                 buscarCiudadEnMapa(ciudad, true);
             }
         } catch (e) {
-            mostrarFarmToast('No se pudo cargar el mapa interactivo.', false);
+            mostrarFarmToast(_trFarmGps('No se pudo cargar el mapa interactivo.'), false);
         }
     }
 
@@ -1049,7 +1078,7 @@
         const pais = document.getElementById('floc_pais').value.trim() || 'Bolivia';
 
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-            mostrarFarmToast('Selecciona un punto válido en el mapa.', false);
+            mostrarFarmToast(_trFarmGps('Selecciona un punto válido en el mapa.'), false);
             return;
         }
 
@@ -1057,7 +1086,7 @@
         if (btn) {
             btn.disabled = true;
             const sp = btn.querySelector('span');
-            if (sp) sp.innerText = 'Guardando...';
+            if (sp) sp.innerText = _trFarmGps('Guardando...');
         }
 
         fetch('/api/guardar_gps', {
@@ -1076,7 +1105,7 @@
         .then(({ ok, d }) => {
             if (ok && d.status === 'ok') {
                 cerrarUbicacionGranjaModal();
-                mostrarFarmToast(`Ubicación GPS guardada: ${ciudad} (${lat.toFixed(4)}, ${lon.toFixed(4)}).`);
+                mostrarFarmToast(`${_trFarmGps('Ubicación GPS guardada')}: ${ciudad} (${lat.toFixed(4)}, ${lon.toFixed(4)}).`);
                 if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('gps');
                 if (typeof _sincronizarPaginaTrasCambioEscaner === 'function') {
                     setTimeout(() => _sincronizarPaginaTrasCambioEscaner(), 220);
@@ -1084,20 +1113,20 @@
                     setTimeout(() => window.location.reload(), 500);
                 }
             } else {
-                mostrarFarmToast(d.msg || 'No se pudo guardar la ubicación GPS.', false);
+                mostrarFarmToast(d.msg || _trFarmGps('No se pudo guardar la ubicación GPS.'), false);
                 if (btn) {
                     btn.disabled = false;
                     const sp = btn.querySelector('span');
-                    if (sp) sp.innerText = 'Guardar Ubicación';
+                    if (sp) sp.innerText = _trFarmGps('Guardar Ubicación');
                 }
             }
         })
         .catch(() => {
-            mostrarFarmToast('Error de conexión al guardar ubicación GPS.', false);
+            mostrarFarmToast(_trFarmGps('Error de conexión al guardar ubicación GPS.'), false);
             if (btn) {
                 btn.disabled = false;
                 const sp = btn.querySelector('span');
-                if (sp) sp.innerText = 'Guardar Ubicación';
+                if (sp) sp.innerText = _trFarmGps('Guardar Ubicación');
             }
         });
     }
@@ -1468,5 +1497,11 @@
         .finally(() => {
             if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
         });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', _preRegistrarTraduccionesFarmGps);
+    } else {
+        _preRegistrarTraduccionesFarmGps();
     }
 </script>

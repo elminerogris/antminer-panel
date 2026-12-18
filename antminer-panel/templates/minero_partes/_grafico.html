@@ -1494,14 +1494,39 @@
         if (obj.rango) window.emgRegTr(obj.rango, true);
         if (obj.accion) window.emgRegTr(obj.accion, true);
     }
+    function _langParaApiGps() {
+        const l = (typeof window.emgGetActiveLang === 'function') ? window.emgGetActiveLang() : 'es';
+        return (l && l !== 'es') ? l : 'es';
+    }
+    function _sincronizarModalUbicacionGrafI18n() {
+        const inp = document.getElementById('farmLocSearchInput');
+        if (inp) inp.placeholder = _trGraf('Ej: Santa Cruz, Miami, Asunción...');
+        const btnGps = document.querySelector('#farmLocModalBg [onclick="usarMiGpsActual()"]');
+        if (btnGps) btnGps.title = _trGraf('Usar GPS de este dispositivo');
+        const btnSave = document.getElementById('btnGuardarUbicacionGranja');
+        if (btnSave && !btnSave.disabled) {
+            btnSave.innerText = _trGraf('📍 Guardar para Toda la Granja');
+        }
+    }
     function preRegistrarTraduccionesGrafico() {
         if (typeof window.emgRegTr !== 'function') return;
+        const ubicacionFull = GRANJA_PAIS ? `${GRANJA_CIUDAD}, ${GRANJA_PAIS}` : GRANJA_CIUDAD;
         window.emgRegTr([
             'Prom', 'Límite Hydro', 'Corte', 'Sin registro previo', 'Inicio',
             'Editar GPS', 'Fijado', 'Hashrate', 'Detenido', 'Temp Máx',
             'Sensación', 'Clima', 'Encendido sin minar', 'Placa', 'Salida', 'PCB',
-            'Agua Salida', 'Temp Mín (PCB)', 'Agua Entrada', 'Entrada/Amb', 'Errores HW'
-        ], false);
+            'Agua Salida', 'Temp Mín (PCB)', 'Agua Entrada', 'Entrada/Amb', 'Errores HW',
+            GRANJA_CIUDAD, GRANJA_PAIS, ubicacionFull,
+            'Ej: Santa Cruz, Miami, Asunción...', 'Usar GPS de este dispositivo',
+            'Ubicación personalizada', 'Detectando ciudad...', 'Ubicación en Mapa',
+            'Obteniendo GPS...', 'Buscando ciudades...',
+            'No se encontraron resultados. Prueba otro nombre o toca el mapa.',
+            'Error al buscar. Revisa tu conexión.',
+            'Tu navegador no soporta GPS directo. Busca tu ciudad o mueve el pin en el mapa.',
+            'No se pudo obtener el GPS (permiso denegado). Puedes buscar la ciudad o tocar el mapa.',
+            '⏳ Guardando en toda la granja...', '📍 Guardar para Toda la Granja',
+            'Ubicación actualizada', 'mineros sincronizados'
+        ].filter(Boolean), false);
         ['guia_rapida', 'tz_toggle', 'gps_btn', 'prom', 'temp_pico', 'clima_hoy', 'uptime', 'delta_t_agua', 'lod_info']
             .forEach(k => _regGrafObj(obtenerInfoTooltipStat(k)));
         ['1h', '6h', '24h', '7d', '30d', 'reset_zoom', 'camara', 'fullscreen']
@@ -1867,14 +1892,19 @@
         tempLocSeleccionada = { lat: Number(lat), lon: Number(lon), city: city || 'Ubicación personalizada', country: country || '' };
         const txt = document.getElementById('farmLocPreviewTxt');
         const coords = document.getElementById('farmLocCoordsTxt');
-        if (txt) txt.innerText = country ? `${tempLocSeleccionada.city}, ${country}` : tempLocSeleccionada.city;
+        if (txt) {
+            const cShow = _trGraf(tempLocSeleccionada.city);
+            const pShow = country ? _trGraf(country) : '';
+            txt.innerText = pShow ? `${cShow}, ${pShow}` : cShow;
+        }
         if (coords) coords.innerText = `${tempLocSeleccionada.lat.toFixed(4)}, ${tempLocSeleccionada.lon.toFixed(4)}`;
     }
 
     async function resolverNombrePorCoordenadas(lat, lon) {
         actualizarPreviewModalMapa(lat, lon, 'Detectando ciudad...', '');
         try {
-            const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=es`);
+            const langApi = encodeURIComponent(_langParaApiGps());
+            const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${langApi}`);
             if (r.ok) {
                 const j = await r.json();
                 const city = j.city || j.locality || j.principalSubdivision || 'Ubicación en Mapa';
@@ -1888,7 +1918,7 @@
 
     function usarMiGpsActual() {
         if (!navigator.geolocation) {
-            alert('Tu navegador no soporta GPS directo. Busca tu ciudad o mueve el pin en el mapa.');
+            alert(_trGraf('Tu navegador no soporta GPS directo. Busca tu ciudad o mueve el pin en el mapa.'));
             return;
         }
         actualizarPreviewModalMapa(GRANJA_LAT, GRANJA_LON, 'Obteniendo GPS...', '');
@@ -1903,7 +1933,7 @@
                 resolverNombrePorCoordenadas(lat, lon);
             },
             function() {
-                alert('No se pudo obtener el GPS (permiso denegado). Puedes buscar la ciudad o tocar el mapa.');
+                alert(_trGraf('No se pudo obtener el GPS (permiso denegado). Puedes buscar la ciudad o tocar el mapa.'));
                 actualizarPreviewModalMapa(GRANJA_LAT, GRANJA_LON, GRANJA_CIUDAD, GRANJA_PAIS);
             },
             { enableHighAccuracy: true, timeout: 8000 }
@@ -1917,7 +1947,8 @@
 
         if (!farmMap) {
             farmMap = L.map('farmInteractiveMap', { zoomControl: true }).setView([lat, lon], 11);
-            L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            const hlMap = encodeURIComponent(_langParaApiGps());
+            L.tileLayer(`https://mt1.google.com/vt/lyrs=m&hl=${hlMap}&x={x}&y={y}&z={z}`, {
                 maxZoom: 19,
                 attribution: '&copy; Google Maps'
             }).addTo(farmMap);
@@ -1948,6 +1979,7 @@
         if (resBox) resBox.innerHTML = '';
         if (inp) inp.value = GRANJA_CIUDAD || '';
 
+        _sincronizarModalUbicacionGrafI18n();
         actualizarPreviewModalMapa(GRANJA_LAT, GRANJA_LON, GRANJA_CIUDAD, GRANJA_PAIS);
         inicializarMapaUbicacion(GRANJA_LAT, GRANJA_LON);
     }
@@ -1963,12 +1995,13 @@
         const q = (inp ? inp.value : '').trim();
         if (q.length < 2 || !resBox) return;
 
-        resBox.innerHTML = '<div style="font-size:12px; color:#94a3b8;">Buscando ciudades...</div>';
+        resBox.innerHTML = `<div style="font-size:12px; color:#94a3b8;">${_trGrafHtml('Buscando ciudades...')}</div>`;
         try {
-            const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=es&format=json`);
+            const langGeo = encodeURIComponent(_langParaApiGps());
+            const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=${langGeo}&format=json`);
             const data = await r.json();
             if (!data.results || data.results.length === 0) {
-                resBox.innerHTML = '<div style="font-size:12px; color:#ff5252;">No se encontraron resultados. Prueba otro nombre o toca el mapa.</div>';
+                resBox.innerHTML = `<div style="font-size:12px; color:#ff5252;">${_trGrafHtml('No se encontraron resultados. Prueba otro nombre o toca el mapa.')}</div>`;
                 return;
             }
             resBox.innerHTML = '';
@@ -1988,7 +2021,7 @@
                 resBox.appendChild(div);
             });
         } catch (e) {
-            resBox.innerHTML = '<div style="font-size:12px; color:#ff5252;">Error al buscar. Revisa tu conexión.</div>';
+            resBox.innerHTML = `<div style="font-size:12px; color:#ff5252;">${_trGrafHtml('Error al buscar. Revisa tu conexión.')}</div>`;
         }
     }
 
@@ -2007,7 +2040,7 @@
         const btnSave = document.getElementById('btnGuardarUbicacionGranja');
         if (btnSave) {
             btnSave.disabled = true;
-            btnSave.innerText = '⏳ Guardando en toda la granja...';
+            btnSave.innerText = _trGraf('⏳ Guardando en toda la granja...');
         }
 
         fetch('/api/guardar_gps', {
@@ -2027,14 +2060,14 @@
         .then(data => {
             if (btnSave) {
                 btnSave.disabled = false;
-                btnSave.innerText = '📍 Guardar para Toda la Granja';
+                btnSave.innerText = _trGraf('📍 Guardar para Toda la Granja');
             }
             cerrarModalUbicacionGranja();
             cargarClimaDeLaGranja();
 
             const nomSede = (data && data.nombre_sede) ? data.nombre_sede : '{{ nombre_sede | default("Granja") }}';
             const cantMin = (data && data.mineros_afectados) ? data.mineros_afectados : 1;
-            const msg = `📍 Ubicación de "${nomSede}" actualizada (${GRANJA_CIUDAD}, ${GRANJA_PAIS}). Sincronizados ${cantMin} minero(s).`;
+            const msg = `📍 ${nomSede} — ${_trGraf('Ubicación actualizada')} (${_trGraf(GRANJA_CIUDAD)}, ${_trGraf(GRANJA_PAIS)}). ${cantMin} ${_trGraf('mineros sincronizados')}.`;
             if (typeof mostrarLayoutToast === 'function') {
                 mostrarLayoutToast(msg);
             }
@@ -2042,7 +2075,7 @@
         .catch(() => {
             if (btnSave) {
                 btnSave.disabled = false;
-                btnSave.innerText = '📍 Guardar para Toda la Granja';
+                btnSave.innerText = _trGraf('📍 Guardar para Toda la Granja');
             }
             cerrarModalUbicacionGranja();
             cargarClimaDeLaGranja();
@@ -4102,8 +4135,11 @@
         const badge = document.getElementById('climaUbicacionBadge');
         const m = window._emgUltClimaBadge;
         if (!badge || !m) return;
+        if (typeof window.emgRegTr === 'function' && m.ciudad) {
+            window.emgRegTr(m.ciudad, false);
+        }
         badge.innerHTML = `
-            <span>📍 <span translate="no">${m.ciudad}</span>: <b style="color:#38bdf8;" translate="no">${m.tMostrar}°C</b> <span style="color:#c084fc;" translate="no">(${m.sMostrar}°C)</span></span>
+            <span>📍 ${_trGrafHtml(m.ciudad)}: <b style="color:#38bdf8;" translate="no">${m.tMostrar}°C</b> <span style="color:#c084fc;" translate="no">(${m.sMostrar}°C)</span></span>
             <span class="farm-gps-edit-tag">${_trGrafHtml('Editar GPS')} ✎</span>
         `;
     }
@@ -4111,6 +4147,7 @@
     window.addEventListener('emg:lang-translated', function() {
         preRegistrarTraduccionesGrafico();
         renderizarBadgeClimaGps();
+        _sincronizarModalUbicacionGrafI18n();
         ultimoKeyTooltipRenderizado = null;
         if (chartInstance) chartInstance.update('none');
     });
