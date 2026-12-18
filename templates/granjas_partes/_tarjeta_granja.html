@@ -287,14 +287,14 @@
                         <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
                         <circle cx="12" cy="10" r="3"></circle>
                     </svg>
-                    <span class="farm-loc-text" translate="no">{{ g.ciudad or 'Ubicación' }}</span>
+                    <span class="farm-loc-text">{{ g.ciudad or 'Ubicación' }}</span>
                 </button>
             </div>
         </div>
 
         <div class="farm-top-right">
             {% if tiene_agente_conectado %}
-                <span class="farm-pill-status {{ status_cls }}" translate="no">{{ status_txt }}</span>
+                <span class="farm-pill-status {{ status_cls }}">{{ status_txt }}</span>
             {% else %}
                 <button type="button" class="btn-farm-delete-top" title="Eliminar granja sin agentes conectados" aria-label="Eliminar granja {{ g.nombre }}"
                     onclick='abrirModalEliminarGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.total | tojson }})'>
@@ -314,22 +314,22 @@
     </div>
 
     <!-- KPIs Principales de la Granja -->
-    <div class="farm-kpis" translate="no">
+    <div class="farm-kpis">
         <div class="fk-item">
             <div class="fk-label">Hashrate</div>
-            <div class="fk-val fk-hashrate">{{ "%.1f"|format(g.hashrate) }} TH</div>
+            <div class="fk-val fk-hashrate" translate="no">{{ "%.1f"|format(g.hashrate) }} TH</div>
         </div>
         <div class="fk-item">
             <div class="fk-label">Consumo</div>
-            <div class="fk-val fk-power">{{ "%.2f"|format(g.consumo_kw) }} kW</div>
+            <div class="fk-val fk-power" translate="no">{{ "%.2f"|format(g.consumo_kw) }} kW</div>
         </div>
         <div class="fk-item">
             <div class="fk-label">Temp Máx</div>
-            <div class="fk-val {{ temp_cls }}">{{ g.temp_max }}°C</div>
+            <div class="fk-val {{ temp_cls }}" translate="no">{{ g.temp_max }}°C</div>
         </div>
         <div class="fk-item">
             <div class="fk-label">Luz / Día</div>
-            <div class="fk-val fk-cost">${{ "%.2f"|format(g.costo_dia) }}</div>
+            <div class="fk-val fk-cost" translate="no">${{ "%.2f"|format(g.costo_dia) }}</div>
         </div>
     </div>
 
@@ -337,7 +337,7 @@
     {% include "granjas_partes/_agente_info.html" %}
 
     <!-- Bloque Router -->
-    <div class="router-card-box" translate="no">
+    <div class="router-card-box">
         <div class="router-left">
             <div class="router-art" aria-hidden="true">
                 <svg width="24" height="20" viewBox="0 0 26 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -350,12 +350,12 @@
             </div>
             <div style="min-width:0;">
                 <div class="router-title">
-                    <span>Router</span>
-                    <span class="router-ip-txt" style="font-family:monospace;">{{ g.gateway or 'Sin configurar' }}</span>
+                    <span translate="no">Router</span>
+                    <span class="router-ip-txt" style="font-family:monospace;" {% if g.gateway %}translate="no"{% endif %}>{{ g.gateway or 'Sin configurar' }}</span>
                 </div>
                 {% if g.router_mac %}
                 <div class="router-sub">
-                    <span class="router-mac-txt">MAC: {{ g.router_mac }}</span>
+                    <span class="router-mac-txt" translate="no">MAC: {{ g.router_mac }}</span>
                 </div>
                 {% endif %}
             </div>

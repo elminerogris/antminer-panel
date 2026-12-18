@@ -1303,14 +1303,14 @@
             {% if _partes_h | length >= 2 %}
                 {% set _ent_v = _partes_h[0] | replace('Entrada', '') | replace('entrada', '') | replace(':', '') | trim %}
                 {% set _sal_v = _partes_h[1] | replace('Salida', '') | replace('salida', '') | replace(':', '') | trim %}
-                <div class="hydro-temps-stack" translate="no">
+                <div class="hydro-temps-stack">
                     <div class="hydro-temp-line">
                         <span class="hydro-temp-lbl">Entrada</span>
-                        <b class="hydro-temp-val">{{ _ent_v }}</b>
+                        <b class="hydro-temp-val" translate="no">{{ _ent_v }}</b>
                     </div>
                     <div class="hydro-temp-line">
                         <span class="hydro-temp-lbl">Salida</span>
-                        <b class="hydro-temp-val">{{ _sal_v }}</b>
+                        <b class="hydro-temp-val" translate="no">{{ _sal_v }}</b>
                     </div>
                 </div>
             {% else %}
@@ -1370,7 +1370,7 @@
             rango: 'Solo cambia cómo lo ves en el panel, no afecta el minado'
         },
         'cmd_reiniciar': {
-            titulo: '🔄 Reiniciar Minero (Reboot)',
+            titulo: '🔄 Reiniciar Minero',
             desc: 'Apaga el sistema del equipo y lo vuelve a encender automáticamente (demora unos 2 minutos). Ideal si una placa bajó potencia o se congeló.',
             rango: 'Seguro: NO borra tus pools ni tus configuraciones'
         },
@@ -1412,7 +1412,7 @@
         'kpi_errores': {
             titulo: '⚠️ Contador Acumulado de Errores HW',
             desc: 'Total de nonces defectuosos desde que el minero se encendió. En el gráfico inferior puedes ver exactamente cuántos ocurrieron por minuto.',
-            rango: 'Se reinicia a 0 cuando el equipo hace Reboot'
+            rango: 'Se reinicia a 0 al reiniciar el equipo'
         },
         'kpi_cooling': {
             titulo: '🌀 Sistema de Enfriamiento (RPM / Hydro)',
@@ -1527,7 +1527,7 @@
         if (typeof ejecutarComandoPro === 'function') {
             ejecutarComandoPro(
                 '🔄 Reiniciar Minero',
-                '¿Estás seguro de REINICIAR (Reboot) el minero {{ ip }}?',
+                '¿Estás seguro de REINICIAR el minero {{ ip }}?',
                 '/cmd/{{ ip }}/restart',
                 'Orden de reinicio enviada',
                 true

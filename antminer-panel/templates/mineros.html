@@ -1190,7 +1190,7 @@
         'row_led': { t: 'Ubicar con Luz LED', d: 'Hace parpadear la luz LED física de este minero para encontrarlo rápido en tu rack.' },
         'row_remove': { t: 'Quitar Minero del Panel', d: 'Quita este equipo de tu lista y libera 1 cupo en tu plan al instante. No apaga ni borra el minero físico.', r: 'Puedes volver a agregarlo luego desde el Escáner' },
         'btn_pools': { t: 'Cambio Masivo de Pools', d: 'Configura las 3 URLs Stratum y asigna automáticamente el sufijo de cada Worker.' },
-        'btn_restart': { t: 'Reinicio Masivo', d: 'Envía orden de Reboot a todos los mineros marcados.' },
+        'btn_restart': { t: 'Reinicio Masivo', d: 'Envía orden de reinicio a todos los mineros marcados.' },
         'btn_sleep': { t: 'Reposo Masivo (Sleep)', d: 'Detiene el minado manteniendo la placa de control encendida (~40W).' },
         'btn_normal': { t: 'Reanudar Minado', d: 'Devuelve los mineros seleccionados a operación normal.' },
         'btn_led': { t: 'Localizador LED', d: 'Hace parpadear el LED físico de los equipos marcados para ubicarlos en el rack.' },
@@ -1575,27 +1575,27 @@
         const [cRejA, cRejB] = clsMejor(a.rej, b.rej, false);
 
         const html = `
-            <table class="cmp-table" translate="no">
+            <table class="cmp-table">
                 <thead>
                     <tr>
                         <th>Métrica</th>
-                        <th><a href="/minero/${encodeURIComponent(a.ip)}" class="miner-link">${escapeHTML(a.nombre)}</a><div class="sub-txt">${escapeHTML(a.ip)}</div></th>
-                        <th><a href="/minero/${encodeURIComponent(b.ip)}" class="miner-link">${escapeHTML(b.nombre)}</a><div class="sub-txt">${escapeHTML(b.ip)}</div></th>
+                        <th translate="no"><a href="/minero/${encodeURIComponent(a.ip)}" class="miner-link">${escapeHTML(a.nombre)}</a><div class="sub-txt">${escapeHTML(a.ip)}</div></th>
+                        <th translate="no"><a href="/minero/${encodeURIComponent(b.ip)}" class="miner-link">${escapeHTML(b.nombre)}</a><div class="sub-txt">${escapeHTML(b.ip)}</div></th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td>Estado</td><td style="color:${a.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${a.online ? '● Online' : '● Offline'}</td><td style="color:${b.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${b.online ? '● Online' : '● Offline'}</td></tr>
-                    <tr><td>Modelo</td><td>${escapeHTML(a.modelo)}</td><td>${escapeHTML(b.modelo)}</td></tr>
-                    <tr><td>Hashrate (5s / 30m)</td><td class="${cHrA}">${a.hr} / ${a.hr30} ${escapeHTML(a.unidad)}</td><td class="${cHrB}">${b.hr} / ${b.hr30} ${escapeHTML(b.unidad)}</td></tr>
-                    <tr><td>Temp. Máx Chips</td><td class="${a.temp >= 85 ? 'cmp-warn' : cTA}">${a.temp}°C</td><td class="${b.temp >= 85 ? 'cmp-warn' : cTB}">${b.temp}°C</td></tr>
-                    <tr><td>Temp. Ambiente</td><td>${a.tamb > 0 ? a.tamb + '°C' : '-'}</td><td>${b.tamb > 0 ? b.tamb + '°C' : '-'}</td></tr>
-                    <tr><td>Consumo</td><td>${a.kw} kW</td><td>${b.kw} kW</td></tr>
-                    <tr><td>Eficiencia</td><td class="${cEfiA}">${a.efi} ${escapeHTML(a.uefi)}</td><td class="${cEfiB}">${b.efi} ${escapeHTML(b.uefi)}</td></tr>
-                    <tr><td>Placas / Chips</td><td>${a.placas} pl. · ${a.chips} ch.</td><td>${b.placas} pl. · ${b.chips} ch.</td></tr>
-                    <tr><td>Errores HW</td><td class="${a.err > 50 ? 'cmp-warn' : cErrA}">${a.err}</td><td class="${b.err > 50 ? 'cmp-warn' : cErrB}">${b.err}</td></tr>
-                    <tr><td>Rechazos (%)</td><td class="${a.rej > 1.5 ? 'cmp-warn' : cRejA}">${a.rej.toFixed(2)}%</td><td class="${b.rej > 1.5 ? 'cmp-warn' : cRejB}">${b.rej.toFixed(2)}%</td></tr>
-                    <tr><td>Refrigeración</td><td style="font-size:0.88em;">${escapeHTML(a.fans)}</td><td style="font-size:0.88em;">${escapeHTML(b.fans)}</td></tr>
-                    <tr><td>Tiempo Activo</td><td>${escapeHTML(a.uptime)}</td><td>${escapeHTML(b.uptime)}</td></tr>
+                    <tr><td>Estado</td><td style="color:${a.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${a.online ? '● En línea' : '● Desconectado'}</td><td style="color:${b.online ? '#00e676' : '#ff5252'}; font-weight:bold;">${b.online ? '● En línea' : '● Desconectado'}</td></tr>
+                    <tr><td>Modelo</td><td translate="no">${escapeHTML(a.modelo)}</td><td translate="no">${escapeHTML(b.modelo)}</td></tr>
+                    <tr><td>Hashrate (5s / 30m)</td><td translate="no" class="${cHrA}">${a.hr} / ${a.hr30} ${escapeHTML(a.unidad)}</td><td translate="no" class="${cHrB}">${b.hr} / ${b.hr30} ${escapeHTML(b.unidad)}</td></tr>
+                    <tr><td>Temp. Máx Chips</td><td translate="no" class="${a.temp >= 85 ? 'cmp-warn' : cTA}">${a.temp}°C</td><td translate="no" class="${b.temp >= 85 ? 'cmp-warn' : cTB}">${b.temp}°C</td></tr>
+                    <tr><td>Temp. Ambiente</td><td translate="no">${a.tamb > 0 ? a.tamb + '°C' : '-'}</td><td translate="no">${b.tamb > 0 ? b.tamb + '°C' : '-'}</td></tr>
+                    <tr><td>Consumo</td><td translate="no">${a.kw} kW</td><td translate="no">${b.kw} kW</td></tr>
+                    <tr><td>Eficiencia</td><td translate="no" class="${cEfiA}">${a.efi} ${escapeHTML(a.uefi)}</td><td translate="no" class="${cEfiB}">${b.efi} ${escapeHTML(b.uefi)}</td></tr>
+                    <tr><td>Placas / Chips</td><td translate="no">${a.placas} pl. · ${a.chips} ch.</td><td translate="no">${b.placas} pl. · ${b.chips} ch.</td></tr>
+                    <tr><td>Errores HW</td><td translate="no" class="${a.err > 50 ? 'cmp-warn' : cErrA}">${a.err}</td><td translate="no" class="${b.err > 50 ? 'cmp-warn' : cErrB}">${b.err}</td></tr>
+                    <tr><td>Rechazos (%)</td><td translate="no" class="${a.rej > 1.5 ? 'cmp-warn' : cRejA}">${a.rej.toFixed(2)}%</td><td translate="no" class="${b.rej > 1.5 ? 'cmp-warn' : cRejB}">${b.rej.toFixed(2)}%</td></tr>
+                    <tr><td>Refrigeración</td><td translate="no" style="font-size:0.88em;">${escapeHTML(a.fans)}</td><td translate="no" style="font-size:0.88em;">${escapeHTML(b.fans)}</td></tr>
+                    <tr><td>Tiempo Activo</td><td translate="no">${escapeHTML(a.uptime)}</td><td translate="no">${escapeHTML(b.uptime)}</td></tr>
                 </tbody>
             </table>
         `;

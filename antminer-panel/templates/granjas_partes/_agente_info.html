@@ -347,7 +347,7 @@
     }
 </style>
 
-<div class="agent-info-box" translate="no">
+<div class="agent-info-box">
     {% if ns.activos | length > 0 %}
         {% if ns.activos | length > 1 %}
         <div class="ag-multi-bar">
@@ -428,7 +428,8 @@
                     <span class="agent-dev-name"
                           data-no-live-patch="1"
                           data-agent-uid="{{ ag.agent_id or ag.local_ip or loop.index }}"
-                          data-generic-pc="{{ '1' if es_generico_pc else '0' }}">
+                          data-generic-pc="{{ '1' if es_generico_pc else '0' }}"
+                          {% if not es_generico_pc %}translate="no"{% endif %}>
                         <span class="agent-dev-name-track">{{ 'PC Agente' if es_generico_pc else nombre_candidato }}</span>
                     </span>
                     <span class="ag-live-pill">
@@ -461,7 +462,7 @@
                         <line x1="3" y1="12" x2="21" y2="12"></line>
                         <path d="M12 3a13 13 0 0 1 3.5 9 13 13 0 0 1-3.5 9 13 13 0 0 1-3.5-9A13 13 0 0 1 12 3z"></path>
                     </svg>
-                    <span>IP: {{ ag.local_ip }}</span>
+                    <span translate="no">IP: {{ ag.local_ip }}</span>
                 </span>
                 {% endif %}
 

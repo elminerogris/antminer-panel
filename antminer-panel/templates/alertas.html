@@ -642,11 +642,11 @@
 4. Abajo puedes programar <b>Horarios de Energía (Tarifa Pico)</b> para bajar potencia o dormir equipos automáticamente en horas caras y despertarlos al terminar.
         </div>
 
-        <div class="wd-subbar" translate="no">
+        <div class="wd-subbar">
             <div class="wd-stats-list">
-                <div class="wd-stat-item" data-wd-tt="stat_granjas">Granjas: <b>{{ granjas_disp|length }}</b></div>
-                <div class="wd-stat-item" data-wd-tt="stat_mineros">Equipos: <b>{{ mineros_disp|length }}</b></div>
-                <div class="wd-stat-item" data-wd-tt="stat_cuarentena">En Sleep/Cuarentena: <b style="color:{{ 'var(--accent-red)' if en_cuarentena|length > 0 else 'var(--accent-green)' }};">{{ en_cuarentena|length }}</b></div>
+                <div class="wd-stat-item" data-wd-tt="stat_granjas">Granjas: <b translate="no">{{ granjas_disp|length }}</b></div>
+                <div class="wd-stat-item" data-wd-tt="stat_mineros">Equipos: <b translate="no">{{ mineros_disp|length }}</b></div>
+                <div class="wd-stat-item" data-wd-tt="stat_cuarentena">En Reposo/Cuarentena: <b translate="no" style="color:{{ 'var(--accent-red)' if en_cuarentena|length > 0 else 'var(--accent-green)' }};">{{ en_cuarentena|length }}</b></div>
             </div>
             <div class="wd-presets-bar">
                 <span class="preset-label" data-wd-tt="presets_wd">
@@ -974,29 +974,29 @@
 
             {% if ahorro_curt is defined %}
             <!-- Resumen de Ahorro Eléctrico en Dólares -->
-            <div class="curt-savings-box" translate="no">
+            <div class="curt-savings-box">
                 <div class="curt-savings-head">
                     <span style="display:inline-flex; align-items:center; gap:6px;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                        <span><b>Ahorro Eléctrico Estimado</b> ({{ ahorro_curt.horas_pico }}h/día · {{ ahorro_curt.kw_objetivo }} kW objetivo)</span>
+                        <span><b>Ahorro Eléctrico Estimado</b> (<span translate="no">{{ ahorro_curt.horas_pico }}h</span>/día · <span translate="no">{{ ahorro_curt.kw_objetivo }} kW</span> objetivo)</span>
                     </span>
-                    <span>Tarifa base: <b>${{ '%.3f'|format(ahorro_curt.tarifa_kwh) }}/kWh</b></span>
+                    <span>Tarifa base: <b translate="no">${{ '%.3f'|format(ahorro_curt.tarifa_kwh) }}/kWh</b></span>
                 </div>
                 <div class="curt-savings-grid">
                     <div class="curt-kpi">
                         <div class="curt-kpi-lbl">Ahorro / Día</div>
-                        <div class="curt-kpi-val">${{ '%.2f'|format(ahorro_curt.usd_dia) }}</div>
-                        <div class="curt-kpi-sub">{{ ahorro_curt.kwh_dia }} kWh menos/día</div>
+                        <div class="curt-kpi-val" translate="no">${{ '%.2f'|format(ahorro_curt.usd_dia) }}</div>
+                        <div class="curt-kpi-sub"><span translate="no">{{ ahorro_curt.kwh_dia }} kWh</span> menos/día</div>
                     </div>
                     <div class="curt-kpi">
                         <div class="curt-kpi-lbl">Proyección Mensual</div>
-                        <div class="curt-kpi-val" style="color:var(--accent-cyan);">${{ '%.2f'|format(ahorro_curt.usd_mes) }}</div>
-                        <div class="curt-kpi-sub">{{ ahorro_curt.kwh_mes|int }} kWh menos/mes</div>
+                        <div class="curt-kpi-val" style="color:var(--accent-cyan);" translate="no">${{ '%.2f'|format(ahorro_curt.usd_mes) }}</div>
+                        <div class="curt-kpi-sub"><span translate="no">{{ ahorro_curt.kwh_mes|int }} kWh</span> menos/mes</div>
                     </div>
                     <div class="curt-kpi">
                         <div class="curt-kpi-lbl">Ahorro Real (30 días)</div>
-                        <div class="curt-kpi-val" style="color:var(--accent-gold);">${{ '%.2f'|format(ahorro_curt.usd_real_30d) }}</div>
-                        <div class="curt-kpi-sub">{{ ahorro_curt.ejecuciones_30d }} ciclo(s) ejecutado(s)</div>
+                        <div class="curt-kpi-val" style="color:var(--accent-gold);" translate="no">${{ '%.2f'|format(ahorro_curt.usd_real_30d) }}</div>
+                        <div class="curt-kpi-sub"><span translate="no">{{ ahorro_curt.ejecuciones_30d }}</span> ciclo(s) ejecutado(s)</div>
                     </div>
                 </div>
             </div>

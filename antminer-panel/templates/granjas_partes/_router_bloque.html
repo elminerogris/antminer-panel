@@ -1,4 +1,4 @@
-<div class="router-card-box" translate="no">
+<div class="router-card-box">
     <div class="router-left">
         <div class="router-art" aria-hidden="true">
             <svg width="24" height="20" viewBox="0 0 26 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -11,12 +11,12 @@
         </div>
         <div style="min-width:0;">
             <div class="router-title">
-                <span>Router</span>
-                <span class="router-ip-txt" style="font-family:monospace;">{{ g.gateway or 'Sin configurar' }}</span>
+                <span translate="no">Router</span>
+                <span class="router-ip-txt" style="font-family:monospace;" {% if g.gateway %}translate="no"{% endif %}>{{ g.gateway or 'Sin configurar' }}</span>
             </div>
             {% if g.router_mac %}
             <div class="router-sub">
-                <span class="router-mac-txt">MAC: {{ g.router_mac }}</span>
+                <span class="router-mac-txt" translate="no">MAC: {{ g.router_mac }}</span>
             </div>
             {% endif %}
         </div>

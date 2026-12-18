@@ -798,29 +798,29 @@
     </div>
 
     <!-- Barra de métricas globales de Shares + Plantillas Rápidas 1-Clic -->
-    <div class="pools-subbar" translate="no">
+    <div class="pools-subbar">
         <div class="pools-stats-list">
             <div class="pool-stat-item" data-pool-tt="stat_acc">
-                Aceptados: <b style="color:var(--accent-green);">{{ "{:,}".format(total_acc_global) }}</b>
+                Aceptados: <b style="color:var(--accent-green);" translate="no">{{ "{:,}".format(total_acc_global) }}</b>
             </div>
             <div class="pool-stat-item" data-pool-tt="stat_rej">
-                Rechazados: <b style="color:{{ 'var(--accent-red)' if pct_rej_global > 1.5 else ('var(--accent-gold)' if pct_rej_global > 0.8 else 'var(--text-main)') }};">{{ "{:,}".format(total_rej_global) }} ({{ "%.2f"|format(pct_rej_global) }}%)</b>
+                Rechazados: <b style="color:{{ 'var(--accent-red)' if pct_rej_global > 1.5 else ('var(--accent-gold)' if pct_rej_global > 0.8 else 'var(--text-main)') }};" translate="no">{{ "{:,}".format(total_rej_global) }} ({{ "%.2f"|format(pct_rej_global) }}%)</b>
             </div>
             <div class="pool-stat-item" data-pool-tt="stat_eficiencia">
-                Calidad Stratum: <b style="color:{{ 'var(--accent-green)' if pct_acc_global >= 98.5 else 'var(--accent-gold)' }};">{{ "%.2f"|format(pct_acc_global) }}%</b>
+                Calidad Stratum: <b style="color:{{ 'var(--accent-green)' if pct_acc_global >= 98.5 else 'var(--accent-gold)' }};" translate="no">{{ "%.2f"|format(pct_acc_global) }}%</b>
             </div>
             <div class="sync-toggle-pill" id="btnSyncWorkerToggle" data-pool-tt="sync_toggle" onclick="alternarAutoSyncWorker()">
-                🔗 Auto-copiar Worker: <span id="txtSyncEstado">ON</span>
+                🔗 Auto-copiar Worker: <span id="txtSyncEstado" translate="no">ON</span>
             </div>
         </div>
 
         <div class="pools-presets-outer" id="poolsPresetsOuter">
             <div class="pools-presets-bar" id="poolsPresetsBar">
-                <span class="preset-pill" data-preset="viabtc" onclick="aplicarPlantillaPool('viabtc')"><span class="preset-dot"></span><span>ViaBTC</span><span class="preset-tag">En uso</span></span>
-                <span class="preset-pill" data-preset="nicehash" onclick="aplicarPlantillaPool('nicehash')"><span class="preset-dot"></span><span>NiceHash</span><span class="preset-tag">En uso</span></span>
-                <span class="preset-pill" data-preset="f2pool" onclick="aplicarPlantillaPool('f2pool')"><span class="preset-dot"></span><span>F2Pool</span><span class="preset-tag">En uso</span></span>
-                <span class="preset-pill" data-preset="antpool" onclick="aplicarPlantillaPool('antpool')"><span class="preset-dot"></span><span>AntPool</span><span class="preset-tag">En uso</span></span>
-                <span class="preset-pill" data-preset="braiins" onclick="aplicarPlantillaPool('braiins')"><span class="preset-dot"></span><span>Braiins</span><span class="preset-tag">En uso</span></span>
+                <span class="preset-pill" data-preset="viabtc" onclick="aplicarPlantillaPool('viabtc')"><span class="preset-dot"></span><span translate="no">ViaBTC</span><span class="preset-tag">En uso</span></span>
+                <span class="preset-pill" data-preset="nicehash" onclick="aplicarPlantillaPool('nicehash')"><span class="preset-dot"></span><span translate="no">NiceHash</span><span class="preset-tag">En uso</span></span>
+                <span class="preset-pill" data-preset="f2pool" onclick="aplicarPlantillaPool('f2pool')"><span class="preset-dot"></span><span translate="no">F2Pool</span><span class="preset-tag">En uso</span></span>
+                <span class="preset-pill" data-preset="antpool" onclick="aplicarPlantillaPool('antpool')"><span class="preset-dot"></span><span translate="no">AntPool</span><span class="preset-tag">En uso</span></span>
+                <span class="preset-pill" data-preset="braiins" onclick="aplicarPlantillaPool('braiins')"><span class="preset-dot"></span><span translate="no">Braiins</span><span class="preset-tag">En uso</span></span>
             </div>
         </div>
     </div>

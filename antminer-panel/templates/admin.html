@@ -534,21 +534,21 @@
 {% set db_color = '#ff5252' if stats.db_pct >= 85 else ('#ffb300' if stats.db_pct >= 70 else '#00e676') %}
 
 <!-- 1. KPIs GLOBALES DE LA PLATAFORMA -->
-<div class="adm-kpis" translate="no">
+<div class="adm-kpis">
     <div class="ak-box">
         <div class="ak-lbl">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <span>Usuarios</span>
         </div>
-        <div class="ak-val">{{ stats.usuarios }}</div>
-        <div class="ak-sub">{{ stats.pro }} cuentas Pro</div>
+        <div class="ak-val" translate="no">{{ stats.usuarios }}</div>
+        <div class="ak-sub"><span translate="no">{{ stats.pro }}</span> cuentas Pro</div>
     </div>
     <div class="ak-box">
         <div class="ak-lbl">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/></svg>
             <span>Granjas</span>
         </div>
-        <div class="ak-val" style="color:var(--accent-cyan);">{{ stats.granjas }}</div>
+        <div class="ak-val" style="color:var(--accent-cyan);" translate="no">{{ stats.granjas }}</div>
         <div class="ak-sub">Ubicaciones activas</div>
     </div>
     <div class="ak-box">
@@ -556,23 +556,23 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/></svg>
             <span>ASICs Totales</span>
         </div>
-        <div class="ak-val" style="color:var(--accent-blue-light);">{{ stats.mineros }}</div>
-        <div class="ak-sub"><span style="color:var(--accent-green);">{{ stats.mineros_online }} on</span> · <span style="color:var(--accent-red);">{{ stats.mineros_offline }} off</span></div>
+        <div class="ak-val" style="color:var(--accent-blue-light);" translate="no">{{ stats.mineros }}</div>
+        <div class="ak-sub" translate="no"><span style="color:var(--accent-green);">{{ stats.mineros_online }} on</span> · <span style="color:var(--accent-red);">{{ stats.mineros_offline }} off</span></div>
     </div>
     <div class="ak-box">
         <div class="ak-lbl">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <span>Hashrate Global</span>
         </div>
-        <div class="ak-val adm-purple-txt">{{ stats.hashrate_global }} <span style="font-size:0.55em; color:var(--text-muted);">TH/s</span></div>
-        <div class="ak-sub">BTC / SHA-256</div>
+        <div class="ak-val adm-purple-txt" translate="no">{{ stats.hashrate_global }} <span style="font-size:0.55em; color:var(--text-muted);">TH/s</span></div>
+        <div class="ak-sub" translate="no">BTC / SHA-256</div>
     </div>
     <div class="ak-box">
         <div class="ak-lbl">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             <span>Saldo / Bonus</span>
         </div>
-        <div class="ak-val" style="color:var(--accent-green);">${{ "%.2f"|format(stats.saldo_total) }}</div>
+        <div class="ak-val" style="color:var(--accent-green);" translate="no">${{ "%.2f"|format(stats.saldo_total) }}</div>
         <div class="ak-sub">Promo: ${{ "%.2f"|format(stats.bonus_total) }} USDT</div>
     </div>
     <div class="ak-box">
@@ -615,10 +615,10 @@
     </div>
     <div class="map-wrapper" id="mapWrapper">
         <div id="globalFarmsMap" class="noc-dark-tiles"></div>
-        <div class="map-hud" translate="no">
-            <span>Online: <b style="color:var(--accent-green);">{{ stats.mineros_online }}</b></span>
-            <span>Offline: <b style="color:var(--accent-red);">{{ stats.mineros_offline }}</b></span>
-            <span><b class="adm-purple-txt">{{ stats.hashrate_global }} TH/s</b></span>
+        <div class="map-hud">
+            <span>En línea: <b style="color:var(--accent-green);" translate="no">{{ stats.mineros_online }}</b></span>
+            <span>Offline: <b style="color:var(--accent-red);" translate="no">{{ stats.mineros_offline }}</b></span>
+            <span><b class="adm-purple-txt" translate="no">{{ stats.hashrate_global }} TH/s</b></span>
             <span id="hudDragStatus" style="display:none; color:var(--accent-gold);">Modo Mover Pin activo</span>
         </div>
     </div>
