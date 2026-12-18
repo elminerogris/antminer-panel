@@ -1833,8 +1833,9 @@
         if (!box || !el || !info) return;
         if (box.parentNode !== document.body) document.body.appendChild(box);
 
-        let html = `<div class="fleet-tt-title">${info.t}</div><div>${info.d}</div>`;
-        if (info.r) html += `<div class="fleet-tt-range">${info.r}</div>`;
+        const tr = (s) => (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, true) : s;
+        let html = `<div class="fleet-tt-title">${tr(info.t)}</div><div>${tr(info.d)}</div>`;
+        if (info.r) html += `<div class="fleet-tt-range">${tr(info.r)}</div>`;
         html += `<div id="fleetTtArrow" class="fleet-tt-arrow bottom"></div>`;
 
         box.innerHTML = html;
@@ -1922,6 +1923,12 @@
         if (!el) return;
         if (e.relatedTarget && el.contains(e.relatedTarget)) return;
         ocultarTooltipFlota();
+    });
+
+    window.addEventListener('DOMContentLoaded', function() {
+        if (typeof window.emgRegTr === 'function') {
+            Object.values(FLEET_TOOLTIPS).forEach(o => window.emgRegTr([o.t, o.d, o.r].filter(Boolean), true));
+        }
     });
 
     window.addEventListener('load', function() {

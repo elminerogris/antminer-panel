@@ -1223,14 +1223,21 @@
         marcarAutoEditado();
     }
 
+    window.addEventListener('DOMContentLoaded', function() {
+        if (typeof window.emgRegTr === 'function') {
+            Object.values(INFO_TOOLTIPS_WD).forEach(o => window.emgRegTr([o.titulo, o.desc, o.rango].filter(Boolean), true));
+        }
+    });
+
     window.addEventListener('load', function() {
         const box = document.getElementById('wdSmartTooltip');
         if (box && box.parentNode !== document.body) document.body.appendChild(box);
 
         function mostrar(el, info) {
             if (!box || !info) return;
-            box.innerHTML = `<div class="wd-tt-title">${info.titulo}</div><div>${info.desc}</div>` +
-                (info.rango ? `<div class="wd-tt-range">${info.rango}</div>` : '');
+            const tr = (s) => (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, true) : s;
+            box.innerHTML = `<div class="wd-tt-title">${tr(info.titulo)}</div><div>${tr(info.desc)}</div>` +
+                (info.rango ? `<div class="wd-tt-range">${tr(info.rango)}</div>` : '');
             box.style.display = 'block';
             const r = el.getBoundingClientRect();
             const bw = box.offsetWidth || 275;

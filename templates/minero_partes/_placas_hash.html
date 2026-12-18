@@ -402,12 +402,16 @@
         justify-content: center;
         width: 100%;
         height: 15px;
-        font-family: monospace;
-        font-size: 12px;
-        font-weight: 700;
         cursor: pointer;
         user-select: none;
         transition: transform 0.12s ease;
+    }
+    .asic-chip-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+        transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
     .chain-id-pill.no-chip-hover {
         cursor: default !important;
@@ -418,20 +422,36 @@
         box-shadow: none !important;
         transform: none !important;
     }
-    .asic-chip:hover {
-        transform: scale(1.4);
-        text-shadow: 0 0 6px currentColor;
+    .asic-chip:hover .asic-chip-dot {
+        transform: scale(1.45);
     }
-    .asic-chip.chip-ok {
-        color: #00e676;
+    .asic-chip.chip-ok .asic-chip-dot {
+        background: #00e676;
+        box-shadow: 0 0 5px rgba(0, 230, 118, 0.55);
     }
-    .asic-chip.chip-err {
-        color: #ff5252;
+    .asic-chip.chip-err .asic-chip-dot {
+        background: #ff5252;
+        box-shadow: 0 0 7px rgba(255, 82, 82, 0.90);
         animation: pulseErrChip 1.2s infinite;
     }
-    .asic-chip.chip-off {
-        color: #64748b;
+    .asic-chip.chip-off .asic-chip-dot {
+        width: 6px;
+        height: 6px;
+        background: #64748b;
+        opacity: 0.55;
     }
+    .asic-legend-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+        vertical-align: middle;
+        flex-shrink: 0;
+        margin-right: 3px;
+    }
+    .asic-legend-dot.ok { background: #00e676; box-shadow: 0 0 4px rgba(0, 230, 118, 0.55); }
+    .asic-legend-dot.err { background: #ff5252; box-shadow: 0 0 5px rgba(255, 82, 82, 0.85); }
+    .asic-legend-dot.off { background: #64748b; opacity: 0.65; }
     @media (max-width: 480px) {
         .asic-status-console {
             padding: 6px 8px;
@@ -919,6 +939,24 @@
             }
         };
 
+        function _trPl(s, isHtml = false) {
+            return (typeof window.emgTr === 'function') ? window.emgTr(s, isHtml) : s;
+        }
+        function _trPlHtml(s, isHtml = false) {
+            return (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, isHtml) : s;
+        }
+        if (typeof window.emgRegTr === 'function') {
+            Object.values(TIPS_PLACAS).forEach(o => {
+                window.emgRegTr([o.titulo, o.desc, o.rango].filter(Boolean), true);
+            });
+            window.emgRegTr([
+                'Cadena', 'OPERANDO', 'DETENIDA', 'Fallo', 'Ver',
+                'Normal (OK)', 'Error HW', 'Apagado',
+                'Activo (OK)', 'Falla / Error HW',
+                'Localizar y hacer parpadear chips defectuosos'
+            ], false);
+        }
+
         let activeEl = null;
 
         function getPortal() {
@@ -977,19 +1015,19 @@
 
                 for (let i = startIdx; i <= endIdx; i++) {
                     let cls = 'chip-ok';
-                    let sym = 'o';
+                    let estadoChip = 'Activo (OK)';
                     if (!esOnline) {
                         cls = 'chip-off';
-                        sym = '-';
+                        estadoChip = 'Apagado';
                     } else if (hwVal > 15 && (i % Math.max(8, Math.floor(numChips / Math.min(hwVal, 6)))) === 0) {
                         cls = 'chip-err';
-                        sym = 'x';
+                        estadoChip = 'Falla / Error HW';
                         chipsErr++;
                     } else {
                         chipsOk++;
                     }
 
-                    rowHtml += `<span class="asic-chip ${cls}" title="Chip #${i}: ${cls === 'chip-ok' ? 'Activo (OK)' : (cls === 'chip-err' ? 'Falla / Error HW' : 'Apagado')}">${sym}</span>`;
+                    rowHtml += `<span class="asic-chip ${cls}" title="Chip #${i}: ${_trPl(estadoChip)}"><span class="asic-chip-dot"></span></span>`;
                 }
 
                 chipsHtml += `<div class="asic-row">
@@ -1000,23 +1038,23 @@
 
             box.innerHTML = `
                 <div class="btt-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-subtle); padding-bottom:5px; margin-bottom:7px;">
-                    <span style="font-weight:700;">⚡ ASIC Status — Cadena #${chainId}</span>
-                    <span style="font-size:10px; padding:2px 6px; border-radius:4px; background:${esOnline ? 'rgba(0,230,118,0.15)' : 'rgba(255,82,82,0.15)'}; color:${esOnline ? '#00e676' : '#ff5252'}; font-weight:bold;">${esOnline ? 'OPERANDO' : 'DETENIDA'}</span>
+                    <span style="font-weight:700;">⚡ <span translate="no">ASIC</span> — ${_trPlHtml('Cadena')} <span translate="no">#${chainId}</span></span>
+                    <span style="font-size:10px; padding:2px 6px; border-radius:4px; background:${esOnline ? 'rgba(0,230,118,0.15)' : 'rgba(255,82,82,0.15)'}; color:${esOnline ? '#00e676' : '#ff5252'}; font-weight:bold;">${_trPlHtml(esOnline ? 'OPERANDO' : 'DETENIDA')}</span>
                 </div>
                 <div class="chips-matrix-container">
                     <div class="chips-matrix-bar">
-                        <span>ASIC#: <b style="color:var(--text-main); font-family:monospace;">${numChips}</b></span>
-                        <span style="color:#00e676; font-family:monospace; font-weight:600;">🟢 ${chipsOk} OK (o)</span>
-                        ${chipsErr > 0 ? `<button type="button" class="btn-focus-err" onclick="resaltarChipsFallados()" title="Localizar y hacer parpadear chips defectuosos">🔴 ${chipsErr} Fallo (x) · Ver</button>` : `<span style="color:var(--text-muted); font-family:monospace;">🔴 0 Fallo (x)</span>`}
-                        <span>HW: <b style="color:${hwVal > 20 ? '#ff5252' : 'var(--text-main)'}; font-family:monospace;">${hwVal}</b></span>
+                        <span>ASIC#: <b style="color:var(--text-main); font-family:monospace;" translate="no">${numChips}</b></span>
+                        <span style="color:#00e676; font-family:monospace; font-weight:600; display:inline-flex; align-items:center;"><span class="asic-legend-dot ok"></span><span translate="no">${chipsOk} OK</span></span>
+                        ${chipsErr > 0 ? `<button type="button" class="btn-focus-err" onclick="resaltarChipsFallados()" title="${_trPl('Localizar y hacer parpadear chips defectuosos')}"><span class="asic-legend-dot err"></span> <span translate="no">${chipsErr}</span> ${_trPlHtml('Fallo')} · ${_trPlHtml('Ver')}</button>` : `<span style="color:var(--text-muted); font-family:monospace; display:inline-flex; align-items:center;"><span class="asic-legend-dot err"></span><span translate="no">0</span>&nbsp;${_trPlHtml('Fallo')}</span>`}
+                        <span>HW: <b style="color:${hwVal > 20 ? '#ff5252' : 'var(--text-main)'}; font-family:monospace;" translate="no">${hwVal}</b></span>
                     </div>
-                    <div class="asic-status-console" style="--chips-cols:${chipsPerRow};">
+                    <div class="asic-status-console" style="--chips-cols:${chipsPerRow};" translate="no">
                         ${chipsHtml}
                     </div>
-                    <div style="font-size:10px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center; margin-top:5px; font-family:monospace;">
-                        <span><b style="color:#00e676;">o</b> = Normal (OK)</span>
-                        <span><b style="color:#ff5252;">x</b> = Error HW</span>
-                        <span><b style="color:#64748b;">-</b> = Apagado</span>
+                    <div style="font-size:10px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center; margin-top:5px;">
+                        <span style="display:inline-flex; align-items:center;"><span class="asic-legend-dot ok"></span>${_trPlHtml('Normal (OK)')}</span>
+                        <span style="display:inline-flex; align-items:center;"><span class="asic-legend-dot err"></span>${_trPlHtml('Error HW')}</span>
+                        <span style="display:inline-flex; align-items:center;"><span class="asic-legend-dot off"></span>${_trPlHtml('Apagado')}</span>
                     </div>
                 </div>
                 <div id="bttArrow" class="btt-arrow bottom"></div>
@@ -1079,9 +1117,9 @@
             target.classList.add('btt-active');
 
             box.innerHTML = `
-                <div class="btt-header">${info.titulo}</div>
-                <div>${info.desc}</div>
-                ${info.rango ? `<div class="btt-range">${info.rango}</div>` : ''}
+                <div class="btt-header">${_trPlHtml(info.titulo, true)}</div>
+                <div>${_trPlHtml(info.desc, true)}</div>
+                ${info.rango ? `<div class="btt-range">${_trPlHtml(info.rango, true)}</div>` : ''}
                 <div id="bttArrow" class="btt-arrow bottom"></div>
             `;
             box.style.display = 'block';

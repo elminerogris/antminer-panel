@@ -1434,6 +1434,11 @@
         }
 
         try {
+            if (typeof window.emgRegTr === 'function') {
+                Object.values(INFO_TOOLTIPS_NET).forEach(o => {
+                    window.emgRegTr([o.titulo, o.desc, o.rango].filter(Boolean), true);
+                });
+            }
             document.querySelectorAll('[data-net-tt]').forEach(el => {
                 const key = el.getAttribute('data-net-tt');
                 const info = INFO_TOOLTIPS_NET[key];

@@ -1610,6 +1610,14 @@
         }
     }
 
+    window.addEventListener('DOMContentLoaded', function() {
+        if (typeof window.emgRegTr === 'function') {
+            Object.values(INFO_TOOLTIPS_TOP).forEach(o => {
+                window.emgRegTr([o.titulo, o.desc, o.rango].filter(Boolean), true);
+            });
+        }
+    });
+
     window.addEventListener('load', function() {
         document.querySelectorAll('[data-top-tt]').forEach(el => {
             const key = el.getAttribute('data-top-tt');

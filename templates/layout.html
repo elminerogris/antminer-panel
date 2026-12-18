@@ -152,7 +152,8 @@
         html, body { top: 0px !important; }
         font { background-color: transparent !important; box-shadow: none !important; }
         .goog-text-highlight { background: transparent !important; box-shadow: none !important; }
-        #google_translate_element {
+        #google_translate_element,
+        #emgI18nBank {
             position: fixed !important;
             left: -9999px !important;
             top: -9999px !important;
@@ -1038,6 +1039,7 @@
 </head>
 <body>
     <div id="google_translate_element"></div>
+    <div id="emgI18nBank" aria-hidden="true"></div>
     <div id="layoutToast" class="layout-toast" translate="no"></div>
     <div id="emgSaveTooltip" class="emg-save-tooltip"></div>
     <div class="overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
@@ -1229,7 +1231,7 @@
                 </div>
                 <div class="top-status" id="liveStatusPill" onclick="toggleAutoLive()" title="Conexión en vivo activa (toca para refrescar)">
                     <span id="relojTop" translate="no">00:00</span>
-                    <span class="status-envivo" translate="no">
+                    <span class="status-envivo">
                         <div class="dot-pulse"></div>
                         <span class="live-txt-label" id="liveTxtLabel">En vivo</span>
                     </span>
@@ -1427,6 +1429,90 @@
             { code: 'hi', iso: 'HI', name: 'हिन्दी' },
             { code: 'ja', iso: 'JA', name: '日本語' }
         ];
+
+        const _emgBankMap = new Map();
+        let _emgBankObs = null;
+        let _emgHtmlClassObs = null;
+        let _emgBankNotifyTimer = null;
+
+        function _emgLimpiarFontTags(htmlStr) {
+            return String(htmlStr || '').replace(/<\/?font[^>]*>/gi, '');
+        }
+
+        function _emgEscHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function _emgScheduleLangTranslatedEvent() {
+            if (_emgBankNotifyTimer) clearTimeout(_emgBankNotifyTimer);
+            _emgBankNotifyTimer = setTimeout(() => {
+                actualizarUILive(true);
+                window.dispatchEvent(new CustomEvent('emg:lang-translated'));
+            }, 90);
+        }
+
+        function _emgEnsureBankObserver() {
+            const bank = document.getElementById('emgI18nBank');
+            if (bank && !_emgBankObs && typeof MutationObserver !== 'undefined') {
+                _emgBankObs = new MutationObserver(_emgScheduleLangTranslatedEvent);
+                _emgBankObs.observe(bank, { childList: true, characterData: true, subtree: true });
+            }
+            if (!_emgHtmlClassObs && typeof MutationObserver !== 'undefined') {
+                _emgHtmlClassObs = new MutationObserver(_emgScheduleLangTranslatedEvent);
+                _emgHtmlClassObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+            }
+        }
+
+        window.emgRegTr = function(frases, isHtml = false) {
+            const bank = document.getElementById('emgI18nBank');
+            if (!bank || !frases) return;
+            _emgEnsureBankObserver();
+            const arr = Array.isArray(frases) ? frases : [frases];
+            for (const raw of arr) {
+                if (!raw) continue;
+                const s = String(raw);
+                const key = (isHtml ? 'H:' : 'T:') + s;
+                if (_emgBankMap.has(key)) continue;
+                const sp = document.createElement('span');
+                if (isHtml) sp.innerHTML = s;
+                else sp.textContent = s;
+                bank.appendChild(sp);
+                _emgBankMap.set(key, { el: sp, es: s, isHtml: !!isHtml });
+            }
+        };
+
+        window.emgTr = function(esTxt, isHtml = false) {
+            if (!esTxt) return '';
+            const s = String(esTxt);
+            const key = (isHtml ? 'H:' : 'T:') + s;
+            let entry = _emgBankMap.get(key);
+            if (!entry) {
+                window.emgRegTr(s, isHtml);
+                entry = _emgBankMap.get(key);
+            }
+            const yaTrad = document.documentElement.classList.contains('translated-ltr')
+                || document.documentElement.classList.contains('translated-rtl');
+            if (!yaTrad) return s;
+            if (!entry || !entry.el) return s;
+            const out = isHtml
+                ? _emgLimpiarFontTags(entry.el.innerHTML).trim()
+                : (entry.el.textContent || '').trim();
+            return out || s;
+        };
+
+        window.emgHtmlTr = function(esTxt, isHtml = false) {
+            if (!esTxt) return '';
+            const s = String(esTxt);
+            const tr = window.emgTr(s, isHtml);
+            if (tr && tr !== s) {
+                return '<span translate="no">' + (isHtml ? tr : _emgEscHtml(tr)) + '</span>';
+            }
+            return isHtml ? s : _emgEscHtml(s);
+        };
 
         let _emgPendingLang = null;
         let _emgLangBusyTimer = null;
@@ -1813,8 +1899,11 @@
             return dedoEnPantalla || (Date.now() - ultimoScrollTs) < 3500;
         }
 
-        function parcharSoloTextos(nodoActual, nodoNuevo) {
+        function parcharSoloTextos(nodoActual, nodoNuevo, enNoTrans = false) {
             if (!nodoActual || !nodoNuevo) return;
+
+            const paginaTraducida = document.documentElement.classList.contains('translated-ltr')
+                || document.documentElement.classList.contains('translated-rtl');
 
             if (nodoActual.nodeType === 1) {
                 const tag = nodoActual.tagName;
@@ -1830,9 +1919,18 @@
                 ) return;
                 if (nodoActual.classList && nodoActual.classList.contains('card') && nodoActual.querySelector('canvas')) return;
                 if (nodoActual.classList && (nodoActual.classList.contains('chart-stats-bar') || nodoActual.classList.contains('chart-CustomLegends'))) return;
+                if (nodoActual.getAttribute('translate') === 'no' || (nodoActual.classList && nodoActual.classList.contains('notranslate'))) {
+                    enNoTrans = true;
+                }
             }
 
             if (nodoActual.nodeType === 3 && nodoNuevo.nodeType === 3) {
+                if (paginaTraducida && !enNoTrans) {
+                    const txtN = (nodoNuevo.nodeValue || '').trim();
+                    if (txtN && /[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(txtN) && !/^[0-9.,:%+\-\/\s°CFkWhMTGEHJKs]+$/.test(txtN)) {
+                        return;
+                    }
+                }
                 if (nodoActual.nodeValue !== nodoNuevo.nodeValue) {
                     nodoActual.nodeValue = nodoNuevo.nodeValue;
                 }
@@ -1867,7 +1965,7 @@
                 const hijosNue = nodoNuevo.childNodes;
                 const len = Math.min(hijosAct.length, hijosNue.length);
                 for (let i = 0; i < len; i++) {
-                    parcharSoloTextos(hijosAct[i], hijosNue[i]);
+                    parcharSoloTextos(hijosAct[i], hijosNue[i], enNoTrans);
                 }
             }
         }
@@ -1910,19 +2008,28 @@
             }
         }
 
-        function actualizarUILive() {
+        function actualizarUILive(forzarSyncLang = false) {
             const pill = document.getElementById('liveStatusPill');
             const lbl = document.getElementById('liveTxtLabel');
             if (!pill || !lbl) return;
 
-            if (!navigator.onLine) {
-                pill.classList.add('paused');
-                lbl.innerText = 'Sin red';
-                return;
-            }
+            const nuevoEstado = navigator.onLine ? 'online' : 'offline';
+            const claveEs = navigator.onLine ? 'En vivo' : 'Sin red';
+            const cambioEstado = (lbl.dataset.liveState !== nuevoEstado);
+            if (!cambioEstado && !forzarSyncLang) return;
+            lbl.dataset.liveState = nuevoEstado;
 
-            pill.classList.remove('paused');
-            lbl.innerText = 'En vivo';
+            pill.classList.toggle('paused', !navigator.onLine);
+            const trTxt = window.emgTr ? window.emgTr(claveEs) : claveEs;
+            const yaTrad = document.documentElement.classList.contains('translated-ltr')
+                || document.documentElement.classList.contains('translated-rtl');
+            if (yaTrad && trTxt !== claveEs) {
+                lbl.setAttribute('translate', 'no');
+                lbl.textContent = trTxt;
+            } else {
+                lbl.removeAttribute('translate');
+                lbl.textContent = claveEs;
+            }
         }
 
         function toggleAutoLive() {
@@ -1989,18 +2096,24 @@
             if (titulo) {
                 const hdr = document.createElement('div');
                 hdr.className = 'emg-save-tt-header';
-                hdr.textContent = titulo;
+                const trT = window.emgTr(titulo);
+                if (trT !== titulo) hdr.setAttribute('translate', 'no');
+                hdr.textContent = trT;
                 box.appendChild(hdr);
             }
             if (desc) {
                 const body = document.createElement('div');
-                body.textContent = desc;
+                const trD = window.emgTr(desc);
+                if (trD !== desc) body.setAttribute('translate', 'no');
+                body.textContent = trD;
                 box.appendChild(body);
             }
             if (note) {
                 const noteEl = document.createElement('div');
                 noteEl.className = 'emg-save-tt-note';
-                noteEl.textContent = note;
+                const trN = window.emgTr(note);
+                if (trN !== note) noteEl.setAttribute('translate', 'no');
+                noteEl.textContent = trN;
                 box.appendChild(noteEl);
             }
             const arrow = document.createElement('div');
@@ -2161,8 +2274,17 @@
         };
 
         window.addEventListener('DOMContentLoaded', function() {
+            window.emgRegTr(['En vivo', 'Sin red']);
+            document.querySelectorAll('[data-save-title]').forEach(el => {
+                const t = el.getAttribute('data-save-title');
+                const d = el.getAttribute('data-save-desc');
+                const n = el.getAttribute('data-save-note');
+                if (t) window.emgRegTr(t);
+                if (d) window.emgRegTr(d);
+                if (n) window.emgRegTr(n);
+            });
             sincronizarIconoTema();
-            actualizarUILive();
+            actualizarUILive(true);
             aplicarIdiomaInicial();
             window.emgInitFormDirtyTrackers();
             window.actualizarEstadoAgenteAndroid();

@@ -1892,7 +1892,8 @@
         if (!el || !box) return;
         const info = RESUMEN_TOOLTIPS[el.getAttribute('data-rtt')];
         if (!info) return;
-        box.innerHTML = `<div class="res-tt-title">${info.t}</div><div>${info.d}</div>`;
+        const tr = (s) => (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, true) : s;
+        box.innerHTML = `<div class="res-tt-title">${tr(info.t)}</div><div>${tr(info.d)}</div>`;
         box.style.display = 'block';
         const r = el.getBoundingClientRect();
         const bw = box.offsetWidth || 255;
@@ -1915,6 +1916,9 @@
     });
 
     document.addEventListener('DOMContentLoaded', function() {
+        if (typeof window.emgRegTr === 'function') {
+            Object.values(RESUMEN_TOOLTIPS).forEach(o => window.emgRegTr([o.t, o.d].filter(Boolean), true));
+        }
         capturarBaselineCalc();
         aplicarDatosRedEnDOM();
         sincronizarRedBitcoinEnVivo();

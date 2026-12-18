@@ -1481,18 +1481,50 @@
         return box;
     }
 
+    function _trGraf(s) {
+        return (typeof window.emgTr === 'function') ? window.emgTr(s, false) : s;
+    }
+    function _trGrafHtml(s, isHtml = false) {
+        return (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, isHtml) : s;
+    }
+    function _regGrafObj(obj) {
+        if (!obj || typeof window.emgRegTr !== 'function') return;
+        if (obj.titulo) window.emgRegTr(obj.titulo, true);
+        if (obj.desc) window.emgRegTr(obj.desc, true);
+        if (obj.rango) window.emgRegTr(obj.rango, true);
+        if (obj.accion) window.emgRegTr(obj.accion, true);
+    }
+    function preRegistrarTraduccionesGrafico() {
+        if (typeof window.emgRegTr !== 'function') return;
+        window.emgRegTr([
+            'Prom', 'Límite Hydro', 'Corte', 'Sin registro previo', 'Inicio',
+            'Editar GPS', 'Fijado', 'Hashrate', 'Detenido', 'Temp Máx',
+            'Sensación', 'Clima', 'Encendido sin minar', 'Placa', 'Salida', 'PCB',
+            'Agua Salida', 'Temp Mín (PCB)', 'Agua Entrada', 'Entrada/Amb', 'Errores HW'
+        ], false);
+        ['guia_rapida', 'tz_toggle', 'gps_btn', 'prom', 'temp_pico', 'clima_hoy', 'uptime', 'delta_t_agua', 'lod_info']
+            .forEach(k => _regGrafObj(obtenerInfoTooltipStat(k)));
+        ['1h', '6h', '24h', '7d', '30d', 'reset_zoom', 'camara', 'fullscreen']
+            .forEach(k => _regGrafObj(obtenerInfoTooltipFiltro(k)));
+        ['hr', 'tmax', 'tmin', 'tamb', 'clima', 'sensacion', 'err'].forEach(id => {
+            _regGrafObj(obtenerInfoTooltipCurva(id, false));
+            _regGrafObj(obtenerInfoTooltipCurva(id, true));
+        });
+    }
+
     function mostrarSmartTooltip(targetEl, infoObj) {
         const box = asegurarPortalTooltipEnBody();
         if (!box || !targetEl || !infoObj) return;
 
+        _regGrafObj(infoObj);
         elementoTooltipActivo = targetEl;
         document.querySelectorAll('.tt-active').forEach(el => el.classList.remove('tt-active'));
         targetEl.classList.add('tt-active');
 
-        let html = `<div class="pill-tt-header"><span>${infoObj.titulo}</span></div>`;
-        html += `<div>${infoObj.desc}</div>`;
-        if (infoObj.rango) html += `<div class="pill-tt-range">${infoObj.rango}</div>`;
-        if (infoObj.accion) html += `<div class="pill-tt-action">💡 ${infoObj.accion}</div>`;
+        let html = `<div class="pill-tt-header"><span>${_trGrafHtml(infoObj.titulo, true)}</span></div>`;
+        html += `<div>${_trGrafHtml(infoObj.desc, true)}</div>`;
+        if (infoObj.rango) html += `<div class="pill-tt-range">${_trGrafHtml(infoObj.rango, true)}</div>`;
+        if (infoObj.accion) html += `<div class="pill-tt-action">💡 ${_trGrafHtml(infoObj.accion, true)}</div>`;
         html += `<div id="smartTtArrow" class="smart-tt-arrow bottom"></div>`;
 
         box.innerHTML = html;
@@ -2102,10 +2134,8 @@
                     const ultimoClima = cacheClimaExterior[cacheClimaExterior.length - 1];
                     const tMostrar = tempRealHoy !== null ? tempRealHoy : ultimoClima.temp;
                     const sMostrar = sensRealHoy !== null ? sensRealHoy : ultimoClima.sensacion;
-                    badge.innerHTML = `
-                        <span>📍 <span translate="no">${ciudad}</span>: <b style="color:#38bdf8;" translate="no">${tMostrar}°C</b> <span style="color:#c084fc;" translate="no">(${sMostrar}°C)</span></span>
-                        <span class="farm-gps-edit-tag">Editar GPS ✎</span>
-                    `;
+                    window._emgUltClimaBadge = { ciudad, tMostrar, sMostrar };
+                    renderizarBadgeClimaGps();
                     badge.style.display = 'inline-flex';
                     const statClima = document.getElementById('statClimaHoy');
                     if (statClima) {
@@ -2353,13 +2383,13 @@
                     ctx.fillStyle = esClaro ? 'rgba(2, 132, 199, 0.95)' : 'rgba(56, 189, 248, 0.85)';
                     if (xInicioDatos - ca.left > 145) {
                         ctx.textAlign = 'right';
-                        ctx.fillText(`◀ Sin registro previo`, xInicioDatos - 8, ca.top + 18);
+                        ctx.fillText(`◀ ${_trGraf('Sin registro previo')}`, xInicioDatos - 8, ca.top + 18);
                         ctx.font = '9.5px monospace';
                         ctx.fillStyle = esClaro ? 'rgba(71, 85, 105, 0.88)' : 'rgba(165, 167, 181, 0.78)';
-                        ctx.fillText(`Inicio: ${fechaIniStr} (${duracionTxt})`, xInicioDatos - 8, ca.top + 32);
+                        ctx.fillText(`${_trGraf('Inicio')}: ${fechaIniStr} (${duracionTxt})`, xInicioDatos - 8, ca.top + 32);
                     } else {
                         ctx.textAlign = 'left';
-                        ctx.fillText(`▶ Inicio: ${fechaIniStr} (${duracionTxt})`, xInicioDatos + 6, ca.top + 18);
+                        ctx.fillText(`▶ ${_trGraf('Inicio')}: ${fechaIniStr} (${duracionTxt})`, xInicioDatos + 6, ca.top + 18);
                     }
                 }
             }
@@ -2384,7 +2414,7 @@
                     ctx.strokeStyle = haloCol;
                     ctx.textAlign = 'left';
                     ctx.fillStyle = esClaroCanvas ? 'rgba(37, 99, 235, 0.95)' : 'rgba(96, 165, 250, 0.90)';
-                    const lblProm = `Prom ${promedioHrOperativoGlobal.toFixed(1)} ${unidadMinero}`;
+                    const lblProm = `${_trGraf('Prom')} ${promedioHrOperativoGlobal.toFixed(1)} ${unidadMinero}`;
                     ctx.strokeText(lblProm, ca.left + 44, yProm - 4);
                     ctx.fillText(lblProm, ca.left + 44, yProm - 4);
                 }
@@ -2411,8 +2441,8 @@
                         ? ((corteCfg.activo || esMineroHydro) ? 'rgba(220, 38, 38, 0.92)' : 'rgba(220, 38, 38, 0.52)')
                         : ((corteCfg.activo || esMineroHydro) ? 'rgba(255, 110, 110, 0.92)' : 'rgba(255, 110, 110, 0.50)');
                     const lblCorte = esMineroHydro
-                        ? `🛡️ Límite Hydro ${corteCfg.temp}°C`
-                        : `🛡️ Corte: ${corteCfg.temp}°C${corteCfg.activo ? '' : ' (OFF)'}`;
+                        ? `🛡️ ${_trGraf('Límite Hydro')} ${corteCfg.temp}°C`
+                        : `🛡️ ${_trGraf('Corte')}: ${corteCfg.temp}°C${corteCfg.activo ? '' : ' (OFF)'}`;
                     ctx.strokeText(lblCorte, ca.right - 34, yCorte - 4);
                     ctx.fillText(lblCorte, ca.right - 34, yCorte - 4);
                 }
@@ -2702,7 +2732,7 @@
                 let signo = diff >= 0 ? '+' : '';
                 deltaT = `<span style="color:#a5a7b5; font-size:0.88em;" translate="no">ΔT ${signo}${diff}°C</span>`;
             }
-            const pinBadge = tooltipFijado ? `<span class="tt-pin-tag">📌 Fijado</span>` : '';
+            const pinBadge = tooltipFijado ? `<span class="tt-pin-tag">📌 ${_trGrafHtml('Fijado')}</span>` : '';
             let html = `<div class="tt-title"><span translate="no">${titulo}</span><div style="display:flex; align-items:center; gap:6px;">${deltaT}${pinBadge}</div></div>`;
 
             const ttRowIcon = (id) => {
@@ -2711,21 +2741,21 @@
             };
 
             if (meta.estadoPunto === 'SIN_MINAR') {
-                html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#ff5252;"></span>${ttRowIcon('hr')} Hashrate: <b style="color:#ff5252;" translate="no">0 ${unidadMinero}</b> <span>(Detenido)</span>${flechaFocus('hr')}</div>`;
+                html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#ff5252;"></span>${ttRowIcon('hr')} ${_trGrafHtml('Hashrate')}: <b style="color:#ff5252;" translate="no">0 ${unidadMinero}</b> <span>(${_trGrafHtml('Detenido')})</span>${flechaFocus('hr')}</div>`;
                 if (meta.temp > 0) {
-                    html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>${ttRowIcon('tmax')} Temp Máx: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
+                    html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>${ttRowIcon('tmax')} ${_trGrafHtml('Temp Máx')}: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
                 }
                 if (visibilidadCurvas['sensacion'] !== false && meta.sensacion !== null && meta.sensacion !== undefined) {
-                    html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>${ttRowIcon('sensacion')} Sensación: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;
+                    html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>${ttRowIcon('sensacion')} ${_trGrafHtml('Sensación')}: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;
                 }
                 if (visibilidadCurvas['clima'] !== false && meta.clima !== null && meta.clima !== undefined) {
-                    html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>${ttRowIcon('clima')} Clima: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
+                    html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>${ttRowIcon('clima')} ${_trGrafHtml('Clima')}: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
                 }
-                html += `<div class="tt-badge-status" style="background:rgba(255,82,82,0.18); color:#ff5252;">⚠️ Encendido sin minar</div>`;
+                html += `<div class="tt-badge-status" style="background:rgba(255,82,82,0.18); color:#ff5252;">⚠️ ${_trGrafHtml('Encendido sin minar')}</div>`;
             } else {
-                html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#3366ff;"></span>${ttRowIcon('hr')} Hashrate: <b translate="no">${meta.hr} ${unidadMinero}</b>${flechaFocus('hr')}</div>`;
+                html += `<div class="${clsRow('hr')}"><span class="tt-box" style="background:#3366ff;"></span>${ttRowIcon('hr')} ${_trGrafHtml('Hashrate')}: <b translate="no">${meta.hr} ${unidadMinero}</b>${flechaFocus('hr')}</div>`;
                 if (meta.temp > 0) {
-                    html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>${ttRowIcon('tmax')} Temp Máx: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
+                    html += `<div class="${clsRow('tmax')}"><span class="tt-box" style="background:#ffb300;"></span>${ttRowIcon('tmax')} ${_trGrafHtml('Temp Máx')}: <b translate="no">${meta.temp}°C</b>${flechaFocus('tmax')}</div>`;
                     let cads = meta.cadenas || cadenasActuales;
                     const subDim = (focusId && focusId !== 'tmax' && focusId !== 'tmin') ? ' tt-dim' : '';
                     if (cads && cads.length > 0) {
@@ -2735,30 +2765,30 @@
                             let tcTxt = (tcVal > 0 && tcVal < 150) ? `${tcVal}°C` : '--';
                             let tpTxt = (tpVal > 0 && tpVal < 150) ? `${tpVal}°C` : '--';
                             if (tcTxt !== '--' || tpTxt !== '--') {
-                                const lblPlacaSec = esMineroHydro ? 'Salida' : 'PCB';
-                                html += `<div class="tt-sub${subDim}" translate="no">Placa ${cads[c].id}: ${tcTxt} | ${lblPlacaSec}: ${tpTxt}</div>`;
+                                const lblPlacaSec = esMineroHydro ? _trGraf('Salida') : _trGraf('PCB');
+                                html += `<div class="tt-sub${subDim}" translate="no">${_trGraf('Placa')} ${cads[c].id}: ${tcTxt} | ${lblPlacaSec}: ${tpTxt}</div>`;
                             }
                         }
                     }
                 }
                 if (meta.tempMin && meta.tempMin > 0) {
                     const lblSec = esMineroHydro ? 'Agua Salida' : 'Temp Mín (PCB)';
-                    html += `<div class="${clsRow('tmin')}"><span class="tt-box" style="background:#fb923c;"></span>${ttRowIcon('tmin')} ${lblSec}: <b translate="no">${meta.tempMin}°C</b>${flechaFocus('tmin')}</div>`;
+                    html += `<div class="${clsRow('tmin')}"><span class="tt-box" style="background:#fb923c;"></span>${ttRowIcon('tmin')} ${_trGrafHtml(lblSec)}: <b translate="no">${meta.tempMin}°C</b>${flechaFocus('tmin')}</div>`;
                 }
                 if (meta.amb && meta.amb > 0) {
                     const lblAmb = esMineroHydro ? 'Agua Entrada' : 'Entrada/Amb';
-                    html += `<div class="${clsRow('tamb')}"><span class="tt-box" style="background:#00e676;"></span>${ttRowIcon('tamb')} ${lblAmb}: <b translate="no">${meta.amb}°C</b>${flechaFocus('tamb')}</div>`;
+                    html += `<div class="${clsRow('tamb')}"><span class="tt-box" style="background:#00e676;"></span>${ttRowIcon('tamb')} ${_trGrafHtml(lblAmb)}: <b translate="no">${meta.amb}°C</b>${flechaFocus('tamb')}</div>`;
                 }
                 if (visibilidadCurvas['sensacion'] !== false && meta.sensacion !== null && meta.sensacion !== undefined) {
-                    html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>${ttRowIcon('sensacion')} Sensación: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;
+                    html += `<div class="${clsRow('sensacion')}"><span class="tt-box" style="background:#c084fc;"></span>${ttRowIcon('sensacion')} ${_trGrafHtml('Sensación')}: <b translate="no">${meta.sensacion}°C</b>${flechaFocus('sensacion')}</div>`;
                 }
                 if (visibilidadCurvas['clima'] !== false && meta.clima !== null && meta.clima !== undefined) {
-                    html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>${ttRowIcon('clima')} Clima: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
+                    html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>${ttRowIcon('clima')} ${_trGrafHtml('Clima')}: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
                 }
                 let errNuevos = meta.err || 0;
                 let ds = meta.deltaS || pasoAgrupacionActualSeg;
                 let porSeg = (errNuevos / ds).toFixed(2);
-                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:#ff5252;"></span>${ttRowIcon('err')} Errores HW: <b translate="no">${errNuevos}</b> (<span translate="no">${porSeg}/s</span>)${flechaFocus('err')}</div>`;
+                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:#ff5252;"></span>${ttRowIcon('err')} ${_trGrafHtml('Errores HW')}: <b translate="no">${errNuevos}</b> (<span translate="no">${porSeg}/s</span>)${flechaFocus('err')}</div>`;
             }
 
             const evCercano = buscarEventoCercano(tsSegundos);
@@ -4066,6 +4096,23 @@
         if (!document.hidden) actualizarGraficoEnVivoJSON(false);
     });
 
+    function renderizarBadgeClimaGps() {
+        const badge = document.getElementById('climaUbicacionBadge');
+        const m = window._emgUltClimaBadge;
+        if (!badge || !m) return;
+        badge.innerHTML = `
+            <span>📍 <span translate="no">${m.ciudad}</span>: <b style="color:#38bdf8;" translate="no">${m.tMostrar}°C</b> <span style="color:#c084fc;" translate="no">(${m.sMostrar}°C)</span></span>
+            <span class="farm-gps-edit-tag">${_trGrafHtml('Editar GPS')} ✎</span>
+        `;
+    }
+
+    window.addEventListener('emg:lang-translated', function() {
+        preRegistrarTraduccionesGrafico();
+        renderizarBadgeClimaGps();
+        ultimoKeyTooltipRenderizado = null;
+        if (chartInstance) chartInstance.update('none');
+    });
+
     function iniciarModuloGrafico() {
         if (esMineroHydro) {
             const hb = document.getElementById('hydroModeBadge');
@@ -4075,6 +4122,7 @@
             const elDeltaBox = document.getElementById('statItemDeltaTAgua');
             if (elDeltaBox) elDeltaBox.style.display = 'inline-flex';
         }
+        preRegistrarTraduccionesGrafico();
         reconstruirFormateadoresTiempo();
         inicializarEventosTooltips();
         updateChart('24h');
