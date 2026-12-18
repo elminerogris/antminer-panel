@@ -932,8 +932,51 @@
             white-space: nowrap;
         }
         #btn-1h,
-        #btnFullscreenChart {
+        #btnFullscreenChart,
+        #btnGuiaGrafico {
             display: none !important;
+        }
+        .chart-main-card .panel-title {
+            margin-bottom: 8px !important;
+        }
+        .chart-hdr-bar {
+            display: flex !important;
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 6px !important;
+            width: 100%;
+        }
+        .chart-hdr-row-mob {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            gap: 4px;
+            width: 100%;
+            min-width: 0;
+        }
+        .chart-title-main {
+            font-size: clamp(11px, 3.25vw, 14px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+            flex: 1 1 auto;
+            cursor: pointer;
+            text-decoration: underline dotted rgba(148, 163, 184, 0.45);
+            text-underline-offset: 3px;
+        }
+        .hydro-mode-badge {
+            font-size: clamp(8.8px, 2.4vw, 10.8px);
+            padding: 2px 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .btn-tz-toggle {
+            font-size: clamp(8.8px, 2.4vw, 10.8px);
+            padding: 2px 7px;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
     }
     @media (max-width: 360px) {
@@ -1011,11 +1054,13 @@
 
 <div class="card chart-main-card" data-no-live-patch="1">
     <div class="panel-title" style="margin-bottom: 10px;">
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span>📈 Telemetría e Historial</span>
-            <span id="hydroModeBadge" class="hydro-mode-badge">💧 Modo Hydro</span>
-            <span id="btnGuiaGrafico" class="btn-help-guide">? Cómo leer</span>
-            <span id="btnToggleTimezone" class="btn-tz-toggle" onclick="alternarZonaHorariaGrafico()">🕒 Hora Granja</span>
+        <div class="chart-hdr-bar" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="chart-hdr-row-mob" style="display:contents;">
+                <span id="tituloTelemetriaGraf" class="chart-title-main">📈 Telemetría e Historial</span>
+                <span id="hydroModeBadge" class="hydro-mode-badge">💧 Modo Hydro</span>
+                <span id="btnGuiaGrafico" class="btn-help-guide">? Cómo leer</span>
+                <span id="btnToggleTimezone" class="btn-tz-toggle" onclick="alternarZonaHorariaGrafico()">🕒 Hora Granja</span>
+            </div>
             <button type="button" id="climaUbicacionBadge" class="farm-gps-btn" onclick="abrirModalUbicacionGranja()"></button>
         </div>
     </div>
@@ -1368,13 +1413,18 @@
         const ubicacionCompleta = GRANJA_PAIS ? `${GRANJA_CIUDAD}, ${GRANJA_PAIS}` : GRANJA_CIUDAD;
         const txtDias = diasRealesGrabados >= 1 ? ` (${diasRealesGrabados}d guardados)` : (horasRealesGrabadas > 0 ? ` (${horasRealesGrabadas}h guardadas)` : '');
         const corteCfg = obtenerCorteTempActual();
+        const esCel = (window.innerWidth <= 768);
         const dicStats = {
             'guia_rapida': {
-                titulo: '📖 Cómo leer este gráfico en 10 segundos',
+                titulo: '📖 Cómo leer el gráfico',
                 desc: esMineroHydro
-                    ? '• <b>Línea Azul:</b> Potencia del minero.<br>• <b>Línea Amarilla:</b> Calor de los chips.<br>• <b>Naranja / Verde:</b> Agua Salida vs. Agua Entrada.<br>• <b>ΔT del Agua:</b> Si Salida − Entrada supera 12°C, revisa bomba o aire en el circuito.<br>• <b>Zoom:</b> Rueda del mouse o 2 dedos en celular.'
-                    : '• <b>Línea Azul (Izquierda):</b> Potencia del minero.<br>• <b>Línea Amarilla (Derecha):</b> Calor de los chips.<br>• <b>Barras Rojas:</b> Errores del equipo.<br>• <b>Íconos arriba (🔄/🛡️/⚡):</b> Eventos automáticos.<br>• <b>Zoom:</b> Rueda del mouse o 2 dedos en celular.',
-                rango: 'Pasa el mouse sobre cualquier punto para resaltar su dato'
+                    ? (esCel
+                        ? '• <b>Línea Azul:</b> Potencia del minero.<br>• <b>Línea Amarilla:</b> Calor de los chips.<br>• <b>Naranja / Verde:</b> Agua Salida vs. Entrada.<br>• <b>ΔT del Agua:</b> Si Salida − Entrada supera 12°C, revisa bomba o aire.<br>• <b>Zoom:</b> Pellizca con 2 dedos o usa las etiquetas de tiempo.'
+                        : '• <b>Línea Azul:</b> Potencia del minero.<br>• <b>Línea Amarilla:</b> Calor de los chips.<br>• <b>Naranja / Verde:</b> Agua Salida vs. Agua Entrada.<br>• <b>ΔT del Agua:</b> Si Salida − Entrada supera 12°C, revisa bomba o aire en el circuito.<br>• <b>Zoom:</b> Rueda del mouse o 2 dedos en celular.')
+                    : (esCel
+                        ? '• <b>Línea Azul:</b> Potencia del minero.<br>• <b>Línea Amarilla:</b> Calor de los chips.<br>• <b>Barras Rojas:</b> Errores HW del equipo.<br>• <b>Zoom:</b> Pellizca con 2 dedos o cambia entre 6h, 24h, 7d y 30d.'
+                        : '• <b>Línea Azul (Izquierda):</b> Potencia del minero.<br>• <b>Línea Amarilla (Derecha):</b> Calor de los chips.<br>• <b>Barras Rojas:</b> Errores del equipo.<br>• <b>Íconos arriba (🔄/🛡️/⚡):</b> Eventos automáticos.<br>• <b>Zoom:</b> Rueda del mouse o 2 dedos en celular.'),
+                rango: esCel ? 'Toca cualquier punto sobre la línea para inspeccionar su lectura exacta' : 'Pasa el mouse sobre cualquier punto para resaltar su dato'
             },
             'tz_toggle': {
                 titulo: '🕒 Zona Horaria del Gráfico',
@@ -1516,6 +1566,16 @@
                 e.stopPropagation();
                 if (elementoTooltipActivo === btnGuia) ocultarSmartTooltip();
                 else mostrarSmartTooltip(btnGuia, obtenerInfoTooltipStat('guia_rapida'));
+            });
+        }
+
+        const tituloTel = document.getElementById('tituloTelemetriaGraf');
+        if (tituloTel) {
+            tituloTel.addEventListener('click', function(e) {
+                if (window.innerWidth > 768) return;
+                e.stopPropagation();
+                if (elementoTooltipActivo === tituloTel) ocultarSmartTooltip();
+                else mostrarSmartTooltip(tituloTel, obtenerInfoTooltipStat('guia_rapida'));
             });
         }
 

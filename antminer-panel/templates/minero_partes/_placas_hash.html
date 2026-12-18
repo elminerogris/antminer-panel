@@ -618,11 +618,44 @@
     }
 
     @media (max-width: 768px) {
-        .boards-header-pro { padding: 11px 12px; }
+        .boards-header-pro {
+            padding: 9px 10px;
+            flex-wrap: nowrap;
+            gap: 6px;
+        }
+        .boards-title-wrap {
+            flex-wrap: nowrap;
+            min-width: 0;
+            flex: 1 1 auto;
+            gap: 5px;
+        }
+        .boards-title-icon {
+            width: 17px;
+            height: 17px;
+        }
+        .boards-title-txt {
+            font-size: clamp(12px, 3.5vw, 15px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            text-decoration: underline dotted rgba(148, 163, 184, 0.45);
+            text-underline-offset: 3px;
+        }
+        .boards-title-extra,
+        .boards-help-btn,
+        .thermal-cut-lbl .board-info-dot {
+            display: none !important;
+        }
         .boards-temp-pill { font-size: 0.70em; padding: 3px 8px; }
-        .thermal-cut-box { font-size: 0.70em; padding: 3px 7px; gap: 5px; }
+        .thermal-cut-box {
+            font-size: clamp(10px, 2.7vw, 11.5px);
+            padding: 3px 6px;
+            gap: 4px;
+            flex-shrink: 0;
+        }
         .thermal-cut-lbl-extra { display: none; }
-        .thermal-cut-input { width: 36px; }
+        .thermal-cut-input { width: 32px; padding: 1px 2px; }
         .boards-scroll-hint { display: block; }
         .boards-table-outer::after { display: block; }
         .boards-table-pro th,
@@ -672,7 +705,7 @@
                 <rect x="9.2" y="15.6" width="3.2" height="3.2" rx="0.6" fill="var(--accent-blue-light)"/>
                 <rect x="14.3" y="12.4" width="1" height="6.4" rx="0.5" fill="var(--accent-cyan)"/>
             </svg>
-            <span class="boards-title-txt">Placas de Hash y Telemetría de Chips</span>
+            <span class="boards-title-txt" id="boardsTitleBtn" data-board-tip="guia">Placas de Hash<span class="boards-title-extra"> y Telemetría de Chips</span></span>
             <span class="boards-help-btn" data-board-tip="guia">? Guía rápida</span>
         </div>
 
@@ -847,7 +880,9 @@
             guia: {
                 titulo: '📖 ¿Qué son las Placas de Hash?',
                 desc: 'Tu minero tiene varias placas internas (normalmente 3) que hacen todo el trabajo. Aquí ves la salud de cada una por separado para detectar rápido si alguna se calienta o rinde menos.',
-                rango: 'Pasa el mouse o toca cualquier dato con (i) para ver su explicación'
+                rango: (typeof window !== 'undefined' && window.innerWidth <= 768)
+                    ? 'Toca cualquier columna, métrica o Cadena para ver su explicación'
+                    : 'Pasa el mouse o toca cualquier dato para ver su explicación'
             },
             estado_temp: {
                 titulo: '🌡️ Estado Térmico del Equipo',
@@ -1129,6 +1164,7 @@
                 return;
             }
             const target = e.target.closest('[data-board-tip]');
+            if (target && target.id === 'boardsTitleBtn' && window.innerWidth > 768) return;
             if (target) showTip(target);
         });
 
@@ -1154,6 +1190,7 @@
             }
             const target = e.target.closest('[data-board-tip]');
             if (target) {
+                if (target.id === 'boardsTitleBtn' && window.innerWidth > 768) return;
                 e.stopPropagation();
                 if (activeEl === target) hideTip();
                 else showTip(target);

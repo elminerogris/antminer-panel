@@ -50,6 +50,9 @@
     .hdr-tunnel-web-wrap {
         display: contents;
     }
+    .hdr-mob-break {
+        display: none;
+    }
     .miner-identity-pair {
         order: 1;
         display: inline-flex;
@@ -686,32 +689,31 @@
             padding: 10px 11px;
         }
         .top-miner-left {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 8px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 7px 5px;
         }
         .hdr-desktop-divider {
             display: none;
         }
         .miner-title-row,
-        .miner-sub-meta,
-        .hdr-tunnel-web-wrap {
-            display: contents;
+        .hdr-row-identity-status,
+        .hdr-right-ip-online,
+        .hdr-row-model-web,
+        .hdr-tunnel-web-wrap,
+        .miner-sub-meta {
+            display: contents !important;
         }
-        .hdr-row-identity-status {
-            order: 1;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: nowrap;
-            gap: 6px;
-            width: 100%;
-        }
-        .top-miner-header.is-editing-name .hdr-row-identity-status {
-            flex-wrap: wrap;
+        .hdr-mob-break {
+            display: block;
+            order: 4;
+            flex: 0 0 100%;
+            height: 0;
         }
         .miner-identity-pair {
-            order: initial;
+            order: 1;
             flex: 1 1 0;
             min-width: 0;
             gap: 6px;
@@ -754,29 +756,22 @@
             width: auto;
             max-width: 100%;
         }
-        .hdr-right-ip-online {
-            display: inline-flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 5px;
-            flex: 0 0 auto;
-            margin-left: auto;
-        }
         .ip-pill-top {
-            order: initial;
-            margin-right: 0;
-            font-size: clamp(9.5px, 2.5vw, 11px);
-            padding: 3px 6px;
+            order: 5;
+            margin-right: auto;
+            font-size: clamp(9.2px, 2.5vw, 11px);
+            padding: 4px 7px;
             gap: 4px;
             white-space: nowrap;
+            flex-shrink: 0;
         }
         .btn-copy-ip-top {
             display: none !important;
         }
         #badgeEstadoCabecera {
-            order: initial;
-            font-size: clamp(9px, 2.4vw, 10.5px);
-            padding: 3px 7px;
+            order: 3;
+            font-size: clamp(8.8px, 2.35vw, 10.5px);
+            padding: 3px 6px;
             gap: 4px;
             white-space: nowrap;
             flex-shrink: 0;
@@ -785,37 +780,38 @@
             width: 6px;
             height: 6px;
         }
-        .hdr-row-model-web {
-            order: 2;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: nowrap;
-            gap: 6px;
-            width: 100%;
-        }
         .model-pill-top {
-            order: initial;
+            order: 2;
             margin-right: 0;
+            margin-left: auto;
             flex: 0 1 auto;
             min-width: 0;
+            max-width: 48vw;
             overflow: hidden;
-            font-size: clamp(9.5px, 2.5vw, 11px);
-            padding: 4px 7px;
+            font-size: clamp(9.2px, 2.45vw, 11px);
+            padding: 3px 7px;
             gap: 4px;
         }
-        .tunnel-pill,
-        .btn-proxy-open {
-            order: initial;
+        .tunnel-pill {
+            order: 6;
             flex: 0 0 auto;
             justify-content: center;
-            font-size: clamp(9.2px, 2.45vw, 11px);
+            font-size: clamp(8.8px, 2.35vw, 10.8px);
+            padding: 4px 7px;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .btn-proxy-open {
+            order: 7;
+            flex: 0 0 auto;
+            justify-content: center;
+            font-size: clamp(8.8px, 2.35vw, 10.8px);
             padding: 4px 7px;
             gap: 4px;
             white-space: nowrap;
         }
         .miner-header-actions {
-            order: 3;
+            order: 8;
             flex: 0 0 auto;
             display: flex;
             flex-wrap: nowrap;
@@ -869,24 +865,20 @@
         [data-top-tt="kpi_cooling"] .kpi-val-main {
             font-size: 9.8px !important;
         }
-        .hdr-row-identity-status,
-        .hdr-row-model-web {
-            gap: 4px;
+        .top-miner-left {
+            gap: 5px 4px;
         }
         .btn-back-pro {
             width: 26px;
             height: 26px;
             font-size: 0.92em;
         }
-        .ip-pill-top .meta-pill-svg {
-            display: none;
-        }
         .ip-pill-top,
         #badgeEstadoCabecera,
         .model-pill-top,
         .tunnel-pill,
         .btn-proxy-open {
-            font-size: 9px;
+            font-size: 8.8px;
             padding: 3px 5px;
             gap: 3px;
         }
@@ -985,6 +977,8 @@
                     <svg class="meta-pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
                     <span class="model-pill-txt">{{ modelo }}</span>
                 </span>
+
+                <div class="hdr-mob-break" aria-hidden="true"></div>
 
                 <div class="hdr-tunnel-web-wrap">
                     {% if tunel_activo %}

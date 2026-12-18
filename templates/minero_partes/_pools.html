@@ -189,7 +189,7 @@
     .preset-pill {
         background: var(--bg-well-soft);
         border: 1px solid var(--border-color);
-        color: var(--text-muted);
+        color: var(--text-main);
         padding: 5px 11px;
         border-radius: 14px;
         font-size: 0.90em;
@@ -648,18 +648,37 @@
         }
         .pools-presets-bar {
             width: 100%;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
+            display: grid !important;
+            grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+            gap: 4px !important;
             overflow-x: visible;
             padding: 0;
-            gap: 6px;
+        }
+        .preset-dot,
+        .preset-tag {
+            display: none !important;
         }
         .preset-pill {
-            flex: 1 1 auto;
-            min-width: 82px;
-            padding: 6px 9px;
-            font-size: 0.90em;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            padding: 6px 2px;
+            border-radius: 8px;
+            font-size: clamp(9.5px, 2.75vw, 11.5px);
+            color: var(--text-main);
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .preset-pill.active-preset {
+            background: rgba(0, 230, 118, 0.16);
+            border: 1.5px solid #00e676;
+            color: #00e676;
+            box-shadow: 0 0 10px rgba(0, 230, 118, 0.28);
+        }
+        :root[data-theme="light"] .preset-pill.active-preset {
+            color: #047857;
+            border-color: #059669;
         }
         .pools-table-pro {
             min-width: 860px;
