@@ -853,12 +853,13 @@
         }
         .logo-top img { height: 22px; width: auto; }
 
+        .sidebar.no-trans { transition: none !important; }
         .overlay {
             display: none;
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.65);
-            z-index: 999;
+            z-index: 1650;
             backdrop-filter: blur(3px);
         }
         .overlay.active { display: block; }
@@ -1091,6 +1092,7 @@
             .sidebar {
                 position: fixed;
                 left: 0; top: 0; height: 100%;
+                z-index: 1700;
                 transform: translateX(-100%);
                 box-shadow: 8px 0 30px rgba(0, 0, 0, 0.6);
             }
@@ -1137,7 +1139,7 @@
         </div>
     </div>
 
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
         <div class="logo-container">
             <img src="/static/logo.png?v=3" alt="Logo" class="logo-img" onerror="this.outerHTML='<span style=\'font-size:1.4em;\'>⛏️</span>'">
             <div class="logo-text" translate="no">El Minero <span>Gris</span></div>
@@ -1229,8 +1231,8 @@
                             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                             <span>{{ session['usuario'] }}</span>
                         </div>
-                        <div class="user-balance-row" translate="no" style="margin-top:4px;">
-                            <span>${{ "%.2f"|format(session.get('saldo')|default(0.0, true)|float) }} USDT</span>
+                        <div class="user-balance-row" style="margin-top:4px;">
+                            <span class="notranslate" translate="no">${{ "%.2f"|format(session.get('saldo')|default(0.0, true)|float) }} USDT</span>
                             <span style="font-size:0.78em; color:var(--accent-blue-light);">+ Recargar</span>
                         </div>
                     </a>
@@ -1300,7 +1302,7 @@
                     </button>
                     <div id="langPopoverMenu" class="lang-popover-menu notranslate" translate="no">
                         <div class="lang-popover-hdr">
-                            <span>🌐 Idioma / Language</span>
+                            <span style="display:inline-flex; align-items:center; gap:6px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Idioma / Language</span></span>
                             <span style="cursor:pointer; padding:2px 5px;" onclick="cerrarLangPopover()">✕</span>
                         </div>
                         <div id="langPopoverGrid" class="lang-popover-grid"></div>
@@ -1383,7 +1385,7 @@
 
             const agentId = sel.value || 'default';
             btn.disabled = true;
-            btn.innerText = '⏳ Midiendo...';
+            btn.innerHTML = `${window.EMG_SVG_WAIT || ''}<span>Midiendo...</span>`;
             out.innerText = `📡 Enviando orden de diagnóstico a la sede ${agentId}...\nEsperando respuesta del Agente (puede tardar hasta 25 segundos)...`;
 
             if (pingPollTimer) {
@@ -1440,9 +1442,26 @@
         });
 
         function toggleMenu() {
-            document.querySelector('.sidebar').classList.toggle('active');
-            document.getElementById('sidebarOverlay').classList.toggle('active');
+            const sb = document.getElementById('sidebar') || document.querySelector('.sidebar');
+            const ov = document.getElementById('sidebarOverlay');
+            if (sb) sb.classList.toggle('active');
+            if (ov) ov.classList.toggle('active');
         }
+        (function initResponsiveSidebarGuard() {
+            let wasMobile = window.innerWidth <= 768;
+            window.addEventListener('resize', function() {
+                const isMobile = window.innerWidth <= 768;
+                const sb = document.getElementById('sidebar') || document.querySelector('.sidebar');
+                const ov = document.getElementById('sidebarOverlay');
+                if (isMobile !== wasMobile && sb) {
+                    sb.classList.add('no-trans');
+                    sb.classList.remove('active');
+                    if (ov) ov.classList.remove('active');
+                    requestAnimationFrame(() => requestAnimationFrame(() => sb.classList.remove('no-trans')));
+                }
+                wasMobile = isMobile;
+            });
+        })();
 
         function mostrarLayoutToast(msg) {
             const t = document.getElementById('layoutToast');
@@ -1458,7 +1477,7 @@
             const htmlOrig = btn ? btn.innerHTML : '';
             if (btn) {
                 btn.disabled = true;
-                btn.innerHTML = '⏳ Escaneando...';
+                btn.innerHTML = `${window.EMG_SVG_WAIT || ''}<span>Escaneando...</span>`;
                 btn.style.opacity = '0.75';
             }
             mostrarLayoutToast('📡 Solicitando escaneo de red al Agente...');
@@ -1625,9 +1644,114 @@
             }
         }
 
+        const _EMG_GLOSARIO_REEMPLAZOS = {
+            en: [
+                [/\bASIC Teams\b/g, 'ASIC Miners'],
+                [/\bLight\s*\/\s*Day\b/g, 'Power / Day'],
+                [/\bBy license plate\b/gi, 'Per board'],
+                [/\bProm Party\b/gi, 'Avg'],
+                [/\bAmbassador\b/gi, 'Ambient'],
+                [/\bSwimming pools\b/gi, 'Mining Pools'],
+                [/\bTo live\b/g, 'Live']
+            ],
+            ru: [
+                [/Выпускной вечер/g, 'Средн.'],
+                [/\bПосол\b/g, 'Окр.'],
+                [/по номерным знакам/gi, 'на плату'],
+                [/\bЧипсы\b/g, 'Чипы'],
+                [/\bБассейны\b/g, 'Пулы'],
+                [/Команды ASIC/g, 'Майнеры ASIC'],
+                [/Свет\s*\/\s*День/g, 'Электр. / День'],
+                [/\bЖить\b/g, 'Онлайн']
+            ],
+            de: [
+                [/\bAbschlussball\b/g, 'Durchschn.'],
+                [/\bBotschafter\b/g, 'Umg.'],
+                [/\bSchwimmbäder\b/g, 'Pools'],
+                [/\bASIC-Teams\b/g, 'ASIC-Geräte'],
+                [/Licht\s*\/\s*Tag/g, 'Strom / Tag'],
+                [/Bauernhöfe/g, 'Farmen'],
+                [/Bauernhof/g, 'Farm']
+            ],
+            ja: [
+                [/ナンバープレートによる分類/g, 'ボード別'],
+                [/ナンバープレート/g, 'ボード'],
+                [/\bプロム\b/g, '平均'],
+                [/\b大使\b/g, '外気温'],
+                [/チップス/g, 'チップ'],
+                [/\b手術\b/g, '運用'],
+                [/導かれた/g, 'LED'],
+                [/\b安息\b/g, 'スリープ'],
+                [/光\s*\/\s*昼/g, '電気代/日']
+            ],
+            'zh-CN': [
+                [/按车牌号/g, '单算力板'],
+                [/车牌/g, '算力板'],
+                [/舞会/g, '平均'],
+                [/\b大使\b/g, '环境'],
+                [/游泳池/g, '矿池'],
+                [/\b引领\b/g, 'LED'],
+                [/\b居住\b/g, '实时'],
+                [/光照\s*\/\s*日光/g, '电费/天'],
+                [/(\d+(?:\.\d+)?)吨/g, '$1T']
+            ],
+            pt: [
+                [/\bPiscinas\b/g, 'Pools'],
+                [/Digitalizar rede/gi, 'Escanear Rede']
+            ],
+            tr: [
+                [/\bKale\b/g, 'Kaydet']
+            ],
+            ar: [
+                [/حفلة موسيقية/g, 'المتوسط'],
+                [/السفير/g, 'المحيط'],
+                [/عن طريق لوحة الترخيص/g, 'لكل لوحة'],
+                [/رقائق البطاطس/g, 'الشرائح'],
+                [/حمامات السباحة/g, 'أحواض التعدين'],
+                [/رسوم حمام السباحة/g, 'عمولة الحوض'],
+                [/ضوء النهار/g, 'الكهرباء / يوم'],
+                [/(\d+(?:\.\d+)?)\s*تسلا/g, '$1T']
+            ]
+        };
+
+        let _emgAplicandoGlosario = false;
+        function _emgAplicarGlosarioMineria(lang) {
+            if (_emgAplicandoGlosario || !lang || lang === 'es') return;
+            const rules = _EMG_GLOSARIO_REEMPLAZOS[lang];
+            if (!rules || !rules.length || !document.body) return;
+            _emgAplicandoGlosario = true;
+            try {
+                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+                let node;
+                while ((node = walker.nextNode())) {
+                    const p = node.parentElement;
+                    if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.closest('#google_translate_element')) continue;
+                    const txt = node.nodeValue;
+                    if (!txt || txt.trim().length < 2) continue;
+                    let next = txt;
+                    for (const [re, rep] of rules) {
+                        next = next.replace(re, rep);
+                    }
+                    if (next !== txt) node.nodeValue = next;
+                }
+            } catch (e) {}
+            finally { _emgAplicandoGlosario = false; }
+        }
+
+        function _emgSyncRtlDirection(lang) {
+            if (lang === 'ar') {
+                document.documentElement.setAttribute('dir', 'rtl');
+            } else if (document.documentElement.getAttribute('dir') === 'rtl') {
+                document.documentElement.setAttribute('dir', 'ltr');
+            }
+        }
+
         function _emgScheduleLangTranslatedEvent() {
             if (_emgBankNotifyTimer) clearTimeout(_emgBankNotifyTimer);
             _emgBankNotifyTimer = setTimeout(() => {
+                const langNow = _emgGetActiveLang();
+                _emgSyncRtlDirection(langNow);
+                _emgAplicarGlosarioMineria(langNow);
                 _emgSyncBankToCache();
                 window._emgTrRev = (window._emgTrRev || 0) + 1;
                 actualizarUILive(true);
@@ -2456,7 +2580,7 @@
             try {
                 const sb = document.getElementById('sidebar');
                 const ov = document.getElementById('sidebarOverlay');
-                if (sb) sb.classList.remove('open');
+                if (sb) sb.classList.remove('active', 'open');
                 if (ov) ov.classList.remove('active');
                 if (window.EmgAndroid && typeof window.EmgAndroid.abrirAgente === 'function') {
                     window.EmgAndroid.abrirAgente();

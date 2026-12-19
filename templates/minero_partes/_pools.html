@@ -644,7 +644,10 @@
             padding: 8px 10px;
         }
         .mobile-scroll-hint {
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
         }
         .pools-table-outer::after {
             display: block;
@@ -659,7 +662,7 @@
             width: 100%;
             display: grid !important;
             grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-            gap: 4px !important;
+            gap: 3px !important;
             overflow-x: visible;
             padding: 0;
         }
@@ -672,8 +675,9 @@
             min-width: 0;
             box-sizing: border-box;
             padding: 6px 2px;
+            gap: 0;
             border-radius: 8px;
-            font-size: clamp(9.5px, 2.75vw, 11.5px);
+            font-size: clamp(9.5px, 2.55vw, 11px);
             color: var(--text-main);
             text-align: center;
             overflow: hidden;
@@ -837,7 +841,7 @@
     </div>
 
     <!-- Indicador de deslizamiento horizontal en celular -->
-    <div class="mobile-scroll-hint" id="poolsMobileHint" style="display:flex; align-items:center; justify-content:center; gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg><span>Desliza la tabla hacia la derecha para ver Worker, Pass y Estado</span></div>
+    <div class="mobile-scroll-hint" id="poolsMobileHint"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg><span>Desliza la tabla hacia la derecha para ver Worker, Pass y Estado</span></div>
 
     <!-- Envoltorio con sombra lateral derecha (Fade-out) + Scroll Horizontal -->
     <div class="pools-table-outer" id="poolsTableOuter">

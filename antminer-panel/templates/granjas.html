@@ -273,15 +273,15 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        flex-wrap: nowrap;
+        gap: 8px 12px;
+        flex-wrap: wrap;
     }
     .router-left {
         display: flex;
         align-items: center;
         gap: 10px;
         min-width: 0;
-        flex: 1 1 auto;
+        flex: 1 1 160px;
     }
     .router-art {
         width: 40px;
@@ -428,15 +428,18 @@
         }
         .router-card-box {
             padding: 10px 12px !important;
-            flex-wrap: nowrap !important;
+            flex-wrap: wrap !important;
             gap: 8px !important;
+        }
+        .router-left {
+            flex: 1 1 140px !important;
         }
         .router-art {
             width: 32px;
             height: 28px;
         }
         .router-title {
-            font-size: 0.78em;
+            font-size: 0.80em;
         }
         .router-sub {
             font-size: 0.68em;
@@ -444,6 +447,7 @@
         .router-actions {
             width: auto !important;
             display: inline-flex !important;
+            margin-left: auto;
         }
         .router-card-box .btn-router-enter {
             padding: 6px 9px !important;
@@ -503,7 +507,7 @@
     }
     .btn-asic-edit:hover { background: #2563eb; color: #fff; border-color: #60a5fa; }
 
-    /* Botonera de Acciones (siempre 1 fila sin solaparse en PC y celular) */
+    /* Botonera de Acciones (responsiva en PC y celular sin cortar etiquetas) */
     .farm-actions-bar {
         padding: 11px 14px;
         background: var(--bg-well);
@@ -512,39 +516,49 @@
         align-items: stretch;
         justify-content: space-between;
         gap: 6px;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         width: 100%;
         box-sizing: border-box;
     }
     .farm-actions-bar .btn-hdr-pools,
     .farm-actions-bar .btn-hdr-reboot,
     .farm-actions-bar .btn-hdr-reset {
-        flex: 1 1 0%;
+        flex: 1 1 auto;
         min-width: 0;
-        overflow: hidden;
-        padding: 6px clamp(4px, 0.7vw, 7px);
+        padding: 6px 8px;
         gap: 4px;
-        font-size: clamp(9.5px, 1.15vw, 12px);
+        font-size: clamp(10.5px, 1.15vw, 12px);
         justify-content: center;
     }
     .farm-actions-bar .btn-hdr-pools span,
     .farm-actions-bar .btn-hdr-reboot span,
     .farm-actions-bar .btn-hdr-reset span,
     .farm-actions-bar .hdr-switch-title {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
         white-space: nowrap;
     }
     .farm-actions-bar .hdr-switch-box {
         flex: 0 1 auto;
         min-width: 0;
-        max-width: 34%;
-        overflow: hidden;
-        padding: 4px 7px;
+        padding: 4px 8px;
         gap: 5px;
-        font-size: clamp(9.5px, 1.15vw, 12px);
+        font-size: clamp(10.5px, 1.15vw, 12px);
         justify-content: center;
+    }
+    @media (max-width: 640px) {
+        .farm-actions-bar {
+            padding: 10px 10px;
+            gap: 6px;
+        }
+        .farm-actions-bar .btn-hdr-pools,
+        .farm-actions-bar .btn-hdr-reboot,
+        .farm-actions-bar .btn-hdr-reset {
+            padding: 6px 6px;
+            font-size: 11px;
+        }
+        .farm-actions-bar .hdr-switch-box {
+            padding: 5px 8px;
+            font-size: 11px;
+        }
     }
     .btn-farm-cmd {
         background: var(--bg-well-soft);

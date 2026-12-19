@@ -709,20 +709,20 @@
                 <span class="proto-badge-pro static" data-net-tt="hw_identidad" translate="no">OEM</span>
             </div>
             <table class="specs-list-pro">
-                <tr>
-                    <td data-net-tt="spec_marca">Fabricante / Marca</td>
+                <tr data-net-tt="spec_marca" style="cursor:help;">
+                    <td>Fabricante / Marca</td>
                     <td translate="no"><b style="color:var(--text-main);">{{ extra.marca | default('ASIC OEM') }}</b></td>
                 </tr>
-                <tr>
-                    <td data-net-tt="spec_modelo">Modelo Exacto</td>
+                <tr data-net-tt="spec_modelo" style="cursor:help;">
+                    <td>Modelo Exacto</td>
                     <td translate="no"><b style="color:var(--text-main);">{{ modelo }}</b></td>
                 </tr>
-                <tr>
-                    <td data-net-tt="spec_algo">Algoritmo y Moneda</td>
+                <tr data-net-tt="spec_algo" style="cursor:help;">
+                    <td>Algoritmo y Moneda</td>
                     <td translate="no"><b style="color:var(--text-main);">{{ ultimo.moneda | default('BTC') }}</b> <span style="font-size:0.86em; color:var(--text-muted);">({{ ultimo.algoritmo | default('SHA-256') }})</span></td>
                 </tr>
-                <tr>
-                    <td data-net-tt="spec_cred">Acceso Web</td>
+                <tr data-net-tt="spec_cred" style="cursor:help;">
+                    <td>Acceso Web</td>
                     <td>
                         <div class="spec-copy-row" style="flex-wrap:wrap;">
                             <span id="specCredValText" class="spec-copy-val" translate="no" style="color:var(--text-main); font-weight:bold;">{{ extra.cred_user | default('root') }} / {{ extra.cred_pass | default('root') }}</span>
@@ -1875,6 +1875,7 @@
                     }
                 });
                 el.addEventListener('click', function(e) {
+                    if (e.target && e.target.closest('button, a, input, select')) return;
                     if (el.tagName !== 'BUTTON' && typeof mostrarSmartTooltip === 'function') {
                         e.stopPropagation();
                         mostrarSmartTooltip(el, info);

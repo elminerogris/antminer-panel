@@ -1041,7 +1041,12 @@
             <div class="two-col" style="margin-bottom:12px;">
                 <div>
                     <div class="wd-section-lbl">Bot Token</div>
-                    <input type="text" name="tg_token" class="input-pro-dark" value="{{ cfg.tg_token }}" placeholder="123456:ABC-DEF..." translate="no">
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="password" id="inpTgTokenAlertas" name="tg_token" class="input-pro-dark" value="{{ cfg.tg_token }}" placeholder="123456:ABC-DEF..." autocomplete="off" translate="no" style="flex:1; min-width:0;">
+                        <button type="button" onclick="toggleTgTokenAlertas(this)" title="Mostrar / ocultar token" aria-label="Mostrar u ocultar token" style="background:var(--bg-well-soft); border:1px solid var(--border-color); color:var(--text-muted); border-radius:8px; height:38px; width:38px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <div>
                     <div class="wd-section-lbl">Chat ID</div>
@@ -1186,6 +1191,14 @@
             f._emgOnDirtyChange = actualizarEtiquetasAutoDirty;
         }
     });
+
+    function toggleTgTokenAlertas(btn) {
+        const inp = document.getElementById('inpTgTokenAlertas');
+        if (!inp) return;
+        const ver = inp.type === 'password';
+        inp.type = ver ? 'text' : 'password';
+        if (btn) btn.style.color = ver ? '#38bdf8' : 'var(--text-muted)';
+    }
 
     function aplicarPerfilAuto(tipo) {
         if (tipo === 'apagar_todo') {

@@ -427,13 +427,13 @@
             const badge = document.getElementById('estadoComandoBadge');
             if (badge) {
                 badge.style.color = '#38bdf8';
-                badge.innerText = _trCtrl('⏳ Enviando orden...');
+                badge.innerHTML = `<span style="display:inline-flex; align-items:center; gap:4px;">${window.EMG_SVG_WAIT || ''}<span>${_trCtrl('Enviando orden...')}</span></span>`;
             }
             fetch(urlCmd)
                 .then(() => {
                     if (badge) {
                         badge.style.color = '#00e676';
-                        badge.innerText = '✅ ' + _trCtrl(textoExito || 'En cola (15-30s)');
+                        badge.innerHTML = `<span style="display:inline-flex; align-items:center; gap:4px;">${window.EMG_SVG_CHECK || ''}<span>${_trCtrl(textoExito || 'En cola (15-30s)')}</span></span>`;
                     }
                     if (recargar) {
                         setTimeout(() => location.reload(), 2200);
@@ -449,7 +449,7 @@
                 .catch(() => {
                     if (badge) {
                         badge.style.color = '#ff5252';
-                        badge.innerText = _trCtrl('❌ Error de red');
+                        badge.innerHTML = `<span style="display:inline-flex; align-items:center; gap:4px;">${window.EMG_SVG_WARN || ''}<span>${_trCtrl('Error de red')}</span></span>`;
                     }
                 });
         });
@@ -486,7 +486,7 @@
         box.style.display = 'block';
         actions.style.display = 'flex';
         box.removeAttribute('translate');
-        box.innerText = `⏳ [${tipo}] ${_trCtrl('Solicitando log al minero')} {{ ip }}...\n${_trCtrl('Esperando respuesta (2-4 segundos)...')}`;
+        box.innerText = `[${tipo}] ${_trCtrl('Solicitando log al minero')} {{ ip }}...\n${_trCtrl('Esperando respuesta (2-4 segundos)...')}`;
 
         fetch('/cmd/{{ ip }}/' + tipo).then(() => {
             setTimeout(async () => {
@@ -562,7 +562,7 @@
                 window.emgRegTr([o.titulo, o.desc, o.rango].filter(Boolean), true);
             });
             window.emgRegTr([
-                '⏳ Enviando orden...', 'En cola (15-30s)', '● Listo', '❌ Error de red',
+                'Enviando orden...', 'En cola (15-30s)', '● Listo', 'Error de red',
                 '✅ Copiado', 'Solicitando log al minero', 'Esperando respuesta (2-4 segundos)...',
                 'Sin datos devueltos por el minero.', 'Error al recuperar el log desde el servidor.',
                 '💡 Localizar con LED', '¿Hacer parpadear el LED físico de este minero para ubicarlo en el rack?',

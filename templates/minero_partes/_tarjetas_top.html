@@ -889,15 +889,24 @@
             width: 100%;
         }
         .miner-header-actions .btn-hdr-reboot,
-        .miner-header-actions .btn-hdr-reset,
-        .miner-header-actions .hdr-switch-box {
-            flex: 1 1 0%;
+        .miner-header-actions .btn-hdr-reset {
+            flex: 1 1 auto;
             min-width: 0;
             overflow: hidden;
             justify-content: center;
-            padding: 5px 4px;
+            padding: 5px 5px;
             gap: 3px;
-            font-size: clamp(9.2px, 2.45vw, 11.5px);
+            font-size: clamp(9.5px, 2.5vw, 11.5px);
+            white-space: nowrap;
+        }
+        .miner-header-actions .hdr-switch-box {
+            flex: 1.15 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            justify-content: center;
+            padding: 5px 5px;
+            gap: 3px;
+            font-size: clamp(9.5px, 2.5vw, 11.5px);
             white-space: nowrap;
         }
         .miner-header-actions .btn-hdr-reboot span,
@@ -914,19 +923,19 @@
             height: 12px;
         }
         .miner-header-actions .hdr-toggle-switch {
-            width: 28px;
-            height: 16px;
+            width: 26px;
+            height: 15px;
             flex-shrink: 0;
         }
         .miner-header-actions .hdr-toggle-slider:before {
-            height: 10px;
-            width: 10px;
+            height: 9px;
+            width: 9px;
             left: 2px;
             bottom: 2px;
         }
         .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.led-slider:before,
         .miner-header-actions .hdr-toggle-switch input:checked + .hdr-toggle-slider.sleep-slider:before {
-            transform: translateX(12px);
+            transform: translateX(11px);
         }
     }
     @media (max-width: 390px) {
@@ -1250,8 +1259,8 @@
             {{ ultimo.consumo }}
         </div>
         <div class="kpi-sub-row">
-            <span class="kpi-efi-lbl">Eficiencia:</span>
-            <b style="color:var(--text-main);" translate="no">{{ "%.2f"|format(efi_val) }} {{ ultimo.unidad_efi | default('J/TH') }}</b>
+            <span>Estado PSU:</span>
+            <b style="color:{{ 'var(--accent-green)' if hr_5s > 0 else 'var(--text-muted)' }};">{{ 'Activa' if hr_5s > 0 else 'En espera' }}</b>
         </div>
     </div>
 

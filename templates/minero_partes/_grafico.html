@@ -808,9 +808,9 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            flex-wrap: nowrap;
+            flex-wrap: wrap;
             width: 100%;
-            gap: 8px;
+            gap: 4px 10px;
         }
         .chart-stats-bar .stat-item {
             width: auto;
@@ -1033,9 +1033,12 @@
         <div class="farm-loc-actions">
             <button type="button" class="btn-filter" onclick="cerrarModalUbicacionGranja()">Cancelar</button>
             <button type="button" class="btn-emg-save" id="btnGuardarUbicacionGranja" onclick="confirmarUbicacionMapa()"
-                    data-save-title="📍 Guardar Ubicación de la Granja"
+                    data-save-title="Guardar Ubicación de la Granja"
                     data-save-desc="Actualiza las coordenadas geográficas de toda la granja para sincronizar el clima exterior y protecciones automáticas."
-                    data-save-note="Afectará a todos los mineros de {{ nombre_sede | default('esta sede') }}">📍 Guardar para Toda la Granja</button>
+                    data-save-note="Afectará a todos los mineros de {{ nombre_sede | default('esta sede') }}" style="display:inline-flex; align-items:center; gap:6px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Guardar para Toda la Granja</span>
+            </button>
         </div>
     </div>
 </div>
@@ -1509,7 +1512,7 @@
         if (btnGps) btnGps.title = _trGraf('Usar GPS de este dispositivo');
         const btnSave = document.getElementById('btnGuardarUbicacionGranja');
         if (btnSave && !btnSave.disabled) {
-            btnSave.innerText = _trGraf('📍 Guardar para Toda la Granja');
+            btnSave.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${_trGrafHtml('Guardar para Toda la Granja', false)}</span>`;
         }
     }
     function preRegistrarTraduccionesGrafico() {
@@ -1528,7 +1531,7 @@
             'Error al buscar. Revisa tu conexión.',
             'Tu navegador no soporta GPS directo. Busca tu ciudad o mueve el pin en el mapa.',
             'No se pudo obtener el GPS (permiso denegado). Puedes buscar la ciudad o tocar el mapa.',
-            '⏳ Guardando en toda la granja...', '📍 Guardar para Toda la Granja',
+            'Guardando en toda la granja...', 'Guardar para Toda la Granja',
             'Ubicación actualizada', 'mineros sincronizados', 'Chips / Agua Salida:'
         ].filter(Boolean), false);
         ['guia_rapida', 'tz_toggle', 'gps_btn', 'prom', 'temp_pico', 'clima_hoy', 'uptime', 'delta_t_agua', 'lod_info']
@@ -2050,7 +2053,7 @@
         const btnSave = document.getElementById('btnGuardarUbicacionGranja');
         if (btnSave) {
             btnSave.disabled = true;
-            btnSave.innerText = _trGraf('⏳ Guardando en toda la granja...');
+            btnSave.innerHTML = `${window.EMG_SVG_WAIT || ''}<span>${_trGrafHtml('Guardando en toda la granja...', false)}</span>`;
         }
 
         fetch('/api/guardar_gps', {
@@ -2070,7 +2073,7 @@
         .then(data => {
             if (btnSave) {
                 btnSave.disabled = false;
-                btnSave.innerText = _trGraf('📍 Guardar para Toda la Granja');
+                btnSave.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${_trGrafHtml('Guardar para Toda la Granja', false)}</span>`;
             }
             cerrarModalUbicacionGranja();
             cargarClimaDeLaGranja();
@@ -2085,7 +2088,7 @@
         .catch(() => {
             if (btnSave) {
                 btnSave.disabled = false;
-                btnSave.innerText = _trGraf('📍 Guardar para Toda la Granja');
+                btnSave.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${_trGrafHtml('Guardar para Toda la Granja', false)}</span>`;
             }
             cerrarModalUbicacionGranja();
             cargarClimaDeLaGranja();
@@ -2517,16 +2520,16 @@
             }
 
             if (y1Axis && y1Axis.ticks) {
-                ctx.font = 'bold 10.5px sans-serif';
+                ctx.font = (window.innerWidth <= 520 ? 'bold 10px sans-serif' : 'bold 10.5px sans-serif');
                 ctx.textAlign = 'right';
                 ctx.fillStyle = esClaroCanvas ? 'rgba(180, 83, 9, 0.92)' : 'rgba(255, 179, 0, 0.85)';
                 y1Axis.ticks.forEach((t, idx) => {
                     const yPos = y1Axis.getPixelForTick(idx);
                     if (yPos >= ca.top - 2 && yPos <= ca.bottom + 2) {
-                        const offsetY = (idx === 0) ? -5 : (idx === yAxis.ticks.length - 1 ? 10 : -4);
+                        const offsetY = (idx === 0) ? -5 : (idx === y1Axis.ticks.length - 1 ? 12 : -4);
                         const txt = t.value + '°';
-                        ctx.strokeText(txt, ca.right - 5, yPos + offsetY);
-                        ctx.fillText(txt, ca.right - 5, yPos + offsetY);
+                        ctx.strokeText(txt, ca.right - 8, yPos + offsetY);
+                        ctx.fillText(txt, ca.right - 8, yPos + offsetY);
                     }
                 });
             }
@@ -3701,7 +3704,7 @@
         const btnR = document.getElementById('btn-' + rango);
         if (btnR) btnR.classList.add('active');
         const badgeLod = document.getElementById('lodResolutionBadge');
-        if (badgeLod) badgeLod.innerText = '⏳ ' + rango + '...';
+        if (badgeLod) badgeLod.innerHTML = `${window.EMG_SVG_WAIT || ''}<span>${rango}...</span>`;
 
         let okCargaHist = false;
         try {
@@ -4149,7 +4152,7 @@
             window.emgRegTr(m.ciudad, false);
         }
         badge.innerHTML = `
-            <span>📍 ${_trGrafHtml(m.ciudad)}: <b style="color:#38bdf8;" translate="no">${m.tMostrar}°C</b> <span style="color:#c084fc;" translate="no">(${m.sMostrar}°C)</span></span>
+            <span style="display:inline-flex; align-items:center; gap:5px; min-width:0;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span style="overflow:hidden; text-overflow:ellipsis;">${_trGrafHtml(m.ciudad)}:</span> <b style="color:#38bdf8;" translate="no">${m.tMostrar}°C</b> <span style="color:#c084fc;" translate="no">(${m.sMostrar}°C)</span></span>
             <span class="farm-gps-edit-tag">${_trGrafHtml('Editar GPS')} ✎</span>
         `;
     }

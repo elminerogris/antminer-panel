@@ -146,26 +146,28 @@
 
     @media (max-width: 640px) {
         .res-topbar {
-            padding: 10px 12px;
-            gap: 8px;
+            padding: 10px 11px;
+            gap: 6px;
             margin-bottom: 12px;
             border-radius: 10px;
             flex-wrap: nowrap;
         }
-        .res-topbar-left { gap: 9px; }
-        .res-topbar-ico { width: 30px; height: 30px; border-radius: 8px; }
-        .res-topbar-ico svg { width: 16px; height: 16px; }
-        .res-topbar-title { font-size: 1.02em; }
+        .res-topbar-left { gap: 8px; }
+        .res-topbar-ico { width: 28px; height: 28px; border-radius: 8px; }
+        .res-topbar-ico svg { width: 15px; height: 15px; }
+        .res-topbar-title-row { gap: 4px 6px; }
+        .res-topbar-title { font-size: clamp(13.5px, 3.8vw, 16px); white-space: normal; }
         .res-topbar-sub { display: none; }
-        .res-topbar-badge { font-size: 0.66em; padding: 2px 7px; }
-        .btn-res-nav-pill { padding: 7px 10px; font-size: 0.75em; min-height: 32px; border-radius: 8px; }
+        .res-topbar-badge { font-size: 0.64em; padding: 2px 6px; }
+        .res-topbar-actions { gap: 5px; }
+        .btn-res-nav-pill { padding: 6px 8px; font-size: 0.72em; min-height: 30px; border-radius: 8px; gap: 4px; }
         .btn-res-nav-pill .hide-sm { display: none; }
     }
 
-    /* Grilla Superior de KPIs con Estética Enterprise */
+    /* Grilla Superior de KPIs con Estética Enterprise (3x2 simétrica en PC, 2x3 en móvil) */
     .grid-top {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
         margin-bottom: 16px;
     }
@@ -522,7 +524,7 @@
 
     .prof-results-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
         gap: 9px;
         margin-bottom: 14px;
     }
@@ -778,15 +780,15 @@
         -webkit-overflow-scrolling: touch;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
     }
-    table { width: 100%; min-width: 860px; border-collapse: collapse; white-space: nowrap; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 0.94em; }
     th {
         text-align: left;
-        padding: 12px 14px;
+        padding: 11px 9px;
         color: var(--text-muted);
-        font-size: 0.71em;
+        font-size: 0.70em;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.45px;
+        letter-spacing: 0.35px;
         border-bottom: 1px solid var(--border-color);
         background: var(--bg-well-soft);
         user-select: none;
@@ -798,7 +800,10 @@
     .sort-arrow { display: inline-block; margin-left: 4px; font-size: 0.95em; opacity: 0.65; }
     th.sort-active .sort-arrow { opacity: 1; color: var(--accent-cyan); }
 
-    td { padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-size: 0.85em; vertical-align: middle; }
+    td { padding: 11px 9px; border-bottom: 1px solid var(--border-subtle); font-size: 0.84em; vertical-align: middle; }
+    @media (max-width: 768px) {
+        table { min-width: 820px; }
+    }
     tr:last-child td { border-bottom: none; }
     tbody tr { transition: background 0.15s ease; cursor: pointer; }
     tbody tr:hover { background: var(--hover-bg); }
@@ -871,9 +876,9 @@
         <div class="res-topbar-text">
             <div class="res-topbar-title-row">
                 <h1 class="res-topbar-title">Resumen de Flota</h1>
-                <span id="resTopbarBadge" class="res-topbar-badge {{ 'empty' if totales == 0 else ('warn' if offline > 0 else '') }}" translate="no">
+                <span id="resTopbarBadge" class="res-topbar-badge {{ 'empty' if totales == 0 else ('warn' if offline > 0 else '') }}">
                     <span class="res-dot-live"></span>
-                    <span>{{ en_linea }}/{{ totales }} activos</span>
+                    <span><span class="notranslate" translate="no">{{ en_linea }}/{{ totales }}</span> activos</span>
                 </span>
             </div>
             <div class="res-topbar-sub">Métricas en tiempo real, rentabilidad BTC y control rápido</div>
@@ -973,7 +978,7 @@
             <h4>Precio BTC / Red</h4>
         </div>
         <div class="val" id="kpiPrecioBtc" style="color:var(--accent-gold);" translate="no">{{ ('$' ~ flota.precio_btc) if flota.precio_btc_raw > 1000 else '...' }}</div>
-        <div class="sub" id="kpiSubRed">Dif: <span translate="no">{{ flota.dificultad_t }}T · {{ flota.red_ehs }} EH/s</span></div>
+        <div class="sub" id="kpiSubRed">Dif: <span class="notranslate" translate="no">{{ flota.dificultad_t }}T · {{ flota.red_ehs }} EH/s</span></div>
     </div>
 
     <div class="kpi-card" data-rtt="kpi_ganancia">
@@ -1191,11 +1196,11 @@
 
     <!-- Pie de red Bitcoin auto-actualizable -->
     <div class="prof-net-strip">
-        <span class="prof-net-chip"><span translate="no">BTC</span> <b id="netPrecioBtc" translate="no">{{ ('USD ' ~ flota.precio_btc) if flota.precio_btc_raw > 1000 else 'USD ...' }}</b></span>
-        <span class="prof-net-chip">Red <b id="netHashrate" translate="no">{{ flota.red_ehs }} EH/s</b></span>
-        <span class="prof-net-chip">Dificultad <b id="netDificultad" translate="no">{{ flota.dificultad_t }} T</b></span>
-        <span class="prof-net-chip">Bloque <b id="netRecompensa" translate="no">{{ flota.recompensa_bloque | default(3.125) }} BTC</b></span>
-        <span class="prof-net-chip">Tu parte <b id="netTuParte" translate="no">0.00000000 %</b></span>
+        <span class="prof-net-chip"><span class="notranslate" translate="no">BTC</span> <b id="netPrecioBtc" class="notranslate" translate="no">{{ ('USD ' ~ flota.precio_btc) if flota.precio_btc_raw > 1000 else 'USD ...' }}</b></span>
+        <span class="prof-net-chip">Red <b id="netHashrate" class="notranslate" translate="no">{{ flota.red_ehs }} EH/s</b></span>
+        <span class="prof-net-chip">Dificultad <b id="netDificultad" class="notranslate" translate="no">{{ flota.dificultad_t }} T</b></span>
+        <span class="prof-net-chip">Bloque <b id="netRecompensa" class="notranslate" translate="no">{{ flota.recompensa_bloque | default(3.125) }} BTC</b></span>
+        <span class="prof-net-chip">Tu parte <b id="netTuParte" class="notranslate" translate="no">0.00000000 %</b></span>
     </div>
 </div>
 
