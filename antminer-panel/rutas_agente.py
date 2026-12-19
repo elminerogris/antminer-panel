@@ -3839,9 +3839,9 @@ def api_app_minero(ip):
         paso_seg = 60
 
     cur.execute("""
-        SELECT fecha, hashrate, temp_max, temp_amb, errores
+        SELECT fecha, hashrate, temp_max, temp_amb, errores, cadenas
         FROM (
-            SELECT id, fecha, hashrate, temp_max, temp_amb, errores
+            SELECT id, fecha, hashrate, temp_max, temp_amb, errores, cadenas
             FROM historial_nube
             WHERE owner=%s AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
             ORDER BY id DESC
@@ -3850,6 +3850,9 @@ def api_app_minero(ip):
         ORDER BY id ASC
     """, (owner, ip, fid_actual, ag_actual, limite_hist))
     rows = cur.fetchall() or []
+
+    mod_cool_low = f"{m.get('modelo') or ''} {m.get('fans') or ''}".lower()
+    es_hydro_app = any(k in mod_cool_low for k in ('hyd', 'hydro', 'water', 'inmers', 'immers', 'm33', 'm53', 'm63'))
 
     buckets = {}
     bucket_order = []
@@ -3876,10 +3879,27 @@ def api_app_minero(ip):
         if hr_h <= 0:
             diff_err = 0
 
+        tmin_h = None
+        if h.get('cadenas'):
+            try:
+                c_list_h = json.loads(h['cadenas'])
+                vals_tp = []
+                for c_item in (c_list_h or []):
+                    tp_c = a_int_seguro((c_item or {}).get('temp_p'), 0)
+                    tc_c = a_int_seguro((c_item or {}).get('temp_c'), 0)
+                    if 10 < tp_c < 150:
+                        vals_tp.append(tp_c)
+                    elif 10 < tc_c < 150:
+                        vals_tp.append(max(15, tc_c - 6))
+                if vals_tp:
+                    tmin_h = max(vals_tp) if es_hydro_app else min(vals_tp)
+            except Exception:
+                pass
+
         b_ts = (ts // paso_seg) * paso_seg if paso_seg > 60 else (ts // 60) * 60
         b = buckets.get(b_ts)
         if b is None:
-            buckets[b_ts] = {"hr_sum": hr_h if hr_h > 0 else 0.0, "hr_cnt": 1 if hr_h > 0 else 0, "temp": t_h, "amb": amb_h, "err": diff_err}
+            buckets[b_ts] = {"hr_sum": hr_h if hr_h > 0 else 0.0, "hr_cnt": 1 if hr_h > 0 else 0, "temp": t_h, "amb": amb_h, "err": diff_err, "temp_min": tmin_h}
             bucket_order.append(b_ts)
         else:
             if hr_h > 0:
@@ -3889,13 +3909,15 @@ def api_app_minero(ip):
                 b["temp"] = t_h
             if amb_h is not None:
                 b["amb"] = amb_h
+            if tmin_h is not None:
+                b["temp_min"] = tmin_h
             b["err"] += diff_err
 
     puntos = []
     for b_ts in bucket_order:
         b = buckets[b_ts]
         hr_avg = round(b["hr_sum"] / b["hr_cnt"], 2) if b["hr_cnt"] > 0 else 0.0
-        puntos.append([b_ts, hr_avg, b["temp"], b["amb"], b["err"]])
+        puntos.append([b_ts, hr_avg, b["temp"], b["amb"], b["err"], b["temp_min"]])
 
     mod_str = str(m.get('modelo') or 'Antminer')
     algo_val = str(m.get('algoritmo') or ('Equihash' if 'z15' in mod_str.lower() else 'SHA-256'))
@@ -3946,6 +3968,60 @@ def api_app_minero(ip):
             "rej": a_int_seguro(m.get(f'rej{idx_p}'), 0)
         })
 
+    workers_sugeridos = []
+    try:
+        cur.execute("""
+            SELECT ip, COALESCE(farm_id, '') AS farm_id, worker1, worker2, worker3
+            FROM mineros_activos
+            WHERE LOWER(owner)=LOWER(%s)
+        """, (owner,))
+        filas_wk = cur.fetchall() or []
+        ocupados_otros = set()
+        grupos_wk = {}
+        for r_wk in filas_wk:
+            es_mismo = (str(r_wk.get('ip') or '').strip() == ip and str(r_wk.get('farm_id') or '').strip() == fid_actual)
+            for cw in ('worker1', 'worker2', 'worker3'):
+                wv = str(r_wk.get(cw) or '').strip()
+                if not wv or wv in ('-', 'None', 'null'):
+                    continue
+                if not es_mismo:
+                    ocupados_otros.add(wv.lower())
+            wp = str(r_wk.get('worker1') or '').strip()
+            if not wp or wp in ('-', 'None', 'null'):
+                continue
+            mn = re.match(r'^(.+?)([._-])(\d+)$', wp)
+            if mn:
+                bw, sw, nw, ww = mn.group(1).strip(), mn.group(2), int(mn.group(3)), len(mn.group(3))
+            else:
+                bw, sw, nw, ww = wp, '.', 0, 3
+            kw = bw.lower()
+            if kw not in grupos_wk:
+                grupos_wk[kw] = {'base': bw, 'sep': sw, 'max_num': nw, 'width': ww, 'con_num': bool(mn)}
+            else:
+                gw = grupos_wk[kw]
+                if nw > gw['max_num']:
+                    gw['max_num'] = nw
+                if bool(mn) and not gw['con_num']:
+                    gw['sep'], gw['width'], gw['con_num'] = sw, ww, True
+                elif bool(mn) and ww > gw['width']:
+                    gw['width'] = ww
+        for gw in grupos_wk.values():
+            cn = gw['max_num'] + 1 if gw['max_num'] > 0 else 1
+            wu = max(gw['width'], len(str(cn)))
+            cw_cand = f"{gw['base']}{gw['sep'] or '.'}{str(cn).zfill(wu)}"
+            for _ in range(250):
+                if cw_cand.lower() not in ocupados_otros:
+                    break
+                cn += 1
+                wu = max(gw['width'], len(str(cn)))
+                cw_cand = f"{gw['base']}{gw['sep'] or '.'}{str(cn).zfill(wu)}"
+            if cw_cand.lower() not in ocupados_otros:
+                workers_sugeridos.append(cw_cand)
+    except Exception:
+        workers_sugeridos = []
+
+    farm_city_val = str(m.get('farm_city') or '').strip()
+
     return jsonify({
         "ok": True,
         "ts": int(time.time()),
@@ -3954,7 +4030,7 @@ def api_app_minero(ip):
         "minero": {
             "ip": ip, "nombre": nombre_minero, "modelo": mod_str, "marca": marca_m,
             "cred_user": cred_u, "cred_pass": cred_p,
-            "farm_id": fid_actual, "agent_id": ag_actual,
+            "farm_id": fid_actual, "agent_id": ag_actual, "farm_city": farm_city_val,
             "algoritmo": algo_val, "moneda": mon_val, "unidad": un_hr, "unidad_efi": un_efi,
             "online": es_online, "es_sleep": es_sleep, "tunel_activo": bool(tun_ok),
             "hashrate": round(hr_val, 2), "hashrate_30m": round(hr_30m_val, 2),
@@ -3975,7 +4051,8 @@ def api_app_minero(ip):
             "watchdog_activo": bool(a_int_seguro(m.get('watchdog_activo'), 1) == 1),
             "wd_cuarentena": bool(a_int_seguro(m.get('wd_cuarentena'), 0) == 1),
             "cadenas": cadenas,
-            "pools": pools
+            "pools": pools,
+            "workers_sugeridos": workers_sugeridos[:6]
         },
         "puntos": puntos
     }), 200
