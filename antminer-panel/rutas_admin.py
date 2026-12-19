@@ -276,14 +276,25 @@ def admin_panel():
                         for tbl, col in [('mineros_activos', 'owner'), ('granjas_sedes', 'owner'),
                                          ('nombres_mineros', 'owner'), ('logs_mineros', 'owner'),
                                          ('historial_nube', 'owner'), ('cola_comandos', 'owner'),
-                                         ('registro_alertas', 'owner'), ('movimientos_saldo', 'username')]:
-                            cur.execute(f"UPDATE {tbl} SET {col}=%s WHERE {col}=%s", (new_user, old_user))
+                                         ('registro_alertas', 'owner'), ('movimientos_saldo', 'username'),
+                                         ('enlaces_hosting', 'owner'), ('hosting_cuentas', 'owner'),
+                                         ('racks_sedes', 'owner'), ('agentes_conectados', 'owner'),
+                                         ('mineros_descubiertos', 'owner'), ('dispositivos_confianza', 'username'),
+                                         ('pagos_usdt', 'username'), ('firmware_ota', 'owner'),
+                                         ('firmware_ota_jobs', 'owner'), ('cupones_canjeados', 'username'),
+                                         ('mineros_excluidos', 'owner')]:
+                            try:
+                                cur.execute(f"UPDATE {tbl} SET {col}=%s WHERE {col}=%s", (new_user, old_user))
+                            except Exception:
+                                pass
 
                     extra_plan_sql = ""
                     if new_plan == 'Gratis':
                         extra_plan_sql = ", pro_hasta='', limite_mineros=0"
 
                     if new_pass:
+                        if len(new_pass) < 6:
+                            raise Exception("La contraseña debe tener al menos 6 caracteres.")
                         cur.execute(f"UPDATE usuarios SET email=%s, plan=%s, suspendido=%s, notas_admin=%s, password=%s{extra_plan_sql} WHERE id=%s",
                                     (new_email, new_plan, new_susp, new_notas, generate_password_hash(new_pass), uid))
                     else:

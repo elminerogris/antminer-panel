@@ -136,6 +136,11 @@ def verificar_rate_limit(clave, max_intentos=8, ventana_seg=300):
 
 def _validar_origen_csrf():
     """Valida que peticiones críticas de control provengan del mismo host (Anti-CSRF)."""
+    sec_site = (request.headers.get('Sec-Fetch-Site') or '').strip().lower()
+    if sec_site == 'cross-site':
+        notificar_alerta_seguridad("Violación Anti-CSRF", f"Sec-Fetch-Site cross-site en ruta {request.path}", _ip_cliente())
+        return False
+
     def _norm(h):
         return str(h or '').split('://')[-1].split('/')[0].split(':')[0].lower().replace('www.', '')
 
@@ -770,6 +775,9 @@ def api_red_verificar_ip_ocupada():
 
     if not ip_probar or ip_probar == ip_actual_minero:
         return jsonify({"ok": True, "ocupada": False, "msg": "Misma IP actual"}), 200
+    from tunel import _es_ip_local_privada
+    if not _es_ip_local_privada(ip_probar):
+        return jsonify({"ok": False, "ocupada": False, "msg": "Solo se permiten IPs privadas LAN válidas"}), 400
 
     gw_req = str(data.get('gateway') or '').strip()
     gw_db = ''
@@ -2371,12 +2379,15 @@ def alertas():
         if accion == 'guardar_config':
             tg_token = request.form.get('tg_token', '').strip()
             tg_chat_id = request.form.get('tg_chat_id', '').strip()
-            u_temp = a_int_seguro(request.form.get('umbral_temp'), 80)
-            u_hr = a_float_seguro(request.form.get('umbral_hr'), 50.0)
-            activas = 1 if request.form.get('alertas_activas') == '1' else 0
-            cur.execute("UPDATE usuarios SET tg_token=%s, tg_chat_id=%s, umbral_temp=%s, umbral_hr=%s, alertas_activas=%s WHERE LOWER(username)=LOWER(%s)",
-                        (tg_token, tg_chat_id, u_temp, u_hr, activas, usr_actual))
-            msg = "Configuración de Telegram y umbrales de alerta guardada."
+            if tg_token and not re.match(r'^\d{5,}:[A-Za-z0-9_-]{20,}$', tg_token):
+                msg = "Formato de Token de Telegram inválido."
+            else:
+                u_temp = a_int_seguro(request.form.get('umbral_temp'), 80)
+                u_hr = a_float_seguro(request.form.get('umbral_hr'), 50.0)
+                activas = 1 if request.form.get('alertas_activas') == '1' else 0
+                cur.execute("UPDATE usuarios SET tg_token=%s, tg_chat_id=%s, umbral_temp=%s, umbral_hr=%s, alertas_activas=%s WHERE LOWER(username)=LOWER(%s)",
+                            (tg_token, tg_chat_id, u_temp, u_hr, activas, usr_actual))
+                msg = "Configuración de Telegram y umbrales de alerta guardada."
         elif accion == 'guardar_automatizacion':
             wd_activo = 1 if request.form.get('wd_activo') == '1' else 0
             wd_alcance = request.form.get('wd_alcance', 'all')
@@ -2656,16 +2667,27 @@ def ajustes():
                         ('mineros_activos', 'owner'), ('granjas_sedes', 'owner'),
                         ('nombres_mineros', 'owner'), ('logs_mineros', 'owner'),
                         ('historial_nube', 'owner'), ('cola_comandos', 'owner'),
-                        ('registro_alertas', 'owner'), ('movimientos_saldo', 'username')
+                        ('registro_alertas', 'owner'), ('movimientos_saldo', 'username'),
+                        ('enlaces_hosting', 'owner'), ('hosting_cuentas', 'owner'),
+                        ('racks_sedes', 'owner'), ('agentes_conectados', 'owner'),
+                        ('mineros_descubiertos', 'owner'), ('dispositivos_confianza', 'username'),
+                        ('pagos_usdt', 'username'), ('firmware_ota', 'owner'),
+                        ('firmware_ota_jobs', 'owner'), ('cupones_canjeados', 'username'),
+                        ('mineros_excluidos', 'owner')
                     ]:
-                        cur.execute(f"UPDATE {tbl} SET {col}=%s WHERE LOWER({col})=LOWER(%s)", (nuevo_u, usr_actual))
+                        try:
+                            cur.execute(f"UPDATE {tbl} SET {col}=%s WHERE LOWER({col})=LOWER(%s)", (nuevo_u, usr_actual))
+                        except Exception:
+                            pass
                     session['usuario'] = nuevo_u
                     usr_actual = nuevo_u
                     msg = f"Nombre de usuario actualizado a '{nuevo_u}' correctamente."
         elif accion == 'cambiar_password':
             p1 = request.form.get('nueva_pass', '')
             p2 = request.form.get('confirm_pass', '')
-            if p1 and p1 == p2:
+            if len(p1) < 6:
+                msg = "La contraseña debe tener al menos 6 caracteres."
+            elif p1 == p2:
                 cur.execute("UPDATE usuarios SET password=%s WHERE LOWER(username)=LOWER(%s)", (generate_password_hash(p1), usr_actual))
                 msg = "Contraseña actualizada y cifrada correctamente."
             else:
@@ -2673,8 +2695,11 @@ def ajustes():
         elif accion == 'guardar_telegram':
             tg_tok = (request.form.get('tg_token') or '').strip()
             tg_cid = (request.form.get('tg_chat_id') or '').strip()
-            cur.execute("UPDATE usuarios SET tg_token=%s, tg_chat_id=%s WHERE LOWER(username)=LOWER(%s)", (tg_tok, tg_cid, usr_actual))
-            msg = "Configuración de Telegram guardada correctamente."
+            if tg_tok and not re.match(r'^\d{5,}:[A-Za-z0-9_-]{20,}$', tg_tok):
+                msg = "Formato de Token de Telegram inválido."
+            else:
+                cur.execute("UPDATE usuarios SET tg_token=%s, tg_chat_id=%s WHERE LOWER(username)=LOWER(%s)", (tg_tok, tg_cid, usr_actual))
+                msg = "Configuración de Telegram guardada correctamente."
         elif accion == 'probar_telegram':
             cur.execute("SELECT tg_token, tg_chat_id FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
             cfg_tg = cur.fetchone() or {}
@@ -2950,6 +2975,10 @@ def login():
         cod_2fa = (request.form.get('codigo_2fa') or '').strip().replace(' ', '')
         pending_user = session.get('2fa_pending_user')
         if pending_user and cod_2fa:
+            ip_2fa = _ip_cliente()
+            if verificar_rate_limit(f"2fa:{ip_2fa}:{str(pending_user).lower()}", max_intentos=6, ventana_seg=300):
+                notificar_alerta_seguridad("Fuerza Bruta 2FA Bloqueada", f"Múltiples códigos 2FA erróneos para: {pending_user}", ip_2fa)
+                return render_seguro('login.html', error='Demasiados intentos 2FA fallidos. Espera 5 minutos.', mode='2fa'), 429
             con = get_db(); con.autocommit = True
             cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
             cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (pending_user,))
@@ -3307,14 +3336,8 @@ def api_minero_credenciales(ip):
         (usr_actual, ip)
     )
     m = cur.fetchone()
-    if not m and not es_super_admin():
-        return jsonify({"ok": False, "msg": "Minero no autorizado"}), 403
     if not m:
-        cur.execute(
-            "SELECT owner, agent_id, farm_id, marca, modelo FROM mineros_activos WHERE ip=%s ORDER BY ultima_act DESC LIMIT 1",
-            (ip,)
-        )
-        m = cur.fetchone() or {}
+        return jsonify({"ok": False, "msg": "Minero no autorizado"}), 403
 
     owner_m = str(m.get('owner') or usr_actual)
     ag_id = str(m.get('agent_id') or 'default').strip() or 'default'
@@ -3359,6 +3382,10 @@ def api_minero_credenciales(ip):
 def comando_minero(ip, accion):
     if not _validar_origen_csrf():
         return jsonify({"status": "error", "msg": "Origen no permitido (CSRF)"}), 403
+    if request.method == 'GET':
+        sec_dest = (request.headers.get('Sec-Fetch-Dest') or '').strip().lower()
+        if sec_dest in ('image', 'iframe', 'frame', 'object', 'embed', 'script', 'style'):
+            return jsonify({"status": "error", "msg": "Destino no permitido (CSRF)"}), 403
 
     usr_actual = session.get('usuario', 'Admin')
 
@@ -3367,7 +3394,7 @@ def comando_minero(ip, accion):
         cur.execute("SELECT 1 FROM mineros_activos WHERE owner=%s LIMIT 1", (usr_actual,))
     else:
         cur.execute("SELECT 1 FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip))
-    if not cur.fetchone() and not es_super_admin():
+    if not cur.fetchone():
         return jsonify({"status": "error", "msg": "Minero no autorizado"}), 403
 
     cmd_str = ""
@@ -3832,7 +3859,7 @@ def api_estado_hardware_minero(ip):
         (usr_actual, ip)
     )
     m = cur.fetchone()
-    if not m and not es_super_admin():
+    if not m:
         return jsonify({"ok": False, "msg": "Minero no autorizado"}), 403
 
     if not agent_id and m and m.get('agent_id'):

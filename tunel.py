@@ -136,7 +136,14 @@ def tunel_esta_activo(owner, agent_id='default', estricto=False):
 def _es_ip_local_privada(ip_str):
     try:
         ip_obj = ipaddress.ip_address(str(ip_str or '').strip())
-        return ip_obj.version == 4 and ip_obj.is_private and not ip_obj.is_loopback and not ip_obj.is_link_local
+        return (
+            ip_obj.version == 4
+            and ip_obj.is_private
+            and not ip_obj.is_loopback
+            and not ip_obj.is_link_local
+            and not ip_obj.is_unspecified
+            and not ip_obj.is_multicast
+        )
     except Exception:
         return False
 

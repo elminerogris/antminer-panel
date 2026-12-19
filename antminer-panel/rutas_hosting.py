@@ -341,15 +341,18 @@ def hosting_ejecutar_comando(ip, accion):
     if ip not in ips_permitidas:
         return jsonify({"status": "error", "msg": "No tienes acceso a este equipo"}), 403
 
-    # Verificar permisos para la acción
+    # Verificar permisos estrictos por allowlist para la acción
     acciones_permisos = {
         'restart': 'reiniciar',
         'blink': 'blink_led',
+        'blink_off': 'blink_led',
         'guardar_pools': 'cambiar_pools'
     }
 
     permiso_requerido = acciones_permisos.get(accion)
-    if permiso_requerido and not permisos.get(permiso_requerido):
+    if not permiso_requerido:
+        return jsonify({"status": "error", "msg": "Acción no permitida para cuentas de hosting."}), 403
+    if not permisos.get(permiso_requerido):
         return jsonify({"status": "error", "msg": f"No tienes permiso para: {permiso_requerido}"}), 403
 
     # Ejecutar comando
@@ -361,9 +364,9 @@ def hosting_ejecutar_comando(ip, accion):
 
     if accion == 'guardar_pools':
         data = request.get_json(silent=True) or {}
-        p1 = str(data.get('pool1') or '').strip()
-        w1 = str(data.get('worker1') or '').strip()
-        pa1 = str(data.get('pass1') or '123').strip()
+        p1 = str(data.get('pool1') or '').replace('|', '').replace('\r', '').replace('\n', '').strip()[:180]
+        w1 = str(data.get('worker1') or '').replace('|', '').replace('\r', '').replace('\n', '').strip()[:120]
+        pa1 = str(data.get('pass1') or '123').replace('|', '').replace('\r', '').replace('\n', '').strip()[:80]
         cmd_str = f"guardar_pools|{p1}|{w1}|{pa1}|||||||"
     else:
         cmd_str = accion

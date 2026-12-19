@@ -334,28 +334,18 @@ def api_agente_mis_mineros():
     if usr_actual:
         owner = usr_actual
     elif api_k:
-        cur.execute("SELECT username FROM usuarios WHERE api_key=%s", (api_k,))
+        cur.execute("SELECT username, rol, parent_owner, suspendido FROM usuarios WHERE api_key=%s LIMIT 1", (api_k,))
         u = cur.fetchone()
-        if u:
-            owner = u['username']
+        if u and a_int_seguro(u.get('suspendido'), 0) != 1:
+            if str(u.get('rol') or 'owner').lower() == 'tecnico' and u.get('parent_owner'):
+                owner = u['parent_owner']
+            else:
+                owner = u['username']
 
     if not owner:
-        usr_param = (request.args.get('username') or '').strip()
-        if usr_param:
-            cur.execute("SELECT username FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_param,))
-            u = cur.fetchone()
-            if u:
-                owner = u['username']
-        if not owner:
-            cur.execute("SELECT DISTINCT owner FROM mineros_activos ORDER BY owner ASC LIMIT 1")
-            u = cur.fetchone()
-            if u:
-                owner = u['owner']
+        return jsonify({"ok": False, "msg": "Autenticación requerida (sesión o API Key válida)"}), 401
 
-    if owner:
-        cur.execute("SELECT DISTINCT ON (ip) ip, modelo, algoritmo, moneda, unidad, hashrate, temp_max, consumo_w, estado, ultima_act, fans, cadenas, worker1, serial, pool1, pass1, pool2, worker2, pass2, pool3, worker3, pass3 FROM mineros_activos WHERE owner=%s ORDER BY ip, ultima_act DESC", (owner,))
-    else:
-        cur.execute("SELECT DISTINCT ON (ip) ip, modelo, algoritmo, moneda, unidad, hashrate, temp_max, consumo_w, estado, ultima_act, fans, cadenas, worker1, serial, pool1, pass1, pool2, worker2, pass2, pool3, worker3, pass3 FROM mineros_activos ORDER BY ip, ultima_act DESC")
+    cur.execute("SELECT DISTINCT ON (ip) ip, modelo, algoritmo, moneda, unidad, hashrate, temp_max, consumo_w, estado, ultima_act, fans, cadenas, worker1, serial, pool1, pass1, pool2, worker2, pass2, pool3, worker3, pass3 FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ip, ultima_act DESC", (owner,))
     rows = cur.fetchall()
     mineros = []
     for r in rows:
@@ -389,38 +379,37 @@ def api_agente_mis_mineros():
 def api_agente_comando():
     """Ejecuta o encola comandos (restart, sleep, normal, guardar_pools) desde la App Android o web."""
     data = request.get_json(silent=True) or {}
-    api_k = (data.get('api_key') or request.args.get('api_key') or '').strip()
+    api_k = (request.headers.get('X-API-KEY') or data.get('api_key') or request.args.get('api_key') or '').strip()
     cmd_raw = (data.get('comando') or data.get('accion') or '').strip()
     ip_raw = (data.get('ip') or 'all').strip()
-    username_p = (data.get('username') or request.args.get('username') or '').strip()
 
     if not cmd_raw:
         return jsonify({"ok": False, "msg": "Comando no especificado"}), 400
 
-    owner = session.get('usuario')
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    if not owner and api_k:
-        cur.execute("SELECT username FROM usuarios WHERE api_key=%s LIMIT 1", (api_k,))
+    owner = None
+    es_tecnico_req = False
+    if api_k:
+        cur.execute("SELECT username, rol, parent_owner, suspendido FROM usuarios WHERE api_key=%s LIMIT 1", (api_k,))
         u = cur.fetchone()
-        if u:
-            owner = u['username']
+        if u and a_int_seguro(u.get('suspendido'), 0) != 1:
+            if str(u.get('rol') or 'owner').lower() == 'tecnico' and u.get('parent_owner'):
+                owner = u['parent_owner']
+                es_tecnico_req = True
+            else:
+                owner = u['username']
 
-    if not owner and username_p:
-        cur.execute("SELECT username FROM usuarios WHERE LOWER(username)=%s LIMIT 1", (username_p.lower(),))
-        u = cur.fetchone()
-        if u:
-            owner = u['username']
+    if not owner and session.get('usuario'):
+        from rutas_panel import _validar_origen_csrf
+        if not _validar_origen_csrf():
+            return jsonify({"ok": False, "msg": "Origen no permitido (CSRF)"}), 403
+        owner = session.get('usuario')
+        es_tecnico_req = (str(session.get('rol') or 'owner').lower() == 'tecnico')
 
     if not owner:
-        cur.execute("SELECT DISTINCT owner FROM mineros_activos ORDER BY owner ASC LIMIT 1")
-        u = cur.fetchone()
-        if u:
-            owner = u['owner']
-
-    if not owner:
-        owner = 'Admin'
+        return jsonify({"ok": False, "msg": "Autenticación requerida (sesión o API Key válida)"}), 401
 
     cmd_str = cmd_raw
     if cmd_raw in ['restart', 'reboot']:
@@ -429,7 +418,13 @@ def api_agente_comando():
         cmd_str = 'sleep'
     elif cmd_raw in ['normal', 'wake', 'reanudar']:
         cmd_str = 'normal'
+    elif cmd_raw in ['blink', 'blink_on', 'blink_off', 'scan', 'scan_now', 'get_log', 'clog', 'hlog', 'dlog']:
+        cmd_str = cmd_raw
+    elif cmd_raw in ['profile|low', 'profile|normal', 'profile_low', 'profile_normal']:
+        cmd_str = cmd_raw.replace('_', '|')
     elif cmd_raw in ['delete', 'eliminar', 'quitar']:
+        if es_tecnico_req:
+            return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
         if ip_raw == 'all':
             cur.execute("SELECT ip, farm_id, mac FROM mineros_activos WHERE owner=%s", (owner,))
             for r_del in (cur.fetchall() or []):
@@ -446,9 +441,13 @@ def api_agente_comando():
             cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_raw))
             cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_raw))
         return jsonify({"ok": True, "msg": f"Minero {ip_raw} quitado correctamente", "enviados": 1}), 200
-    elif cmd_raw.startswith('guardar_pools'):
+    elif cmd_raw.startswith('guardar_pools|'):
+        if es_tecnico_req:
+            return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
         cmd_str = cmd_raw
     elif 'pools' in data and isinstance(data['pools'], list):
+        if es_tecnico_req:
+            return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
         pools = data['pools']
         u1 = str(pools[0].get('url', '') if len(pools) > 0 else '').replace('|', '').strip()
         w1 = str(pools[0].get('user', '') if len(pools) > 0 else '').replace('|', '').strip()
@@ -460,6 +459,8 @@ def api_agente_comando():
         w3 = str(pools[2].get('user', '') if len(pools) > 2 else '').replace('|', '').strip()
         p3 = str(pools[2].get('pass', '123') if len(pools) > 2 else '123').replace('|', '').strip()
         cmd_str = f"guardar_pools|{u1}|{w1}|{p1}|{u2}|{w2}|{p2}|{u3}|{w3}|{p3}"
+    else:
+        return jsonify({"ok": False, "msg": "Comando no permitido"}), 400
 
     if cmd_str.startswith('guardar_pools|'):
         partes = cmd_str.split('|')
@@ -926,6 +927,8 @@ def recibir_datos():
         return jsonify({"status": "error", "msg": "API Key inválida"}), 401
     if a_int_seguro(u_cfg.get('suspendido'), 0) == 1:
         return jsonify({"status": "error", "msg": "Cuenta suspendida"}), 403
+    if str(u_cfg.get('rol') or 'owner').lower() == 'tecnico':
+        return jsonify({"status": "error", "msg": "Las sub-cuentas Técnico no pueden vincular agentes"}), 403
 
     owner_user = u_cfg['username']
     es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
@@ -1609,7 +1612,8 @@ def recibir_datos():
 
             if es_minero_nuevo:
                 esta_minando_ahora = a_float_seguro(m.get('hashrate'), 0.0) > 0.0
-                if mineros_este_agente > 0 and (not esta_minando_ahora) and (tiene_restriccion_sede or omitidos_prev):
+                tiene_id_hw = bool(mac_norm or sn_norm)
+                if mineros_este_agente > 0 and (not esta_minando_ahora) and (not tiene_id_hw) and (tiene_restriccion_sede or omitidos_prev):
                     continue
                 if limite_efectivo > 0 and total_existentes >= limite_efectivo:
                     omitidos_por_plan += 1
@@ -3011,6 +3015,8 @@ def api_escaner_agregar():
 
     if not items and not eliminar_ips:
         return jsonify({"ok": False, "msg": "No hay cambios para aplicar."}), 400
+    if eliminar_ips and str(session.get('rol') or 'owner').lower() == 'tecnico':
+        return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
 
     _asegurar_columnas_cred_asic(cur)
 
@@ -3447,12 +3453,24 @@ def _autenticar_usuario_app(cur):
         cur.execute("SELECT * FROM usuarios WHERE api_key=%s LIMIT 1", (api_k,))
         u = cur.fetchone()
         if u and a_int_seguro(u.get('suspendido'), 0) != 1:
+            if str(u.get('rol') or 'owner').lower() == 'tecnico' and u.get('parent_owner'):
+                cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (u['parent_owner'],))
+                u_parent = cur.fetchone()
+                if u_parent and a_int_seguro(u_parent.get('suspendido'), 0) != 1:
+                    u_parent = dict(u_parent)
+                    u_parent['_es_tecnico'] = True
+                    return u_parent
+                return None
+            u = dict(u)
+            u['_es_tecnico'] = (str(u.get('rol') or 'owner').lower() == 'tecnico')
             return u
     usr_sess = session.get('usuario')
     if usr_sess:
         cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_sess,))
         u = cur.fetchone()
         if u and a_int_seguro(u.get('suspendido'), 0) != 1:
+            u = dict(u)
+            u['_es_tecnico'] = (str(session.get('rol') or 'owner').lower() == 'tecnico')
             return u
     return None
 
@@ -4062,6 +4080,8 @@ def api_app_minero_comando(ip):
     owner = u_row['username']
     data = request.get_json(silent=True) or {}
     accion = str(data.get('comando') or data.get('accion') or '').strip().lower()
+    if u_row.get('_es_tecnico') and accion in ('guardar_pools', 'reset', 'set_network', 'change_pass', 'flash_firmware'):
+        return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
     if accion == 'set_network' and not data.get('nip'):
         data = dict(data)
         data['nip'] = ip
@@ -4107,6 +4127,8 @@ def api_app_comando_masivo():
     owner = u_row['username']
     data = request.get_json(silent=True) or {}
     accion = str(data.get('accion') or data.get('comando') or '').strip().lower()
+    if u_row.get('_es_tecnico') and accion in ('eliminar', 'guardar_pools', 'reset', 'set_network', 'change_pass', 'flash_firmware'):
+        return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
     raw_items = data.get('items') if isinstance(data.get('items'), list) else None
     targets = []
     if raw_items:
@@ -4129,6 +4151,8 @@ def api_app_comando_masivo():
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     ordenes_custom = data.get('ordenes_custom') if isinstance(data.get('ordenes_custom'), list) else None
     if ordenes_custom:
+        if u_row.get('_es_tecnico'):
+            return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
         es_pro_oc, _, _ = evaluar_plan_usuario(cur, u_row)
         if len(ordenes_custom) > 1 and not es_pro_oc and owner.lower() != 'admin':
             return jsonify({"ok": False, "msg": "Las acciones masivas en múltiples equipos requieren Plan Pro."}), 403
@@ -4287,6 +4311,8 @@ def api_app_minero_credenciales(ip):
     u_row = _autenticar_usuario_app(cur)
     if not u_row:
         return jsonify({"ok": False, "msg": "Sesión expirada"}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
     owner = u_row['username']
     data = request.get_json(silent=True) or {}
     nuevo_user = str(data.get('usuario') or data.get('miner_user') or 'root').strip()[:40] or 'root'
@@ -4358,6 +4384,9 @@ def api_app_red_verificar_ip_ocupada():
     gw = str(data.get('gateway') or '').strip()
     if not ip_q:
         return jsonify({"ok": False, "ocupada": False, "msg": "IP vacía"}), 400
+    from tunel import _es_ip_local_privada
+    if not _es_ip_local_privada(ip_q):
+        return jsonify({"ok": False, "ocupada": False, "msg": "IP LAN inválida"}), 400
     if ip_q == gw or ip_q.endswith('.1') or ip_q.endswith('.254'):
         return jsonify({"ok": True, "ocupada": True, "tipo": "router", "msg": f"La IP {ip_q} corresponde al router/gateway."}), 200
     if ip_q == ip_actual:
@@ -4406,6 +4435,8 @@ def api_app_tarifa():
     u_row = _autenticar_usuario_app(cur)
     if not u_row:
         return jsonify({"ok": False, "msg": "Sesión expirada"}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
     owner = u_row['username']
     data = request.get_json(silent=True) or {}
     updates = []
@@ -4439,6 +4470,8 @@ def api_app_alertas():
     owner = u_row['username']
 
     if request.method == 'POST':
+        if u_row.get('_es_tecnico'):
+            return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
         data = request.get_json(silent=True) or {}
         accion = str(data.get('accion') or 'guardar_todo').strip()
         if accion == 'probar_telegram':
@@ -4446,10 +4479,14 @@ def api_app_alertas():
             cid = str(data.get('tg_chat_id') or u_row.get('tg_chat_id') or '').strip()
             if not tok or not cid:
                 return jsonify({"ok": False, "msg": "Configura Token y Chat ID de Telegram primero"}), 400
+            if not re.match(r'^\d{5,}:[A-Za-z0-9_-]{20,}$', tok):
+                return jsonify({"ok": False, "msg": "Formato de Token de Telegram inválido"}), 400
             ok_tg = enviar_telegram(tok, cid, f"🔔 <b>Prueba desde MinerGris App</b>\nUsuario: <b>{owner}</b>\nNotificaciones operando correctamente.")
             return jsonify({"ok": bool(ok_tg), "msg": "Mensaje de prueba enviado a Telegram" if ok_tg else "No se pudo enviar a Telegram; revisa Token/Chat ID"}), (200 if ok_tg else 400)
 
         tg_tok = str(data.get('tg_token') if data.get('tg_token') is not None else (u_row.get('tg_token') or '')).strip()
+        if tg_tok and not re.match(r'^\d{5,}:[A-Za-z0-9_-]{20,}$', tg_tok):
+            return jsonify({"ok": False, "msg": "Formato de Token de Telegram inválido"}), 400
         tg_cid = str(data.get('tg_chat_id') if data.get('tg_chat_id') is not None else (u_row.get('tg_chat_id') or '')).strip()
         alertas_act = 1 if data.get('alertas_activas', a_int_seguro(u_row.get('alertas_activas'), 0) == 1) else 0
         u_temp = max(55, min(105, a_int_seguro(data.get('umbral_temp'), a_int_seguro(u_row.get('umbral_temp'), 80))))
@@ -4583,6 +4620,8 @@ def api_app_granja_eliminar():
     u_row = _autenticar_usuario_app(cur)
     if not u_row:
         return jsonify({"ok": False, "msg": "Sesión expirada"}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
     owner = u_row['username']
     data = request.get_json(silent=True) or {}
     farm_id = str(data.get('farm_id') or '').strip()

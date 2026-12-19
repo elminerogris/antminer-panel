@@ -197,15 +197,15 @@ def api_estado_pago(order_id):
 
 @pagos_bp.route('/api/pagos/webhook_nowpayments', methods=['POST'])
 def webhook_nowpayments():
-    raw_body = request.get_data() or b""
-    data = request.get_json(silent=True) or {}
+    if not NOWPAYMENTS_IPN_SECRET:
+        return jsonify({"ok": False, "msg": "IPN secret no configurado"}), 503
 
-    if NOWPAYMENTS_IPN_SECRET:
-        sig_recibida = (request.headers.get("x-nowpayments-sig") or "").strip().lower()
-        canonical = json.dumps(data, sort_keys=True, separators=(',', ':')).encode("utf-8")
-        sig_calc = hmac.new(NOWPAYMENTS_IPN_SECRET.encode("utf-8"), canonical, hashlib.sha512).hexdigest().lower()
-        if not sig_recibida or not hmac.compare_digest(sig_recibida, sig_calc):
-            return jsonify({"ok": False, "msg": "Firma IPN inválida"}), 403
+    data = request.get_json(silent=True) or {}
+    sig_recibida = (request.headers.get("x-nowpayments-sig") or "").strip().lower()
+    canonical = json.dumps(data, sort_keys=True, separators=(',', ':')).encode("utf-8")
+    sig_calc = hmac.new(NOWPAYMENTS_IPN_SECRET.encode("utf-8"), canonical, hashlib.sha512).hexdigest().lower()
+    if not sig_recibida or not hmac.compare_digest(sig_recibida, sig_calc):
+        return jsonify({"ok": False, "msg": "Firma IPN inválida"}), 403
 
     order_id = str(data.get("order_id") or "").strip()
     payment_id = str(data.get("payment_id") or "").strip()

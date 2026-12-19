@@ -2732,9 +2732,16 @@ def recolectar_y_enviar():
             datos["lon"] = geo_wifi["lon"]
             datos["geo_source"] = "Wi-Fi PC"
 
+        def _extraer_todo_seguro(ip_t):
+            try:
+                return extraer_todo(ip_t)
+            except Exception as exc_ip:
+                print(f"[POLL ERROR] {ip_t}: {exc_ip}")
+                return None
+
         respondieron = set()
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers_poll) as executor:
-            for ip_obj, res in zip(objetivos, executor.map(extraer_todo, objetivos)):
+            for ip_obj, res in zip(objetivos, executor.map(_extraer_todo_seguro, objetivos)):
                 if res:
                     respondieron.add(ip_obj)
                     _registrar_ip_activa(res['ip'])

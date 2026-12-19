@@ -1050,7 +1050,8 @@
 
     function abrirAsignar(rack, fila, col, ipActual) {
         selRack = rack; selFila = fila; selCol = col;
-        document.getElementById('asigTitulo').innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> <span>${rack} · Nivel ${fila}, Bahía ${col}</span>`;
+        const rackSafe = String(rack == null ? '' : rack).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        document.getElementById('asigTitulo').innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> <span>${rackSafe} · Nivel ${Number(fila) || 0}, Bahía ${Number(col) || 0}</span>`;
         const select = document.getElementById('asigSelectIp');
         select.value = ipActual || '';
         actualizarPrevisualizacionModal(select.value);

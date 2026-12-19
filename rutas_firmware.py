@@ -41,6 +41,14 @@ def calcular_sha256(data_bytes):
     return hashlib.sha256(data_bytes).hexdigest()
 
 
+def _ruta_firmware_segura(nombre_archivo):
+    base_dir = os.path.realpath(FIRMWARE_DIR)
+    cand = os.path.realpath(os.path.join(base_dir, str(nombre_archivo or '')))
+    if not cand.startswith(base_dir + os.sep):
+        return None
+    return cand
+
+
 # ==================== VISTA PRINCIPAL: GESTIÓN DE FIRMWARES ====================
 
 @firmware_bp.route('/firmware', methods=['GET'])
@@ -171,9 +179,9 @@ def api_firmware_eliminar():
     if not row:
         return jsonify({"status": "error", "msg": "Firmware no encontrado"}), 404
 
-    # Eliminar archivo del disco
-    ruta = os.path.join(FIRMWARE_DIR, row['nombre_archivo'])
-    if os.path.exists(ruta):
+    # Eliminar archivo del disco de forma segura dentro de FIRMWARE_DIR
+    ruta = _ruta_firmware_segura(row['nombre_archivo'])
+    if ruta and os.path.exists(ruta):
         try:
             os.remove(ruta)
         except:
@@ -206,16 +214,17 @@ def api_firmware_descargar(fw_id):
     if not fw:
         return "Firmware no encontrado", 404
 
-    ruta = os.path.join(FIRMWARE_DIR, fw['nombre_archivo'])
-    if not os.path.exists(ruta):
+    ruta = _ruta_firmware_segura(fw['nombre_archivo'])
+    if not ruta or not os.path.exists(ruta):
         return "Archivo no disponible en el servidor", 404
 
     with open(ruta, 'rb') as f:
         data = f.read()
 
+    nombre_dl = secure_filename(fw["nombre_archivo"]) or f"firmware_{fw_id}.bin"
     return Response(data, mimetype='application/octet-stream',
                     headers={
-                        'Content-Disposition': f'attachment; filename="{fw["nombre_archivo"]}"',
+                        'Content-Disposition': f'attachment; filename="{nombre_dl}"',
                         'X-Checksum-SHA256': fw['checksum_sha256']
                     })
 

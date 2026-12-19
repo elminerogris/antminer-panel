@@ -276,11 +276,44 @@ def manejar_error_global(e):
 _RUTAS_SIN_BD_HOOK = ('/static/', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/proxy-sw.js')
 _cache_anuncio = {'val': '', 'ts': 0.0}
 
+_RUTAS_CSRF_EXENTAS = (
+    '/api/recibir_datos', '/api/recibir_logs', '/api/agente/login',
+    '/api/firmware/progreso', '/api/pagos/webhook_nowpayments',
+    '/login', '/register', '/recuperar', '/hosting/login'
+)
+
 @app.before_request
 def asegurar_bd():
     asegurar_bd_inicializada()
     if request.path.startswith(_RUTAS_SIN_BD_HOOK):
         return None
+
+    # 0. Protección CSRF centralizada para mutaciones desde sesiones de navegador
+    if (
+        request.method in ('POST', 'PUT', 'PATCH', 'DELETE')
+        and not request.path.startswith('/proxy/')
+        and not getattr(g, 'es_wildcard_proxy', False)
+        and request.path not in _RUTAS_CSRF_EXENTAS
+        and ('usuario' in session or 'hosting_cliente_id' in session)
+    ):
+        tiene_api_key = bool(
+            request.headers.get('X-API-KEY')
+            or request.args.get('api_key')
+            or (request.is_json and isinstance(request.get_json(silent=True), dict) and request.get_json(silent=True).get('api_key'))
+        )
+        if not tiene_api_key:
+            sec_site = (request.headers.get('Sec-Fetch-Site') or '').strip().lower()
+            if sec_site == 'cross-site':
+                return Response("Origen no permitido (CSRF)", status=403)
+            def _norm_h(h):
+                return str(h or '').split('://')[-1].split('/')[0].split(':')[0].lower().replace('www.', '')
+            host_n = _norm_h(request.host)
+            orig = request.headers.get('Origin', '')
+            ref = request.headers.get('Referer', '')
+            if orig and _norm_h(orig) != host_n:
+                return Response("Origen no permitido (CSRF)", status=403)
+            if not orig and ref and _norm_h(ref) != host_n:
+                return Response("Referer no permitido (CSRF)", status=403)
 
     # 1. Recuperar sesión automáticamente si el dispositivo fue recordado previamente (Dispositivo de Confianza)
     if 'usuario' not in session and DB_URL and not (request.path == '/login' and request.args.get('manual') == '1'):

@@ -1120,13 +1120,14 @@
                 return;
             }
             tb.innerHTML = list.map(p => {
+                const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 const color = p.estado === 'pagado' ? '#10b981' : '#fbbf24';
                 return `<tr>
-                    <td>${p.order_id}</td>
+                    <td>${esc(p.order_id)}</td>
                     <td>$${Number(p.monto_usd).toFixed(2)}</td>
-                    <td>${p.pay_currency}</td>
-                    <td style="color:${color}; font-weight:bold;">${p.estado}</td>
-                    <td>${p.fecha_creacion || '-'}</td>
+                    <td>${esc(p.pay_currency)}</td>
+                    <td style="color:${color}; font-weight:bold;">${esc(p.estado)}</td>
+                    <td>${esc(p.fecha_creacion || '-')}</td>
                 </tr>`;
             }).join('');
         } catch (e) {
