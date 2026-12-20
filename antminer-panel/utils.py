@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 174
-APK_VERSION_NAME = "1.164"
+APK_VERSION_CODE = 175
+APK_VERSION_NAME = "1.165"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
