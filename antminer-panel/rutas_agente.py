@@ -4753,3 +4753,105 @@ def api_app_granja_eliminar():
         cur.execute("UPDATE mineros_activos SET farm_id=agent_id WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
     cur.execute("DELETE FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
     return jsonify({"ok": True, "msg": "Granja eliminada correctamente"}), 200
+
+
+@agente_bp.route('/api/app/guardar_gps', methods=['POST'])
+def api_app_guardar_gps():
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada"}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
+
+    owner_target = u_row['username']
+    data = request.get_json(silent=True) or {}
+    lat = a_float_seguro(data.get('lat'), None)
+    lon = a_float_seguro(data.get('lon'), None)
+    ciudad = str(data.get('ciudad') or '').strip() or 'Granja Local'
+    pais = str(data.get('pais') or '').strip() or 'Bolivia'
+    if lat is None or lon is None:
+        return jsonify({"ok": False, "msg": "Coordenadas inválidas"}), 400
+
+    ip_ref = str(data.get('ip') or '').strip()
+    farm_id = str(data.get('farm_id') or '').strip()
+    agent_id = str(data.get('agent_id') or '').strip()
+    if ip_ref and (not farm_id or not agent_id):
+        try:
+            cur.execute("SELECT farm_id, agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s LIMIT 1", (owner_target, ip_ref))
+            r_ref = cur.fetchone()
+            if r_ref:
+                if not farm_id and r_ref.get('farm_id'):
+                    farm_id = str(r_ref['farm_id']).strip()
+                if not agent_id and r_ref.get('agent_id'):
+                    agent_id = str(r_ref['agent_id']).strip()
+        except Exception:
+            pass
+
+    for col_sql in (
+        "ALTER TABLE granjas_sedes ADD COLUMN IF NOT EXISTS farm_lat DOUBLE PRECISION",
+        "ALTER TABLE granjas_sedes ADD COLUMN IF NOT EXISTS farm_lon DOUBLE PRECISION",
+        "ALTER TABLE granjas_sedes ADD COLUMN IF NOT EXISTS pais TEXT DEFAULT 'Bolivia'"
+    ):
+        try:
+            cur.execute(col_sql)
+        except Exception:
+            pass
+
+    nombre_sede = "Granja Principal"
+    try:
+        cur.execute(
+            "SELECT nombre FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR agent_id=%s) LIMIT 1",
+            (owner_target, farm_id or agent_id, agent_id or farm_id)
+        )
+        r_ns = cur.fetchone()
+        if r_ns and r_ns.get('nombre'):
+            nombre_sede = str(r_ns['nombre']).strip()
+        elif farm_id:
+            nombre_sede = f"Sede {farm_id}"
+    except Exception:
+        pass
+
+    mineros_actualizados = 0
+    if farm_id:
+        cur.execute(
+            "UPDATE mineros_activos SET farm_lat=%s, farm_lon=%s, farm_city=%s, farm_country=%s, gps_manual=1 WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))",
+            (lat, lon, ciudad, pais, owner_target, farm_id, agent_id or farm_id)
+        )
+        mineros_actualizados = cur.rowcount
+        cur.execute(
+            "UPDATE granjas_sedes SET ciudad=%s, farm_lat=%s, farm_lon=%s, pais=%s WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s",
+            (ciudad, lat, lon, pais, owner_target, farm_id)
+        )
+    elif agent_id:
+        cur.execute(
+            "UPDATE mineros_activos SET farm_lat=%s, farm_lon=%s, farm_city=%s, farm_country=%s, gps_manual=1 WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s",
+            (lat, lon, ciudad, pais, owner_target, agent_id)
+        )
+        mineros_actualizados = cur.rowcount
+        cur.execute(
+            "UPDATE granjas_sedes SET ciudad=%s, farm_lat=%s, farm_lon=%s, pais=%s WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s",
+            (ciudad, lat, lon, pais, owner_target, agent_id)
+        )
+    else:
+        cur.execute(
+            "UPDATE mineros_activos SET farm_lat=%s, farm_lon=%s, farm_city=%s, farm_country=%s, gps_manual=1 WHERE LOWER(owner)=LOWER(%s)",
+            (lat, lon, ciudad, pais, owner_target)
+        )
+        mineros_actualizados = cur.rowcount
+        cur.execute(
+            "UPDATE granjas_sedes SET ciudad=%s, farm_lat=%s, farm_lon=%s, pais=%s WHERE LOWER(owner)=LOWER(%s)",
+            (ciudad, lat, lon, pais, owner_target)
+        )
+
+    return jsonify({
+        "ok": True,
+        "lat": lat,
+        "lon": lon,
+        "ciudad": ciudad,
+        "pais": pais,
+        "nombre_sede": nombre_sede,
+        "mineros_afectados": mineros_actualizados
+    }), 200
