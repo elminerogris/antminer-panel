@@ -444,7 +444,8 @@
                     {% else %}
                         <span class="agent-mode-badge tunel-off">⏳ <span class="ag-tunel-extra">Conectando </span>túnel</span>
                     {% endif %}
-                    <span class="agent-mode-badge ag-run-mode-badge">{{ ag.run_mode }}</span>
+                    {% set rm_low_on = (ag.run_mode or '')|lower %}
+                    <span class="agent-mode-badge ag-run-mode-badge">{{ 'App Android' if 'apk' in rm_low_on else ag.run_mode }}</span>
                 </div>
             </div>
 
@@ -550,7 +551,8 @@
                             Sin conexión
                         </span>
                         {% if ag.run_mode %}
-                        <span class="agent-mode-badge ag-run-mode-badge">{{ ag.run_mode }}</span>
+                        {% set rm_low_off = (ag.run_mode or '')|lower %}
+                        <span class="agent-mode-badge ag-run-mode-badge">{{ 'App Android' if 'apk' in rm_low_off else ag.run_mode }}</span>
                         {% endif %}
                     </div>
                 </div>

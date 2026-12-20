@@ -975,8 +975,8 @@ def recibir_datos():
     run_mode = str(src_dev.get('run_mode') or '').strip()
     if not dev_type:
         dev_type = 'Celular' if (agent_id.startswith('AND-') or agent_id.startswith('TERMUX-')) else 'PC / Servidor'
-    if not run_mode:
-        run_mode = 'APK Directo' if agent_id.startswith('AND-') else ('Termux' if agent_id.startswith('TERMUX-') else 'Python PC')
+    if not run_mode or 'apk' in run_mode.lower():
+        run_mode = 'App Android' if (agent_id.startswith('AND-') or 'apk' in run_mode.lower()) else ('Termux' if agent_id.startswith('TERMUX-') else 'Python PC')
 
     dev_brand = str(src_dev.get('brand') or '').strip()[:40]
     dev_model = str(src_dev.get('model') or '').strip()[:80]
@@ -3670,11 +3670,13 @@ def api_app_dashboard():
             desc_flag_i = (a_int_seguro(ag_r.get('desconectado'), 0) == 1)
             desc_mem_i = (segundos_desde_desconexion_ws(owner, ag_id_i) is not None)
             online_i = tun_i or ((segs_i < 180) and (not desc_flag_i) and (not desc_mem_i))
+            rm_raw_i = str(ag_r.get('run_mode') or 'Agente').strip()
+            rm_norm_i = 'App Android' if 'apk' in rm_raw_i.lower() else (rm_raw_i or 'Agente')
             lista_ag.append({
                 "agent_id": ag_id_i,
                 "device": com_i,
                 "device_type": str(ag_r.get('device_type') or ''),
-                "run_mode": str(ag_r.get('run_mode') or 'Agente'),
+                "run_mode": rm_norm_i,
                 "online": online_i,
                 "tunel_activo": tun_i,
                 "battery_pct": a_int_seguro(ag_r.get('battery_pct'), -1),
@@ -4021,6 +4023,31 @@ def api_app_minero(ip):
         workers_sugeridos = []
 
     farm_city_val = str(m.get('farm_city') or '').strip()
+    farm_lat_val = a_float_seguro(m.get('farm_lat'), 0.0)
+    farm_lon_val = a_float_seguro(m.get('farm_lon'), 0.0)
+    if (not farm_city_val) or (abs(farm_lat_val) < 0.001 and abs(farm_lon_val) < 0.001):
+        try:
+            cur.execute(
+                "SELECT ciudad, farm_lat, farm_lon FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR agent_id=%s) ORDER BY id ASC LIMIT 1",
+                (owner, fid_actual, ag_actual)
+            )
+            gs_geo = cur.fetchone()
+            if gs_geo:
+                if not farm_city_val:
+                    farm_city_val = str(gs_geo.get('ciudad') or '').strip()
+                if abs(farm_lat_val) < 0.001 and abs(farm_lon_val) < 0.001:
+                    gs_lat = a_float_seguro(gs_geo.get('farm_lat'), 0.0)
+                    gs_lon = a_float_seguro(gs_geo.get('farm_lon'), 0.0)
+                    if abs(gs_lat) > 0.001 or abs(gs_lon) > 0.001:
+                        farm_lat_val = gs_lat
+                        farm_lon_val = gs_lon
+        except Exception:
+            pass
+    if not farm_city_val:
+        farm_city_val = 'Santa Cruz de la Sierra'
+    if abs(farm_lat_val) < 0.001 and abs(farm_lon_val) < 0.001:
+        farm_lat_val = -17.7833
+        farm_lon_val = -63.1821
 
     return jsonify({
         "ok": True,
@@ -4030,7 +4057,8 @@ def api_app_minero(ip):
         "minero": {
             "ip": ip, "nombre": nombre_minero, "modelo": mod_str, "marca": marca_m,
             "cred_user": cred_u, "cred_pass": cred_p,
-            "farm_id": fid_actual, "agent_id": ag_actual, "farm_city": farm_city_val,
+            "farm_id": fid_actual, "agent_id": ag_actual,
+            "farm_city": farm_city_val, "farm_lat": farm_lat_val, "farm_lon": farm_lon_val,
             "algoritmo": algo_val, "moneda": mon_val, "unidad": un_hr, "unidad_efi": un_efi,
             "online": es_online, "es_sleep": es_sleep, "tunel_activo": bool(tun_ok),
             "hashrate": round(hr_val, 2), "hashrate_30m": round(hr_30m_val, 2),
