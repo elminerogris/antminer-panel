@@ -1850,7 +1850,8 @@ def recibir_datos():
             accion_proteccion = None
             motivo_proteccion = ""
 
-            if prot_activo and aplica_alcance:
+            es_api_colgada = ('api 4028' in up.lower() or 'api 4028 colgada' in fs.lower())
+            if prot_activo and aplica_alcance and not es_api_colgada:
                 if prot_temp_on and temp_m >= prot_temp_val and hr_m > 0:
                     accion_proteccion = prot_temp_accion
                     motivo_proteccion = f"Temp. ASIC {temp_m}°C ≥ {prot_temp_val}°C"
@@ -1920,7 +1921,7 @@ def recibir_datos():
                 fallo_wd = f"Minero frío ({temp_m}°C ≤ {wd_cold_temp}°C)"
             elif wd_amb_cold_on and t_amb > 0 and t_amb <= wd_amb_cold_temp and not es_modo_sleep:
                 fallo_wd = f"Temp. Ambiente baja ({t_amb}°C ≤ {wd_amb_cold_temp}°C)"
-            elif wd_dead_board and not es_modo_sleep and placas_normales >= 2 and hr_m > 0 and placas_con_hr < placas_normales:
+            elif not es_api_colgada and wd_dead_board and not es_modo_sleep and placas_normales >= 2 and hr_m > 0 and placas_con_hr < placas_normales:
                 fallo_wd = f"Placa caída ({placas_con_hr}/{placas_normales} placas activas)"
 
             wd_fallo_desde = str(prev_m.get('wd_fallo_desde') or '').strip()
