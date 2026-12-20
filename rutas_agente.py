@@ -3883,13 +3883,17 @@ def api_app_minero(ip):
             diff_err = 0
 
         tmin_h = None
+        cads_h = []
         if h.get('cadenas'):
             try:
                 c_list_h = json.loads(h['cadenas'])
                 vals_tp = []
-                for c_item in (c_list_h or []):
+                for idx_c, c_item in enumerate(c_list_h or []):
                     tp_c = a_int_seguro((c_item or {}).get('temp_p'), 0)
                     tc_c = a_int_seguro((c_item or {}).get('temp_c'), 0)
+                    id_c = a_int_seguro((c_item or {}).get('id'), idx_c)
+                    if (0 < tc_c < 150) or (0 < tp_c < 150):
+                        cads_h.append([id_c, tc_c if 0 < tc_c < 150 else 0, tp_c if 0 < tp_c < 150 else 0])
                     if 10 < tp_c < 150:
                         vals_tp.append(tp_c)
                     elif 10 < tc_c < 150:
@@ -3902,7 +3906,7 @@ def api_app_minero(ip):
         b_ts = (ts // paso_seg) * paso_seg if paso_seg > 60 else (ts // 60) * 60
         b = buckets.get(b_ts)
         if b is None:
-            buckets[b_ts] = {"hr_sum": hr_h if hr_h > 0 else 0.0, "hr_cnt": 1 if hr_h > 0 else 0, "temp": t_h, "amb": amb_h, "err": diff_err, "temp_min": tmin_h}
+            buckets[b_ts] = {"hr_sum": hr_h if hr_h > 0 else 0.0, "hr_cnt": 1 if hr_h > 0 else 0, "temp": t_h, "amb": amb_h, "err": diff_err, "temp_min": tmin_h, "cads": cads_h}
             bucket_order.append(b_ts)
         else:
             if hr_h > 0:
@@ -3914,13 +3918,15 @@ def api_app_minero(ip):
                 b["amb"] = amb_h
             if tmin_h is not None:
                 b["temp_min"] = tmin_h
+            if cads_h:
+                b["cads"] = cads_h
             b["err"] += diff_err
 
     puntos = []
     for b_ts in bucket_order:
         b = buckets[b_ts]
         hr_avg = round(b["hr_sum"] / b["hr_cnt"], 2) if b["hr_cnt"] > 0 else 0.0
-        puntos.append([b_ts, hr_avg, b["temp"], b["amb"], b["err"], b["temp_min"]])
+        puntos.append([b_ts, hr_avg, b["temp"], b["amb"], b["err"], b["temp_min"], b["cads"]])
 
     mod_str = str(m.get('modelo') or 'Antminer')
     algo_val = str(m.get('algoritmo') or ('Equihash' if 'z15' in mod_str.lower() else 'SHA-256'))
