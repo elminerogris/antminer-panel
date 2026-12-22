@@ -3580,6 +3580,7 @@ def api_app_dashboard():
         pct_rej = round((rej1 / tot_shares) * 100, 2) if tot_shares > 0 else 0.0
 
         gan_usd = 0.0
+        ing_d = 0.0
         if esta_minando and unidad == 'TH/s' and algo == 'SHA-256' and dif_t > 0:
             btc_d = ((hr * recomp * 86400.0) / (dif_t * 4294967296.0)) * (1.0 - comision_pool / 100.0)
             ing_d = btc_d * precio_btc
@@ -3609,8 +3610,13 @@ def api_app_dashboard():
         else:
             cont['offline'] += 1
 
-        sg = stats_granja.setdefault(fid, {'total': 0, 'online': 0, 'sleep': 0, 'hr_th': 0.0, 'cw': 0.0, 'temp_max': 0, 'nombre': granja_nombre})
+        sg = stats_granja.setdefault(fid, {'total': 0, 'online': 0, 'sleep': 0, 'hr_th': 0.0, 'cw': 0.0, 'temp_max': 0, 'gan_usd': 0.0, 'ing_usd': 0.0, 'lat': 0.0, 'lon': 0.0, 'nombre': granja_nombre})
         sg['total'] += 1
+        m_lat = a_float_seguro(m.get('farm_lat'), 0.0)
+        m_lon = a_float_seguro(m.get('farm_lon'), 0.0)
+        if abs(sg.get('lat', 0.0)) < 0.001 and abs(m_lat) > 0.001:
+            sg['lat'] = m_lat
+            sg['lon'] = m_lon
         if es_online:
             sg['online'] += 1
             if es_sleep:
@@ -3619,6 +3625,8 @@ def api_app_dashboard():
                 sg['temp_max'] = t_max
             if esta_minando:
                 sg['cw'] += cons_w
+                sg['gan_usd'] += gan_usd
+                sg['ing_usd'] += ing_d
                 if unidad == 'TH/s':
                     sg['hr_th'] += hr
 
@@ -3689,6 +3697,11 @@ def api_app_dashboard():
             })
         kw_sede = round(a_float_seguro(sg.get('cw'), 0.0) / 1000.0, 2)
         tarifa_sede = max(0.0, a_float_seguro(s.get('tarifa_kwh'), tarifa_kwh))
+        lat_sede = a_float_seguro(s.get('farm_lat'), 0.0)
+        lon_sede = a_float_seguro(s.get('farm_lon'), 0.0)
+        if abs(lat_sede) < 0.001 and abs(a_float_seguro(sg.get('lat'), 0.0)) > 0.001:
+            lat_sede = a_float_seguro(sg.get('lat'), 0.0)
+            lon_sede = a_float_seguro(sg.get('lon'), 0.0)
         ag_pref = next((a for a in lista_ag if a.get('online') or a.get('tunel_activo')), (lista_ag[0] if lista_ag else None))
         lista_granjas.append({
             "farm_id": fid,
@@ -3696,6 +3709,8 @@ def api_app_dashboard():
             "nombre": str(s.get('nombre') or sg.get('nombre') or f"Granja ({fid})"),
             "ciudad": str(s.get('ciudad') or ''),
             "pais": str(s.get('pais') or ''),
+            "lat": lat_sede,
+            "lon": lon_sede,
             "subred": str(s.get('subred') or ''),
             "gateway": str(s.get('gateway') or ''),
             "router_mac": str(s.get('router_mac') or ''),
@@ -3704,6 +3719,8 @@ def api_app_dashboard():
             "tarifa_kwh": tarifa_sede,
             "consumo_kw": kw_sede,
             "costo_dia_usd": round(kw_sede * 24.0 * tarifa_sede, 2),
+            "ganancia_dia_usd": round(a_float_seguro(sg.get('gan_usd'), 0.0), 2),
+            "ingreso_dia_usd": round(a_float_seguro(sg.get('ing_usd'), 0.0), 2),
             "temp_max": a_int_seguro(sg.get('temp_max'), 0),
             "todos_sleep": bool(sg['online'] > 0 and sg.get('sleep', 0) >= sg['online']),
             "total": sg['total'],
@@ -3733,12 +3750,26 @@ def api_app_dashboard():
     if efi_media > 1000:
         efi_media = round(efi_media / 1000.0, 2)
 
+    is_admin_u = (str(owner).strip().lower() == 'admin')
+    granjas_max_u = 999 if (is_admin_u or limite_efectivo_u > 20) else (1 if limite_efectivo_u <= 4 else (2 if limite_efectivo_u <= 10 else 5))
+    plan_detalle_u = (
+        f"Admin ({limite_efectivo_u} ASICs)" if is_admin_u
+        else ('Gratis' if limite_efectivo_u <= 4 else ('Inicio' if limite_efectivo_u <= 10 else ('Pro' if limite_efectivo_u <= 20 else f"Personalizado ({limite_efectivo_u} ASICs)")))
+    )
+    saldo_u = round(a_float_seguro(u_row.get('saldo'), 0.0), 2)
+    pro_hasta_u = str(u_row.get('pro_hasta') or '').strip()[:10]
+
     return jsonify({
         "ok": True,
         "ts": int(time.time()),
         "usuario": {
             "username": owner,
             "plan": 'Pro' if es_pro_u else 'Gratis',
+            "plan_detalle": plan_detalle_u,
+            "saldo_usdt": saldo_u,
+            "pro_hasta": pro_hasta_u,
+            "granjas_max": granjas_max_u,
+            "granjas_usadas": max(len(lista_granjas), 1 if cont['total'] > 0 else 0),
             "es_pro": bool(es_pro_u),
             "pro_dias": pro_dias_u,
             "limite_efectivo": limite_efectivo_u,

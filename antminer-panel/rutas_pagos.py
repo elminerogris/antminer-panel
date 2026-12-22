@@ -75,12 +75,36 @@ def _es_app_google_play():
     return 'MinerGris-GooglePlay' in (request.headers.get('User-Agent') or '')
 
 
+def _resolver_usuario_pagos(cur):
+    """Autentica endpoints de planes/pagos por sesión Web o X-API-KEY (app móvil)."""
+    api_k = (
+        request.headers.get('X-API-KEY')
+        or request.args.get('api_key')
+        or (request.get_json(silent=True) or {}).get('api_key')
+        or ''
+    ).strip()
+    if api_k:
+        cur.execute("SELECT username, rol, suspendido FROM usuarios WHERE api_key=%s LIMIT 1", (api_k,))
+        u = cur.fetchone()
+        if not u or a_int_seguro(u.get('suspendido'), 0) == 1:
+            return None, None, (jsonify({"ok": False, "msg": "Sesión expirada o API Key inválida"}), 401)
+        return u['username'], str(u.get('rol') or 'owner').lower(), None
+    usr = session.get("usuario")
+    if not usr:
+        return None, None, (jsonify({"ok": False, "msg": "Debes iniciar sesión primero"}), 401)
+    return usr, str(session.get('rol') or 'owner').lower(), None
+
+
 @pagos_bp.route('/api/pagos/crear_usdt', methods=['POST'])
-@login_required
 def api_crear_pago_usdt():
     if _es_app_google_play():
         return jsonify({"ok": False, "msg": "No disponible en esta versión"}), 403
-    if str(session.get('rol') or 'owner').lower() == 'tecnico':
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    username, rol_u, err_resp = _resolver_usuario_pagos(cur)
+    if err_resp:
+        return err_resp
+    if rol_u == 'tecnico':
         return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
 
     if not NOWPAYMENTS_API_KEY:
@@ -98,7 +122,6 @@ def api_crear_pago_usdt():
     if red not in REDES_VALIDAS:
         red = "usdttrc20"
 
-    username = session.get("usuario", "Admin")
     order_id = f"EMG-{uuid.uuid4().hex[:10].upper()}"
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -159,11 +182,12 @@ def api_crear_pago_usdt():
 
 
 @pagos_bp.route('/api/pagos/estado/<order_id>', methods=['GET'])
-@login_required
 def api_estado_pago(order_id):
-    username = session.get("usuario", "Admin")
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    username, _, err_resp = _resolver_usuario_pagos(cur)
+    if err_resp:
+        return err_resp
     cur.execute(
         "SELECT * FROM pagos_usdt WHERE order_id=%s AND LOWER(username)=LOWER(%s) LIMIT 1",
         (order_id, username)
@@ -220,13 +244,14 @@ def webhook_nowpayments():
 
 
 @pagos_bp.route('/api/pagos/historial', methods=['GET'])
-@login_required
 def api_historial_pagos():
     if _es_app_google_play():
         return jsonify({"ok": False, "pagos": []}), 403
-    username = session.get("usuario", "Admin")
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    username, _, err_resp = _resolver_usuario_pagos(cur)
+    if err_resp:
+        return err_resp
     cur.execute(
         "SELECT order_id, monto_usd, pay_currency, estado, fecha_creacion, fecha_pago FROM pagos_usdt WHERE LOWER(username)=LOWER(%s) ORDER BY id DESC LIMIT 15",
         (username,)
@@ -236,14 +261,17 @@ def api_historial_pagos():
 
 @pagos_bp.route('/api/plan/activar_pro', methods=['POST'])
 @pagos_bp.route('/api/plan/activar_plan', methods=['POST'])
-@login_required
 def api_activar_pro_con_saldo():
     if _es_app_google_play():
         return jsonify({"ok": False, "msg": "No disponible en esta versión"}), 403
-    if str(session.get('rol') or 'owner').lower() == 'tecnico':
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    username, rol_u, err_resp = _resolver_usuario_pagos(cur)
+    if err_resp:
+        return err_resp
+    if rol_u == 'tecnico':
         return jsonify({"ok": False, "msg": "Permiso denegado."}), 403
 
-    username = session.get("usuario", "Admin")
     data = request.get_json(silent=True) or {}
     meses = max(1, min(12, a_int_seguro(data.get("meses"), 1)))
     asics_in = a_int_seguro(data.get("asics"), 0)
@@ -270,8 +298,6 @@ def api_activar_pro_con_saldo():
 
     costo = round(costo_mensual * meses, 2)
 
-    con = get_db(); con.autocommit = True
-    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute("SELECT id, saldo, pro_hasta FROM usuarios WHERE LOWER(username)=LOWER(%s)", (username,))
     u = cur.fetchone()
     if not u:
@@ -322,15 +348,18 @@ def api_activar_pro_con_saldo():
 
 
 @pagos_bp.route('/api/plan/canjear_cupon', methods=['POST'])
-@login_required
 def api_canjear_cupon():
     """Canjea un cupón promocional para aumentar el límite de mineros."""
     if _es_app_google_play():
         return jsonify({"ok": False, "msg": "No disponible en esta versión"}), 403
-    if str(session.get('rol') or 'owner').lower() == 'tecnico':
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    username, rol_u, err_resp = _resolver_usuario_pagos(cur)
+    if err_resp:
+        return err_resp
+    if rol_u == 'tecnico':
         return jsonify({"ok": False, "msg": "Permiso denegado para técnicos."}), 403
 
-    username = session.get("usuario", "Admin")
     data = request.get_json(silent=True) or {}
     codigo = str(data.get("codigo") or "").strip().upper()
 
@@ -351,8 +380,6 @@ def api_canjear_cupon():
     if ahora_dt > exp_dt:
         return jsonify({"ok": False, "msg": "Este cupón promocional expiró el 1 de febrero de 2027."}), 400
 
-    con = get_db(); con.autocommit = True
-    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute("SELECT id, limite_mineros, pro_hasta FROM usuarios WHERE LOWER(username)=LOWER(%s)", (username,))
     u = cur.fetchone()
     if not u:
