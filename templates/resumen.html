@@ -1021,10 +1021,16 @@
             <h3>Elige dónde correr el Agente</h3>
             <p>El agente se conecta a la red de tus mineros y los detecta automáticamente. Elige el dispositivo que tengas a mano:</p>
             <div class="ob-actions" style="flex-direction:column; gap:8px;">
-                <a href="/descargar_apk" target="_blank" rel="noopener" class="btn-ob-primary" style="justify-content:center;">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                    <span>App Android (Recomendada)</span>
-                </a>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%;">
+                    <a href="https://play.google.com/store/apps/details?id=com.grissystems.minergris" target="_blank" rel="noopener" class="btn-ob-primary" style="justify-content:center; padding:9px 10px;">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3.6 2.3a1 1 0 0 0-.6.9v17.6a1 1 0 0 0 .6.9l.1.1 9.9-9.9v-.2L3.7 2.2l-.1.1zm13.2 13.1-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.6 0 2.3l-3.9 2.2-.1-.1zM12.9 12 4.3 20.6c.4.2 1 .2 1.7-.2l8.9-5.1L12.9 12zm0 0 2-3.3L6 3.6c-.7-.4-1.3-.4-1.7-.2L12.9 12z"/></svg>
+                        <span>Google Play</span>
+                    </a>
+                    <button type="button" class="btn-action" onclick="toggleBoxAppStore()" style="justify-content:center; cursor:pointer; padding:9px 10px;">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                        <span>App Store</span>
+                    </button>
+                </div>
                 <div style="display:flex; gap:8px; width:100%;">
                     <a href="/descargar_agente" class="btn-action" style="flex:1; justify-content:center;">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
@@ -1035,6 +1041,15 @@
                         <span>Raspberry Pi</span>
                     </button>
                 </div>
+            </div>
+
+            <!-- CUADRO APP STORE iOS DESPLEGABLE -->
+            <div id="boxAppStoreIos" style="display:none; margin-top:10px; background:rgba(0,0,0,0.28); border:1px solid rgba(148,163,184,0.35); border-radius:10px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span style="font-weight:700; font-size:0.82em; color:#f8fafc;">App Store (iPhone / iPad) · Próximamente</span>
+                    <button type="button" onclick="toggleBoxAppStore()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1em;">✕</button>
+                </div>
+                <p style="font-size:0.78em; color:var(--text-muted); margin:0; line-height:1.45;">Estamos preparando el lanzamiento oficial en Apple App Store. Mientras tanto, abre el panel en Safari y toca <b>Compartir → Añadir a pantalla de inicio</b> para monitorear en vivo.</p>
             </div>
 
             <!-- CUADRO RASPBERRY PI DESPLEGABLE -->
@@ -1941,6 +1956,13 @@
 
     function toggleBoxPi() {
         const box = document.getElementById('boxRaspberryPi');
+        if (box) {
+            box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
+        }
+    }
+
+    function toggleBoxAppStore() {
+        const box = document.getElementById('boxAppStoreIos');
         if (box) {
             box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
         }

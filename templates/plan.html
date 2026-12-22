@@ -3,7 +3,7 @@
 <style>
     .billing-container {
         max-width: 1280px;
-        margin: 0 auto 30px auto;
+        margin: 0 auto 74px auto;
     }
 
     .billing-header {
@@ -29,9 +29,9 @@
         width: 36px;
         height: 36px;
         border-radius: 10px;
-        background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(56, 189, 248, 0.28);
-        color: #38bdf8;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.34);
+        color: #fbbf24;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -97,21 +97,28 @@
     }
     .btn-quick-recharge:active { transform: scale(0.97); }
 
-    /* Tarjeta Tu Uso */
+    /* Tarjeta Tu Uso + Banner de Urgencia */
     .usage-card {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
         border-radius: 12px;
         padding: 18px 20px;
-        margin-bottom: 20px;
+        margin-bottom: 18px;
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
     }
     .usage-title {
         font-size: 0.94em;
         font-weight: 700;
         color: var(--text-main);
-        margin-bottom: 16px;
+        margin-bottom: 14px;
         display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .usage-title-left {
+        display: inline-flex;
         align-items: center;
         gap: 8px;
     }
@@ -126,22 +133,27 @@
         justify-content: center;
         flex-shrink: 0;
     }
-    .usage-row {
-        margin-bottom: 14px;
+    .usage-urgency-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        color: #fbbf24;
+        font-size: 0.78em;
+        font-weight: 700;
     }
-    .usage-row:last-child {
-        margin-bottom: 0;
-    }
+    .usage-row { margin-bottom: 12px; }
+    .usage-row:last-child { margin-bottom: 0; }
     .usage-meta {
         display: flex;
         justify-content: space-between;
         font-size: 0.82em;
         margin-bottom: 6px;
     }
-    .usage-label {
-        color: var(--text-muted);
-        font-weight: 600;
-    }
+    .usage-label { color: var(--text-muted); font-weight: 600; }
     .usage-val {
         color: var(--text-main);
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -161,29 +173,94 @@
         border-radius: 999px;
         transition: width 0.4s ease;
     }
+    .progress-bar-fill.warn {
+        background: linear-gradient(90deg, #f59e0b, #ef4444);
+    }
 
-    /* Grid de Planes (4 Columnas) */
+    /* Selector de Ciclo (Neuromarketing Tinder Anclaje) */
+    .cycle-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0 24px 0;
+        text-align: center;
+    }
+    .cycle-eyebrow {
+        font-size: 0.76em;
+        font-weight: 800;
+        letter-spacing: 0.7px;
+        text-transform: uppercase;
+        color: #fbbf24;
+    }
+    .cycle-bar {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        padding: 6px;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    }
+    .cycle-btn {
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        padding: 8px 13px;
+        border-radius: 10px;
+        font-size: 0.84em;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.16s ease;
+    }
+    .cycle-btn:hover { color: var(--text-main); }
+    .cycle-btn.active {
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+    .cycle-btn.best.active {
+        background: linear-gradient(135deg, #fbbf24, #d97706);
+        color: #05070c;
+        box-shadow: 0 5px 16px rgba(245, 158, 11, 0.38);
+    }
+    .cycle-badge {
+        font-size: 0.76em;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.16);
+        color: #10b981;
+    }
+    .cycle-btn.active .cycle-badge {
+        background: rgba(255, 255, 255, 0.22);
+        color: inherit;
+    }
+
+    /* Grid de 4 Planes (Center-Stage Tinder Gold) */
     .plans-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 16px;
-        margin-bottom: 20px;
+        margin-bottom: 22px;
+        align-items: stretch;
     }
-    @media (max-width: 1100px) {
-        .plans-grid {
-            grid-template-columns: repeat(2, 1fr);
-        }
+    @media (max-width: 1120px) {
+        .plans-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 640px) {
-        .plans-grid {
-            grid-template-columns: 1fr;
-        }
+        .plans-grid { grid-template-columns: 1fr; }
     }
 
     .plan-card {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 14px;
+        border-radius: 15px;
         padding: 22px 18px;
         display: flex;
         flex-direction: column;
@@ -193,17 +270,25 @@
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
     }
     @media (hover: hover) and (pointer: fine) {
-        .plan-card:hover {
-            border-color: rgba(59, 130, 246, 0.45);
-            transform: translateY(-2px);
-        }
+        .plan-card:hover { border-color: rgba(59, 130, 246, 0.5); transform: translateY(-2px); }
     }
     .plan-card.current {
         border-color: #2563eb;
         box-shadow: 0 0 0 1px #2563eb, 0 8px 24px rgba(37, 99, 235, 0.16);
     }
-    .plan-card.popular {
-        border-color: rgba(59, 130, 246, 0.42);
+    .plan-card.selected-mobile {
+        border-color: #fbbf24;
+    }
+
+    /* Efecto Tinder Gold en la tarjeta central PRO */
+    .plan-card.tinder-gold {
+        border: 1.5px solid #f59e0b;
+        background: radial-gradient(240px 140px at 50% 0%, rgba(245, 158, 11, 0.17), transparent 72%), var(--bg-card);
+        box-shadow: 0 16px 42px -12px rgba(245, 158, 11, 0.34);
+        transform: translateY(-6px);
+    }
+    @media (max-width: 1120px) {
+        .plan-card.tinder-gold { transform: none; }
     }
     .plan-card.custom-card {
         border-color: rgba(99, 102, 241, 0.45);
@@ -212,8 +297,8 @@
 
     .plan-card-tag {
         position: absolute;
-        top: -10px;
-        right: 16px;
+        top: -11px;
+        right: 14px;
         background: #2563eb;
         color: #fff;
         font-size: 0.68em;
@@ -226,15 +311,35 @@
         align-items: center;
         gap: 4px;
     }
+    .plan-card.tinder-gold .plan-card-tag {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, #f59e0b, #fde047);
+        color: #05070c;
+        font-weight: 900;
+        white-space: nowrap;
+        box-shadow: 0 4px 14px rgba(245, 158, 11, 0.38);
+    }
 
     .plan-name {
-        font-size: 1.15em;
+        font-size: 1.18em;
         font-weight: 800;
         color: var(--text-main);
-        margin-bottom: 8px;
+        margin-bottom: 4px;
+    }
+    .plan-sub-tagline {
+        font-size: 0.78em;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+        line-height: 1.35;
     }
     .plan-price-row {
-        margin-bottom: 18px;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
     }
     .plan-price-val {
         font-size: 2.05em;
@@ -250,27 +355,48 @@
         color: var(--text-muted);
         letter-spacing: normal;
     }
+    .plan-price-strike {
+        font-size: 0.90em;
+        color: var(--text-muted);
+        text-decoration: line-through;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        opacity: 0.78;
+    }
+    .plan-savings-note {
+        min-height: 18px;
+        font-size: 0.75em;
+        font-weight: 700;
+        color: var(--accent-green, #10b981);
+        margin-bottom: 14px;
+    }
 
     .plan-features {
         list-style: none;
         padding: 0;
-        margin: 0 0 22px 0;
+        margin: 0 0 18px 0;
         font-size: 0.84em;
         color: var(--text-secondary);
         flex: 1;
     }
     .plan-features li {
-        margin-bottom: 10px;
+        margin-bottom: 9px;
         display: flex;
         align-items: flex-start;
         gap: 8px;
-        line-height: 1.4;
+        line-height: 1.38;
     }
     .plan-features li .check-icon {
         color: var(--accent-green, #10b981);
         flex-shrink: 0;
         margin-top: 2px;
         display: inline-flex;
+    }
+    .plan-features li.locked {
+        color: var(--text-muted);
+        opacity: 0.65;
+    }
+    .plan-features li.locked .check-icon {
+        color: #64748b;
     }
 
     /* Stepper editable de 10 en 10 ASICs */
@@ -279,7 +405,7 @@
         border: 1px solid var(--border-color);
         border-radius: 10px;
         padding: 10px;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
         text-align: center;
     }
     .stepper-title {
@@ -299,58 +425,46 @@
         background: var(--bg-well-soft);
         color: var(--text-main);
         border: 1px solid var(--border-color);
-        width: 34px;
-        height: 34px;
+        width: 32px;
+        height: 32px;
         border-radius: 8px;
-        font-size: 1.2em;
-        font-weight: bold;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        font-size: 1.05em;
+        font-weight: 800;
         cursor: pointer;
-        transition: background 0.15s;
     }
-    .stepper-btn:hover { background: rgba(59, 130, 246, 0.18); border-color: rgba(59, 130, 246, 0.45); }
-    .stepper-btn:active { transform: scale(0.95); }
-    .stepper-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .stepper-btn:hover { background: #334155; color: #fff; }
     .stepper-count {
-        font-size: 1.25em;
+        font-size: 1.08em;
         font-weight: 800;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-variant-numeric: tabular-nums;
         color: var(--accent-blue-light, #60a5fa);
-        min-width: 90px;
     }
-    .stepper-hint {
-        font-size: 0.68em;
-        color: var(--text-muted);
-        margin-top: 4px;
-    }
+    .stepper-hint { font-size: 0.72em; color: var(--text-muted); margin-top: 4px; }
 
-    /* Botones de Planes */
+    /* Botones de plan */
     .btn-plan {
         width: 100%;
-        padding: 11px 16px;
-        border-radius: 9px;
-        font-size: 0.88em;
+        padding: 11px 12px;
+        border-radius: 10px;
         font-weight: 700;
-        text-align: center;
+        font-size: 0.87em;
         cursor: pointer;
-        transition: all 0.15s ease;
         border: 1px solid transparent;
+        transition: all 0.15s;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
+        gap: 6px;
+        position: relative;
+        overflow: hidden;
     }
-    .btn-plan:active { transform: scale(0.98); }
     .btn-plan-outline {
-        background: var(--bg-well);
-        color: var(--text-muted);
+        background: transparent;
         border-color: var(--border-color);
+        color: var(--text-muted);
     }
     .btn-plan-outline.active {
-        background: rgba(37, 99, 235, 0.12);
+        background: rgba(37, 99, 235, 0.1);
         color: var(--accent-blue-light, #60a5fa);
         border-color: #2563eb;
         cursor: default;
@@ -361,30 +475,71 @@
         border-color: var(--border-color);
     }
     @media (hover: hover) and (pointer: fine) {
-        .btn-plan-action:hover {
-            background: #2563eb;
-            border-color: #3b82f6;
-            color: #fff;
-        }
+        .btn-plan-action:hover { background: #2563eb; border-color: #3b82f6; color: #fff; }
     }
     .btn-plan-primary {
         background: linear-gradient(135deg, #2563eb, #1d4ed8);
         color: #fff;
         border-color: rgba(96, 165, 250, 0.4);
     }
-    @media (hover: hover) and (pointer: fine) {
-        .btn-plan-primary:hover {
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
-        }
+    .btn-plan-gold {
+        background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+        color: #05070c;
+        font-weight: 900;
+        box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
     }
+    .btn-plan-gold::after {
+        content: "";
+        position: absolute;
+        top: 0; left: -60%;
+        width: 40%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+        animation: tinderGoldSweep 3.2s infinite;
+    }
+    @keyframes tinderGoldSweep {
+        0% { left: -60%; }
+        35%, 100% { left: 140%; }
+    }
+
+    /* Matriz Comparativa de Pérdida-Aversión */
+    .matrix-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 13px;
+        padding: 18px 20px;
+        margin-bottom: 18px;
+    }
+    .matrix-title {
+        font-size: 0.96em;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .matrix-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .matrix-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 0.82em; }
+    .matrix-table th, .matrix-table td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: center;
+        color: var(--text-secondary);
+    }
+    .matrix-table th:first-child, .matrix-table td:first-child { text-align: left; font-weight: 600; color: var(--text-main); }
+    .matrix-table th { font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
+    .matrix-table .col-pro { background: rgba(245, 158, 11, 0.08); color: #fbbf24; font-weight: 800; }
+    .mx-ok { color: #10b981; font-weight: 900; }
+    .mx-no { color: #64748b; }
 
     /* Nota al pie */
     .pricing-footer-note {
         text-align: center;
         font-size: 0.78em;
         color: var(--text-muted);
-        margin: 18px 0 24px 0;
+        margin: 14px 0 22px 0;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -412,15 +567,8 @@
         align-items: center;
         gap: 7px;
     }
-    .coupon-info p {
-        margin: 4px 0 0 0;
-        font-size: 0.80em;
-        color: var(--text-muted);
-    }
-    .coupon-form {
-        display: flex;
-        gap: 8px;
-    }
+    .coupon-info p { margin: 4px 0 0 0; font-size: 0.80em; color: var(--text-muted); }
+    .coupon-form { display: flex; gap: 8px; }
     .coupon-input {
         background: var(--bg-input);
         border: 1px solid var(--border-color);
@@ -472,12 +620,7 @@
         align-items: center;
         gap: 8px;
     }
-    .preset-chips {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 14px;
-    }
+    .preset-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .preset-chip {
         background: var(--bg-well-soft);
         border: 1px solid var(--border-color);
@@ -493,20 +636,9 @@
         align-items: center;
         gap: 6px;
     }
-    .preset-chip:hover, .preset-chip.active {
-        background: #2563eb;
-        border-color: #3b82f6;
-        color: #fff;
-    }
-    .pay-input-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        margin-bottom: 14px;
-    }
-    @media (max-width: 600px) {
-        .pay-input-row { grid-template-columns: 1fr; }
-    }
+    .preset-chip:hover, .preset-chip.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .pay-input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 600px) { .pay-input-row { grid-template-columns: 1fr; } }
     .pay-input, .pay-select {
         width: 100%;
         background: var(--bg-input);
@@ -554,58 +686,56 @@
         color: #f59e0b;
         margin-top: 10px;
     }
-    .pay-badge-live.ok {
-        background: rgba(16, 185, 129, 0.14);
-        border-color: rgba(16, 185, 129, 0.45);
-        color: var(--accent-green, #10b981);
-    }
+    .pay-badge-live.ok { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.45); color: var(--accent-green, #10b981); }
 
     /* Tabla de Historial */
-    .hist-scroll {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        border-radius: 10px;
-        border: 1px solid var(--border-subtle);
-    }
-    .hist-table {
-        width: 100%;
-        min-width: 520px;
-        border-collapse: collapse;
-        font-size: 0.84em;
-    }
-    .hist-table th {
-        text-align: left;
-        padding: 10px 12px;
-        background: var(--bg-well-soft);
-        color: var(--text-muted);
-        border-bottom: 1px solid var(--border-subtle);
-        font-size: 0.75em;
-        text-transform: uppercase;
-    }
-    .hist-table td {
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--border-subtle);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        color: var(--text-secondary);
-    }
-    .table-swipe-hint {
+    .hist-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--border-subtle); }
+    .hist-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.84em; }
+    .hist-table th { text-align: left; padding: 10px 12px; background: var(--bg-well-soft); color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); font-size: 0.75em; text-transform: uppercase; }
+    .hist-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-secondary); }
+    .table-swipe-hint { display: none; font-size: 0.72em; color: var(--text-muted); margin-bottom: 8px; align-items: center; gap: 5px; }
+
+    /* Barra Sticky Móvil en Zona Pulgar */
+    .mobile-sticky-plan {
         display: none;
-        font-size: 0.72em;
-        color: var(--text-muted);
-        margin-bottom: 8px;
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        z-index: 95;
+        background: rgba(13, 18, 30, 0.94);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-top: 1px solid rgba(245, 158, 11, 0.45);
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
         align-items: center;
-        gap: 5px;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    :root[data-theme="light"] .mobile-sticky-plan { background: rgba(255, 255, 255, 0.96); }
+    .msp-meta small { display: block; font-size: 0.72em; color: #fbbf24; font-weight: 800; text-transform: uppercase; }
+    .msp-meta strong { display: block; font-size: 0.92em; color: var(--text-main); }
+    .msp-cta {
+        background: linear-gradient(135deg, #fde047, #f59e0b);
+        color: #05070c;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-weight: 900;
+        font-size: 0.86em;
+        white-space: nowrap;
+        cursor: pointer;
     }
 
-    :root[data-theme="light"] .billing-header-ico {
-        background: rgba(2, 132, 199, 0.12);
-        border-color: rgba(2, 132, 199, 0.3);
-        color: #0284c7;
-    }
+    .pro-gold-txt { color: #fbbf24; }
+    :root[data-theme="light"] .pro-gold-txt { color: #b45309; }
+    :root[data-theme="light"] .billing-header-ico { background: rgba(217, 119, 6, 0.12); border-color: rgba(217, 119, 6, 0.35); color: #b45309; }
+    :root[data-theme="light"] .usage-urgency-pill { color: #b45309; background: rgba(217, 119, 6, 0.12); }
+    :root[data-theme="light"] .msp-meta small { color: #b45309; }
     :root[data-theme="light"] .wallet-chip-meta strong { color: #047857; }
     :root[data-theme="light"] .btn-plan-outline.active { color: #1d4ed8; }
     :root[data-theme="light"] .stepper-count { color: #1d4ed8; }
     :root[data-theme="light"] .billing-subtitle b { color: #1d4ed8; }
+    :root[data-theme="light"] .cycle-eyebrow { color: #b45309; }
+    :root[data-theme="light"] .matrix-table .col-pro { color: #b45309; }
 
     @media (max-width: 768px) {
         .billing-header { padding: 14px; gap: 12px; }
@@ -616,20 +746,30 @@
         .coupon-input { flex: 1; min-width: 0; font-size: 16px; }
         .pay-input, .pay-select { font-size: 16px; }
         .table-swipe-hint { display: inline-flex; }
+        .mobile-sticky-plan { display: flex; }
+        .cycle-bar { width: 100%; }
+        .cycle-btn { flex: 1 1 44%; justify-content: center; font-size: 0.78em; padding: 8px 6px; }
     }
 </style>
+
+{% set g_usadas = granjas_usadas|default(0, true)|int %}
+{% set g_max = granjas_max|default(1, true)|int %}
+{% set m_usados = mineros_usados|default(0, true)|int %}
+{% set m_max = limite_mineros_efectivo|default(3, true)|int %}
+{% set pct_m = [((m_usados / m_max) * 100)|round|int, 100]|min if m_max > 0 else 100 %}
+{% set pct_g = [((g_usadas / g_max) * 100)|round|int, 100]|min if g_max > 0 else 100 %}
 
 <div class="billing-container">
     <!-- Header -->
     <div class="billing-header">
         <div class="billing-header-left">
             <span class="billing-header-ico" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             </span>
             <div>
-                <h1>Plan y facturación</h1>
+                <h1>Plan y capacidad de flota</h1>
                 <div class="billing-subtitle">
-                    Estás en el plan <b>{{ current_plan|default('Free', true) }}</b>
+                    Estás en el nivel <b>{{ current_plan|default('Free', true) }}</b>
                     {% if pro_dias_restantes %}
                     · <span style="color:var(--accent-green, #10b981); font-weight:600;">{{ pro_dias_restantes }} días activos (hasta {{ pro_hasta|default('', true) }})</span>
                     {% endif %}
@@ -638,7 +778,7 @@
         </div>
         <div class="wallet-chip">
             <div class="wallet-chip-meta">
-                <small>Saldo Disponible</small>
+                <small>Saldo USDT Disponible</small>
                 <strong translate="no">${{ "%.2f"|format(saldo|default(0.0, true)|float) }} USDT</strong>
             </div>
             <button type="button" class="btn-quick-recharge" onclick="abrirRecargaUsdt(6)">
@@ -648,142 +788,192 @@
         </div>
     </div>
 
-    <!-- Tu Uso -->
+    <!-- Tu Uso + Aviso de Capacidad -->
     <div class="usage-card">
         <div class="usage-title">
-            <span class="usage-ico" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span class="usage-title-left">
+                <span class="usage-ico" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </span>
+                <span>Capacidad actual de tu cuenta</span>
             </span>
-            <span>Tu uso actual</span>
+            {% if pct_m >= 66 or pct_g >= 80 %}
+            <span class="usage-urgency-pill">⚠️ Flota al {{ pct_m }}% · Amplía para no perder monitoreo</span>
+            {% endif %}
         </div>
-        {% set g_usadas = granjas_usadas|default(0, true)|int %}
-        {% set g_max = granjas_max|default(1, true)|int %}
-        {% set m_usados = mineros_usados|default(0, true)|int %}
-        {% set m_max = limite_mineros_efectivo|default(3, true)|int %}
         <div class="usage-row">
             <div class="usage-meta">
-                <span class="usage-label">Granjas</span>
-                <span class="usage-val">{{ g_usadas }} / {{ g_max }}</span>
+                <span class="usage-label">Granjas / Sedes</span>
+                <span class="usage-val">{{ g_usadas }} / {{ '∞' if g_max >= 999 else g_max }}</span>
             </div>
             <div class="progress-bar-bg">
-                <div class="progress-bar-fill" style="width: {{ [((g_usadas / g_max) * 100)|round, 100]|min if g_max > 0 else 100 }}%;"></div>
+                <div class="progress-bar-fill {{ 'warn' if (g_max < 999 and pct_g >= 80) else '' }}" style="width: {{ pct_g if g_max < 999 else 15 }}%;"></div>
             </div>
         </div>
         <div class="usage-row">
             <div class="usage-meta">
-                <span class="usage-label">Mineros</span>
+                <span class="usage-label">Mineros ASIC activos</span>
                 <span class="usage-val">{{ m_usados }} / {{ m_max }}</span>
             </div>
             <div class="progress-bar-bg">
-                <div class="progress-bar-fill" style="width: {{ [((m_usados / m_max) * 100)|round, 100]|min if m_max > 0 else 100 }}%;"></div>
+                <div class="progress-bar-fill {{ 'warn' if pct_m >= 75 else '' }}" style="width: {{ pct_m }}%;"></div>
             </div>
         </div>
     </div>
 
-    <!-- Grid de 4 Planes -->
+    <!-- Selector de Ciclo Multimes (Anclaje + Descuento Automático) -->
+    <div class="cycle-section">
+        <div class="cycle-eyebrow">Elige tu duración · Hasta 25% de ahorro directo en USDT</div>
+        <div class="cycle-bar" role="group" aria-label="Duración del plan">
+            <button type="button" class="cycle-btn" data-meses="1" onclick="seleccionarCiclo(1, this)">1 mes</button>
+            <button type="button" class="cycle-btn" data-meses="3" onclick="seleccionarCiclo(3, this)">3 meses <span class="cycle-badge">-10%</span></button>
+            <button type="button" class="cycle-btn best active" data-meses="6" onclick="seleccionarCiclo(6, this)">6 meses <span class="cycle-badge">★ -18% Mejor Valor</span></button>
+            <button type="button" class="cycle-btn" data-meses="12" onclick="seleccionarCiclo(12, this)">12 meses <span class="cycle-badge">-25%</span></button>
+        </div>
+    </div>
+
+    <!-- Grid de 4 Planes (Elevación Pro Tinder Gold) -->
     <div class="plans-grid">
         <!-- 1. GRATIS -->
         <div class="plan-card {{ 'current' if current_plan == 'Free' else '' }}">
             <div>
                 <div class="plan-name">Gratis</div>
+                <div class="plan-sub-tagline">Monitoreo inicial en 1 sede</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val">0 $ <small>/mes</small></div>
+                    <div class="plan-price-val" translate="no">$0 <small>/mes</small></div>
                 </div>
+                <div class="plan-savings-note" style="color:var(--text-muted);">Sin vencimiento · Gratis siempre</div>
                 <ul class="plan-features">
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>1 granja</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Hasta 3 mineros</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Monitorización en directo y control remoto</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Alertas en el panel de control y Telegram</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>1 granja · Hasta 3 mineros ASIC</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Telemetría en vivo y Telegram</span></li>
+                    <li class="locked"><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span><span>Sin Watchdog automático 24/7</span></li>
+                    <li class="locked"><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span><span>Sin Mapa de Racks ni Hosting</span></li>
                 </ul>
             </div>
             <div>
                 <button type="button" class="btn-plan btn-plan-outline {{ 'active' if current_plan == 'Free' else '' }}" disabled>
-                    {{ '✓ Plan actual' if current_plan == 'Free' else 'Plan Base' }}
+                    {{ '✓ Nivel actual' if current_plan == 'Free' else 'Nivel Base' }}
                 </button>
             </div>
         </div>
 
-        <!-- 2. INICIO (3 USD / 10 ASIC) -->
-        <div class="plan-card {{ 'current' if current_plan == 'Inicio' else '' }}">
+        <!-- 2. INICIO ($3/mes base · 10 ASIC) -->
+        <div class="plan-card {{ 'current' if current_plan == 'Inicio' else '' }}" id="cardPlanInicio" onclick="focoSticky('inicio')">
             <div>
                 <div class="plan-name">Inicio</div>
+                <div class="plan-sub-tagline">Protege tu rack de caídas nocturnas</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val">3 $ <small>/mes</small></div>
+                    <div class="plan-price-val" id="priceValInicio" translate="no">$2.46 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikeInicio" translate="no">$3.00</span>
                 </div>
+                <div class="plan-savings-note" id="priceSaveInicio">Ahorras $3.24 · Total $14.76 USDT (6m)</div>
                 <ul class="plan-features">
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>2 granjas</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Hasta 10 mineros ASIC</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Gratis</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Watchdog automático de reinicio</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>2 granjas · <strong>Hasta 10 mineros ASIC</strong></span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Watchdog 24/7</strong> de reinicio auto</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Gratis + Historial 7d</span></li>
+                    <li class="locked"><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span><span>Sin Mapa de Racks ni Hosting</span></li>
                 </ul>
             </div>
             <div>
-                <button type="button" class="btn-plan btn-plan-action" onclick="activarPlanConfirmado('inicio', 10, 3)">
-                    {{ '✓ Activo' if current_plan == 'Inicio' else 'Mejorar a Inicio' }}
+                <button type="button" id="btnPlanInicio" class="btn-plan btn-plan-action" onclick="event.stopPropagation(); activarPlanConfirmado('inicio', 10, 3)">
+                    {{ '✓ Renovar Inicio' if current_plan == 'Inicio' else 'Activar Inicio ($14.76)' }}
                 </button>
             </div>
         </div>
 
-        <!-- 3. PRO (6 USD / 20 ASIC) -->
-        <div class="plan-card popular {{ 'current' if current_plan == 'Pro' else '' }}">
-            <span class="plan-card-tag">POPULAR</span>
+        <!-- 3. PRO ($6/mes base · 20 ASIC · TINDER GOLD HERO) -->
+        <div class="plan-card tinder-gold {{ 'current' if current_plan == 'Pro' else '' }}" id="cardPlanPro" onclick="focoSticky('pro')">
+            <span class="plan-card-tag">★ MÁS POPULAR · FAVORITO</span>
             <div>
-                <div class="plan-name">Pro</div>
+                <div class="plan-name pro-gold-txt">Pro</div>
+                <div class="plan-sub-tagline">El preferido de granjas y hosting remoto</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val">6 $ <small>/mes</small></div>
+                    <div class="plan-price-val pro-gold-txt" id="priceValPro" translate="no">$4.92 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikePro" translate="no">$6.00</span>
                 </div>
+                <div class="plan-savings-note" id="priceSavePro">Ahorras $6.48 · Total $29.52 USDT (6m)</div>
                 <ul class="plan-features">
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>5 granjas</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Hasta 20 mineros ASIC</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Inicio</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Mapa de Racks y Enlaces de Hosting</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>5 granjas</strong> · <strong>Hasta 20 mineros ASIC</strong></span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Watchdog + Corte Térmico Hydro</strong></span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Mapa de Racks</strong> y Links Clientes</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Historial <strong>30 días</strong> · $0.25/ASIC</span></li>
                 </ul>
             </div>
             <div>
-                <button type="button" class="btn-plan btn-plan-action" onclick="activarPlanConfirmado('pro', 20, 6)">
-                    {{ '✓ Activo' if current_plan == 'Pro' else 'Mejorar a Pro' }}
+                <button type="button" id="btnPlanPro" class="btn-plan btn-plan-gold" onclick="event.stopPropagation(); activarPlanConfirmado('pro', 20, 6)">
+                    {{ '✓ Renovar Pro' if current_plan == 'Pro' else 'Activar Pro ($29.52)' }}
                 </button>
             </div>
         </div>
 
-        <!-- 4. PERSONALIZADO / A MEDIDA (DE 10 EN 10 ASIC) -->
-        <div class="plan-card custom-card {{ 'current' if 'Personalizado' in (current_plan|default('', true)) else '' }}">
+        <!-- 4. PERSONALIZADO / A MEDIDA (DECOY ANCHOR 30–1000 ASIC) -->
+        <div class="plan-card custom-card {{ 'current' if 'Personalizado' in (current_plan|default('', true)) else '' }}" id="cardPlanCustom" onclick="focoSticky('custom')">
             <span class="plan-card-tag" style="background:#4f46e5;">★ A MEDIDA</span>
             <div>
                 <div class="plan-name">Personalizado</div>
+                <div class="plan-sub-tagline">Escala industrial de 30 a 1,000 ASICs</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val"><span id="customPriceTxt">9</span> $ <small>/mes</small></div>
+                    <div class="plan-price-val" id="priceValCustom" translate="no">$7.38 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikeCustom" translate="no">$9.00</span>
                 </div>
+                <div class="plan-savings-note" id="priceSaveCustom">Ahorras $9.72 · Total $44.28 USDT (6m)</div>
 
                 <!-- Stepper editable de 10 en 10 -->
-                <div class="stepper-wrap">
+                <div class="stepper-wrap" onclick="event.stopPropagation()">
                     <div class="stepper-title">Capacidad deseada</div>
                     <div class="stepper-row">
                         <button type="button" class="stepper-btn" onclick="modificarAsicsCustom(-10)">−</button>
                         <div class="stepper-count"><span id="customAsicNum">30</span> ASICs</div>
                         <button type="button" class="stepper-btn" onclick="modificarAsicsCustom(10)">+</button>
                     </div>
-                    <div class="stepper-hint">$3 USD cada 10 equipos</div>
+                    <div class="stepper-hint">Base $3 USD cada 10 equipos + desc. ciclo</div>
                 </div>
 
                 <ul class="plan-features">
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Granjas ilimitadas</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><span id="customAsicFeatTxt">Hasta 30 mineros</span> ASIC</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Alertas instantáneas por caída o temperatura</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Soporte prioritario dedicado</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Granjas ilimitadas · <strong id="customAsicFeatTxt">Hasta 30 mineros</strong></span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Pro + Roles de Técnicos y Soporte VIP</span></li>
                 </ul>
             </div>
             <div>
-                <button type="button" class="btn-plan btn-plan-primary" onclick="activarPlanCustom()">
-                    Mejorar a Medida
+                <button type="button" id="btnPlanCustom" class="btn-plan btn-plan-primary" onclick="event.stopPropagation(); activarPlanCustom()">
+                    Activar A Medida ($44.28)
                 </button>
             </div>
         </div>
     </div>
 
+    <!-- Matriz Comparativa de Desbloqueo (Pérdida-Aversión) -->
+    <div class="matrix-card">
+        <div class="matrix-title">
+            <span>Comparativa rápida · ¿Qué protege tu granja en cada nivel?</span>
+            <span style="font-size:0.78em; color:#fbbf24; font-weight:700;">Pro ahorra más que reiniciar 1 equipo manualmente</span>
+        </div>
+        <div class="matrix-scroll">
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Capacidad y Protección</th>
+                        <th>Gratis</th>
+                        <th>Inicio</th>
+                        <th class="col-pro">★ Pro</th>
+                        <th>A Medida</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Equipos ASIC Monitoreados</td><td>3</td><td>10</td><td class="col-pro">20 ASICs</td><td>30–1,000</td></tr>
+                    <tr><td>Granjas / Sedes Remotas</td><td>1</td><td>2</td><td class="col-pro">5 Sedes</td><td>Ilimitadas</td></tr>
+                    <tr><td>Watchdog de Reinicio 24/7</td><td class="mx-no">—</td><td class="mx-ok">✓</td><td class="col-pro mx-ok">✓</td><td class="mx-ok">✓</td></tr>
+                    <tr><td>Corte Térmico Automático (Reposo)</td><td class="mx-no">—</td><td class="mx-no">—</td><td class="col-pro mx-ok">✓</td><td class="mx-ok">✓</td></tr>
+                    <tr><td>Mapa de Racks y Links Hosting</td><td class="mx-no">—</td><td class="mx-no">—</td><td class="col-pro mx-ok">✓</td><td class="mx-ok">✓</td></tr>
+                    <tr><td>Historial de Gráficos Completo</td><td>24h</td><td>7 días</td><td class="col-pro">30 días</td><td>30 días+</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <div class="pricing-footer-note">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green, #10b981)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <span>Pagos seguros con USDT Crypto (TRC20, BSC, Solana) · Sin contratos ni tarjeta · Precios en USD</span>
+        <span>Pagos directos en USDT desde tu navegador web (TRC20 · BEP20 · Solana) — 0% comisiones de tiendas · Sin contratos ni tarjetas</span>
     </div>
 
     <!-- Barra de Cupón Promocional (PRO10 hasta 1-Feb-2027) -->
@@ -810,7 +1000,7 @@
                     <span class="usage-ico" style="background:rgba(16,185,129,0.12); color:var(--accent-green, #10b981);" aria-hidden="true">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                     </span>
-                    <span>Recargar Saldo con USDT</span>
+                    <span>Recargar Saldo con USDT (Solo Web)</span>
                 </h2>
                 <div style="font-size:0.82em; color:var(--text-muted); margin-top:4px;">
                     El saldo se acredita automáticamente al recibir 1 confirmación de la red blockchain (1 a 3 minutos).
@@ -822,7 +1012,6 @@
         <div class="preset-chips">
             <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(3)">$3 USDT</button>
             <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(6)">$6 USDT</button>
-            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(9)">$9 USDT</button>
             <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(15)">$15 USDT</button>
             <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(30)">$30 USDT</button>
             <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(50)">$50 USDT</button>
@@ -831,7 +1020,7 @@
         <div class="pay-input-row">
             <div>
                 <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Monto a recargar (USDT)</label>
-                <input type="number" id="usdtMonto" class="pay-input" value="6" min="3" max="5000" step="1">
+                <input type="number" id="usdtMonto" class="pay-input" value="30" min="3" max="5000" step="1">
             </div>
             <div>
                 <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Red de Depósito</label>
@@ -866,10 +1055,12 @@
     <!-- Historial de Pagos -->
     <div class="usage-card" style="padding:18px 20px;">
         <div class="usage-title" style="margin-bottom:12px;">
-            <span class="usage-ico" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span class="usage-title-left">
+                <span class="usage-ico" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                <span>Historial de Recargas USDT</span>
             </span>
-            <span>Historial de Recargas USDT</span>
         </div>
         <div class="table-swipe-hint">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -895,22 +1086,106 @@
     </div>
 </div>
 
+<!-- Barra Sticky en Zona Pulgar Móvil -->
+<div class="mobile-sticky-plan" id="mobileStickyPlan">
+    <div class="msp-meta">
+        <small id="mspTag">★ Pro · 20 ASICs · 6 meses (-18%)</small>
+        <strong id="mspPrice">$29.52 USDT total ($4.92/mes)</strong>
+    </div>
+    <button type="button" class="msp-cta" id="mspBtn" onclick="activarPlanSticky()">Activar Pro</button>
+</div>
+
 <script>
-    let saldoActual = {{ saldo|float }};
+    const DESCUENTOS_CICLO = { 1: 1.00, 3: 0.90, 6: 0.82, 12: 0.75 };
+    let saldoActual = {{ saldo|default(0.0, true)|float }};
     let asicsCustom = 30;
+    let cicloMeses = 6;
+    let planEnFoco = 'pro';
     let currentOrderId = null;
     let pollPagoTimer = null;
 
-    // Modificar cantidad de ASICs en el plan personalizado (de 10 en 10)
+    function calcularTotales(baseMensual) {
+        const f = DESCUENTOS_CICLO[cicloMeses] || 1.00;
+        const bruto = baseMensual * cicloMeses;
+        const neto = Math.round(bruto * f * 100) / 100;
+        const ahorro = Math.max(0, Math.round((bruto - neto) * 100) / 100);
+        const effMensual = Math.round((baseMensual * f) * 100) / 100;
+        return { bruto, neto, ahorro, effMensual, f };
+    }
+
+    function seleccionarCiclo(meses, btn) {
+        cicloMeses = meses;
+        document.querySelectorAll('.cycle-btn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        actualizarPreciosVisuales();
+    }
+
+    function focoSticky(planId) {
+        planEnFoco = planId;
+        document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected-mobile'));
+        const mapa = { inicio: 'cardPlanInicio', pro: 'cardPlanPro', custom: 'cardPlanCustom' };
+        const el = document.getElementById(mapa[planId]);
+        if (el) el.classList.add('selected-mobile');
+        actualizarStickyBar();
+    }
+
+    function actualizarPreciosVisuales() {
+        const actualizarTarjeta = (valId, strikeId, saveId, btnId, nombre, baseM, prefixBtn) => {
+            const c = calcularTotales(baseM);
+            const vEl = document.getElementById(valId);
+            const sEl = document.getElementById(strikeId);
+            const svEl = document.getElementById(saveId);
+            const bEl = document.getElementById(btnId);
+            if (vEl) vEl.innerHTML = `$${c.effMensual.toFixed(2)} <small>/mes</small>`;
+            if (sEl) {
+                sEl.textContent = `$${baseM.toFixed(2)}`;
+                sEl.style.display = c.f < 1 ? 'inline' : 'none';
+            }
+            if (svEl) {
+                svEl.textContent = c.f < 1
+                    ? `Ahorras $${c.ahorro.toFixed(2)} · Total $${c.neto.toFixed(2)} USDT (${cicloMeses}m)`
+                    : `Facturación mensual · Total $${c.neto.toFixed(2)} USDT`;
+            }
+            if (bEl) {
+                bEl.textContent = `${prefixBtn} ($${c.neto.toFixed(2)})`;
+            }
+        };
+
+        actualizarTarjeta('priceValInicio', 'priceStrikeInicio', 'priceSaveInicio', 'btnPlanInicio', 'Inicio', 3, 'Activar Inicio');
+        actualizarTarjeta('priceValPro', 'priceStrikePro', 'priceSavePro', 'btnPlanPro', 'Pro', 6, 'Activar Pro');
+        const customBase = (asicsCustom / 10) * 3;
+        actualizarTarjeta('priceValCustom', 'priceStrikeCustom', 'priceSaveCustom', 'btnPlanCustom', 'A Medida', customBase, 'Activar A Medida');
+        actualizarStickyBar();
+    }
+
+    function actualizarStickyBar() {
+        let nombre = 'Pro', asics = 20, baseM = 6;
+        if (planEnFoco === 'inicio') { nombre = 'Inicio'; asics = 10; baseM = 3; }
+        else if (planEnFoco === 'custom') { nombre = 'A Medida'; asics = asicsCustom; baseM = (asicsCustom / 10) * 3; }
+        const c = calcularTotales(baseM);
+        const pctTxt = c.f < 1 ? ` (-${Math.round((1 - c.f) * 100)}%)` : '';
+        const tag = document.getElementById('mspTag');
+        const pr = document.getElementById('mspPrice');
+        const btn = document.getElementById('mspBtn');
+        if (tag) tag.textContent = `★ ${nombre} · ${asics} ASICs · ${cicloMeses}m${pctTxt}`;
+        if (pr) pr.textContent = `$${c.neto.toFixed(2)} USDT ($${c.effMensual.toFixed(2)}/mes)`;
+        if (btn) btn.textContent = `Activar ${nombre}`;
+    }
+
+    function activarPlanSticky() {
+        if (planEnFoco === 'inicio') activarPlanConfirmado('inicio', 10, 3);
+        else if (planEnFoco === 'custom') activarPlanCustom();
+        else activarPlanConfirmado('pro', 20, 6);
+    }
+
     function modificarAsicsCustom(delta) {
         asicsCustom += delta;
         if (asicsCustom < 30) asicsCustom = 30;
         if (asicsCustom > 1000) asicsCustom = 1000;
-
-        const costoMensual = Math.round((asicsCustom / 10) * 3);
         document.getElementById('customAsicNum').innerText = asicsCustom;
-        document.getElementById('customPriceTxt').innerText = costoMensual;
         document.getElementById('customAsicFeatTxt').innerText = `Hasta ${asicsCustom} mineros`;
+        focoSticky('custom');
+        actualizarPreciosVisuales();
     }
 
     function seleccionarPresetMonto(v) {
@@ -922,44 +1197,39 @@
     }
 
     function abrirRecargaUsdt(montoSugerido) {
-        seleccionarPresetMonto(montoSugerido || 6);
+        seleccionarPresetMonto(Math.max(3, Math.ceil(montoSugerido || 6)));
         const el = document.getElementById('payCheckoutSection');
-        if (el) {
-            el.scrollIntoView({ behavior: 'smooth' });
-        }
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
     }
 
-    // Activar plan Inicio ($3) o Pro ($6)
-    async function activarPlanConfirmado(planTipo, asics, costo) {
-        if (saldoActual < costo) {
-            const faltante = (costo - saldoActual).toFixed(2);
-            document.getElementById('checkoutNotice').innerText = `⚠️ Te faltan $${faltante} USDT para activar el Plan ${planTipo.toUpperCase()}.`;
-            abrirRecargaUsdt(Math.ceil(costo - saldoActual));
+    async function activarPlanConfirmado(planTipo, asics, costoBaseMensual) {
+        const c = calcularTotales(costoBaseMensual);
+        if (saldoActual < c.neto) {
+            const faltante = (c.neto - saldoActual).toFixed(2);
+            document.getElementById('checkoutNotice').innerText = `⚠️ Te faltan $${faltante} USDT para activar ${planTipo.toUpperCase()} (${cicloMeses}m).`;
+            abrirRecargaUsdt(Math.ceil(c.neto - saldoActual));
             return;
         }
-
-        if (!confirm(`¿Deseas activar el Plan ${planTipo.toUpperCase()} (${asics} ASICs) por $${costo} USDT por 30 días?`)) {
+        const ahorroMsg = c.ahorro > 0 ? ` (ahorras $${c.ahorro.toFixed(2)})` : '';
+        if (!confirm(`¿Deseas activar el Plan ${planTipo.toUpperCase()} (${asics} ASICs) por ${cicloMeses} mes(es) a $${c.neto.toFixed(2)} USDT${ahorroMsg}?`)) {
             return;
         }
-
-        ejecutarActivacionPlan(planTipo, asics, 1);
+        ejecutarActivacionPlan(planTipo, asics, cicloMeses);
     }
 
-    // Activar plan Personalizado
     function activarPlanCustom() {
-        const costo = Math.round((asicsCustom / 10) * 3);
-        if (saldoActual < costo) {
-            const faltante = (costo - saldoActual).toFixed(2);
-            document.getElementById('checkoutNotice').innerText = `⚠️ Te faltan $${faltante} USDT para activar el Plan Personalizado (${asicsCustom} ASICs).`;
-            abrirRecargaUsdt(Math.ceil(costo - saldoActual));
+        const baseM = (asicsCustom / 10) * 3;
+        const c = calcularTotales(baseM);
+        if (saldoActual < c.neto) {
+            const faltante = (c.neto - saldoActual).toFixed(2);
+            document.getElementById('checkoutNotice').innerText = `⚠️ Te faltan $${faltante} USDT para activar Personalizado (${asicsCustom} ASICs · ${cicloMeses}m).`;
+            abrirRecargaUsdt(Math.ceil(c.neto - saldoActual));
             return;
         }
-
-        if (!confirm(`¿Deseas activar el Plan Personalizado (${asicsCustom} ASICs) por $${costo} USDT por 30 días?`)) {
+        if (!confirm(`¿Deseas activar el Plan Personalizado (${asicsCustom} ASICs) por ${cicloMeses} mes(es) a $${c.neto.toFixed(2)} USDT?`)) {
             return;
         }
-
-        ejecutarActivacionPlan('custom', asicsCustom, 1);
+        ejecutarActivacionPlan('custom', asicsCustom, cicloMeses);
     }
 
     async function ejecutarActivacionPlan(planTipo, asics, meses) {
@@ -975,16 +1245,13 @@
                 window.location.reload();
             } else {
                 alert('⚠️ ' + (j.msg || 'No se pudo activar el plan.'));
-                if (j.saldo_insuficiente) {
-                    abrirRecargaUsdt(Math.ceil(j.faltante || 6));
-                }
+                if (j.saldo_insuficiente) abrirRecargaUsdt(Math.ceil(j.faltante || 6));
             }
         } catch (e) {
             alert('⚠️ Error de conexión con el servidor.');
         }
     }
 
-    // Canje de Cupón
     async function canjearCupon() {
         const inp = document.getElementById('cuponCodigo');
         const btn = document.getElementById('btnCanjearCupon');
@@ -1023,7 +1290,6 @@
         }
     }
 
-    // Generar Pago USDT
     async function generarPagoUsdt() {
         const btn = document.getElementById('btnGenerarUsdt');
         const err = document.getElementById('usdtErr');
@@ -1135,6 +1401,9 @@
         }
     }
 
-    window.addEventListener('DOMContentLoaded', cargarHistorialPagos);
+    window.addEventListener('DOMContentLoaded', () => {
+        actualizarPreciosVisuales();
+        cargarHistorialPagos();
+    });
 </script>
 {% endblock %}

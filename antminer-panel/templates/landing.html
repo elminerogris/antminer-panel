@@ -157,6 +157,7 @@
             border-bottom: 1px solid var(--l);
             transition: background 0.25s var(--ease), border-color 0.25s var(--ease);
         }
+        :root[data-theme="light"] .cab { background: rgba(248, 250, 252, 0.94); }
         .cab.baja { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24); }
         .cab-inner {
             display: flex;
@@ -385,6 +386,37 @@
         .cta-metal:hover .cta-orb svg:first-child { transform: translateX(30px); }
         .cta-metal:hover .cta-orb svg:last-child { transform: translateX(0); }
 
+        /* Store Badges (Google Play + App Store) */
+        .store-badges-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .store-badge-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            height: 50px;
+            padding: 0 14px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--l2);
+            color: var(--t);
+            cursor: pointer;
+            text-align: left;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: transform 0.18s var(--ease), border-color 0.2s, background 0.2s;
+            white-space: nowrap;
+        }
+        .store-badge-btn:hover { transform: translateY(-2px); border-color: var(--cyan); background: rgba(20, 32, 54, 0.96); }
+        .store-badge-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
+        .store-badge-btn .sb-txt { display: flex; flex-direction: column; line-height: 1.1; }
+        .store-badge-btn .sb-sub { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--t2); font-weight: 700; }
+        .store-badge-btn .sb-main { font-size: 0.88rem; font-weight: 800; color: var(--t); display: inline-flex; align-items: center; gap: 5px; }
+        .store-soon-tag { font-size: 0.62rem; font-weight: 800; color: var(--amber); background: rgba(255,179,0,0.14); border: 1px solid rgba(255,179,0,0.35); border-radius: 99px; padding: 1px 5px; }
+        :root[data-theme="light"] .store-badge-btn { background: rgba(255,255,255,0.95); color: #0f172a; }
         .cta-glass {
             display: inline-flex;
             align-items: center;
@@ -884,15 +916,82 @@
         .hw-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
         .hw-pill { padding: 8px 14px; border-radius: 99px; background: var(--n2); border: 1px solid var(--l); font-size: 0.82rem; font-weight: 700; color: var(--t2); }
 
-        /* Pricing */
-        .price-card { background: var(--n2); border: 1px solid var(--l); border-radius: var(--r); padding: 26px 22px; display: flex; flex-direction: column; position: relative; }
-        .price-card.featured { border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 22px 54px -16px rgba(56, 189, 248, 0.25); }
-        .price-badge { position: absolute; top: -11px; right: 18px; background: var(--cyan); color: #05070c; font-size: 0.69rem; font-weight: 800; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 99px; text-transform: uppercase; }
-        .price-amt { font-size: 2.3rem; font-weight: 800; font-family: ui-monospace, monospace; margin: 10px 0 4px; }
-        .price-amt span { font-size: 0.88rem; color: var(--t2); font-family: inherit; font-weight: 500; }
-        .price-list { list-style: none; padding: 0; margin: 18px 0 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-        .price-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.86rem; color: var(--t2); }
+        /* Pricing Neuromarketing (Tinder Gold + Anchoring) */
+        .pricing-cycle-wrap {
+            display: flex;
+            justify-content: center;
+            margin: 0 auto 28px;
+        }
+        .pricing-cycle-bar {
+            display: inline-flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 14px;
+            background: var(--n2);
+            border: 1px solid var(--l);
+        }
+        .pc-btn {
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--t2);
+            border-radius: 10px;
+            padding: 8px 13px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.18s ease;
+        }
+        .pc-btn:hover { color: var(--t); }
+        .pc-btn.active { background: var(--blue); color: #fff; box-shadow: 0 4px 14px rgba(51, 102, 255, 0.35); }
+        .pc-btn.best.active { background: linear-gradient(135deg, #f59e0b, #d97706); color: #05070c; box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35); }
+        .pc-tag {
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 99px;
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--green);
+        }
+        .pc-btn.active .pc-tag { background: rgba(255, 255, 255, 0.22); color: inherit; }
+        .grid-4-pricing { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+        .price-card { background: var(--n2); border: 1px solid var(--l); border-radius: var(--r); padding: 24px 19px; display: flex; flex-direction: column; position: relative; transition: transform 0.2s var(--ease), border-color 0.2s; }
+        .price-card.featured {
+            border: 1.5px solid #f59e0b;
+            background: radial-gradient(240px 140px at 50% 0%, rgba(245, 158, 11, 0.16), transparent 72%), var(--n2);
+            box-shadow: 0 24px 60px -16px rgba(245, 158, 11, 0.28);
+            transform: translateY(-6px);
+        }
+        .price-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, #f59e0b, #fde047); color: #05070c; font-size: 0.67rem; font-weight: 900; letter-spacing: 0.05em; padding: 4px 12px; border-radius: 99px; text-transform: uppercase; white-space: nowrap; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35); }
+        .price-amt-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+        .price-amt { font-size: 2.15rem; font-weight: 800; font-family: ui-monospace, monospace; line-height: 1; }
+        .price-amt span { font-size: 0.82rem; color: var(--t2); font-family: inherit; font-weight: 500; }
+        .price-strike { font-size: 0.92rem; color: var(--t3); text-decoration: line-through; font-family: ui-monospace, monospace; }
+        .price-save-line { min-height: 20px; font-size: 0.74rem; font-weight: 700; color: var(--green); margin-bottom: 4px; }
+        .price-list { list-style: none; padding: 0; margin: 14px 0 20px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+        .price-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.84rem; color: var(--t2); }
         .price-list li .svg-ico { color: var(--green); margin-top: 2px; }
+        .price-list li.locked { color: var(--t3); opacity: 0.75; }
+        .price-list li.locked .svg-ico { color: var(--t3); }
+        .cta-gold {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; height: 46px; border-radius: 12px; font-weight: 800; font-size: 0.92rem;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+            color: #05070c; border: none; box-shadow: 0 10px 28px rgba(245, 158, 11, 0.35);
+            transition: transform 0.18s, box-shadow 0.2s;
+        }
+        .cta-gold:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(245, 158, 11, 0.48); }
+        .pro-gold-txt { color: #fbbf24; }
+        .pro-gold-title { color: #fde047; }
+        :root[data-theme="light"] .pro-gold-txt,
+        :root[data-theme="light"] .pro-gold-title { color: #b45309; }
+        .ios-modal-backdrop { display: none; position: fixed; inset: 0; z-index: 1200; background: rgba(5, 7, 12, 0.78); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 16px; }
+        .ios-modal-backdrop.open { display: flex; }
+        .ios-modal-card { max-width: 420px; width: 100%; background: var(--n2); border: 1px solid var(--l2); border-radius: 16px; padding: 22px; color: var(--t); box-shadow: 0 24px 64px rgba(0,0,0,0.45); }
 
         /* Native <details> FAQ with Rotating Plus (+ -> ×) */
         .faq-wrap { max-width: 860px; margin: 0 auto; border-top: 1px solid var(--l); }
@@ -962,6 +1061,8 @@
             .step-cell { border-right: none; border-bottom: 1px solid var(--l); }
             .step-cell:last-child { border-bottom: none; }
             .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .grid-4-pricing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .price-card.featured { transform: none; }
             .calc-grid { grid-template-columns: minmax(0, 1fr); }
         }
 
@@ -998,7 +1099,9 @@
                 padding: 11px;
             }
             .vit-row.active { border-color: var(--cyan); box-shadow: none; padding-left: 11px; }
-            .grid-3, .grid-2, .rail-grid { grid-template-columns: minmax(0, 1fr); }
+            .grid-3, .grid-4-pricing, .grid-2, .rail-grid { grid-template-columns: minmax(0, 1fr); }
+            .store-badges-inline { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+            .store-badge-btn { justify-content: center; width: 100%; }
             .rail-cell { border-right: none; border-bottom: 1px solid var(--l); }
             .rail-cell:last-child { border-bottom: none; }
             .sec { padding: 48px 0; }
@@ -1043,10 +1146,10 @@
     <div class="promo-strip">
         <span class="promo-strip-badge">
             <span class="svg-ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span>
-            App Oficial Android disponible
+            App Oficial en Google Play y iOS
         </span>
         <span class="promo-strip-extra">· Monitorea y protege tu granja ASIC en tiempo real</span>
-        <a href="/descargar_apk">Descargar App -></a>
+        <a href="https://play.google.com/store/apps/details?id=com.grissystems.minergris" target="_blank" rel="noopener">Google Play -></a>
     </div>
 
     <header class="cab" id="mainHeader">
@@ -1114,7 +1217,16 @@
                 <span>Empezar Gratis (3 ASIC)</span>
                 <span class="cta-orb"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
             </a>
-            <a href="/descargar_apk" class="cta-glass" style="width:100%;">Descargar App Android</a>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%;">
+                <a href="https://play.google.com/store/apps/details?id=com.grissystems.minergris" target="_blank" rel="noopener" class="store-badge-btn" style="justify-content:center;">
+                    <svg viewBox="0 0 24 24" fill="currentColor" style="color:#34d399;"><path d="M3.6 2.3a1 1 0 0 0-.6.9v17.6a1 1 0 0 0 .6.9l.1.1 9.9-9.9v-.2L3.7 2.2l-.1.1zm13.2 13.1-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.6 0 2.3l-3.9 2.2-.1-.1zM12.9 12 4.3 20.6c.4.2 1 .2 1.7-.2l8.9-5.1L12.9 12zm0 0 2-3.3L6 3.6c-.7-.4-1.3-.4-1.7-.2L12.9 12z"/></svg>
+                    <span class="sb-txt"><span class="sb-sub">Disponible</span><span class="sb-main">Google Play</span></span>
+                </a>
+                <button type="button" onclick="toggleMobileDrawer(false); abrirModalAppStore();" class="store-badge-btn" style="justify-content:center;">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                    <span class="sb-txt"><span class="sb-sub">Próximamente</span><span class="sb-main">App Store</span></span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -1138,10 +1250,16 @@
                                 <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                             </span>
                         </a>
-                        <a href="/descargar_apk" class="cta-glass">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>
-                            <span>App Android</span>
-                        </a>
+                        <div class="store-badges-inline">
+                            <a href="https://play.google.com/store/apps/details?id=com.grissystems.minergris" target="_blank" rel="noopener" class="store-badge-btn">
+                                <svg viewBox="0 0 24 24" fill="currentColor" style="color:#34d399;"><path d="M3.6 2.3a1 1 0 0 0-.6.9v17.6a1 1 0 0 0 .6.9l.1.1 9.9-9.9v-.2L3.7 2.2l-.1.1zm13.2 13.1-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.6 0 2.3l-3.9 2.2-.1-.1zM12.9 12 4.3 20.6c.4.2 1 .2 1.7-.2l8.9-5.1L12.9 12zm0 0 2-3.3L6 3.6c-.7-.4-1.3-.4-1.7-.2L12.9 12z"/></svg>
+                                <span class="sb-txt"><span class="sb-sub">Disponible en</span><span class="sb-main">Google Play</span></span>
+                            </a>
+                            <button type="button" onclick="abrirModalAppStore()" class="store-badge-btn">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                                <span class="sb-txt"><span class="sb-sub">iPhone / iPad</span><span class="sb-main">App Store <span class="store-soon-tag">Pronto</span></span></span>
+                            </button>
+                        </div>
                     </div>
                     <div class="hero-compat">
                         <span class="hero-compat-badge"><span class="dot-live"></span> Túnel TLS 1.3 · Cero puertos</span>
@@ -1493,7 +1611,7 @@
                     <div class="step-cell">
                         <div class="step-big-num">02</div>
                         <h3>Enciende el agente en tu LAN</h3>
-                        <p>Instala la app Android en tu teléfono o ejecuta el instalador automático en Raspberry Pi o PC.</p>
+                        <p>Descarga la app oficial en Google Play o ejecuta el instalador automático en Raspberry Pi o PC.</p>
                     </div>
                     <div class="step-cell">
                         <div class="step-big-num">03</div>
@@ -1605,58 +1723,95 @@
             </div>
         </section>
 
-        <!-- PLANES Y PRECIOS -->
+        <!-- PLANES Y PRECIOS (ARQUITECTURA DE CONVERSIÓN TINDER GOLD + CICLOS) -->
         <section id="precios" class="sec reveal">
             <div class="container">
                 <div class="sec-head">
                     <span class="sec-kicker">Precios Transparentes</span>
-                    <h2 class="disp">Gratis para empezar, escalable sin límites</h2>
-                    <p>Conecta hasta 3 mineros sin costo de por vida. Cupón activo: <strong translate="no" style="color:var(--green);">LANZAMIENTO10</strong>.</p>
+                    <h2 class="disp">Empieza gratis, protege toda tu granja</h2>
+                    <p>3 equipos gratis para siempre. Cupón de lanzamiento: <strong translate="no" style="color:var(--green);">PRO10</strong> (10 mineros gratis hasta 2027). Pagos directos USDT en web.</p>
                 </div>
 
-                <div class="grid-3">
+                <div class="pricing-cycle-wrap">
+                    <div class="pricing-cycle-bar" role="group" aria-label="Ciclo de facturación">
+                        <button type="button" class="pc-btn" onclick="setCicloLanding(1, this)">1 mes</button>
+                        <button type="button" class="pc-btn" onclick="setCicloLanding(3, this)">3 meses <span class="pc-tag">-10%</span></button>
+                        <button type="button" class="pc-btn best active" onclick="setCicloLanding(6, this)">6 meses <span class="pc-tag">★ -18%</span></button>
+                        <button type="button" class="pc-btn" onclick="setCicloLanding(12, this)">12 meses <span class="pc-tag">-25%</span></button>
+                    </div>
+                </div>
+
+                <div class="grid-4-pricing">
                     <div class="price-card">
-                        <div style="font-weight:800; font-size:1.06rem;">Inicio</div>
-                        <div style="font-size:0.84rem; color:var(--t2);">Ideal para probar en casa o tu primer rack</div>
-                        <div class="price-amt">$0 <span>/ mes</span></div>
+                        <div style="font-weight:800; font-size:1.06rem;">Gratis</div>
+                        <div style="font-size:0.82rem; color:var(--t2);">Para tu primer rack o pruebas en casa</div>
+                        <div class="price-amt-row">
+                            <div class="price-amt">$0 <span>/ mes</span></div>
+                        </div>
+                        <div class="price-save-line" style="color:var(--t3);">Sin tarjeta · Gratis siempre</div>
                         <ul class="price-list">
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>3 mineros ASIC</strong> activos gratis siempre</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Agente Android (Play / APK), Raspberry Pi y PC</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Watchdog de reinicio y alertas Telegram</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Túnel web local y telemetría 24h</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>3 mineros ASIC</strong> en 1 granja</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Google Play, Raspberry Pi y Windows</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Alertas Telegram y túnel web local</span></li>
+                            <li class="locked"><span class="svg-ico"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><span>Sin Watchdog automático ni Mapa Racks</span></li>
                         </ul>
                         <a href="/register" class="cta-glass" style="width:100%; height:44px;">Comenzar Gratis</a>
                     </div>
 
-                    <div class="price-card featured">
-                        <span class="price-badge">Recomendado</span>
-                        <div style="font-weight:800; font-size:1.06rem;">Pro</div>
-                        <div style="font-size:0.84rem; color:var(--t2);">Para operaciones dedicadas y múltiples sedes</div>
-                        <div class="price-amt">$12 <span>/ mes</span></div>
+                    <div class="price-card">
+                        <div style="font-weight:800; font-size:1.06rem;">Inicio</div>
+                        <div style="font-size:0.82rem; color:var(--t2);">Salto directo para evitar caídas nocturnas</div>
+                        <div class="price-amt-row">
+                            <div class="price-amt" id="lPriceInicio" translate="no">$2.46 <span>/ mes</span></div>
+                            <span class="price-strike" id="lStrikeInicio" translate="no">$3.00</span>
+                        </div>
+                        <div class="price-save-line" id="lSaveInicio">Ahorras $3.24 en 6 meses</div>
                         <ul class="price-list">
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>10 mineros ASIC</strong> monitoreados</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Múltiples granjas y agentes en simultáneo</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Acciones masivas en 1 clic (Pools, Reposo, Reboot)</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Historial completo de <strong>30 días</strong> y corte térmico</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>10 mineros ASIC</strong> · 2 granjas</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span><strong>Watchdog 24/7</strong> de reinicio auto</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Historial térmico extendido</span></li>
+                            <li class="locked"><span class="svg-ico"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><span>Sin Mapa de Racks ni Portal Hosting</span></li>
                         </ul>
-                        <a href="/register" class="cta-metal" style="width:100%; justify-content:space-between; height:48px;">
-                            <span>Elegir Plan Pro</span>
-                            <span class="cta-orb" style="width:36px; height:36px;"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-                        </a>
+                        <a href="/register" class="cta-glass" style="width:100%; height:44px;">Elegir Inicio</a>
+                    </div>
+
+                    <div class="price-card featured">
+                        <span class="price-badge">★ Más Popular · Favorito</span>
+                        <div class="pro-gold-title" style="font-weight:800; font-size:1.12rem;">Pro</div>
+                        <div style="font-size:0.82rem; color:var(--t2);">Control total multisede, Watchdog y Hosting</div>
+                        <div class="price-amt-row">
+                            <div class="price-amt pro-gold-txt" id="lPricePro" translate="no">$4.92 <span>/ mes</span></div>
+                            <span class="price-strike" id="lStrikePro" translate="no">$6.00</span>
+                        </div>
+                        <div class="price-save-line" id="lSavePro">Ahorras $6.48 · Solo $0.25/ASIC</div>
+                        <ul class="price-list">
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>20 mineros ASIC</strong> · <strong>5 granjas</strong></span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Acciones masivas en 1 clic (Pools, Reposo)</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span><strong>Mapa de Racks</strong> y Links Hosting públicos</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Historial <strong>30 días</strong> y corte térmico Hydro</span></li>
+                        </ul>
+                        <a href="/register" class="cta-gold">Activar Plan Pro -></a>
                     </div>
 
                     <div class="price-card">
-                        <div style="font-weight:800; font-size:1.06rem;">Granja</div>
-                        <div style="font-size:0.84rem; color:var(--t2);">Operaciones comerciales, socios y técnicos</div>
-                        <div class="price-amt">$29 <span>/ mes</span></div>
+                        <div style="font-weight:800; font-size:1.06rem;">A Medida</div>
+                        <div style="font-size:0.82rem; color:var(--t2);">Escalable de 30 hasta 1,000+ mineros ASIC</div>
+                        <div class="price-amt-row">
+                            <div class="price-amt" id="lPriceCustom" translate="no">$7.38+ <span>/ mes</span></div>
+                            <span class="price-strike" id="lStrikeCustom" translate="no">$9.00</span>
+                        </div>
+                        <div class="price-save-line" id="lSaveCustom">Desde $3 USD base cada 10 ASICs</div>
                         <ul class="price-list">
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>25 mineros ASIC</strong> incluidos</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Automatización de Horario Punta (Curtailment)</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Enlaces públicos de Hosting y roles de Técnicos</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Exportación CSV, Firmware OTA y soporte directo</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span><strong>30 a 1,000+ ASICs</strong> · Granjas ilimitadas</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Todo en Plan Pro + Roles de Técnicos</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Horarios Punta automáticos y exportación</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Soporte prioritario directo por WhatsApp</span></li>
                         </ul>
-                        <a href="/register" class="cta-glass" style="width:100%; height:44px;">Activar Plan Granja</a>
+                        <a href="/register" class="cta-glass" style="width:100%; height:44px;">Configurar Flota</a>
                     </div>
+                </div>
+                <div style="text-align:center; margin-top:18px; font-size:0.80rem; color:var(--t2);">
+                    Pagos USDT directos desde la web (TRC20, BEP20, Solana) · Sin comisiones de tiendas · Cancela o cambia cuando quieras.
                 </div>
             </div>
         </section>
@@ -1695,7 +1850,16 @@
                             <span>Crear Cuenta Gratis</span>
                             <span class="cta-orb"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
                         </a>
-                        <a href="/descargar_apk" class="cta-glass">Descargar App Android</a>
+                        <div class="store-badges-inline">
+                            <a href="https://play.google.com/store/apps/details?id=com.grissystems.minergris" target="_blank" rel="noopener" class="store-badge-btn">
+                                <svg viewBox="0 0 24 24" fill="currentColor" style="color:#34d399;"><path d="M3.6 2.3a1 1 0 0 0-.6.9v17.6a1 1 0 0 0 .6.9l.1.1 9.9-9.9v-.2L3.7 2.2l-.1.1zm13.2 13.1-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.6 0 2.3l-3.9 2.2-.1-.1zM12.9 12 4.3 20.6c.4.2 1 .2 1.7-.2l8.9-5.1L12.9 12zm0 0 2-3.3L6 3.6c-.7-.4-1.3-.4-1.7-.2L12.9 12z"/></svg>
+                                <span class="sb-txt"><span class="sb-sub">Disponible en</span><span class="sb-main">Google Play</span></span>
+                            </a>
+                            <button type="button" onclick="abrirModalAppStore()" class="store-badge-btn">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                                <span class="sb-txt"><span class="sb-sub">iPhone / iPad</span><span class="sb-main">App Store <span class="store-soon-tag">Pronto</span></span></span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1733,7 +1897,27 @@
         </div>
         <div class="msb-actions">
             <a href="/register" class="nav-cta-white" style="height:32px; padding:0 12px;">Empezar</a>
-            <a href="/descargar_apk" class="nav-login-ghost" style="height:32px; padding:0 10px; border-color:rgba(0,230,118,0.45); color:var(--green);">APK</a>
+            <a href="https://play.google.com/store/apps/details?id=com.grissystems.minergris" target="_blank" rel="noopener" class="nav-login-ghost" style="height:32px; padding:0 10px; border-color:rgba(0,230,118,0.45); color:var(--green);">Google Play</a>
+        </div>
+    </div>
+
+    <div class="ios-modal-backdrop" id="appStoreModal" onclick="if(event.target===this) cerrarModalAppStore()">
+        <div class="ios-modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="font-size:1.05rem;">Apple App Store (iPhone / iPad)</strong>
+                <button type="button" onclick="cerrarModalAppStore()" style="background:none; border:none; color:var(--t2); font-size:1.2rem; cursor:pointer;">✕</button>
+            </div>
+            <p style="font-size:0.86rem; color:var(--t2); line-height:1.5; margin:0 0 14px;">
+                Nuestra app nativa iOS está en preparación para <b>App Store</b>. Mientras tanto, tienes la experiencia móvil completa lista en tu iPhone usando Safari:
+            </p>
+            <div style="background:var(--well); border:1px solid var(--l); border-radius:10px; padding:12px; font-size:0.82rem; color:var(--t); margin-bottom:16px; line-height:1.55;">
+                1. Entra desde Safari a <b>elminerogris.com</b><br>
+                2. Toca el botón <b>Compartir</b> y elige <b>Añadir a pantalla de inicio</b>.
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <a href="/register" class="cta-metal" style="flex:1; height:42px; justify-content:center; padding:5px 14px;"><span>Ir al Panel Web</span></a>
+                <a href="https://play.google.com/store/apps/details?id=com.grissystems.minergris" target="_blank" rel="noopener" class="cta-glass" style="flex:1; height:42px;">Google Play</a>
+            </div>
         </div>
     </div>
 
@@ -1962,6 +2146,45 @@
             ico.innerHTML = theme === 'light'
                 ? '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>'
                 : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+        }
+
+        function abrirModalAppStore() {
+            const m = document.getElementById('appStoreModal');
+            if (m) m.classList.add('open');
+        }
+        function cerrarModalAppStore() {
+            const m = document.getElementById('appStoreModal');
+            if (m) m.classList.remove('open');
+        }
+        function setCicloLanding(meses, btn) {
+            document.querySelectorAll('.pc-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            const desc = { 1: 1.00, 3: 0.90, 6: 0.82, 12: 0.75 };
+            const f = desc[meses] || 1.00;
+            const upd = (priceId, strikeId, saveId, baseM, plusStr, extraTxt) => {
+                const effM = (baseM * f).toFixed(2);
+                const elP = document.getElementById(priceId);
+                const elSt = document.getElementById(strikeId);
+                const elSv = document.getElementById(saveId);
+                if (elP) elP.innerHTML = '$' + effM + plusStr + ' <span>/ mes</span>';
+                if (elSt) {
+                    elSt.textContent = '$' + baseM.toFixed(2);
+                    elSt.style.display = f < 1 ? 'inline' : 'none';
+                }
+                if (elSv) {
+                    const tot = baseM * meses;
+                    const totDisc = (tot * f);
+                    const sav = (tot - totDisc).toFixed(2);
+                    if (f < 1) {
+                        elSv.textContent = 'Ahorras $' + sav + ' USDT en ' + meses + 'm' + (extraTxt ? ' · ' + extraTxt : '');
+                    } else {
+                        elSv.textContent = extraTxt || 'Facturación mensual flexible';
+                    }
+                }
+            };
+            upd('lPriceInicio', 'lStrikeInicio', 'lSaveInicio', 3, '', '10 ASICs');
+            upd('lPricePro', 'lStrikePro', 'lSavePro', 6, '', 'Solo $0.25/ASIC');
+            upd('lPriceCustom', 'lStrikeCustom', 'lSaveCustom', 9, '+', 'cada 10 ASICs');
         }
 
         function setCostPreset(btn, val) {

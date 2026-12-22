@@ -296,7 +296,17 @@ def api_activar_pro_con_saldo():
         costo_mensual = 6.0
         plan_nombre = "Pro"
 
-    costo = round(costo_mensual * meses, 2)
+    descuentos_ciclo = {
+        1: 1.00,
+        3: 0.90,
+        6: 0.82,
+        12: 0.75,
+    }
+    factor_ciclo = descuentos_ciclo.get(meses, 1.00)
+    subtotal_bruto = round(costo_mensual * meses, 2)
+    costo = round(subtotal_bruto * factor_ciclo, 2)
+    ahorro = round(max(0.0, subtotal_bruto - costo), 2)
+    pct_desc = int(round((1.0 - factor_ciclo) * 100))
 
     cur.execute("SELECT id, saldo, pro_hasta FROM usuarios WHERE LOWER(username)=LOWER(%s)", (username,))
     u = cur.fetchone()
@@ -313,6 +323,7 @@ def api_activar_pro_con_saldo():
             "saldo_insuficiente": True,
             "disponible": disponible,
             "costo": costo,
+            "ahorro": ahorro,
             "faltante": faltante,
             "msg": f"Saldo insuficiente. Necesitas ${costo:.2f} USDT y tienes ${disponible:.2f} USDT disponibles."
         }), 400
@@ -325,6 +336,7 @@ def api_activar_pro_con_saldo():
         base_dt = dt_p
     nueva_exp = (base_dt + timedelta(days=30 * meses)).strftime("%Y-%m-%d %H:%M:%S")
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    tag_desc = f" · -{pct_desc}%" if pct_desc > 0 else ""
 
     cur.execute(
         "UPDATE usuarios SET plan=%s, saldo=%s, pro_hasta=%s, limite_mineros=%s WHERE id=%s",
@@ -332,7 +344,7 @@ def api_activar_pro_con_saldo():
     )
     cur.execute(
         "INSERT INTO movimientos_saldo (username, tipo, monto, nota, fecha) VALUES (%s, 'gasto', %s, %s, %s)",
-        (username, -costo, f"Activación {plan_nombre} ({meses * 30} días · hasta {nueva_exp[:10]})", ahora)
+        (username, -costo, f"Activación {plan_nombre} ({meses * 30} días{tag_desc} · hasta {nueva_exp[:10]})", ahora)
     )
     session["plan"] = plan_nombre
     session["saldo"] = nuevo_saldo
@@ -343,7 +355,9 @@ def api_activar_pro_con_saldo():
         "nuevo_saldo": nuevo_saldo,
         "pro_hasta": nueva_exp[:10],
         "limite_mineros": asics,
-        "plan": plan_nombre
+        "plan": plan_nombre,
+        "costo": costo,
+        "ahorro": ahorro
     }), 200
 
 

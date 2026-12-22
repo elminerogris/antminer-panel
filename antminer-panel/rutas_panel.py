@@ -276,7 +276,7 @@ def api_public_metricas_red():
 @panel_bp.route('/descargar-apk')
 @panel_bp.route('/app/android')
 def descargar_apk():
-    return redirect("https://github.com/elminerogris/el-minero-gris-android/releases/download/latest/ElMineroGris.apk")
+    return redirect("https://play.google.com/store/apps/details?id=com.grissystems.minergris")
 
 @panel_bp.route('/descargar_apk_beta')
 @panel_bp.route('/descargar-apk-beta')
@@ -2279,7 +2279,7 @@ def granjas():
         if fid not in grupos:
             dev_type = 'Celular' if ag_id.startswith('AND-') else 'PC / Servidor'
             tun_ok = tunel_esta_activo(usr_actual, agent_id=ag_id, estricto=True)
-            run_m = 'APK Directo' if ag_id.startswith('AND-') else ('Termux' if ag_id.startswith('TERMUX-') else 'Python PC')
+            run_m = 'App Android' if ag_id.startswith('AND-') else ('Termux' if ag_id.startswith('TERMUX-') else 'Python PC')
             m_ult_iso, m_ult_ts = _construir_info_ultima_conexion(m.get('ultima_act'))
             grupos[fid] = {
                 'farm_id': fid,

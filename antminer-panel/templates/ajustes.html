@@ -592,16 +592,23 @@
                 Tanto la <b>App para Android</b> como el <b>Agente para Windows</b> quedan vinculados automáticamente a tu cuenta sin configuraciones manuales complejas.
             </div>
 
-            <!-- BOTONES DE DESCARGA PRINCIPALES -->
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:10px; margin-bottom:14px;">
-                <a href="/descargar_agente" class="btn-main-pro" style="text-align:center; padding:12px 14px; font-weight:600; font-size:0.88em;">
+            <!-- BOTONES DE DESCARGA Y TIENDAS OFICIALES -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap:10px; margin-bottom:12px;">
+                <a href="https://play.google.com/store/apps/details?id=com.grissystems.minergris" target="_blank" rel="noopener" class="btn-android-pro" style="text-align:center; padding:12px 14px; font-weight:700; font-size:0.86em;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.6 2.3a1 1 0 0 0-.6.9v17.6a1 1 0 0 0 .6.9l.1.1 9.9-9.9v-.2L3.7 2.2l-.1.1zm13.2 13.1-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.6 0 2.3l-3.9 2.2-.1-.1zM12.9 12 4.3 20.6c.4.2 1 .2 1.7-.2l8.9-5.1L12.9 12zm0 0 2-3.3L6 3.6c-.7-.4-1.3-.4-1.7-.2L12.9 12z"/></svg>
+                    <span>Google Play (Android)</span>
+                </a>
+                <button type="button" class="btn-outline-pro" style="text-align:center; padding:12px 14px; font-weight:700; font-size:0.86em; cursor:pointer; justify-content:center;" onclick="var n=document.getElementById('ajustesIosNote'); if(n) n.style.display=(n.style.display==='none'?'block':'none');">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                    <span>App Store (Próximamente)</span>
+                </button>
+                <a href="/descargar_agente" class="btn-main-pro" style="text-align:center; padding:12px 14px; font-weight:700; font-size:0.86em;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                    <span>Descargar Agente Windows (.zip)</span>
+                    <span>Agente Windows (.zip)</span>
                 </a>
-                <a href="/descargar_apk" class="btn-android-pro" style="text-align:center; padding:12px 14px; font-weight:600; font-size:0.88em;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                    <span>Descargar App Android (Oficial)</span>
-                </a>
+            </div>
+            <div id="ajustesIosNote" style="display:none; background:var(--bg-well); border:1px solid var(--border-color); border-radius:9px; padding:10px 13px; margin-bottom:14px; font-size:0.80em; color:var(--text-secondary); line-height:1.45;">
+                <b>Apple App Store (iPhone / iPad):</b> La app nativa para iOS estará disponible pronto en App Store. Mientras tanto, puedes usar el panel completo desde Safari y elegir <b>Compartir → Añadir a pantalla de inicio</b>.
             </div>
 
             <!-- CAJA RASPBERRY PI / LINUX 1-CLIC -->
@@ -625,24 +632,7 @@
                 </div>
             </div>
 
-            {% if es_super_admin %}
-            <!-- TARJETA EXCLUSIVA SUPER ADMIN: SEGUNDA APP BETA TEST -->
-            <div style="background:rgba(0, 196, 180, 0.08); border:1px solid rgba(0, 196, 180, 0.35); border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-                <div>
-                    <div style="font-weight:700; font-size:0.86em; color:#00c4b4; display:flex; align-items:center; gap:6px;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
-                        <span>App Beta: El Minero Gris Beta (Solo Administrador)</span>
-                    </div>
-                    <div style="font-size:0.78em; color:var(--text-muted); margin-top:3px;">
-                        App de pruebas con rediseño estilo ViaBTC (paquete <code>.beta</code>). Se instala junto a la app principal sin tocarla.
-                    </div>
-                </div>
-                <a href="/descargar_apk_beta" style="background:#00c4b4; border:1px solid #00e5d2; color:#000; padding:8px 14px; font-size:0.82em; font-weight:700; text-decoration:none; border-radius:8px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Descargar APK Beta</span>
-                </a>
-            </div>
-            {% endif %}
+            <!-- Tiendas oficiales para dispositivos móviles -->
 
             <div style="background:rgba(56, 189, 248, 0.08); border-left:3px solid #38bdf8; border-radius:8px; padding:10px 14px; font-size:0.80em; color:var(--text-muted); line-height:1.45; margin-bottom:12px; display:flex; align-items:flex-start; gap:8px;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -898,7 +888,7 @@
                     </button>
                     <button type="button" id="gtab-android" class="g-tab" onclick="cambiarTabGuia('android')">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                        <span>Android APK</span>
+                        <span>Google Play / iOS</span>
                     </button>
                     <button type="button" id="gtab-linux" class="g-tab" onclick="cambiarTabGuia('linux')">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
@@ -917,7 +907,7 @@
                 <div id="gpanel-android" style="display:none;">
                     <div class="guide-step-txt">
 1. Conecta tu celular Android o TV Box al <b>mismo Wi-Fi</b> de tus mineros.<br>
-2. Instala <b><code>ElMineroGris.apk</code></b>, inicia sesión con tu usuario y contraseña y toca <b>Iniciar Agente 24/7</b>.<br>
+2. Instala <b>MinerGris</b> desde <b>Google Play Store</b> (o añade el panel en Safari para iPhone mientras preparamos App Store), inicia sesión con tu cuenta y toca <b>Iniciar Agente 24/7</b>.<br>
                         <span style="color:var(--accent-green);">✔ Monitoreo continuo en segundo plano sin necesitar PC.</span>
                     </div>
                 </div>
