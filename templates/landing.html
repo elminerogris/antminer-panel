@@ -7,6 +7,9 @@
     <title>El Minero Gris — Telemetría Industrial y Control Remoto ASIC 24/7</title>
     <link rel="icon" type="image/png" href="/static/logo.png?v=3">
     <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
     <script>
         try {
             if (localStorage.getItem('emg_theme') === 'light') {
@@ -16,78 +19,84 @@
     </script>
     <style>
         :root {
-            --bg-page: #070a11;
-            --bg-elev: #0c111d;
-            --bg-card: #111726;
-            --bg-card-hover: #151d30;
-            --bg-well: #090d16;
-            --border: rgba(148, 163, 184, 0.14);
-            --border-strong: rgba(56, 189, 248, 0.34);
-            --text-main: #f8fafc;
-            --text-sec: #cbd5e1;
-            --text-muted: #8b9bb4;
+            --n: #05070c;
+            --n2: #0b0f18;
+            --n3: #121826;
+            --well: #070a11;
+            --l: rgba(226, 232, 240, 0.11);
+            --l2: rgba(226, 232, 240, 0.24);
+            --t: #eef3fb;
+            --t2: #9aa7bd;
+            --t3: #6e7d96;
             --blue: #3366ff;
-            --blue-hover: #2554e8;
             --cyan: #38bdf8;
             --green: #00e676;
-            --green-dim: rgba(0, 230, 118, 0.12);
             --amber: #ffb300;
             --orange: #fb923c;
             --purple: #c084fc;
             --red: #ff5252;
-            --red-dim: rgba(255, 82, 82, 0.12);
-            --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
-            --nav-bg: rgba(7, 10, 17, 0.88);
-            --grid-line: rgba(148, 163, 184, 0.08);
+            --nav-bg: rgba(5, 7, 12, 0.86);
+            --shadow-hero: 0 32px 80px -18px rgba(0, 0, 0, 0.82), 0 0 42px -12px rgba(56, 189, 248, 0.18);
+            --r: 14px;
+            --m: clamp(16px, 4vw, 64px);
+            --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
         :root[data-theme="light"] {
-            --bg-page: #f8fafc;
-            --bg-elev: #ffffff;
-            --bg-card: #ffffff;
-            --bg-card-hover: #f1f5f9;
-            --bg-well: #f1f5f9;
-            --border: #e2e8f0;
-            --border-strong: rgba(37, 99, 235, 0.35);
-            --text-main: #0f172a;
-            --text-sec: #334155;
-            --text-muted: #64748b;
+            --n: #f8fafc;
+            --n2: #ffffff;
+            --n3: #f1f5f9;
+            --well: #f1f5f9;
+            --l: #e2e8f0;
+            --l2: #cbd5e1;
+            --t: #0f172a;
+            --t2: #475569;
+            --t3: #64748b;
             --blue: #2563eb;
-            --blue-hover: #1d4ed8;
             --cyan: #0284c7;
             --green: #059669;
-            --green-dim: rgba(5, 150, 105, 0.10);
             --amber: #d97706;
             --orange: #ea580c;
             --purple: #7c3aed;
             --red: #dc2626;
-            --red-dim: rgba(220, 38, 38, 0.09);
-            --shadow-lg: 0 18px 44px rgba(15, 23, 42, 0.10);
-            --nav-bg: rgba(255, 255, 255, 0.92);
-            --grid-line: rgba(15, 23, 42, 0.06);
+            --nav-bg: rgba(248, 250, 252, 0.92);
+            --shadow-hero: 0 24px 56px -16px rgba(15, 23, 42, 0.16);
         }
 
         *, *::before, *::after { box-sizing: border-box; }
-        html { scroll-behavior: smooth; overflow-x: clip; }
+        html {
+            scroll-behavior: smooth;
+            overflow-x: clip;
+            font-size: clamp(15px, calc(13px + 0.18vw), 17px);
+        }
         body {
             margin: 0;
             padding: 0;
-            background: var(--bg-page);
-            color: var(--text-main);
-            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-            line-height: 1.55;
+            background: var(--n);
+            color: var(--t);
+            font-family: 'Archivo', 'Inter', system-ui, -apple-system, sans-serif;
+            line-height: 1.5;
             overflow-x: clip;
             -webkit-font-smoothing: antialiased;
         }
         a { color: inherit; text-decoration: none; }
         img { display: block; max-width: 100%; }
+        ::selection { background: var(--cyan); color: #04101a; }
 
         .container {
             width: 100%;
-            max-width: 1240px;
+            max-width: 1420px;
             margin: 0 auto;
-            padding: 0 24px;
+            padding: 0 var(--m);
         }
+
+        .disp {
+            font-weight: 720;
+            font-stretch: 112%;
+            letter-spacing: -0.032em;
+            text-wrap: balance;
+        }
+        .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
         .svg-ico {
             display: inline-flex;
@@ -108,13 +117,13 @@
             stroke-linejoin: round;
         }
 
-        /* Announcement strip */
+        /* Announcement Band */
         .promo-strip {
-            background: linear-gradient(90deg, rgba(16, 185, 129, 0.14), rgba(51, 102, 255, 0.16), rgba(16, 185, 129, 0.12));
-            border-bottom: 1px solid var(--border);
-            padding: 7px 14px;
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(51, 102, 255, 0.14), rgba(56, 189, 248, 0.10));
+            border-bottom: 1px solid var(--l);
+            padding: 6px 14px;
             font-size: 0.78rem;
-            color: var(--text-sec);
+            color: var(--t2);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -124,7 +133,7 @@
         .promo-strip-badge {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 6px;
             color: var(--green);
             font-weight: 700;
             white-space: nowrap;
@@ -137,50 +146,71 @@
             text-underline-offset: 3px;
         }
 
-        /* Sticky Single-Row Enterprise Navbar */
-        .nav-wrap {
+        /* Sticky Header with Frosted Blur & Underline Reveal */
+        .cab {
             position: sticky;
             top: 0;
             z-index: 900;
             background: var(--nav-bg);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--l);
+            transition: background 0.25s var(--ease), border-color 0.25s var(--ease);
         }
-        .nav-inner {
+        .cab.baja { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24); }
+        .cab-inner {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
-            height: 62px;
+            gap: 16px;
+            height: 68px;
+            transition: height 0.25s var(--ease);
         }
+        .cab.baja .cab-inner { height: 60px; }
+
         .brand {
             display: inline-flex;
             align-items: center;
             gap: 9px;
             font-weight: 800;
-            font-size: 1.04rem;
-            letter-spacing: -0.02em;
+            font-stretch: 108%;
+            font-size: 1.05rem;
+            letter-spacing: -0.025em;
             white-space: nowrap;
             flex-shrink: 0;
         }
         .brand img { width: 32px; height: 32px; object-fit: contain; }
-        .brand b { color: var(--blue); font-weight: 800; }
+        .brand b { color: var(--cyan); font-weight: 800; }
 
         .nav-links {
             display: flex;
             align-items: center;
-            gap: 18px;
-            font-size: 0.84rem;
+            gap: 22px;
+            font-size: 0.85rem;
             font-weight: 500;
-            color: var(--text-sec);
+            color: var(--t2);
             white-space: nowrap;
         }
         .nav-links a {
-            transition: color 0.16s ease;
+            position: relative;
+            padding: 6px 0;
             white-space: nowrap;
+            transition: color 0.18s var(--ease);
         }
-        .nav-links a:hover { color: var(--text-main); }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 1px;
+            height: 1.5px;
+            background: var(--cyan);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.24s var(--ease);
+        }
+        .nav-links a:hover { color: var(--t); }
+        .nav-links a:hover::after { transform: scaleX(1); }
 
         .nav-actions {
             display: inline-flex;
@@ -195,148 +225,294 @@
             justify-content: center;
             width: 34px;
             height: 34px;
-            border-radius: 8px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            color: var(--text-sec);
+            border-radius: 9px;
+            background: var(--n2);
+            border: 1px solid var(--l);
+            color: var(--t2);
             cursor: pointer;
             transition: border-color 0.18s, color 0.18s;
             flex-shrink: 0;
         }
-        .nav-icon-btn:hover { border-color: var(--cyan); color: var(--text-main); }
-
-        /* Language picker override inside _lang_sync so it stays clean & inline */
+        .nav-icon-btn:hover { border-color: var(--cyan); color: var(--t); }
         .nav-actions .emg-lang-icon-wrap { height: 34px !important; display: inline-flex !important; align-items: center; }
         .nav-actions .emg-lang-icon-btn {
             height: 34px !important;
             padding: 0 9px !important;
-            background: var(--bg-card) !important;
-            border: 1px solid var(--border) !important;
-            color: var(--text-main) !important;
-            border-radius: 8px !important;
+            background: var(--n2) !important;
+            border: 1px solid var(--l) !important;
+            color: var(--t) !important;
+            border-radius: 9px !important;
             white-space: nowrap !important;
         }
         .nav-actions .emg-mini-lang { display: none !important; }
 
-        .btn {
+        .nav-cta-white {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
-            border-radius: 9px;
-            font-weight: 700;
-            font-size: 0.88rem;
-            cursor: pointer;
-            border: 1px solid transparent;
-            transition: transform 0.15s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+            height: 34px;
+            padding: 0 14px;
+            border-radius: 99px;
+            background: #ffffff;
+            color: #05070c;
+            font-size: 0.82rem;
+            font-weight: 800;
             white-space: nowrap;
+            transition: background 0.18s, transform 0.18s;
         }
-        .btn-sm { height: 34px; padding: 0 13px; font-size: 0.82rem; border-radius: 8px; }
-        .btn-md { height: 44px; padding: 0 20px; font-size: 0.92rem; }
-        .btn-primary {
-            background: var(--blue);
-            color: #ffffff;
-            box-shadow: 0 8px 22px rgba(51, 102, 255, 0.30);
-        }
-        .btn-primary:hover { background: var(--blue-hover); transform: translateY(-1px); }
-        .btn-emerald {
-            background: rgba(16, 185, 129, 0.14);
-            border-color: rgba(16, 185, 129, 0.42);
-            color: var(--green);
-        }
-        .btn-emerald:hover { background: rgba(16, 185, 129, 0.22); transform: translateY(-1px); }
-        .btn-ghost {
-            background: var(--bg-card);
-            border-color: var(--border);
-            color: var(--text-main);
-        }
-        .btn-ghost:hover { border-color: var(--cyan); background: var(--bg-card-hover); }
+        .nav-cta-white:hover { background: var(--cyan); transform: translateY(-1px); }
+        :root[data-theme="light"] .nav-cta-white { background: #0f172a; color: #ffffff; }
+        :root[data-theme="light"] .nav-cta-white:hover { background: var(--blue); }
 
-        /* Hero Grid — Clean Above-the-Fold Split */
+        .nav-login-ghost {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 99px;
+            border: 1px solid var(--l);
+            background: var(--n2);
+            color: var(--t);
+            font-size: 0.82rem;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: border-color 0.18s;
+        }
+        .nav-login-ghost:hover { border-color: var(--cyan); }
+
+        .hamb-btn {
+            display: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            border: 1px solid var(--l);
+            background: var(--n2);
+            color: var(--t);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            cursor: pointer;
+            padding: 0;
+        }
+        .hamb-btn span { width: 15px; height: 1.5px; background: currentColor; border-radius: 2px; display: block; }
+
+        /* Fullscreen Mobile Drawer (Capazero style) */
+        .mobile-drawer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 990;
+            background: rgba(5, 7, 12, 0.97);
+            backdrop-filter: blur(20px);
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 24px 32px;
+        }
+        .mobile-drawer.open { display: flex; }
+        :root[data-theme="light"] .mobile-drawer { background: rgba(248, 250, 252, 0.98); }
+        .md-links { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+        .md-links a {
+            font-size: 1.65rem;
+            font-weight: 720;
+            letter-spacing: -0.025em;
+            color: var(--t);
+            padding: 6px 0;
+            border-bottom: 1px solid var(--l);
+        }
+
+        /* Signature Liquid-Metal Pill CTA + Dual-Arrow Orb */
+        .cta-metal {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            height: 54px;
+            padding: 5px 6px 5px 22px;
+            border-radius: 99px;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.94rem;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            cursor: pointer;
+            border: none;
+            background: linear-gradient(115deg, #e0f2fe 0%, #38bdf8 22%, #1d4ed8 48%, #34d399 74%, #0f172a 100%);
+            background-size: 200% 200%;
+            box-shadow: 0 18px 46px -14px rgba(56, 189, 248, 0.55);
+            transition: transform 0.22s var(--ease), box-shadow 0.25s var(--ease), background-position 0.6s var(--ease);
+        }
+        .cta-metal::before {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            border-radius: 99px;
+            background: radial-gradient(120% 140% at 50% 0%, #152138 0%, #070a12 72%);
+            z-index: 0;
+        }
+        .cta-metal > span { position: relative; z-index: 1; }
+        .cta-metal:hover {
+            transform: translateY(-2px);
+            background-position: 85% 50%;
+            box-shadow: 0 22px 54px -12px rgba(56, 189, 248, 0.72);
+        }
+        .cta-orb {
+            position: relative;
+            z-index: 1;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            color: #031520;
+            background: radial-gradient(circle at 32% 28%, #a5f3fc 0%, #38bdf8 48%, #2563eb 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 4px 14px rgba(56, 189, 248, 0.45);
+        }
+        .cta-orb svg {
+            grid-area: 1 / 1;
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2.3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: transform 0.3s var(--ease);
+        }
+        .cta-orb svg:last-child { transform: translateX(-30px); }
+        .cta-metal:hover .cta-orb svg:first-child { transform: translateX(30px); }
+        .cta-metal:hover .cta-orb svg:last-child { transform: translateX(0); }
+
+        .cta-glass {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 54px;
+            padding: 0 20px;
+            border-radius: 13px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid var(--l2);
+            color: var(--t);
+            font-weight: 700;
+            font-size: 0.92rem;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            white-space: nowrap;
+            transition: border-color 0.2s, transform 0.2s, background 0.2s;
+        }
+        .cta-glass:hover { border-color: var(--cyan); transform: translateY(-2px); background: rgba(18, 28, 48, 0.9); }
+        :root[data-theme="light"] .cta-glass { background: rgba(255, 255, 255, 0.9); color: #0f172a; }
+
+        /* Hero Section + 3D Perspective Layered Deck */
         .hero {
-            padding: 34px 0 46px;
+            position: relative;
+            padding: 36px 0 38px;
             background:
-                radial-gradient(900px 420px at 82% -40px, rgba(51, 102, 255, 0.14), transparent 70%),
-                radial-gradient(600px 320px at 10% 10%, rgba(14, 165, 233, 0.08), transparent 70%);
-            border-bottom: 1px solid var(--border);
+                radial-gradient(960px 440px at 84% 0%, rgba(56, 189, 248, 0.14), transparent 68%),
+                radial-gradient(640px 360px at 14% 12%, rgba(51, 102, 255, 0.11), transparent 72%);
+            overflow: clip;
         }
         .hero-grid {
             display: grid;
-            grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
-            gap: 36px;
+            grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+            gap: 38px;
             align-items: center;
         }
         .hero-copy { min-width: 0; }
-        .hero-pill {
+        .hero h1 {
+            margin: 0 0 14px;
+            font-size: clamp(2.15rem, 3.65vw, 3.45rem);
+            line-height: 0.99;
+            font-weight: 740;
+            font-stretch: 112%;
+            letter-spacing: -0.035em;
+            color: var(--t);
+        }
+        .hero h1 .hl {
+            display: block;
+            margin-top: 4px;
+            background: linear-gradient(115deg, #38bdf8, #60a5fa 55%, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-sub {
+            margin: 0 0 24px;
+            font-size: 1.02rem;
+            color: var(--t2);
+            max-width: 46ch;
+        }
+        .hero-ctas {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .hero-compat {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
+            font-size: 0.80rem;
+            color: var(--t2);
+        }
+        .hero-compat-badge {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: var(--green-dim);
-            border: 1px solid rgba(0, 230, 118, 0.32);
-            color: var(--green);
-            font-size: 0.77rem;
-            font-weight: 700;
-            letter-spacing: 0.01em;
-            margin-bottom: 16px;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: var(--n2);
+            border: 1px solid var(--l);
+            font-weight: 600;
+            white-space: nowrap;
         }
         .dot-live {
             width: 7px;
             height: 7px;
             border-radius: 50%;
             background: var(--green);
-            box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.22);
+            box-shadow: 0 0 8px var(--green);
             flex-shrink: 0;
         }
-        .hero h1 {
-            margin: 0 0 14px;
-            font-size: clamp(2.0rem, 3.1vw, 2.95rem);
-            font-weight: 800;
-            line-height: 1.12;
-            letter-spacing: -0.025em;
-            color: var(--text-main);
-        }
-        .hero h1 .hl {
-            background: linear-gradient(120deg, #60a5fa, #38bdf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .hero-sub {
-            margin: 0 0 22px;
-            font-size: 1.01rem;
-            color: var(--text-sec);
-            max-width: 54ch;
-        }
-        .hero-ctas {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-        .hero-trust {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 14px 20px;
-            font-size: 0.82rem;
-            color: var(--text-muted);
-        }
-        .hero-trust-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .hero-trust-item .svg-ico { color: var(--green); font-size: 0.95rem; }
 
-        /* Enterprise Showcase Window */
-        .showcase-wrap {
+        /* 3D Perspective Showcase Deck */
+        .deck-stage {
+            position: relative;
             width: 100%;
             min-width: 0;
-            background: var(--bg-card);
-            border: 1px solid var(--border-strong);
-            border-radius: 14px;
-            box-shadow: var(--shadow-lg);
+            perspective: 1600px;
+        }
+        .deck-back {
+            position: relative;
+            transform: rotateY(-4.5deg) rotateX(0.8deg);
+            transform-style: preserve-3d;
+            transition: transform 0.55s var(--ease);
+        }
+        .deck-stage:hover .deck-back { transform: rotateY(-1.5deg) rotateX(0deg); }
+        .deck-layer {
+            position: absolute;
+            inset: 0;
+            border-radius: var(--r);
+            background: var(--n2);
+            border: 1px solid var(--l);
+            pointer-events: none;
+        }
+        .deck-layer.l2 { transform: translate(14px, -16px) scale(0.96); opacity: 0.34; z-index: 0; }
+        .deck-layer.l1 { transform: translate(7px, -8px) scale(0.982); opacity: 0.62; z-index: 1; border-color: rgba(56, 189, 248, 0.25); }
+
+        .showcase-wrap {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            min-width: 0;
+            background: var(--n2);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            border-radius: var(--r);
+            box-shadow: var(--shadow-hero);
             overflow: hidden;
         }
         .mk-topbar {
@@ -345,38 +521,23 @@
             justify-content: space-between;
             gap: 8px;
             padding: 9px 14px;
-            background: var(--bg-well);
-            border-bottom: 1px solid var(--border);
+            background: var(--well);
+            border-bottom: 1px solid var(--l);
             font-size: 0.74rem;
-            color: var(--text-muted);
+            color: var(--t2);
         }
         .mk-dots { display: inline-flex; gap: 5px; align-items: center; }
-        .mk-dots i { width: 9px; height: 9px; border-radius: 50%; display: block; opacity: 0.85; }
-        .mk-url {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 0.75rem;
-            color: var(--text-sec);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .mk-ws-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            color: var(--green);
-            font-weight: 700;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
+        .mk-dots i { width: 9px; height: 9px; border-radius: 50%; display: block; opacity: 0.88; }
+        .mk-url { font-family: ui-monospace, monospace; font-size: 0.74rem; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mk-ws-badge { display: inline-flex; align-items: center; gap: 5px; color: var(--green); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
 
         .mk-nav-tabs {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 6px;
             padding: 8px 10px;
-            background: var(--bg-elev);
-            border-bottom: 1px solid var(--border);
+            background: var(--n2);
+            border-bottom: 1px solid var(--l);
         }
         .mk-tab {
             display: inline-flex;
@@ -387,380 +548,181 @@
             border-radius: 8px;
             background: transparent;
             border: 1px solid transparent;
-            color: var(--text-muted);
+            color: var(--t2);
             font-size: 0.76rem;
             font-weight: 700;
             cursor: pointer;
-            transition: all 0.16s ease;
             white-space: nowrap;
             min-width: 0;
             overflow: hidden;
+            transition: all 0.16s ease;
         }
-        .mk-tab span { overflow: hidden; text-overflow: ellipsis; }
-        .mk-tab:hover { color: var(--text-main); background: rgba(148, 163, 184, 0.08); }
-        .mk-tab.active {
-            background: rgba(51, 102, 255, 0.16);
-            border-color: rgba(56, 189, 248, 0.45);
-            color: var(--cyan);
-        }
+        .mk-tab:hover { color: var(--t); background: rgba(148, 163, 184, 0.08); }
+        .mk-tab.active { background: rgba(51, 102, 255, 0.18); border-color: rgba(56, 189, 248, 0.45); color: var(--cyan); }
 
-        .mk-slides {
-            padding: 12px 14px 10px;
-            background: var(--bg-page);
-            min-width: 0;
-        }
+        .mk-slides { padding: 12px 14px 10px; background: var(--n); min-width: 0; }
         .mk-slide { display: none; min-width: 0; }
-        .mk-slide.active { display: block; animation: mkFade 0.22s ease; }
+        .mk-slide.active { display: block; animation: mkFade 0.22s var(--ease); }
         @keyframes mkFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* Real Telemetry Slide (Matches _grafico.html closely) */
-        .mk-tel-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 6px;
-        }
-        .mk-tel-title {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px;
-            font-size: 0.84rem;
-            font-weight: 800;
-        }
+        /* Authentic Telemetry Replica */
+        .mk-tel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+        .mk-tel-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.84rem; font-weight: 800; }
         .mk-pill-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: var(--green-dim);
-            border: 1px solid rgba(0, 230, 118, 0.35);
-            color: var(--green);
-            font-size: 0.69rem;
-            font-weight: 700;
-            white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 2px 8px; border-radius: 99px;
+            background: rgba(0, 230, 118, 0.12); border: 1px solid rgba(0, 230, 118, 0.35);
+            color: var(--green); font-size: 0.69rem; font-weight: 700; white-space: nowrap;
         }
         .mk-pill-hydro {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: rgba(14, 165, 233, 0.14);
-            border: 1px solid rgba(56, 189, 248, 0.38);
-            color: var(--cyan);
-            font-size: 0.69rem;
-            font-weight: 700;
-            font-family: ui-monospace, monospace;
-            white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 8px; border-radius: 99px;
+            background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.38);
+            color: var(--cyan); font-size: 0.69rem; font-weight: 700; font-family: ui-monospace, monospace; white-space: nowrap;
         }
         .mk-pill-gps {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 2px 9px;
-            border-radius: 999px;
-            background: var(--bg-card);
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            color: var(--text-sec);
-            font-size: 0.70rem;
-            white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 2px 9px; border-radius: 99px;
+            background: var(--n2); border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--t2); font-size: 0.70rem; white-space: nowrap;
         }
 
         .mk-tel-stats {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px 12px;
-            padding: 6px 10px;
-            border-radius: 8px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            font-size: 0.71rem;
-            color: var(--text-muted);
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+            padding: 6px 10px; border-radius: 8px;
+            background: var(--n2); border: 1px solid var(--l);
+            font-size: 0.71rem; color: var(--t2); font-family: ui-monospace, monospace;
             margin-bottom: 8px;
         }
-        .mk-tel-stats b { font-weight: 700; }
-
-        .mk-tel-controls {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 8px;
-        }
-        .mk-series-pills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-        }
+        .mk-tel-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .mk-series-pills { display: flex; flex-wrap: wrap; gap: 4px; }
         .mk-sp {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 3px 7px;
-            border-radius: 999px;
-            font-size: 0.67rem;
-            font-weight: 700;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            color: var(--text-sec);
-            cursor: pointer;
-            transition: opacity 0.16s, border-color 0.16s;
-            white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 7px; border-radius: 99px;
+            font-size: 0.67rem; font-weight: 700;
+            background: var(--n2); border: 1px solid var(--l); color: var(--t2);
+            cursor: pointer; white-space: nowrap; transition: opacity 0.16s;
         }
         .mk-sp i { width: 7px; height: 7px; border-radius: 50%; display: block; }
-        .mk-sp.off { opacity: 0.38; filter: grayscale(0.7); }
+        .mk-sp.off { opacity: 0.35; filter: grayscale(0.75); }
 
-        .mk-tf-group {
-            display: inline-flex;
-            background: var(--bg-well);
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            padding: 2px;
-            gap: 2px;
-        }
+        .mk-tf-group { display: inline-flex; background: var(--well); border: 1px solid var(--l); border-radius: 7px; padding: 2px; gap: 2px; }
         .mk-tf {
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            font-size: 0.68rem;
-            font-weight: 700;
-            font-family: ui-monospace, monospace;
-            padding: 3px 6px;
-            border-radius: 5px;
-            cursor: pointer;
+            border: none; background: transparent; color: var(--t2);
+            font-size: 0.68rem; font-weight: 700; font-family: ui-monospace, monospace;
+            padding: 3px 6px; border-radius: 5px; cursor: pointer;
         }
         .mk-tf.active { background: var(--blue); color: #ffffff; }
 
         .mk-chart-canvas {
-            position: relative;
-            background: #060911;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 8px 6px 4px;
-            overflow: hidden;
-            cursor: crosshair;
+            position: relative; background: #050810; border: 1px solid var(--l);
+            border-radius: 10px; padding: 8px 6px 4px; overflow: hidden; cursor: crosshair;
         }
-        :root[data-theme="light"] .mk-chart-canvas { background: #0b1120; }
         .mk-chart-svg { width: 100%; height: auto; display: block; }
 
         .mk-hud-card {
-            position: absolute;
-            top: 62px;
-            left: 50px;
-            width: 204px;
-            background: rgba(11, 15, 25, 0.92);
-            border: 1px solid rgba(56, 189, 248, 0.42);
-            border-radius: 8px;
-            padding: 7px 9px;
-            font-size: 0.65rem;
-            color: #e2e8f0;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
-            backdrop-filter: blur(8px);
-            pointer-events: none;
-            z-index: 4;
+            position: absolute; top: 62px; left: 50px; width: 204px;
+            background: rgba(8, 12, 22, 0.94); border: 1px solid rgba(56, 189, 248, 0.42);
+            border-radius: 8px; padding: 7px 9px; font-size: 0.65rem; color: #e2e8f0;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); pointer-events: none; z-index: 4;
         }
-        .mk-hud-top {
-            display: flex;
-            justify-content: space-between;
-            font-family: ui-monospace, monospace;
-            font-weight: 700;
-            padding-bottom: 4px;
-            margin-bottom: 4px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-            color: #ffffff;
-        }
-        .mk-hud-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            line-height: 1.42;
-        }
+        .mk-hud-top { display: flex; justify-content: space-between; font-family: ui-monospace, monospace; font-weight: 700; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); color: #ffffff; }
+        .mk-hud-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 1.42; }
         .mk-hud-dot { width: 6px; height: 6px; border-radius: 2px; display: inline-block; margin-right: 4px; }
-        .mk-hud-boards {
-            margin: 3px 0;
-            padding: 3px 6px;
-            border-radius: 5px;
-            background: rgba(255, 255, 255, 0.04);
-            font-family: ui-monospace, monospace;
-            font-size: 0.92em;
-            color: #94a3b8;
-            line-height: 1.35;
-        }
+        .mk-hud-boards { margin: 3px 0; padding: 3px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); font-family: ui-monospace, monospace; font-size: 0.92em; color: #94a3b8; line-height: 1.35; }
 
-        /* Slide Flota */
-        .mk-kpi-row {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 7px;
-            margin-bottom: 9px;
-        }
-        .mk-kpi-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 8px 9px;
-        }
-        .mk-kpi-lbl { font-size: 0.62rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+        /* Slide 1..3 internals */
+        .mk-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 9px; }
+        .mk-kpi-box { background: var(--n2); border: 1px solid var(--l); border-radius: 8px; padding: 8px 9px; }
+        .mk-kpi-lbl { font-size: 0.62rem; color: var(--t2); font-weight: 700; text-transform: uppercase; }
         .mk-kpi-val { font-size: 0.92rem; font-weight: 800; font-family: ui-monospace, monospace; margin-top: 2px; }
         .mk-miner-list { display: flex; flex-direction: column; gap: 6px; }
-        .mk-miner-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 8px 10px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 0.75rem;
-        }
-        .mk-miner-metrics {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-family: ui-monospace, monospace;
-            font-weight: 700;
-            white-space: nowrap;
-        }
+        .mk-miner-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--n2); border: 1px solid var(--l); border-radius: 8px; font-size: 0.75rem; }
+        .mk-miner-metrics { display: flex; align-items: center; gap: 10px; font-family: ui-monospace, monospace; font-weight: 700; white-space: nowrap; }
 
-        /* Slide Control */
-        .mk-ctrl-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 6px;
-            padding: 8px 10px;
-            border-radius: 9px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            margin-bottom: 9px;
-            font-size: 0.76rem;
-        }
-        .mk-ctrl-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 7px;
-            margin-bottom: 9px;
-        }
-        .mk-ctrl-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 10px 8px;
-            border-radius: 8px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            color: var(--text-sec);
-            font-size: 0.75rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-        .mk-ctrl-btn:hover { border-color: var(--cyan); color: var(--text-main); }
-        .mk-ctrl-btn.active {
-            background: rgba(51, 102, 255, 0.18);
-            border-color: var(--blue);
-            color: #93c5fd;
-        }
-        .mk-wd-box {
-            padding: 10px 12px;
-            border-radius: 9px;
-            background: rgba(16, 185, 129, 0.08);
-            border: 1px solid rgba(16, 185, 129, 0.28);
-            font-size: 0.76rem;
-            color: var(--text-sec);
-        }
+        .mk-ctrl-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-radius: 9px; background: var(--n2); border: 1px solid var(--l); margin-bottom: 9px; font-size: 0.76rem; }
+        .mk-ctrl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 9px; }
+        .mk-ctrl-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px; border-radius: 8px; background: var(--n2); border: 1px solid var(--l); color: var(--t2); font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+        .mk-ctrl-btn:hover { border-color: var(--cyan); color: var(--t); }
+        .mk-ctrl-btn.active { background: rgba(51, 102, 255, 0.18); border-color: var(--blue); color: #93c5fd; }
+        .mk-wd-box { padding: 10px 12px; border-radius: 9px; background: rgba(0, 230, 118, 0.08); border: 1px solid rgba(0, 230, 118, 0.28); font-size: 0.76rem; color: var(--t2); }
 
-        /* Slide Telegram & Agent */
-        .mk-tg-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            padding: 11px 12px;
-            margin-bottom: 8px;
-            font-size: 0.76rem;
-        }
-        .mk-tg-hdr {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 7px;
-            color: var(--cyan);
-            font-weight: 700;
-        }
-        .mk-tg-msg {
-            background: var(--bg-well);
-            border-left: 3px solid var(--green);
-            padding: 8px 10px;
-            border-radius: 6px;
-            line-height: 1.5;
-            color: var(--text-sec);
-        }
+        .mk-tg-card { background: var(--n2); border: 1px solid var(--l); border-radius: 9px; padding: 11px 12px; margin-bottom: 8px; font-size: 0.76rem; }
+        .mk-tg-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; color: var(--cyan); font-weight: 700; }
+        .mk-tg-msg { background: var(--well); border-left: 3px solid var(--green); padding: 8px 10px; border-radius: 6px; line-height: 1.5; color: var(--t2); }
 
-        /* Showcase Bottom Bar */
-        .mk-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 14px;
-            background: var(--bg-well);
-            border-top: 1px solid var(--border);
-            font-size: 0.73rem;
-            color: var(--text-muted);
-        }
+        /* Showcase Progress + Bottom Rail */
+        .mk-progress-track { height: 2px; background: rgba(226, 232, 240, 0.08); width: 100%; overflow: hidden; }
+        .mk-progress-fill { height: 100%; width: 25%; background: linear-gradient(90deg, var(--blue), var(--cyan), var(--green)); transition: width 0.35s var(--ease); }
+        .mk-footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: var(--well); border-top: 1px solid var(--l); font-size: 0.73rem; color: var(--t2); }
         .mk-dots-nav { display: inline-flex; align-items: center; gap: 6px; }
-        .mk-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 999px;
-            background: rgba(148, 163, 184, 0.35);
-            border: none;
-            padding: 0;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .mk-dot.active { width: 22px; background: var(--blue); }
+        .mk-dot { width: 8px; height: 8px; border-radius: 99px; background: rgba(148, 163, 184, 0.35); border: none; padding: 0; cursor: pointer; transition: all 0.2s ease; }
+        .mk-dot.active { width: 22px; background: var(--cyan); }
         .mk-arrows { display: inline-flex; gap: 6px; }
-        .mk-arr-btn {
-            width: 26px;
-            height: 26px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            background: var(--bg-card);
-            color: var(--text-sec);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-        }
-        .mk-arr-btn:hover { border-color: var(--cyan); color: var(--text-main); }
+        .mk-arr-btn { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--l); background: var(--n2); color: var(--t2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .mk-arr-btn:hover { border-color: var(--cyan); color: var(--t); }
 
-        /* Sections & Enterprise Bento Layout */
-        .sec { padding: 64px 0; }
+        /* Unified 1px Hairline Trust Rail (Capazero Pattern) */
+        .rail-wrap { padding: 0 0 28px; }
+        .rail-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            background: var(--n2);
+            border: 1px solid var(--l);
+            border-radius: var(--r);
+            overflow: hidden;
+        }
+        .rail-cell {
+            position: relative;
+            padding: 20px 20px 22px;
+            border-right: 1px solid var(--l);
+            transition: background 0.25s var(--ease);
+        }
+        .rail-cell:last-child { border-right: none; }
+        .rail-cell::after {
+            content: '';
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--blue), var(--cyan));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.28s var(--ease);
+        }
+        .rail-cell:hover { background: rgba(56, 189, 248, 0.05); }
+        .rail-cell:hover::after { transform: scaleX(1); }
+        .rail-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .rail-num { font-family: ui-monospace, monospace; font-size: 0.74rem; font-weight: 700; color: var(--cyan); }
+        .rail-ico {
+            width: 34px; height: 34px; border-radius: 9px;
+            background: rgba(51, 102, 255, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            color: var(--cyan);
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .rail-ico svg { width: 17px; height: 17px; display: block; margin: auto; }
+        .rail-cell strong { display: block; font-size: 0.94rem; font-weight: 700; margin-bottom: 4px; }
+        .rail-cell p { margin: 0; font-size: 0.80rem; color: var(--t2); line-height: 1.45; }
+
+        /* Interactive Modules Workbench (#modulos - Capazero #webs pattern) */
+        .sec { padding: 72px 0; }
         .sec-muted {
-            background: var(--bg-elev);
-            border-top: 1px solid var(--border);
-            border-bottom: 1px solid var(--border);
+            background: #03050a;
+            border-top: 1px solid var(--l);
+            border-bottom: 1px solid var(--l);
         }
-        .sec-head {
-            text-align: center;
-            max-width: 700px;
-            margin: 0 auto 36px;
-        }
+        :root[data-theme="light"] .sec-muted { background: #f1f5f9; }
+        .sec-head { max-width: 720px; margin: 0 auto 38px; text-align: center; }
         .sec-kicker {
             display: inline-block;
+            font-family: ui-monospace, monospace;
             font-size: 0.74rem;
-            font-weight: 800;
+            font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
             color: var(--cyan);
@@ -768,433 +730,312 @@
         }
         .sec-head h2 {
             margin: 0 0 10px;
-            font-size: clamp(1.55rem, 2.5vw, 2.15rem);
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            line-height: 1.2;
+            font-size: clamp(1.65rem, 2.8vw, 2.55rem);
+            line-height: 1.06;
         }
-        .sec-head p { margin: 0; color: var(--text-muted); font-size: 0.96rem; }
+        .sec-head p { margin: 0; color: var(--t2); font-size: 0.96rem; }
 
-        .trust-bar {
-            padding: 22px 0;
-            background: var(--bg-elev);
-            border-bottom: 1px solid var(--border);
-        }
-        .trust-grid {
+        .vit-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 16px;
+            grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
         }
-        .trust-item {
+        .vit-stage {
+            background: var(--n2);
+            border: 1px solid var(--l2);
+            border-radius: var(--r);
+            overflow: hidden;
+            box-shadow: var(--shadow-hero);
+            min-height: 526px;
             display: flex;
-            align-items: flex-start;
-            gap: 11px;
+            flex-direction: column;
         }
-        .trust-ico {
-            width: 36px;
-            height: 36px;
-            border-radius: 9px;
-            background: rgba(51, 102, 255, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.28);
-            color: var(--cyan);
-            display: inline-flex;
-            align-items: center;
+        .vit-screen {
+            padding: 20px;
+            background: var(--well);
+            min-height: 400px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
             justify-content: center;
+            gap: 14px;
+        }
+        .vit-foot {
+            padding: 16px 20px;
+            border-top: 1px solid var(--l);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .vit-list {
+            display: flex;
+            flex-direction: column;
+            border-top: 1px solid var(--l);
+        }
+        .vit-row {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--l);
+            padding: 14px 12px;
+            color: var(--t2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s var(--ease);
+        }
+        .vit-row:hover { color: var(--t); background: rgba(56, 189, 248, 0.04); padding-left: 16px; }
+        .vit-row.active {
+            color: var(--t);
+            background: rgba(56, 189, 248, 0.07);
+            padding-left: 16px;
+            box-shadow: inset 3px 0 0 var(--cyan);
+        }
+        .vit-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .vit-row-num { font-family: ui-monospace, monospace; font-size: 0.78rem; font-weight: 700; color: var(--cyan); flex-shrink: 0; }
+        .vit-row-title { font-size: 0.92rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vit-row-tag {
+            font-size: 0.70rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 99px;
+            background: rgba(0, 230, 118, 0.12);
+            color: var(--green);
+            white-space: nowrap;
             flex-shrink: 0;
         }
-        .trust-ico svg, .card-ico svg { width: 18px; height: 18px; display: block; margin: auto; }
-        .trust-item strong { display: block; font-size: 0.87rem; font-weight: 700; margin-bottom: 2px; }
-        .trust-item > div span { display: block; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
 
+        /* 3 Steps Numbered Hairline Box + Comparison + Calculator + Pricing */
         .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
         .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 
+        .steps-hairline {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            background: var(--n2);
+            border: 1px solid var(--l);
+            border-radius: var(--r);
+            overflow: hidden;
+        }
+        .step-cell {
+            padding: 26px 24px;
+            border-right: 1px solid var(--l);
+        }
+        .step-cell:last-child { border-right: none; }
+        .step-big-num { font-family: ui-monospace, monospace; font-size: 1.5rem; font-weight: 800; color: var(--cyan); margin-bottom: 12px; }
+        .step-cell h3 { margin: 0 0 8px; font-size: 1.06rem; font-weight: 700; }
+        .step-cell p { margin: 0; font-size: 0.88rem; color: var(--t2); }
+
         .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 13px;
-            padding: 22px;
-            transition: border-color 0.18s ease, transform 0.18s ease;
-        }
-        .card:hover { border-color: var(--border-strong); }
-        .card-ico {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: rgba(51, 102, 255, 0.12);
-            border: 1px solid rgba(59, 130, 246, 0.28);
-            color: var(--cyan);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.2rem;
-            margin-bottom: 14px;
-        }
-        .card h3 { margin: 0 0 8px; font-size: 1.04rem; font-weight: 700; }
-        .card p { margin: 0; font-size: 0.88rem; color: var(--text-muted); line-height: 1.55; }
-
-        .step-num {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            background: rgba(51, 102, 255, 0.18);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            color: var(--cyan);
-            font-family: ui-monospace, monospace;
-            font-weight: 800;
-            font-size: 0.84rem;
-            margin-bottom: 12px;
-        }
-
-        /* Comparison Cards */
-        .cmp-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 13px;
+            background: var(--n2);
+            border: 1px solid var(--l);
+            border-radius: var(--r);
             padding: 24px;
+            transition: border-color 0.2s var(--ease);
         }
+        .card:hover { border-color: var(--l2); }
         .cmp-card.good {
-            border-color: rgba(0, 230, 118, 0.35);
-            background: linear-gradient(180deg, rgba(16, 185, 129, 0.05), var(--bg-card));
+            border-color: rgba(0, 230, 118, 0.36);
+            background: linear-gradient(180deg, rgba(0, 230, 118, 0.05), var(--n2));
         }
-        .cmp-title {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            margin: 0 0 16px;
-            font-size: 1.06rem;
-            font-weight: 800;
-        }
+        .cmp-title { display: flex; align-items: center; gap: 9px; margin: 0 0 16px; font-size: 1.06rem; font-weight: 800; }
         .cmp-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-        .cmp-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.88rem; color: var(--text-sec); }
+        .cmp-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.88rem; color: var(--t2); }
         .cmp-list li .svg-ico { margin-top: 2px; font-size: 1rem; }
 
-        /* BTC Calculator */
-        .calc-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 24px;
-        }
+        /* Calculator */
+        .calc-box { background: var(--n2); border: 1px solid var(--l); border-radius: var(--r); padding: 24px; }
         .calc-net-bar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px 18px;
-            padding: 12px 16px;
-            border-radius: 10px;
-            background: var(--bg-well);
-            border: 1px solid var(--border);
-            margin-bottom: 20px;
-            font-size: 0.84rem;
-            color: var(--text-sec);
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px;
+            padding: 12px 16px; border-radius: 10px; background: var(--well); border: 1px solid var(--l);
+            margin-bottom: 20px; font-size: 0.84rem; color: var(--t2);
         }
         .calc-net-metrics { display: flex; flex-wrap: wrap; gap: 10px 20px; }
-        .calc-net-metrics strong { font-family: ui-monospace, monospace; color: var(--text-main); }
-
-        .calc-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-            gap: 22px;
-            align-items: stretch;
-        }
+        .calc-net-metrics strong { font-family: ui-monospace, monospace; color: var(--t); }
+        .calc-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 22px; align-items: stretch; }
         .calc-field { margin-bottom: 16px; }
-        .calc-field label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--text-sec); margin-bottom: 6px; }
+        .calc-field label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--t2); margin-bottom: 6px; }
         .calc-input, .calc-select {
-            width: 100%;
-            min-width: 0;
-            height: 44px;
-            padding: 0 12px;
-            border-radius: 9px;
-            background: var(--bg-well);
-            border: 1px solid var(--border);
-            color: var(--text-main);
-            font-size: 16px;
-            font-weight: 600;
-            outline: none;
+            width: 100%; min-width: 0; height: 44px; padding: 0 12px; border-radius: 9px;
+            background: var(--well); border: 1px solid var(--l); color: var(--t);
+            font-size: 16px; font-weight: 600; outline: none;
         }
-        .calc-input:focus, .calc-select:focus { border-color: var(--blue); }
+        .calc-input:focus, .calc-select:focus { border-color: var(--cyan); }
         .calc-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .calc-preset-btn {
-            padding: 5px 10px;
-            border-radius: 7px;
-            border: 1px solid var(--border);
-            background: var(--bg-well);
-            color: var(--text-sec);
-            font-size: 0.76rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
+        .calc-preset-btn { padding: 5px 10px; border-radius: 7px; border: 1px solid var(--l); background: var(--well); color: var(--t2); font-size: 0.76rem; font-weight: 700; cursor: pointer; }
         .calc-preset-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(56, 189, 248, 0.12); }
 
         .calc-result-box {
-            background: var(--bg-well);
-            border: 1px solid var(--border-strong);
-            border-radius: 12px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            min-width: 0;
+            background: var(--well); border: 1px solid rgba(56, 189, 248, 0.34);
+            border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
         }
-        .calc-net-main {
-            font-size: clamp(1.7rem, 3vw, 2.3rem);
-            font-weight: 800;
-            font-family: ui-monospace, monospace;
-            color: var(--green);
-            line-height: 1.15;
-            margin: 6px 0 14px;
-        }
-        .calc-breakdown {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            border-top: 1px solid var(--border);
-            padding-top: 12px;
-            font-size: 0.84rem;
-        }
-        .calc-brow {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .calc-brow span { color: var(--text-muted); }
-        .calc-brow strong {
-            font-family: ui-monospace, monospace;
-            color: var(--text-main);
-            text-align: right;
-            word-break: break-word;
-        }
+        .calc-net-main { font-size: clamp(1.75rem, 3vw, 2.35rem); font-weight: 800; font-family: ui-monospace, monospace; color: var(--green); line-height: 1.15; margin: 6px 0 14px; }
+        .calc-breakdown { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--l); padding-top: 12px; font-size: 0.84rem; }
+        .calc-brow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .calc-brow span { color: var(--t2); }
+        .calc-brow strong { font-family: ui-monospace, monospace; color: var(--t); text-align: right; word-break: break-word; }
 
-        /* Hardware Badges */
         .hw-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
-        .hw-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 9px 14px;
-            border-radius: 999px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            font-size: 0.84rem;
-            font-weight: 700;
-            color: var(--text-sec);
-        }
+        .hw-pill { padding: 8px 14px; border-radius: 99px; background: var(--n2); border: 1px solid var(--l); font-size: 0.82rem; font-weight: 700; color: var(--t2); }
 
         /* Pricing */
-        .price-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 26px 22px;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-        .price-card.featured {
-            border-color: var(--blue);
-            box-shadow: 0 18px 46px rgba(51, 102, 255, 0.16);
-        }
-        .price-badge {
-            position: absolute;
-            top: -11px;
-            right: 18px;
-            background: var(--blue);
-            color: #ffffff;
-            font-size: 0.70rem;
-            font-weight: 800;
-            letter-spacing: 0.05em;
-            padding: 3px 10px;
-            border-radius: 999px;
-            text-transform: uppercase;
-        }
-        .price-amt {
-            font-size: 2.15rem;
-            font-weight: 800;
-            font-family: ui-monospace, monospace;
-            margin: 10px 0 4px;
-        }
-        .price-amt span { font-size: 0.88rem; color: var(--text-muted); font-family: inherit; font-weight: 500; }
-        .price-list { list-style: none; padding: 0; margin: 18px 0 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-        .price-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.86rem; color: var(--text-sec); }
+        .price-card { background: var(--n2); border: 1px solid var(--l); border-radius: var(--r); padding: 26px 22px; display: flex; flex-direction: column; position: relative; }
+        .price-card.featured { border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 22px 54px -16px rgba(56, 189, 248, 0.25); }
+        .price-badge { position: absolute; top: -11px; right: 18px; background: var(--cyan); color: #05070c; font-size: 0.69rem; font-weight: 800; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 99px; text-transform: uppercase; }
+        .price-amt { font-size: 2.3rem; font-weight: 800; font-family: ui-monospace, monospace; margin: 10px 0 4px; }
+        .price-amt span { font-size: 0.88rem; color: var(--t2); font-family: inherit; font-weight: 500; }
+        .price-list { list-style: none; padding: 0; margin: 18px 0 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+        .price-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.86rem; color: var(--t2); }
         .price-list li .svg-ico { color: var(--green); margin-top: 2px; }
 
-        /* FAQ */
-        .faq-wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
-        .faq-item {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 11px;
-            overflow: hidden;
-        }
-        .faq-q {
-            width: 100%;
-            text-align: left;
-            background: none;
-            border: none;
-            padding: 16px 18px;
-            color: var(--text-main);
-            font-size: 0.94rem;
-            font-weight: 700;
+        /* Native <details> FAQ with Rotating Plus (+ -> ×) */
+        .faq-wrap { max-width: 860px; margin: 0 auto; border-top: 1px solid var(--l); }
+        .faq-d { border-bottom: 1px solid var(--l); }
+        .faq-d summary {
+            list-style: none;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
+            gap: 16px;
+            padding: 18px 4px;
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--t);
             cursor: pointer;
         }
-        .faq-q:hover { background: rgba(148, 163, 184, 0.04); }
-        .faq-chevron { transition: transform 0.2s ease; color: var(--text-muted); flex-shrink: 0; }
-        .faq-item.open .faq-chevron { transform: rotate(180deg); color: var(--cyan); }
-        .faq-a {
-            display: none;
-            padding: 0 18px 16px;
-            color: var(--text-muted);
-            font-size: 0.88rem;
-            line-height: 1.6;
+        .faq-d summary::-webkit-details-marker { display: none; }
+        .faq-plus {
+            font-family: ui-monospace, monospace;
+            font-size: 1.25rem;
+            font-weight: 400;
+            color: var(--t2);
+            transition: transform 0.25s var(--ease), color 0.2s;
+            flex-shrink: 0;
         }
-        .faq-item.open .faq-a { display: block; }
+        .faq-d[open] .faq-plus { transform: rotate(45deg); color: var(--cyan); }
+        .faq-body { padding: 0 4px 18px; color: var(--t2); font-size: 0.88rem; line-height: 1.62; }
 
-        /* CTA Footer Band & Footer */
+        /* Final CTA & Footer */
         .final-cta {
-            background: linear-gradient(135deg, rgba(51, 102, 255, 0.14), rgba(14, 165, 233, 0.08));
-            border: 1px solid var(--border-strong);
-            border-radius: 16px;
-            padding: 36px 24px;
+            margin-top: 48px;
+            padding: 40px 24px;
+            border-radius: var(--r);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            background: radial-gradient(640px 260px at 50% 0%, rgba(51, 102, 255, 0.16), transparent 72%), var(--n2);
             text-align: center;
         }
-        footer {
-            border-top: 1px solid var(--border);
-            padding: 34px 0 36px;
-            text-align: center;
-            font-size: 0.84rem;
-            color: var(--text-muted);
-        }
-        .footer-links {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 8px 18px;
-            margin-top: 14px;
-        }
-        .footer-links a:hover { color: var(--text-main); }
+        footer { border-top: 1px solid var(--l); padding: 36px 0 40px; text-align: center; font-size: 0.84rem; color: var(--t2); }
+        .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-top: 14px; }
+        .footer-links a:hover { color: var(--t); }
 
-        /* Floating Support Button & Mobile Sticky CTA */
         .wa-fab {
-            position: fixed;
-            right: 20px;
-            bottom: 20px;
-            z-index: 840;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            height: 44px;
-            padding: 0 16px;
-            border-radius: 999px;
-            background: #10b981;
-            color: #06281c;
-            font-weight: 800;
-            font-size: 0.84rem;
-            box-shadow: 0 10px 28px rgba(16, 185, 129, 0.35);
-            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            position: fixed; right: 20px; bottom: 20px; z-index: 840;
+            display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 15px;
+            border-radius: 99px; background: #10b981; color: #042217;
+            font-weight: 800; font-size: 0.82rem; box-shadow: 0 10px 26px rgba(16, 185, 129, 0.36);
+            transition: transform 0.18s ease;
         }
-        .wa-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(16, 185, 129, 0.48); }
+        .wa-fab:hover { transform: translateY(-2px); }
+        .mobile-sticky-bar { display: none; }
 
-        .mobile-sticky-bar {
-            display: none;
-        }
+        /* Reveal on Scroll */
+        .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+        .reveal.in { opacity: 1; transform: none; }
 
-        /* Responsive Breakpoints */
         @media (max-width: 1080px) {
             .nav-links { display: none; }
+            .hamb-btn { display: inline-flex; }
             .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-            .trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .deck-back { transform: none; }
+            .deck-layer { display: none; }
+            .rail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .rail-cell:nth-child(2) { border-right: none; }
+            .rail-cell:nth-child(-n+2) { border-bottom: 1px solid var(--l); }
+            .vit-grid { grid-template-columns: minmax(0, 1fr); }
+            .steps-hairline { grid-template-columns: minmax(0, 1fr); }
+            .step-cell { border-right: none; border-bottom: 1px solid var(--l); }
+            .step-cell:last-child { border-bottom: none; }
             .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .calc-grid { grid-template-columns: minmax(0, 1fr); }
         }
 
         @media (max-width: 768px) {
             .container { padding: 0 14px; }
-            .promo-strip { font-size: 0.72rem; padding: 6px 10px; gap: 6px; }
+            .promo-strip { font-size: 0.72rem; padding: 6px 10px; }
             .promo-strip-extra { display: none; }
-            .nav-inner { height: 56px; gap: 8px; }
-            .brand { font-size: 0.92rem; gap: 6px; }
-            .brand img { width: 26px; height: 26px; }
-            .nav-actions { gap: 5px; }
-            .nav-icon-btn, .nav-actions .emg-lang-icon-btn { height: 32px !important; }
-            .nav-icon-btn { width: 32px; }
-            .nav-actions .btn-sm { height: 32px; padding: 0 9px; font-size: 0.76rem; }
-            .hero { padding: 20px 0 32px; }
-            .hero h1 { font-size: 1.72rem; }
-            .hero-ctas .btn { flex: 1 1 auto; }
+            .cab-inner { height: 58px; gap: 6px; }
+            .brand { font-size: 0.90rem; gap: 6px; }
+            .brand img { width: 25px; height: 25px; }
+            .hero { padding: 20px 0 28px; }
+            .hero h1 { font-size: 1.92rem; }
+            .hero-ctas { flex-direction: column; align-items: stretch; }
+            .hero-ctas .cta-metal { justify-content: space-between; width: 100%; }
+            .hero-ctas .cta-glass { width: 100%; }
             .mk-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .mk-hud-card {
-                position: static;
-                width: 100%;
-                margin-top: 8px;
-            }
-            .grid-3, .grid-2, .trust-grid { grid-template-columns: minmax(0, 1fr); }
-            .sec { padding: 44px 0; }
-            .mobile-sticky-bar {
-                position: fixed;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                z-index: 860;
+            .mk-hud-card { position: static; width: 100%; margin-top: 8px; }
+            .vit-list {
                 display: flex;
-                align-items: center;
-                justify-content: space-between;
+                flex-direction: row;
+                overflow-x: auto;
                 gap: 8px;
+                padding-bottom: 6px;
+                border-top: none;
+                scroll-snap-type: x mandatory;
+            }
+            .vit-stage { min-height: 0; }
+            .vit-screen { min-height: 310px; padding: 14px; }
+            .vit-row {
+                flex: 0 0 215px;
+                border: 1px solid var(--l);
+                border-radius: 10px;
+                scroll-snap-align: start;
+                padding: 11px;
+            }
+            .vit-row.active { border-color: var(--cyan); box-shadow: none; padding-left: 11px; }
+            .grid-3, .grid-2, .rail-grid { grid-template-columns: minmax(0, 1fr); }
+            .rail-cell { border-right: none; border-bottom: 1px solid var(--l); }
+            .rail-cell:last-child { border-bottom: none; }
+            .sec { padding: 48px 0; }
+            .mobile-sticky-bar {
+                position: fixed; left: 0; right: 0; bottom: 0; z-index: 860;
+                display: flex; align-items: center; justify-content: space-between; gap: 8px;
                 padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
-                background: var(--nav-bg);
-                backdrop-filter: blur(14px);
-                border-top: 1px solid var(--border-strong);
-                box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+                background: var(--nav-bg); backdrop-filter: blur(14px);
+                border-top: 1px solid var(--l2);
             }
             .msb-info { min-width: 0; }
             .msb-info strong { display: block; font-size: 0.80rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .msb-info span { display: block; font-size: 0.70rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .msb-info span { display: block; font-size: 0.70rem; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .msb-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
-            .wa-fab {
-                bottom: 68px;
-                right: 10px;
-                width: 38px;
-                height: 38px;
-                padding: 0;
-                justify-content: center;
-            }
+            .wa-fab { bottom: 68px; right: 10px; width: 38px; height: 38px; padding: 0; justify-content: center; }
             .wa-fab span.wa-lbl { display: none; }
-            footer { padding-bottom: 112px; }
+            footer { padding-bottom: 114px; }
         }
 
-        @media (max-width: 430px) {
-            .container { padding: 0 10px; }
-            .nav-inner { gap: 6px; }
-            .brand { font-size: 0.85rem; gap: 5px; }
-            .brand img { width: 24px; height: 24px; }
+        @media (max-width: 440px) {
+            .container { padding: 0 8px; }
+            .cab-inner { gap: 4px; }
+            .brand { font-size: 0.78rem; gap: 5px; }
+            .brand img { width: 22px; height: 22px; }
             .brand .brand-pre { display: none; }
-            .nav-actions { gap: 4px; }
-            .nav-icon-btn, .nav-actions .emg-lang-icon-btn { height: 30px !important; }
-            .nav-icon-btn { width: 30px; }
-            .nav-actions .emg-lang-icon-btn { padding: 0 6px !important; font-size: 11px !important; }
-            .nav-actions .btn-sm { height: 30px; padding: 0 7px; font-size: 0.72rem; }
-            .btn-login-lbl-full, .btn-reg-lbl-full { display: none; }
-            .btn-login-lbl-short, .btn-reg-lbl-short { display: inline; }
-            .mk-nav-tabs { gap: 4px; padding: 7px 6px; }
-            .mk-tab {
-                flex-direction: column;
-                gap: 2px;
-                font-size: 0.65rem;
-                padding: 5px 2px;
-            }
+            .nav-actions { gap: 3px; }
+            .nav-icon-btn, .nav-actions .emg-lang-icon-btn, .nav-login-ghost, .nav-cta-white, .hamb-btn { height: 28px !important; }
+            .nav-icon-btn, .hamb-btn { width: 28px; }
+            .nav-actions .emg-lang-icon-btn { padding: 0 5px !important; font-size: 10.5px !important; min-width: 0 !important; }
+            .nav-login-ghost, .nav-cta-white { padding: 0 7px; font-size: 0.69rem; }
+            .btn-login-full, .btn-reg-full { display: none; }
+            .btn-login-short, .btn-reg-short { display: inline; }
+            .vit-screen { min-height: 310px; padding: 14px; }
+            .mk-tab { flex-direction: column; gap: 2px; font-size: 0.65rem; padding: 5px 2px; }
         }
-        @media (min-width: 431px) {
-            .btn-login-lbl-short, .btn-reg-lbl-short { display: none; }
+        @media (min-width: 441px) {
+            .btn-login-short, .btn-reg-short { display: none; }
         }
     </style>
 </head>
@@ -1208,18 +1049,17 @@
         <a href="/descargar_apk">Descargar App -></a>
     </div>
 
-    <header class="nav-wrap">
-        <div class="container nav-inner">
+    <header class="cab" id="mainHeader">
+        <div class="container cab-inner">
             <a href="/" class="brand" translate="no">
                 <img src="/static/logo.png?v=3" alt="El Minero Gris">
                 <span><span class="brand-pre">El </span>Minero <b>Gris</b></span>
             </a>
 
             <nav class="nav-links" aria-label="Navegación principal">
+                <a href="#modulos">Módulos</a>
                 <a href="#como-funciona">Cómo funciona</a>
-                <a href="#principiantes">Para principiantes</a>
                 <a href="#calculadora">Calculadora</a>
-                <a href="#funciones">Funciones</a>
                 <a href="/compatibilidad">Compatibilidad</a>
                 <a href="/guia">Guía</a>
                 <a href="#precios">Precios</a>
@@ -1238,536 +1078,465 @@
                         <option value="en" translate="no">English</option>
                     </select>
                 </div>
-                <a href="/login" class="btn btn-ghost btn-sm">
-                    <span class="btn-login-lbl-full">Iniciar sesión</span>
-                    <span class="btn-login-lbl-short">Acceso</span>
+                <a href="/login" class="nav-login-ghost">
+                    <span class="btn-login-full">Iniciar sesión</span>
+                    <span class="btn-login-short">Acceso</span>
                 </a>
-                <a href="/register" class="btn btn-primary btn-sm">
-                    <span class="btn-reg-lbl-full">Crear cuenta</span>
-                    <span class="btn-reg-lbl-short">Registro</span>
+                <a href="/register" class="nav-cta-white">
+                    <span class="btn-reg-full">Crear cuenta</span>
+                    <span class="btn-reg-short">Registro</span>
                 </a>
+                <button type="button" class="hamb-btn" aria-label="Abrir menú" onclick="toggleMobileDrawer(true)">
+                    <span></span><span></span>
+                </button>
             </div>
         </div>
     </header>
 
+    <!-- Mobile Fullscreen Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+        <div>
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+                <a href="/" class="brand" translate="no"><img src="/static/logo.png?v=3" alt=""><span>El Minero <b>Gris</b></span></a>
+                <button type="button" class="nav-icon-btn" onclick="toggleMobileDrawer(false)" aria-label="Cerrar menú">✕</button>
+            </div>
+            <div class="md-links">
+                <a href="#modulos" onclick="toggleMobileDrawer(false)">Módulos del Panel</a>
+                <a href="#como-funciona" onclick="toggleMobileDrawer(false)">Cómo Funciona</a>
+                <a href="#calculadora" onclick="toggleMobileDrawer(false)">Calculadora BTC</a>
+                <a href="/compatibilidad" onclick="toggleMobileDrawer(false)">Mineros Compatibles</a>
+                <a href="/guia" onclick="toggleMobileDrawer(false)">Guía de Instalación</a>
+                <a href="#precios" onclick="toggleMobileDrawer(false)">Planes y Precios</a>
+            </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <a href="/register" class="cta-metal" style="width:100%; justify-content:space-between;">
+                <span>Empezar Gratis (3 ASIC)</span>
+                <span class="cta-orb"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+            </a>
+            <a href="/descargar_apk" class="cta-glass" style="width:100%;">Descargar App Android</a>
+        </div>
+    </div>
+
     <main>
-        <!-- HERO + SHOWCASE -->
+        <!-- HERO + 3D STACKED INTERACTIVE DECK -->
         <section class="hero">
             <div class="container hero-grid">
                 <div class="hero-copy">
-                    <div class="hero-pill">
-                        <span class="dot-live"></span>
-                        <span>Telemetría ASIC 24/7 · Túnel Cifrado TLS · Sin Puertos</span>
-                    </div>
-                    <h1>Controla tu granja ASIC desde cualquier lugar <span class="hl">sin saber de redes</span></h1>
+                    <h1 class="disp">
+                        Controla tu granja ASIC desde cualquier lugar.
+                        <span class="hl">Sin saber de redes.</span>
+                    </h1>
                     <p class="hero-sub">
-                        Monitorea hashrate en tiempo real, temperatura por placa de hash, circuito Hydro, cortes térmicos y alertas a Telegram desde Android, Raspberry Pi o PC.
+                        Telemetría en vivo por placa de hash, cortes térmicos, watchdog automático 24/7 y túnel cifrado desde un Android reciclado, Raspberry Pi o PC. Gratis hasta 3 equipos.
                     </p>
                     <div class="hero-ctas">
-                        <a href="/register" class="btn btn-primary btn-md">
-                            <span>Crear Cuenta Gratis</span>
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+                        <a href="/register" class="cta-metal">
+                            <span>Empezar Gratis</span>
+                            <span class="cta-orb">
+                                <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                            </span>
                         </a>
-                        <a href="/descargar_apk" class="btn btn-emerald btn-md">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span>
-                            <span>Descargar App Android</span>
-                        </a>
-                        <a href="/guia" class="btn btn-ghost btn-md">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg></span>
-                            <span>Guía rápida</span>
+                        <a href="/descargar_apk" class="cta-glass">
+                            <span class="svg-ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>
+                            <span>App Android</span>
                         </a>
                     </div>
-                    <div class="hero-trust">
-                        <span class="hero-trust-item">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
-                            Gratis hasta 3 mineros
-                        </span>
-                        <span class="hero-trust-item">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
-                            Starlink, 4G y fibra
-                        </span>
-                        <span class="hero-trust-item">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
-                            Cero riesgo a tus billeteras
-                        </span>
+                    <div class="hero-compat">
+                        <span class="hero-compat-badge"><span class="dot-live"></span> Túnel TLS 1.3 · Cero puertos</span>
+                        <span class="hero-compat-badge" translate="no">Antminer · WhatsMiner · Avalon · Braiins</span>
                     </div>
                 </div>
 
-                <!-- Interactive Enterprise Dashboard Showcase -->
-                <div class="showcase-wrap" aria-label="Vista previa interactiva del panel">
-                    <div class="mk-topbar">
-                        <div class="mk-dots"><i style="background:#ef4444;"></i><i style="background:#f59e0b;"></i><i style="background:#10b981;"></i></div>
-                        <span class="mk-url" translate="no">panel.elminerogris.com/minero/192.168.1.9</span>
-                        <span class="mk-ws-badge"><span class="dot-live"></span> En vivo</span>
-                    </div>
-
-                    <div class="mk-nav-tabs" role="tablist">
-                        <button type="button" class="mk-tab active" role="tab" onclick="cambiarSlideShowcase(0)">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>
-                            <span>Telemetría</span>
-                        </button>
-                        <button type="button" class="mk-tab" role="tab" onclick="cambiarSlideShowcase(1)">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"></rect><rect x="3" y="14" width="18" height="7" rx="2"></rect></svg></span>
-                            <span>Flota</span>
-                        </button>
-                        <button type="button" class="mk-tab" role="tab" onclick="cambiarSlideShowcase(2)">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line><circle cx="9" cy="7" r="2"></circle><circle cx="15" cy="12" r="2"></circle></svg></span>
-                            <span>Control</span>
-                        </button>
-                        <button type="button" class="mk-tab" role="tab" onclick="cambiarSlideShowcase(3)">
-                            <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M18 8.5c0-3.3-2.7-5.5-6-5.5S6 5.2 6 8.5c0 5.5-2.5 8-2.5 8h17S18 14 18 8.5z"></path><path d="M10 19.5h4"></path></svg></span>
-                            <span>Telegram</span>
-                        </button>
-                    </div>
-
-                    <div class="mk-slides">
-                        <!-- SLIDE 0: AUTHENTIC MULTI-LAYER TELEMETRY CHART -->
-                        <div class="mk-slide active" id="mkSlide0">
-                            <div class="mk-tel-head">
-                                <div class="mk-tel-title">
-                                    <span translate="no">Antminer S19 Pro Hyd.</span>
-                                    <span class="mk-pill-status"><span class="dot-live"></span> En línea</span>
-                                    <span class="mk-pill-hydro">Modo Hydro</span>
-                                </div>
-                                <span class="mk-pill-gps" id="mkGpsPill">Santa Cruz · <b style="color:var(--cyan);">27°C</b> (31°C)</span>
+                <!-- 3D Layered Product Deck -->
+                <div class="deck-stage" id="deckStage">
+                    <div class="deck-back">
+                        <div class="deck-layer l2"></div>
+                        <div class="deck-layer l1"></div>
+                        <div class="showcase-wrap" aria-label="Vista previa interactiva del panel">
+                            <div class="mk-topbar">
+                                <div class="mk-dots"><i style="background:#ef4444;"></i><i style="background:#f59e0b;"></i><i style="background:#10b981;"></i></div>
+                                <span class="mk-url" translate="no">panel.elminerogris.com/minero/192.168.1.9</span>
+                                <span class="mk-ws-badge"><span class="dot-live"></span> En vivo</span>
                             </div>
 
-                            <div class="mk-tel-stats">
-                                <span>Prom: <b style="color:var(--cyan);" id="mkStatProm">186.8 TH/s</b></span>
-                                <span>Chips/Salida: <b style="color:var(--amber);">64° / 51°C</b></span>
-                                <span>ΔT Agua: <b style="color:var(--orange);">+10°C</b></span>
-                                <span>Estabilidad: <b style="color:var(--green);">100%</b></span>
+                            <div class="mk-nav-tabs" role="tablist">
+                                <button type="button" class="mk-tab active" role="tab" onclick="cambiarSlideShowcase(0, true)">
+                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>
+                                    <span>Telemetría</span>
+                                </button>
+                                <button type="button" class="mk-tab" role="tab" onclick="cambiarSlideShowcase(1, true)">
+                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"></rect><rect x="3" y="14" width="18" height="7" rx="2"></rect></svg></span>
+                                    <span>Flota</span>
+                                </button>
+                                <button type="button" class="mk-tab" role="tab" onclick="cambiarSlideShowcase(2, true)">
+                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line><circle cx="9" cy="7" r="2"></circle><circle cx="15" cy="12" r="2"></circle></svg></span>
+                                    <span>Control</span>
+                                </button>
+                                <button type="button" class="mk-tab" role="tab" onclick="cambiarSlideShowcase(3, true)">
+                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M18 8.5c0-3.3-2.7-5.5-6-5.5S6 5.2 6 8.5c0 5.5-2.5 8-2.5 8h17S18 14 18 8.5z"></path><path d="M10 19.5h4"></path></svg></span>
+                                    <span>Telegram</span>
+                                </button>
                             </div>
 
-                            <div class="mk-tel-controls">
-                                <div class="mk-series-pills">
-                                    <button type="button" class="mk-sp" data-series="hr" onclick="toggleSerieShowcase(this)"><i style="background:#3366ff;"></i>Hashrate</button>
-                                    <button type="button" class="mk-sp" data-series="tmax" onclick="toggleSerieShowcase(this)"><i style="background:#ffb300;"></i>Temp Máx</button>
-                                    <button type="button" class="mk-sp" data-series="tmin" onclick="toggleSerieShowcase(this)"><i style="background:#fb923c;"></i>Agua Salida</button>
-                                    <button type="button" class="mk-sp" data-series="tamb" onclick="toggleSerieShowcase(this)"><i style="background:#00e676;"></i>Agua Ent.</button>
-                                    <button type="button" class="mk-sp" data-series="clima" onclick="toggleSerieShowcase(this)"><i style="background:#38bdf8;"></i>Clima</button>
-                                    <button type="button" class="mk-sp" data-series="sens" onclick="toggleSerieShowcase(this)"><i style="background:#c084fc;"></i>Sensación</button>
-                                    <button type="button" class="mk-sp" data-series="err" onclick="toggleSerieShowcase(this)"><i style="background:#ff5252;"></i>Err HW</button>
-                                </div>
-                                <div class="mk-tf-group">
-                                    <button type="button" class="mk-tf" onclick="setTfShowcase(this, '1h')">1h</button>
-                                    <button type="button" class="mk-tf" onclick="setTfShowcase(this, '6h')">6h</button>
-                                    <button type="button" class="mk-tf active" onclick="setTfShowcase(this, '24h')">24h</button>
-                                    <button type="button" class="mk-tf" onclick="setTfShowcase(this, '7d')">7d</button>
-                                    <button type="button" class="mk-tf" onclick="setTfShowcase(this, '30d')">30d</button>
-                                </div>
-                            </div>
-
-                            <div class="mk-chart-canvas" id="mkChartBox" onmousemove="scrubChartShowcase(event)" onclick="scrubChartShowcase(event)">
-                                <svg class="mk-chart-svg" viewBox="0 0 640 235" preserveAspectRatio="xMidYMid meet">
-                                    <defs>
-                                        <linearGradient id="hrAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stop-color="#3366ff" stop-opacity="0.34" />
-                                            <stop offset="85%" stop-color="#3366ff" stop-opacity="0.02" />
-                                        </linearGradient>
-                                        <linearGradient id="tempBandGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stop-color="#ffb300" stop-opacity="0.14" />
-                                            <stop offset="100%" stop-color="#fb923c" stop-opacity="0.04" />
-                                        </linearGradient>
-                                    </defs>
-
-                                    <!-- Horizontal Grid Lines -->
-                                    <g stroke="rgba(148,163,184,0.12)" stroke-width="1">
-                                        <line x1="36" y1="18" x2="604" y2="18" />
-                                        <line x1="36" y1="58" x2="604" y2="58" />
-                                        <line x1="36" y1="98" x2="604" y2="98" />
-                                        <line x1="36" y1="138" x2="604" y2="138" />
-                                        <line x1="36" y1="178" x2="604" y2="178" />
-                                        <line x1="36" y1="212" x2="604" y2="212" />
-                                    </g>
-
-                                    <!-- Left Y Axis (TH/s) & Right Y Axis (°C) -->
-                                    <g font-family="ui-monospace, monospace" font-size="9.5" fill="#60a5fa">
-                                        <text x="6" y="21">217</text>
-                                        <text x="6" y="61">173</text>
-                                        <text x="6" y="101">130</text>
-                                        <text x="6" y="141">87</text>
-                                        <text x="6" y="181">43</text>
-                                        <text x="14" y="215">0</text>
-                                    </g>
-                                    <g font-family="ui-monospace, monospace" font-size="9.5" fill="#fbbf24" text-anchor="end">
-                                        <text x="634" y="21">100°</text>
-                                        <text x="634" y="61">80°</text>
-                                        <text x="634" y="101">60°</text>
-                                        <text x="634" y="141">40°</text>
-                                        <text x="634" y="181">20°</text>
-                                        <text x="634" y="215">0°</text>
-                                    </g>
-
-                                    <!-- Prom Hashrate Dashed Reference Line & Safety Hydro Limit -->
-                                    <line x1="36" y1="45" x2="604" y2="45" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
-                                    <text x="44" y="40" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#7dd3fc">Prom 186.8 TH/s</text>
-
-                                    <line x1="36" y1="77" x2="604" y2="77" stroke="#ff5252" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.82" />
-                                    <text x="598" y="72" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#fca5a5">Límite Hydro 70°C</text>
-
-                                    <!-- Error HW Histogram Bars along bottom -->
-                                    <g id="layer-err" fill="#ff5252" opacity="0.58">
-                                        <rect x="44" y="198" width="3" height="14" /><rect x="54" y="188" width="3" height="24" />
-                                        <rect x="68" y="203" width="3" height="9" /><rect x="82" y="195" width="3" height="17" />
-                                        <rect x="96" y="191" width="3" height="21" /><rect x="114" y="200" width="3" height="12" />
-                                        <rect x="132" y="182" width="3" height="30" /><rect x="148" y="202" width="3" height="10" />
-                                        <rect x="166" y="193" width="3" height="19" /><rect x="184" y="197" width="3" height="15" />
-                                        <rect x="206" y="186" width="3" height="26" /><rect x="224" y="201" width="3" height="11" />
-                                        <rect x="242" y="194" width="3" height="18" /><rect x="262" y="189" width="3" height="23" />
-                                        <rect x="284" y="199" width="3" height="13" /><rect x="304" y="192" width="3" height="20" />
-                                        <rect x="328" y="184" width="3" height="28" /><rect x="348" y="201" width="3" height="11" />
-                                        <rect x="368" y="176" width="3" height="36" /><rect x="388" y="196" width="3" height="16" />
-                                        <rect x="408" y="190" width="3" height="22" /><rect x="428" y="202" width="3" height="10" />
-                                        <rect x="450" y="193" width="3" height="19" /><rect x="474" y="187" width="3" height="25" />
-                                        <rect x="498" y="198" width="3" height="14" /><rect x="520" y="192" width="3" height="20" />
-                                        <rect x="546" y="185" width="3" height="27" /><rect x="572" y="200" width="3" height="12" />
-                                        <rect x="594" y="194" width="3" height="18" />
-                                    </g>
-
-                                    <!-- Sensación Térmica (#c084fc) & Clima Exterior (#38bdf8) -->
-                                    <g id="layer-clima">
-                                        <path d="M 36,166 C 95,168 150,171 215,167 C 280,162 340,151 415,148 C 480,145 540,153 604,160" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" />
-                                    </g>
-                                    <g id="layer-sens">
-                                        <path d="M 36,162 C 95,164 150,167 215,161 C 280,153 340,139 415,137 C 480,135 540,145 604,154" fill="none" stroke="#c084fc" stroke-width="1.7" stroke-linecap="round" />
-                                    </g>
-
-                                    <!-- Agua Entrada (#00e676) -->
-                                    <g id="layer-tamb">
-                                        <path d="M 36,133 L 115,133 L 190,135 L 265,132 L 340,130 L 420,127 L 500,129 L 604,132" fill="none" stroke="#00e676" stroke-width="1.8" stroke-linecap="round" />
-                                    </g>
-
-                                    <!-- Thermal Band + Temp Máx (#ffb300) & Agua Salida (#fb923c) -->
-                                    <g id="layer-tmin">
-                                        <path d="M 36,89 L 110,90 L 185,91 L 260,88 L 340,86 L 420,83 L 500,85 L 604,89 L 604,111 L 500,108 L 420,106 L 340,109 L 260,111 L 185,113 L 110,112 L 36,111 Z" fill="url(#tempBandGrad)" />
-                                        <path d="M 36,111 L 110,112 L 185,113 L 260,111 L 340,109 L 420,106 L 500,108 L 604,111" fill="none" stroke="#fb923c" stroke-width="1.7" stroke-linecap="round" />
-                                    </g>
-                                    <g id="layer-tmax">
-                                        <path d="M 36,89 L 110,90 L 185,91 L 260,88 L 340,86 L 420,83 L 500,85 L 604,89" fill="none" stroke="#ffb300" stroke-width="2" stroke-linecap="round" />
-                                    </g>
-
-                                    <!-- Hashrate Real Curve (#3366ff) with micro-jitter -->
-                                    <g id="layer-hr">
-                                        <path d="M 36,46 L 52,44 L 68,49 L 86,42 L 104,47 L 122,58 L 138,44 L 158,46 L 176,41 L 194,48 L 214,43 L 232,53 L 250,42 L 270,46 L 288,43 L 308,49 L 328,42 L 348,45 L 368,62 L 386,43 L 408,41 L 428,45 L 448,42 L 468,47 L 488,43 L 510,51 L 530,43 L 552,46 L 574,42 L 604,45 L 604,212 L 36,212 Z" fill="url(#hrAreaGrad)" />
-                                        <path d="M 36,46 L 52,44 L 68,49 L 86,42 L 104,47 L 122,58 L 138,44 L 158,46 L 176,41 L 194,48 L 214,43 L 232,53 L 250,42 L 270,46 L 288,43 L 308,49 L 328,42 L 348,45 L 368,62 L 386,43 L 408,41 L 428,45 L 448,42 L 468,47 L 488,43 L 510,51 L 530,43 L 552,46 L 574,42 L 604,45" fill="none" stroke="#3366ff" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
-                                    </g>
-
-                                    <!-- Interactive Vertical Crosshair & Highlight Dots -->
-                                    <line id="mkCrossLine" x1="408" y1="18" x2="408" y2="212" stroke="rgba(255,255,255,0.45)" stroke-width="1" stroke-dasharray="3 3" />
-                                    <circle id="mkDotHr" cx="408" cy="41" r="4" fill="#3366ff" stroke="#ffffff" stroke-width="1.5" />
-                                    <circle id="mkDotTmax" cx="408" cy="83" r="3.5" fill="#ffb300" stroke="#0b1120" stroke-width="1.2" />
-                                    <circle id="mkDotTmin" cx="408" cy="106" r="3.5" fill="#fb923c" stroke="#0b1120" stroke-width="1.2" />
-                                    <circle id="mkDotTamb" cx="408" cy="127" r="3.5" fill="#00e676" stroke="#0b1120" stroke-width="1.2" />
-
-                                    <!-- Bottom X Axis Timestamps -->
-                                    <g id="mkXLabels" font-family="ui-monospace, monospace" font-size="9.5" fill="#64748b">
-                                        <text x="36" y="229">21:30</text>
-                                        <text x="165" y="229">03:30</text>
-                                        <text x="295" y="229">09:30</text>
-                                        <text x="425" y="229">15:30</text>
-                                        <text x="572" y="229">21:30</text>
-                                    </g>
-                                </svg>
-
-                                <!-- Authentic HUD Inspector Tooltip -->
-                                <div class="mk-hud-card" id="mkHudCard">
-                                    <div class="mk-hud-top">
-                                        <span id="hudHora">14:30</span>
-                                        <span style="color:#94a3b8;" id="hudDt">ΔT +13°C</span>
+                            <div class="mk-slides">
+                                <!-- SLIDE 0: AUTHENTIC MULTI-LAYER TELEMETRY -->
+                                <div class="mk-slide active" id="mkSlide0">
+                                    <div class="mk-tel-head">
+                                        <div class="mk-tel-title">
+                                            <span translate="no">Antminer S19 Pro Hyd.</span>
+                                            <span class="mk-pill-status"><span class="dot-live"></span> En línea</span>
+                                            <span class="mk-pill-hydro">Modo Hydro</span>
+                                        </div>
+                                        <span class="mk-pill-gps">Santa Cruz · <b style="color:var(--cyan);">27°C</b> (31°C)</span>
                                     </div>
-                                    <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#3366ff;"></i>Hashrate</span><b id="hudHr" style="color:#60a5fa;">188.4 TH/s</b></div>
-                                    <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#ffb300;"></i>Temp Máx</span><b id="hudTmax" style="color:#ffb300;">64°C</b></div>
-                                    <div class="mk-hud-boards" id="hudBoards">
-                                        Placa 0: 63°C | Salida: 51°C<br>
-                                        Placa 1: 64°C | Salida: 52°C<br>
-                                        Placa 2: 64°C | Salida: 51°C
+                                    <div class="mk-tel-stats">
+                                        <span>Prom: <b style="color:var(--cyan);" id="mkStatProm">186.8 TH/s</b></span>
+                                        <span>Chips/Salida: <b style="color:var(--amber);">64° / 51°C</b></span>
+                                        <span>ΔT Agua: <b style="color:var(--orange);">+10°C</b></span>
+                                        <span>Estabilidad: <b style="color:var(--green);">100%</b></span>
                                     </div>
-                                    <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#fb923c;"></i>Agua Salida</span><b id="hudSal">51°C</b></div>
-                                    <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#00e676;"></i>Agua Entrada</span><b id="hudEnt">41°C</b></div>
-                                    <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#ff5252;"></i>Errores HW</span><b id="hudErr">0 (0.00/s)</b></div>
+                                    <div class="mk-tel-controls">
+                                        <div class="mk-series-pills">
+                                            <button type="button" class="mk-sp" data-series="hr" onclick="toggleSerieShowcase(this)"><i style="background:#3366ff;"></i>Hashrate</button>
+                                            <button type="button" class="mk-sp" data-series="tmax" onclick="toggleSerieShowcase(this)"><i style="background:#ffb300;"></i>Temp Máx</button>
+                                            <button type="button" class="mk-sp" data-series="tmin" onclick="toggleSerieShowcase(this)"><i style="background:#fb923c;"></i>Agua Salida</button>
+                                            <button type="button" class="mk-sp" data-series="tamb" onclick="toggleSerieShowcase(this)"><i style="background:#00e676;"></i>Agua Ent.</button>
+                                            <button type="button" class="mk-sp" data-series="clima" onclick="toggleSerieShowcase(this)"><i style="background:#38bdf8;"></i>Clima</button>
+                                            <button type="button" class="mk-sp" data-series="sens" onclick="toggleSerieShowcase(this)"><i style="background:#c084fc;"></i>Sensación</button>
+                                            <button type="button" class="mk-sp" data-series="err" onclick="toggleSerieShowcase(this)"><i style="background:#ff5252;"></i>Err HW</button>
+                                        </div>
+                                        <div class="mk-tf-group">
+                                            <button type="button" class="mk-tf" onclick="setTfShowcase(this, '1h')">1h</button>
+                                            <button type="button" class="mk-tf" onclick="setTfShowcase(this, '6h')">6h</button>
+                                            <button type="button" class="mk-tf active" onclick="setTfShowcase(this, '24h')">24h</button>
+                                            <button type="button" class="mk-tf" onclick="setTfShowcase(this, '7d')">7d</button>
+                                            <button type="button" class="mk-tf" onclick="setTfShowcase(this, '30d')">30d</button>
+                                        </div>
+                                    </div>
+                                    <div class="mk-chart-canvas" id="mkChartBox" onmousemove="scrubChartShowcase(event)" onclick="scrubChartShowcase(event)">
+                                        <svg class="mk-chart-svg" viewBox="0 0 640 232" preserveAspectRatio="xMidYMid meet">
+                                            <defs>
+                                                <linearGradient id="hrAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="0%" stop-color="#3366ff" stop-opacity="0.34" />
+                                                    <stop offset="85%" stop-color="#3366ff" stop-opacity="0.02" />
+                                                </linearGradient>
+                                                <linearGradient id="tempBandGrad" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="0%" stop-color="#ffb300" stop-opacity="0.14" />
+                                                    <stop offset="100%" stop-color="#fb923c" stop-opacity="0.04" />
+                                                </linearGradient>
+                                            </defs>
+                                            <g stroke="rgba(148,163,184,0.12)" stroke-width="1">
+                                                <line x1="36" y1="18" x2="604" y2="18" /><line x1="36" y1="58" x2="604" y2="58" />
+                                                <line x1="36" y1="98" x2="604" y2="98" /><line x1="36" y1="138" x2="604" y2="138" />
+                                                <line x1="36" y1="178" x2="604" y2="178" /><line x1="36" y1="210" x2="604" y2="210" />
+                                            </g>
+                                            <g font-family="ui-monospace, monospace" font-size="9.5" fill="#60a5fa">
+                                                <text x="6" y="21">217</text><text x="6" y="61">173</text><text x="6" y="101">130</text>
+                                                <text x="6" y="141">87</text><text x="6" y="181">43</text><text x="14" y="213">0</text>
+                                            </g>
+                                            <g font-family="ui-monospace, monospace" font-size="9.5" fill="#fbbf24" text-anchor="end">
+                                                <text x="634" y="21">100°</text><text x="634" y="61">80°</text><text x="634" y="101">60°</text>
+                                                <text x="634" y="141">40°</text><text x="634" y="181">20°</text><text x="634" y="213">0°</text>
+                                            </g>
+                                            <line x1="36" y1="45" x2="604" y2="45" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
+                                            <text x="44" y="40" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#7dd3fc">Prom 186.8 TH/s</text>
+                                            <line x1="36" y1="77" x2="604" y2="77" stroke="#ff5252" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.82" />
+                                            <text x="598" y="72" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#fca5a5">Límite Hydro 70°C</text>
+                                            <g id="layer-err" fill="#ff5252" opacity="0.58">
+                                                <rect x="44" y="196" width="3" height="14" /><rect x="54" y="186" width="3" height="24" />
+                                                <rect x="82" y="193" width="3" height="17" /><rect x="114" y="198" width="3" height="12" />
+                                                <rect x="132" y="180" width="3" height="30" /><rect x="166" y="191" width="3" height="19" />
+                                                <rect x="206" y="184" width="3" height="26" /><rect x="242" y="192" width="3" height="18" />
+                                                <rect x="284" y="197" width="3" height="13" /><rect x="328" y="182" width="3" height="28" />
+                                                <rect x="368" y="174" width="3" height="36" /><rect x="408" y="188" width="3" height="22" />
+                                                <rect x="450" y="191" width="3" height="19" /><rect x="474" y="185" width="3" height="25" />
+                                                <rect x="520" y="190" width="3" height="20" /><rect x="546" y="183" width="3" height="27" />
+                                                <rect x="594" y="192" width="3" height="18" />
+                                            </g>
+                                            <g id="layer-clima"><path d="M 36,166 C 95,168 150,171 215,167 C 280,162 340,151 415,148 C 480,145 540,153 604,160" fill="none" stroke="#38bdf8" stroke-width="1.7" /></g>
+                                            <g id="layer-sens"><path d="M 36,162 C 95,164 150,167 215,161 C 280,153 340,139 415,137 C 480,135 540,145 604,154" fill="none" stroke="#c084fc" stroke-width="1.7" /></g>
+                                            <g id="layer-tamb"><path d="M 36,133 L 115,133 L 190,135 L 265,132 L 340,130 L 420,127 L 500,129 L 604,132" fill="none" stroke="#00e676" stroke-width="1.8" /></g>
+                                            <g id="layer-tmin">
+                                                <path d="M 36,89 L 110,90 L 185,91 L 260,88 L 340,86 L 420,83 L 500,85 L 604,89 L 604,111 L 500,108 L 420,106 L 340,109 L 260,111 L 185,113 L 110,112 L 36,111 Z" fill="url(#tempBandGrad)" />
+                                                <path d="M 36,111 L 110,112 L 185,113 L 260,111 L 340,109 L 420,106 L 500,108 L 604,111" fill="none" stroke="#fb923c" stroke-width="1.7" />
+                                            </g>
+                                            <g id="layer-tmax"><path d="M 36,89 L 110,90 L 185,91 L 260,88 L 340,86 L 420,83 L 500,85 L 604,89" fill="none" stroke="#ffb300" stroke-width="2" /></g>
+                                            <g id="layer-hr">
+                                                <path d="M 36,46 L 52,44 L 68,49 L 86,42 L 104,47 L 122,58 L 138,44 L 158,46 L 176,41 L 194,48 L 214,43 L 232,53 L 250,42 L 270,46 L 288,43 L 308,49 L 328,42 L 348,45 L 368,62 L 386,43 L 408,41 L 428,45 L 448,42 L 468,47 L 488,43 L 510,51 L 530,43 L 552,46 L 574,42 L 604,45 L 604,210 L 36,210 Z" fill="url(#hrAreaGrad)" />
+                                                <path d="M 36,46 L 52,44 L 68,49 L 86,42 L 104,47 L 122,58 L 138,44 L 158,46 L 176,41 L 194,48 L 214,43 L 232,53 L 250,42 L 270,46 L 288,43 L 308,49 L 328,42 L 348,45 L 368,62 L 386,43 L 408,41 L 428,45 L 448,42 L 468,47 L 488,43 L 510,51 L 530,43 L 552,46 L 574,42 L 604,45" fill="none" stroke="#3366ff" stroke-width="2.1" stroke-linejoin="round" />
+                                            </g>
+                                            <line id="mkCrossLine" x1="408" y1="18" x2="408" y2="210" stroke="rgba(255,255,255,0.45)" stroke-width="1" stroke-dasharray="3 3" />
+                                            <circle id="mkDotHr" cx="408" cy="41" r="4" fill="#3366ff" stroke="#ffffff" stroke-width="1.5" />
+                                            <circle id="mkDotTmax" cx="408" cy="83" r="3.5" fill="#ffb300" stroke="#0b1120" stroke-width="1.2" />
+                                            <circle id="mkDotTmin" cx="408" cy="106" r="3.5" fill="#fb923c" stroke="#0b1120" stroke-width="1.2" />
+                                            <circle id="mkDotTamb" cx="408" cy="127" r="3.5" fill="#00e676" stroke="#0b1120" stroke-width="1.2" />
+                                            <g id="mkXLabels" font-family="ui-monospace, monospace" font-size="9.5" fill="#64748b">
+                                                <text x="36" y="226">21:30</text><text x="165" y="226">03:30</text><text x="295" y="226">09:30</text>
+                                                <text x="425" y="226">15:30</text><text x="572" y="226">21:30</text>
+                                            </g>
+                                        </svg>
+                                        <div class="mk-hud-card" id="mkHudCard">
+                                            <div class="mk-hud-top"><span id="hudHora">14:30</span><span style="color:#94a3b8;">ΔT +13°C</span></div>
+                                            <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#3366ff;"></i>Hashrate</span><b id="hudHr" style="color:#60a5fa;">188.4 TH/s</b></div>
+                                            <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#ffb300;"></i>Temp Máx</span><b id="hudTmax" style="color:#ffb300;">64°C</b></div>
+                                            <div class="mk-hud-boards" id="hudBoards">Placa 0: 63°C | Salida: 51°C<br>Placa 1: 64°C | Salida: 52°C<br>Placa 2: 64°C | Salida: 51°C</div>
+                                            <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#fb923c;"></i>Agua Salida</span><b id="hudSal">51°C</b></div>
+                                            <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#00e676;"></i>Agua Entrada</span><b id="hudEnt">41°C</b></div>
+                                            <div class="mk-hud-row"><span><i class="mk-hud-dot" style="background:#ff5252;"></i>Errores HW</span><b id="hudErr">0 (0.00/s)</b></div>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
 
-                        <!-- SLIDE 1: FLOTA EN VIVO -->
-                        <div class="mk-slide" id="mkSlide1">
-                            <div class="mk-tel-head">
-                                <div class="mk-tel-title">
-                                    <span>Granja 005 · Sede Central</span>
-                                    <span class="mk-pill-status"><span class="dot-live"></span> 4 / 4 Online</span>
+                                <!-- SLIDE 1: FLOTA EN VIVO -->
+                                <div class="mk-slide" id="mkSlide1">
+                                    <div class="mk-tel-head">
+                                        <div class="mk-tel-title">
+                                            <span>Granja 005 · Sede Central</span>
+                                            <span class="mk-pill-status"><span class="dot-live"></span> 4 / 4 Online</span>
+                                        </div>
+                                        <span class="mk-pill-gps">Agente Android · Túnel Activo</span>
+                                    </div>
+                                    <div class="mk-kpi-row">
+                                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">Hashrate Total</div><div class="mk-kpi-val" style="color:var(--blue);" translate="no">750.9 TH/s</div></div>
+                                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">Consumo</div><div class="mk-kpi-val" style="color:var(--cyan);" translate="no">22.15 kW</div></div>
+                                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">Temp Máx</div><div class="mk-kpi-val" style="color:var(--green);" translate="no">64°C</div></div>
+                                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">Neto / Día</div><div class="mk-kpi-val" style="color:var(--green);" translate="no">$15.69</div></div>
+                                    </div>
+                                    <div class="mk-miner-list">
+                                        <div class="mk-miner-row"><div><strong translate="no">114 · Antminer S19 Pro Hyd.</strong><div style="font-size:0.84em;color:var(--t2);" translate="no">192.168.1.17 · ViaBTC</div></div><div class="mk-miner-metrics"><span style="color:var(--cyan);">191.7 TH</span><span style="color:var(--green);">63°C</span><span style="color:var(--green);">+$4.01</span></div></div>
+                                        <div class="mk-miner-row"><div><strong translate="no">113 · Antminer S19 Pro Hyd.</strong><div style="font-size:0.84em;color:var(--t2);" translate="no">192.168.1.9 · ViaBTC</div></div><div class="mk-miner-metrics"><span style="color:var(--cyan);">187.5 TH</span><span style="color:var(--green);">64°C</span><span style="color:var(--green);">+$3.92</span></div></div>
+                                        <div class="mk-miner-row"><div><strong translate="no">111 · Antminer S19 Pro Hyd.</strong><div style="font-size:0.84em;color:var(--t2);" translate="no">192.168.1.15 · ViaBTC</div></div><div class="mk-miner-metrics"><span style="color:var(--cyan);">186.6 TH</span><span style="color:var(--green);">64°C</span><span style="color:var(--green);">+$3.90</span></div></div>
+                                        <div class="mk-miner-row"><div><strong translate="no">112 · Antminer S19 Pro Hyd.</strong><div style="font-size:0.84em;color:var(--t2);" translate="no">192.168.1.16 · ViaBTC</div></div><div class="mk-miner-metrics"><span style="color:var(--cyan);">185.1 TH</span><span style="color:var(--amber);">67°C</span><span style="color:var(--green);">+$3.86</span></div></div>
+                                    </div>
                                 </div>
-                                <span class="mk-pill-gps">Agente Android · Túnel Activo</span>
-                            </div>
-                            <div class="mk-kpi-row">
-                                <div class="mk-kpi-box">
-                                    <div class="mk-kpi-lbl">Hashrate Total</div>
-                                    <div class="mk-kpi-val" style="color:var(--blue);" translate="no">750.9 TH/s</div>
-                                </div>
-                                <div class="mk-kpi-box">
-                                    <div class="mk-kpi-lbl">Consumo</div>
-                                    <div class="mk-kpi-val" style="color:var(--cyan);" translate="no">22.15 kW</div>
-                                </div>
-                                <div class="mk-kpi-box">
-                                    <div class="mk-kpi-lbl">Temp Máx</div>
-                                    <div class="mk-kpi-val" style="color:var(--green);" translate="no">64°C</div>
-                                </div>
-                                <div class="mk-kpi-box">
-                                    <div class="mk-kpi-lbl">Neto / Día</div>
-                                    <div class="mk-kpi-val" style="color:var(--green);" translate="no">$15.69</div>
-                                </div>
-                            </div>
-                            <div class="mk-miner-list">
-                                <div class="mk-miner-row">
-                                    <div><strong translate="no">114 · Antminer S19 Pro Hyd.</strong><div style="font-size:0.84em;color:var(--text-muted);" translate="no">192.168.1.17 · ViaBTC</div></div>
-                                    <div class="mk-miner-metrics"><span style="color:var(--cyan);">191.7 TH</span><span style="color:var(--green);">63°C</span><span style="color:var(--green);">+$4.01</span></div>
-                                </div>
-                                <div class="mk-miner-row">
-                                    <div><strong translate="no">113 · Antminer S19 Pro Hyd.</strong><div style="font-size:0.84em;color:var(--text-muted);" translate="no">192.168.1.9 · ViaBTC</div></div>
-                                    <div class="mk-miner-metrics"><span style="color:var(--cyan);">187.5 TH</span><span style="color:var(--green);">64°C</span><span style="color:var(--green);">+$3.92</span></div>
-                                </div>
-                                <div class="mk-miner-row">
-                                    <div><strong translate="no">111 · Antminer S19 Pro Hyd.</strong><div style="font-size:0.84em;color:var(--text-muted);" translate="no">192.168.1.15 · ViaBTC</div></div>
-                                    <div class="mk-miner-metrics"><span style="color:var(--cyan);">186.6 TH</span><span style="color:var(--green);">64°C</span><span style="color:var(--green);">+$3.90</span></div>
-                                </div>
-                                <div class="mk-miner-row">
-                                    <div><strong translate="no">112 · Antminer S19 Pro Hyd.</strong><div style="font-size:0.84em;color:var(--text-muted);" translate="no">192.168.1.16 · ViaBTC</div></div>
-                                    <div class="mk-miner-metrics"><span style="color:var(--cyan);">185.1 TH</span><span style="color:var(--amber);">67°C</span><span style="color:var(--green);">+$3.86</span></div>
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- SLIDE 2: CONTROL REMOTO REAL (SIN EMOJIS Y SIN PERFIL ECO) -->
-                        <div class="mk-slide" id="mkSlide2">
-                            <div class="mk-ctrl-head">
-                                <div><strong translate="no">113 · Antminer S19 Pro Hyd.</strong> <span style="color:var(--text-muted); font-family:monospace;" translate="no">(192.168.1.9)</span></div>
-                                <span class="mk-pill-status">WebSocket Directo</span>
-                            </div>
-                            <div class="mk-ctrl-grid">
-                                <button type="button" class="mk-ctrl-btn active" onclick="seleccionarAccionMock(this)">
-                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></span>
-                                    <span>Normal</span>
-                                </button>
-                                <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)">
-                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></span>
-                                    <span>Reposo</span>
-                                </button>
-                                <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)">
-                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.2 1.4 1.3 2.4h5c.1-1 .6-1.8 1.3-2.4A6 6 0 0 0 12 3z"></path></svg></span>
-                                    <span>LED Locator</span>
-                                </button>
-                                <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)">
-                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
-                                    <span>Reiniciar</span>
-                                </button>
-                                <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)">
-                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"></path></svg></span>
-                                    <span>Pools</span>
-                                </button>
-                                <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)">
-                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></span>
-                                    <span>Web Local</span>
-                                </button>
-                            </div>
-                            <div class="mk-wd-box">
-                                <div style="display:flex; align-items:center; gap:7px; color:var(--green); font-weight:700; margin-bottom:4px;">
-                                    <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
-                                    <span>Watchdog y Corte Térmico 24/7 Activos</span>
+                                <!-- SLIDE 2: CONTROL REMOTO REAL -->
+                                <div class="mk-slide" id="mkSlide2">
+                                    <div class="mk-ctrl-head">
+                                        <div><strong translate="no">113 · Antminer S19 Pro Hyd.</strong> <span style="color:var(--t2); font-family:monospace;" translate="no">(192.168.1.9)</span></div>
+                                        <span class="mk-pill-status">WebSocket Directo</span>
+                                    </div>
+                                    <div class="mk-ctrl-grid">
+                                        <button type="button" class="mk-ctrl-btn active" onclick="seleccionarAccionMock(this)"><span class="svg-ico"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></span><span>Normal</span></button>
+                                        <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)"><span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></span><span>Reposo</span></button>
+                                        <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)"><span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.2 1.4 1.3 2.4h5c.1-1 .6-1.8 1.3-2.4A6 6 0 0 0 12 3z"></path></svg></span><span>LED Locator</span></button>
+                                        <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)"><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span><span>Reiniciar</span></button>
+                                        <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)"><span class="svg-ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path></svg></span><span>Pools</span></button>
+                                        <button type="button" class="mk-ctrl-btn" onclick="seleccionarAccionMock(this)"><span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></span><span>Web Local</span></button>
+                                    </div>
+                                    <div class="mk-wd-box">
+                                        <div style="display:flex; align-items:center; gap:7px; color:var(--green); font-weight:700; margin-bottom:4px;">
+                                            <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
+                                            <span>Watchdog y Corte Térmico 24/7 Activos</span>
+                                        </div>
+                                        Si un equipo cae a <b>0 TH/s</b> o supera el límite térmico (<b>70°C Hydro / 85°C Aire</b>), el sistema reinicia o activa <b>Modo Reposo</b> y notifica por Telegram.
+                                    </div>
                                 </div>
-                                Si un ASIC cae a <b>0 TH/s</b> o supera el límite térmico de <b>70°C Hydro / 85°C Aire</b>, el agente reinicia o envía a <b>Reposo</b> automáticamente y notifica en Telegram.
-                            </div>
-                        </div>
 
-                        <!-- SLIDE 3: TELEGRAM & AGENTE -->
-                        <div class="mk-slide" id="mkSlide3">
-                            <div class="mk-tg-card">
-                                <div class="mk-tg-hdr">
-                                    <span>Bot de Alertas Telegram · En Tiempo Real</span>
-                                    <span style="font-size:0.86em; color:var(--text-muted); font-family:monospace;">21:18</span>
-                                </div>
-                                <div class="mk-tg-msg">
-                                    <strong style="color:var(--amber);">CORTE TÉRMICO PREVENTIVO:</strong> <span translate="no">Antminer S21+ (192.168.1.24)</span> alcanzó <b>81°C</b> en Placa #2.<br>
-                                    Watchdog activó <b>Modo Reposo (Sleep)</b> automático.<br>
-                                    <span style="color:var(--green); font-weight:700;">Estado:</span> Chips estabilizados a 62°C. Hardware protegido.
+                                <!-- SLIDE 3: TELEGRAM & AGENTE -->
+                                <div class="mk-slide" id="mkSlide3">
+                                    <div class="mk-tg-card">
+                                        <div class="mk-tg-hdr">
+                                            <span>Bot de Alertas Telegram · En Tiempo Real</span>
+                                            <span style="font-size:0.86em; color:var(--t2); font-family:monospace;">21:18</span>
+                                        </div>
+                                        <div class="mk-tg-msg">
+                                            <strong style="color:var(--amber);">CORTE TÉRMICO PREVENTIVO:</strong> <span translate="no">Antminer S21+ (192.168.1.24)</span> alcanzó <b>81°C</b> en Placa #2.<br>
+                                            Watchdog activó <b>Modo Reposo</b> automático.<br>
+                                            <span style="color:var(--green); font-weight:700;">Estado:</span> Chips estabilizados a 62°C. Hardware protegido.
+                                        </div>
+                                    </div>
+                                    <div class="mk-tg-card" style="margin-bottom:0;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                            <strong>Agente Puente LAN (Android / Raspberry / PC)</strong>
+                                            <span style="color:var(--green); font-weight:700; font-family:monospace;">Batería 98% · Cargando</span>
+                                        </div>
+                                        <div style="color:var(--t2); font-family:monospace; font-size:0.9em;">
+                                            Subred monitoreada: 192.168.1.0/24 · Túnel TLS 1.3 · Ping 18 ms
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="mk-tg-card" style="margin-bottom:0;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                                    <strong style="color:var(--text-main);">Agente Puente LAN (Android / Raspberry / PC)</strong>
-                                    <span style="color:var(--green); font-weight:700; font-family:monospace;">Batería 98% · Cargando</span>
-                                </div>
-                                <div style="color:var(--text-muted); font-family:monospace; font-size:0.9em;">
-                                    Subred monitoreada: 192.168.1.0/24 · Túnel TLS 1.3 Activo · Ping 18 ms
-                                </div>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div class="mk-footer">
-                        <span id="mkSlideCounter" style="font-family:ui-monospace, monospace;">1 / 4 · Telemetría 24h</span>
-                        <div class="mk-dots-nav">
-                            <button type="button" class="mk-dot active" aria-label="Slide 1" onclick="cambiarSlideShowcase(0)"></button>
-                            <button type="button" class="mk-dot" aria-label="Slide 2" onclick="cambiarSlideShowcase(1)"></button>
-                            <button type="button" class="mk-dot" aria-label="Slide 3" onclick="cambiarSlideShowcase(2)"></button>
-                            <button type="button" class="mk-dot" aria-label="Slide 4" onclick="cambiarSlideShowcase(3)"></button>
-                        </div>
-                        <div class="mk-arrows">
-                            <button type="button" class="mk-arr-btn" aria-label="Anterior" onclick="moverSlideShowcase(-1)">‹</button>
-                            <button type="button" class="mk-arr-btn" aria-label="Siguiente" onclick="moverSlideShowcase(1)">›</button>
+                            <div class="mk-progress-track"><div class="mk-progress-fill" id="mkProgFill"></div></div>
+                            <div class="mk-footer">
+                                <span id="mkSlideCounter" class="num">1 / 4 · Telemetría 24h</span>
+                                <div class="mk-dots-nav">
+                                    <button type="button" class="mk-dot active" aria-label="Slide 1" onclick="cambiarSlideShowcase(0, true)"></button>
+                                    <button type="button" class="mk-dot" aria-label="Slide 2" onclick="cambiarSlideShowcase(1, true)"></button>
+                                    <button type="button" class="mk-dot" aria-label="Slide 3" onclick="cambiarSlideShowcase(2, true)"></button>
+                                    <button type="button" class="mk-dot" aria-label="Slide 4" onclick="cambiarSlideShowcase(3, true)"></button>
+                                </div>
+                                <div class="mk-arrows">
+                                    <button type="button" class="mk-arr-btn" aria-label="Anterior" onclick="moverSlideShowcase(-1)">‹</button>
+                                    <button type="button" class="mk-arr-btn" aria-label="Siguiente" onclick="moverSlideShowcase(1)">›</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- TRUST STRIP -->
-        <section class="trust-bar">
-            <div class="container trust-grid">
-                <div class="trust-item">
-                    <span class="trust-ico svg-ico"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>
-                    <div>
+        <!-- CAPAZERO-INSPIRED UNIFIED 1PX HAIRLINE ARCHITECTURAL STRIP -->
+        <section class="rail-wrap reveal">
+            <div class="container">
+                <div class="rail-grid">
+                    <div class="rail-cell">
+                        <div class="rail-top">
+                            <span class="rail-num">01</span>
+                            <span class="rail-ico svg-ico"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>
+                        </div>
                         <strong>Sin tocar tu router</strong>
-                        <span>Conexión saliente cifrada. Nunca expones puertos a internet.</span>
+                        <p>Conexión saliente cifrada. Nunca abres puertos ni contratas IP fija pública.</p>
                     </div>
-                </div>
-                <div class="trust-item">
-                    <span class="trust-ico svg-ico"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
-                    <div>
+                    <div class="rail-cell">
+                        <div class="rail-top">
+                            <span class="rail-num">02</span>
+                            <span class="rail-ico svg-ico"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+                        </div>
                         <strong>Cero acceso a billeteras</strong>
-                        <span>Solo telemetría operativa y pools Stratum. Nunca tocamos claves.</span>
+                        <p>Solo API operativa local y pools Stratum. Tus fondos y claves quedan intactos.</p>
                     </div>
-                </div>
-                <div class="trust-item">
-                    <span class="trust-ico svg-ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="8" rx="2"></rect><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01"></path><line x1="6" y1="18" x2="18" y2="18"></line></svg></span>
-                    <div>
+                    <div class="rail-cell">
+                        <div class="rail-top">
+                            <span class="rail-num">03</span>
+                            <span class="rail-ico svg-ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="8" rx="2"></rect><path d="M6 10h.01M10 10h.01M14 10h.01"></path><line x1="6" y1="18" x2="18" y2="18"></line></svg></span>
+                        </div>
                         <strong>Multi-marca y Firmware</strong>
-                        <span>Antminer S19/S21/S23, WhatsMiner, Avalon, Stock, Braiins OS y VNISH.</span>
+                        <p>Bitmain Antminer, MicroBT WhatsMiner, Avalon, Stock, Braiins OS y VNISH.</p>
                     </div>
-                </div>
-                <div class="trust-item">
-                    <span class="trust-ico svg-ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span>
-                    <div>
+                    <div class="rail-cell">
+                        <div class="rail-top">
+                            <span class="rail-num">04</span>
+                            <span class="rail-ico svg-ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span>
+                        </div>
                         <strong>Un celular Android basta</strong>
-                        <span>Instala el agente en un celular reciclado, Raspberry Pi o PC Windows/Linux.</span>
+                        <p>Usa un Android antiguo conectado al Wi-Fi de la sede, una Raspberry Pi o tu PC.</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- PARA PRINCIPIANTES -->
-        <section id="principiantes" class="sec">
+        <!-- CAPAZERO-INSPIRED ASYMMETRIC INTERACTIVE WORKBENCH -->
+        <section id="modulos" class="sec sec-muted reveal">
             <div class="container">
                 <div class="sec-head">
-                    <span class="sec-kicker">Sin conocimientos de redes</span>
-                    <h2>Pensado para mineros reales, no para ingenieros IT</h2>
-                    <p>Conecta tus equipos en minutos con un proceso guiado y sin tocar el router.</p>
+                    <span class="sec-kicker">Arquitectura Real en Producción</span>
+                    <h2 class="disp">Explora cada módulo por dentro</h2>
+                    <p>Diseñado para resolver fallas reales de granjas en menos toques, desde el celular o la computadora.</p>
                 </div>
-                <div class="grid-3">
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><path d="M12 2v6M8 4v4M16 4v4M6 8h12v4a6 6 0 0 1-12 0V8z"></path><line x1="12" y1="18" x2="12" y2="22"></line></svg></div>
-                        <h3>Conecta al Wi-Fi de la granja</h3>
-                        <p>No necesitas IP pública ni configurar VPN ni NAT. El agente encuentra tus ASICs en la red local automáticamente.</p>
+
+                <div class="vit-grid">
+                    <div class="vit-stage">
+                        <div class="mk-topbar">
+                            <div class="mk-dots"><i style="background:#ef4444;"></i><i style="background:#f59e0b;"></i><i style="background:#10b981;"></i></div>
+                            <span class="mk-url" id="vitUrl">panel.elminerogris.com/granjas#escaner</span>
+                            <span class="mk-ws-badge" style="color:var(--cyan);" id="vitBadge">Módulo 01</span>
+                        </div>
+                        <div class="vit-screen" id="vitScreen"></div>
+                        <div class="vit-foot">
+                            <div style="min-width:0;">
+                                <strong style="display:block; font-size:0.96rem;" id="vitTitle">Escáner de Red LAN Inteligente</strong>
+                                <span style="font-size:0.82rem; color:var(--t2);" id="vitDesc">Descubre todos tus ASICs por subred y agrega en masa sin buscar IPs manualmente.</span>
+                            </div>
+                            <a href="/register" class="nav-cta-white" style="height:36px;">Probar gratis -></a>
+                        </div>
                     </div>
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></div>
-                        <h3>Agente siempre encendido</h3>
-                        <p>Un Android antiguo conectado al cargador, una Raspberry Pi o tu PC actúan como puente seguro 24/7.</p>
-                    </div>
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"></path></svg></div>
-                        <h3>Control total desde cualquier lugar</h3>
-                        <p>Revisa gráficos de chips, cambia pools o abre el portal web interno del minero vía túnel cifrado sin estar en el sitio.</p>
+
+                    <div class="vit-list" role="tablist" aria-label="Módulos del sistema">
+                        <button type="button" class="vit-row active" onclick="seleccionarModulo(0)">
+                            <span class="vit-row-left"><span class="vit-row-num">01</span><span class="vit-row-title">Escáner LAN en 1 clic</span></span>
+                            <span class="vit-row-tag">Auto</span>
+                        </button>
+                        <button type="button" class="vit-row" onclick="seleccionarModulo(1)">
+                            <span class="vit-row-left"><span class="vit-row-num">02</span><span class="vit-row-title">Pools + Auto-Worker libre</span></span>
+                            <span class="vit-row-tag">Stratum</span>
+                        </button>
+                        <button type="button" class="vit-row" onclick="seleccionarModulo(2)">
+                            <span class="vit-row-left"><span class="vit-row-num">03</span><span class="vit-row-title">Matriz de Chips y ΔT Hydro</span></span>
+                            <span class="vit-row-tag">Hardware</span>
+                        </button>
+                        <button type="button" class="vit-row" onclick="seleccionarModulo(3)">
+                            <span class="vit-row-left"><span class="vit-row-num">04</span><span class="vit-row-title">IP Fija sin colisiones</span></span>
+                            <span class="vit-row-tag">Red LAN</span>
+                        </button>
+                        <button type="button" class="vit-row" onclick="seleccionarModulo(4)">
+                            <span class="vit-row-left"><span class="vit-row-num">05</span><span class="vit-row-title">Watchdog y Horario Punta</span></span>
+                            <span class="vit-row-tag">24/7</span>
+                        </button>
+                        <button type="button" class="vit-row" onclick="seleccionarModulo(5)">
+                            <span class="vit-row-left"><span class="vit-row-num">06</span><span class="vit-row-title">Agente Android, Pi y PC</span></span>
+                            <span class="vit-row-tag">Multi-OS</span>
+                        </button>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- 3 PASOS -->
-        <section id="como-funciona" class="sec sec-muted">
+        <section id="como-funciona" class="sec reveal">
             <div class="container">
                 <div class="sec-head">
-                    <span class="sec-kicker">Puesta en marcha rápida</span>
-                    <h2>En línea en menos de 3 minutos</h2>
-                    <p>Tres pasos simples para supervisar una o múltiples sedes remotas.</p>
+                    <span class="sec-kicker">Puesta en Marcha</span>
+                    <h2 class="disp">En línea en menos de 3 minutos</h2>
+                    <p>Tres pasos simples para supervisar una o varias sedes remotas.</p>
                 </div>
-                <div class="grid-3">
-                    <div class="card">
-                        <span class="step-num">01</span>
+                <div class="steps-hairline">
+                    <div class="step-cell">
+                        <div class="step-big-num">01</div>
                         <h3>Crea tu cuenta gratuita</h3>
-                        <p>Regístrate en segundos y genera tu acceso. No pedimos tarjeta de crédito ni datos bancarios.</p>
+                        <p>Regístrate sin tarjeta de crédito y obtén hasta 3 mineros activos gratis para siempre.</p>
                     </div>
-                    <div class="card">
-                        <span class="step-num">02</span>
-                        <h3>Instala el Agente en tu LAN</h3>
-                        <p>Descarga el Agente Android (APK / Play) o ejecuta el instalador automático de 1 línea en PC o Raspberry Pi.</p>
+                    <div class="step-cell">
+                        <div class="step-big-num">02</div>
+                        <h3>Enciende el agente en tu LAN</h3>
+                        <p>Instala la app Android en tu teléfono o ejecuta el instalador automático en Raspberry Pi o PC.</p>
                     </div>
-                    <div class="card">
-                        <span class="step-num">03</span>
+                    <div class="step-cell">
+                        <div class="step-big-num">03</div>
                         <h3>Escanea y activa Watchdog</h3>
-                        <p>Detecta toda tu subred local al instante, organiza por granja y activa alertas automáticas en Telegram.</p>
+                        <p>Detecta tu flota local, organiza sedes y recibe alertas instantáneas en Telegram.</p>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- COMPARACIÓN Y RIESGO DE TIEMPO CAÍDO -->
-        <section class="sec">
-            <div class="container">
-                <div class="grid-2" style="margin-bottom:24px;">
-                    <div class="cmp-card">
+                <!-- Comparación y Costo de Inactividad -->
+                <div class="grid-2" style="margin-top:28px;">
+                    <div class="card">
                         <h3 class="cmp-title" style="color:var(--red);">
                             <span class="svg-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg></span>
-                            Operación manual sin control
+                            Sin supervisión remota
                         </h3>
                         <ul class="cmp-list">
-                            <li><span class="svg-ico" style="color:var(--red);"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><span>Enterarte tarde por el pool cuando el equipo lleva horas congelado en 0 TH/s.</span></li>
-                            <li><span class="svg-ico" style="color:var(--red);"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><span>Chips operando sobre 85°C por ventiladores atascados o falla de enfriamiento Hydro.</span></li>
-                            <li><span class="svg-ico" style="color:var(--red);"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><span>Viajar hasta el galpón solo para reiniciar un minero o editar un worker de Stratum.</span></li>
+                            <li><span class="svg-ico" style="color:var(--red);"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><span>Notar horas después que el minero cayó a 0 TH/s.</span></li>
+                            <li><span class="svg-ico" style="color:var(--red);"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><span>Degradar hashboards de $450–$1,200 por sobrecalentamiento.</span></li>
+                            <li><span class="svg-ico" style="color:var(--red);"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span><span>Ir al local solo para reiniciar equipos o ajustar pools.</span></li>
                         </ul>
                     </div>
-                    <div class="cmp-card good">
+                    <div class="card cmp-card good">
                         <h3 class="cmp-title" style="color:var(--green);">
                             <span class="svg-ico"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></span>
                             Con El Minero Gris
                         </h3>
                         <ul class="cmp-list">
-                            <li><span class="svg-ico" style="color:var(--green);"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Watchdog inteligente detecta caídas o placas muertas y reinicia automáticamente 24/7.</span></li>
-                            <li><span class="svg-ico" style="color:var(--green);"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Corte térmico preventivo a Modo Reposo si el equipo o el agua superan el umbral seguro.</span></li>
-                            <li><span class="svg-ico" style="color:var(--green);"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Túnel web seguro para configurar IPs fijas, pools y firmware sin desplazarte al local.</span></li>
+                            <li><span class="svg-ico" style="color:var(--green);"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Watchdog detecta caídas y reinicia automáticamente 24/7.</span></li>
+                            <li><span class="svg-ico" style="color:var(--green);"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Corte térmico preventivo a Modo Reposo ante calor crítico.</span></li>
+                            <li><span class="svg-ico" style="color:var(--green);"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Un corte nocturno en 10 ASICs cuesta $15–$35: más que un mes del Plan Pro.</span></li>
                         </ul>
-                    </div>
-                </div>
-
-                <!-- Fuga realista de ingresos -->
-                <div class="card" style="border-color:rgba(255, 82, 82, 0.30); background: linear-gradient(135deg, rgba(255, 82, 82, 0.06), var(--bg-card));">
-                    <div class="grid-3" style="align-items:center;">
-                        <div>
-                            <div style="font-size:0.75rem; font-weight:800; color:var(--red); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px;">Costo real del tiempo caído</div>
-                            <h3 style="margin-bottom:6px;">Un corte nocturno cuesta más que todo un mes del plan Pro</h3>
-                            <p>Un equipo detenido sin reinicio automático pierde ingresos hora tras hora; sin corte térmico, una falla de bomba o ventilador arriesga hashboards completas.</p>
-                        </div>
-                        <div class="card" style="background:var(--bg-well); padding:16px;">
-                            <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">10 ASICS OFFLINE 8 HORAS</div>
-                            <div style="font-size:1.55rem; font-weight:800; color:var(--red); font-family:ui-monospace, monospace; margin:4px 0;">$15 – $35 USD</div>
-                            <div style="font-size:0.80rem; color:var(--text-muted);">En producción no recuperable en una sola noche sin watchdog.</div>
-                        </div>
-                        <div class="card" style="background:var(--bg-well); padding:16px;">
-                            <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">REEMPLAZO DE HASHBOARD</div>
-                            <div style="font-size:1.55rem; font-weight:800; color:var(--amber); font-family:ui-monospace, monospace; margin:4px 0;">$450 – $1,200</div>
-                            <div style="font-size:0.80rem; color:var(--text-muted);">Evitable con corte automático por temperatura alta o agua caliente.</div>
-                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- CALCULADORA DE RENTABILIDAD BTC -->
-        <section id="calculadora" class="sec sec-muted">
+        <section id="calculadora" class="sec sec-muted reveal">
             <div class="container">
                 <div class="sec-head">
-                    <span class="sec-kicker">Datos en vivo de la red Bitcoin</span>
-                    <h2>Calculadora de Rentabilidad ASIC</h2>
-                    <p>Estima tu producción neta real descontando tarifa eléctrica por equipo.</p>
+                    <span class="sec-kicker">Red Bitcoin en Vivo</span>
+                    <h2 class="disp">Calculadora de Rentabilidad ASIC</h2>
+                    <p>Calcula producción bruta, gasto eléctrico y punto de equilibrio exacto por equipo.</p>
                 </div>
 
                 <div class="calc-box">
@@ -1778,7 +1547,7 @@
                             <span>Bloque: <strong id="lblBtcReward" translate="no">{{ red_info.recompensa if red_info else "3.125" }} BTC</strong></span>
                         </div>
                         <span style="display:inline-flex; align-items:center; gap:6px; color:var(--green); font-weight:700; font-size:0.78rem;">
-                            <span class="dot-live"></span> Mempool en vivo
+                            <span class="dot-live"></span> Datos en vivo
                         </span>
                     </div>
 
@@ -1812,10 +1581,9 @@
                                 </div>
                             </div>
                         </div>
-
                         <div class="calc-result-box">
                             <div>
-                                <div style="font-size:0.76rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Ganancia Neta Diaria Estimada</div>
+                                <div style="font-size:0.76rem; font-weight:700; color:var(--t2); text-transform:uppercase;">Ganancia Neta Diaria Estimada</div>
                                 <div class="calc-net-main" id="calcNetProfit" translate="no">$6.56 / día</div>
                             </div>
                             <div class="calc-breakdown">
@@ -1828,86 +1596,42 @@
                     </div>
                 </div>
 
-                <!-- Hardware Badges -->
                 <div class="hw-pills">
                     <span class="hw-pill" translate="no">Bitmain Antminer (S19, S21, S23, Hydro, L7, L9)</span>
                     <span class="hw-pill" translate="no">MicroBT WhatsMiner (M30, M50, M60)</span>
                     <span class="hw-pill" translate="no">Canaan Avalon</span>
-                    <span class="hw-pill" translate="no">Stock / Braiins OS / VNISH</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- CAPACIDADES DE INGENIERÍA -->
-        <section id="funciones" class="sec">
-            <div class="container">
-                <div class="sec-head">
-                    <span class="sec-kicker">Plataforma Completa</span>
-                    <h2>Herramientas pensadas para granjas de cualquier escala</h2>
-                    <p>Desde 1 minero en casa hasta cientos distribuidos en distintas ciudades.</p>
-                </div>
-                <div class="grid-3">
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></div>
-                        <h3>Telemetría Multi-Sensor y Placas</h3>
-                        <p>Hashrate 5s y 30m, eficiencia J/TH, estado individual por chip ASIC y curvas de enfriamiento Hydro con ΔT en vivo.</p>
-                    </div>
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></div>
-                        <h3>Watchdog y Corte Térmico</h3>
-                        <p>Reinicio automático ante 0 TH/s o placa caída, cuarentena anti-bucle y corte preventivo a Reposo por calor.</p>
-                    </div>
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"></path></svg></div>
-                        <h3>Configuración LAN e IP Fija</h3>
-                        <p>Escaneo automático de red, asignación DHCP o IP estática verificando IPs libres y acceso seguro al web local.</p>
-                    </div>
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path></svg></div>
-                        <h3>Plantillas Stratum con Auto-Worker</h3>
-                        <p>Cambia pools en bloque o individualmente (ViaBTC, F2Pool, NiceHash, AntPool, Braiins) con numeración correlativa.</p>
-                    </div>
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><path d="M18 8.5c0-3.3-2.7-5.5-6-5.5S6 5.2 6 8.5c0 5.5-2.5 8-2.5 8h17S18 14 18 8.5z"></path></svg></div>
-                        <h3>Telegram, Horario Punta y Clima</h3>
-                        <p>Alertas al instante por Telegram, reducción automática en tarifa pico (Curtailment) y clima exterior por GPS.</p>
-                    </div>
-                    <div class="card">
-                        <div class="card-ico svg-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"></rect><rect x="3" y="14" width="18" height="7" rx="2"></rect></svg></div>
-                        <h3>Multi-Sede, Racks y Hosting</h3>
-                        <p>Gestiona varias sucursales, técnicos con permisos limitados, enlaces de lectura para clientes de hosting y CSV.</p>
-                    </div>
+                    <span class="hw-pill" translate="no">Stock · Braiins OS · VNISH</span>
                 </div>
             </div>
         </section>
 
         <!-- PLANES Y PRECIOS -->
-        <section id="precios" class="sec sec-muted">
+        <section id="precios" class="sec reveal">
             <div class="container">
                 <div class="sec-head">
                     <span class="sec-kicker">Precios Transparentes</span>
-                    <h2>Escala solo cuando tu granja crece</h2>
-                    <p>Comienza con hasta 3 equipos sin costo ni caducidad. Cupón de lanzamiento activo: <strong translate="no" style="color:var(--green);">LANZAMIENTO10</strong>.</p>
+                    <h2 class="disp">Gratis para empezar, escalable sin límites</h2>
+                    <p>Conecta hasta 3 mineros sin costo de por vida. Cupón activo: <strong translate="no" style="color:var(--green);">LANZAMIENTO10</strong>.</p>
                 </div>
 
                 <div class="grid-3">
                     <div class="price-card">
-                        <div style="font-weight:800; font-size:1.05rem;">Inicio</div>
-                        <div style="font-size:0.84rem; color:var(--text-muted);">Ideal para probar en casa o tu primer rack</div>
+                        <div style="font-weight:800; font-size:1.06rem;">Inicio</div>
+                        <div style="font-size:0.84rem; color:var(--t2);">Ideal para probar en casa o tu primer rack</div>
                         <div class="price-amt">$0 <span>/ mes</span></div>
                         <ul class="price-list">
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>3 mineros ASIC</strong> activos gratis siempre</span></li>
-                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Agente Android (Play / APK) y PC / Raspberry Pi</span></li>
+                            <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Agente Android (Play / APK), Raspberry Pi y PC</span></li>
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Watchdog de reinicio y alertas Telegram</span></li>
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Túnel web local y telemetría 24h</span></li>
                         </ul>
-                        <a href="/register" class="btn btn-ghost btn-md" style="width:100%;">Comenzar Gratis</a>
+                        <a href="/register" class="cta-glass" style="width:100%; height:44px;">Comenzar Gratis</a>
                     </div>
 
                     <div class="price-card featured">
                         <span class="price-badge">Recomendado</span>
-                        <div style="font-weight:800; font-size:1.05rem;">Pro</div>
-                        <div style="font-size:0.84rem; color:var(--text-muted);">Para mineros dedicados y contenedores pequeños</div>
+                        <div style="font-weight:800; font-size:1.06rem;">Pro</div>
+                        <div style="font-size:0.84rem; color:var(--t2);">Para operaciones dedicadas y múltiples sedes</div>
                         <div class="price-amt">$12 <span>/ mes</span></div>
                         <ul class="price-list">
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>10 mineros ASIC</strong> monitoreados</span></li>
@@ -1915,12 +1639,15 @@
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Acciones masivas en 1 clic (Pools, Reposo, Reboot)</span></li>
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Historial completo de <strong>30 días</strong> y corte térmico</span></li>
                         </ul>
-                        <a href="/register" class="btn btn-primary btn-md" style="width:100%;">Elegir Plan Pro</a>
+                        <a href="/register" class="cta-metal" style="width:100%; justify-content:space-between; height:48px;">
+                            <span>Elegir Plan Pro</span>
+                            <span class="cta-orb" style="width:36px; height:36px;"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+                        </a>
                     </div>
 
                     <div class="price-card">
-                        <div style="font-weight:800; font-size:1.05rem;">Granja</div>
-                        <div style="font-size:0.84rem; color:var(--text-muted);">Operaciones comerciales, socios y técnicos</div>
+                        <div style="font-weight:800; font-size:1.06rem;">Granja</div>
+                        <div style="font-size:0.84rem; color:var(--t2);">Operaciones comerciales, socios y técnicos</div>
                         <div class="price-amt">$29 <span>/ mes</span></div>
                         <ul class="price-list">
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Hasta <strong>25 mineros ASIC</strong> incluidos</span></li>
@@ -1928,59 +1655,47 @@
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Enlaces públicos de Hosting y roles de Técnicos</span></li>
                             <li><span class="svg-ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span>Exportación CSV, Firmware OTA y soporte directo</span></li>
                         </ul>
-                        <a href="/register" class="btn btn-ghost btn-md" style="width:100%;">Activar Plan Granja</a>
+                        <a href="/register" class="cta-glass" style="width:100%; height:44px;">Activar Plan Granja</a>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- FAQ -->
-        <section id="faq" class="sec">
+        <!-- FAQ NATIVO CON + QUE ROTA A × -->
+        <section id="faq" class="sec sec-muted reveal">
             <div class="container">
                 <div class="sec-head">
                     <span class="sec-kicker">Preguntas Frecuentes</span>
-                    <h2>Todo lo que necesitas saber antes de conectar</h2>
+                    <h2 class="disp">Todo lo que necesitas saber</h2>
                 </div>
                 <div class="faq-wrap">
-                    <div class="faq-item open">
-                        <button type="button" class="faq-q" onclick="toggleFaq(this)">
-                            <span>¿Necesito abrir puertos en mi router o contratar IP fija pública?</span>
-                            <span class="svg-ico faq-chevron"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
-                        </button>
-                        <div class="faq-a">No. El agente local (Android, Raspberry Pi o PC) inicia una conexión saliente cifrada hacia nuestra nube. Funciona con internet satelital Starlink, módems 4G/5G y redes detrás de CGNAT sin configuración de puertos.</div>
-                    </div>
-                    <div class="faq-item">
-                        <button type="button" class="faq-q" onclick="toggleFaq(this)">
-                            <span>¿La plataforma tiene acceso a mis ganancias o billeteras de Bitcoin?</span>
-                            <span class="svg-ico faq-chevron"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
-                        </button>
-                        <div class="faq-a">En absoluto. El monitoreo se realiza mediante las APIs operativas locales de tus ASICs en tu red LAN y tus propios usuarios de pool Stratum. Nunca solicitamos frases semilla, contraseñas de exchange ni claves privadas.</div>
-                    </div>
-                    <div class="faq-item">
-                        <button type="button" class="faq-q" onclick="toggleFaq(this)">
-                            <span>¿Qué pasa si se corta la luz o internet en la granja?</span>
-                            <span class="svg-ico faq-chevron"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
-                        </button>
-                        <div class="faq-a">Detectamos de inmediato la pérdida de señal del agente y te enviamos una alerta por Telegram indicando la sede afectada, la batería del dispositivo agente y la última temperatura registrada antes del corte.</div>
-                    </div>
-                    <div class="faq-item">
-                        <button type="button" class="faq-q" onclick="toggleFaq(this)">
-                            <span>¿Puedo usar un celular Android antiguo como puente 24/7?</span>
-                            <span class="svg-ico faq-chevron"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
-                        </button>
-                        <div class="faq-a">Sí. Cualquier teléfono Android conectado al Wi-Fi de la granja y al cargador funciona como agente 24/7, con asistente integrado de blindaje de batería para evitar que Android cierre el servicio en segundo plano.</div>
-                    </div>
+                    <details class="faq-d" open>
+                        <summary><span>¿Necesito abrir puertos en mi router o contratar IP fija pública?</span><span class="faq-plus">+</span></summary>
+                        <div class="faq-body">No. El agente local (Android, Raspberry Pi o PC) inicia una conexión saliente cifrada TLS 1.3 hacia nuestra nube. Funciona con Starlink, 4G/5G y redes detrás de CGNAT sin tocar el router.</div>
+                    </details>
+                    <details class="faq-d">
+                        <summary><span>¿La plataforma accede a mis ganancias o billeteras de Bitcoin?</span><span class="faq-plus">+</span></summary>
+                        <div class="faq-body">En absoluto. El monitoreo consulta únicamente métricas operativas en tu LAN y tus propios workers Stratum. Nunca solicitamos frases semilla ni contraseñas bancarias o de exchanges.</div>
+                    </details>
+                    <details class="faq-d">
+                        <summary><span>¿Qué pasa si se corta la luz o internet en la granja?</span><span class="faq-plus">+</span></summary>
+                        <div class="faq-body">Detectamos al instante la desconexión del agente y te avisamos por Telegram indicando la sede, porcentaje de batería del agente y último registro térmico de los equipos.</div>
+                    </details>
+                    <details class="faq-d">
+                        <summary><span>¿Puedo usar un teléfono Android antiguo como puente 24/7?</span><span class="faq-plus">+</span></summary>
+                        <div class="faq-body">Sí. Cualquier teléfono Android conectado al Wi-Fi de la granja y a corriente funciona como puente continuo 24/7, con asistente integrado de blindaje de batería y permisos de fabricante.</div>
+                    </details>
                 </div>
 
-                <!-- FINAL CTA -->
-                <div class="final-cta" style="margin-top:46px;">
-                    <h2 style="margin:0 0 10px; font-size:1.75rem;">¿Listo para supervisar tu granja sin contratiempos?</h2>
-                    <p style="margin:0 auto 22px; max-width:520px; color:var(--text-sec); font-size:0.95rem;">
-                        Conecta hasta 3 equipos ASIC gratis para siempre sin tarjeta de crédito.
-                    </p>
-                    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
-                        <a href="/register" class="btn btn-primary btn-md">Crear Cuenta Gratis</a>
-                        <a href="/descargar_apk" class="btn btn-emerald btn-md">Descargar App Android</a>
+                <div class="final-cta">
+                    <h2 class="disp" style="margin:0 0 10px; font-size:clamp(1.5rem, 2.5vw, 2.15rem);">¿Listo para supervisar tu granja sin contratiempos?</h2>
+                    <p style="margin:0 auto 22px; max-width:500px; color:var(--t2); font-size:0.94rem;">Conecta hasta 3 equipos ASIC gratis para siempre sin tarjeta de crédito.</p>
+                    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
+                        <a href="/register" class="cta-metal">
+                            <span>Crear Cuenta Gratis</span>
+                            <span class="cta-orb"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+                        </a>
+                        <a href="/descargar_apk" class="cta-glass">Descargar App Android</a>
                     </div>
                 </div>
             </div>
@@ -1989,13 +1704,13 @@
 
     <footer>
         <div class="container">
-            <div style="display:inline-flex; align-items:center; gap:8px; font-weight:800; color:var(--text-main);" translate="no">
+            <div style="display:inline-flex; align-items:center; gap:8px; font-weight:800; color:var(--t);" translate="no">
                 <img src="/static/logo.png?v=3" alt="El Minero Gris" width="24" height="24">
                 <span>El Minero Gris</span>
             </div>
             <div style="margin-top:8px;">© 2026 <span translate="no">El Minero Gris · Gris Systems</span> — Telemetría Industrial y Watchdog ASIC.</div>
             <div class="footer-links">
-                <a href="#como-funciona">Cómo Funciona</a>
+                <a href="#modulos">Módulos</a>
                 <a href="/compatibilidad">Mineros Compatibles</a>
                 <a href="/guia">Guía de Instalación</a>
                 <a href="/privacidad">Política de Privacidad</a>
@@ -2007,7 +1722,7 @@
     </footer>
 
     <a href="https://wa.me/59160805856?text=Hola%2C%20necesito%20ayuda%20con%20El%20Minero%20Gris" target="_blank" rel="noopener" class="wa-fab" title="Soporte directo por WhatsApp" aria-label="Soporte WhatsApp">
-        <span class="svg-ico" style="font-size:1.15rem;"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span>
+        <span class="svg-ico" style="font-size:1.1rem;"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span>
         <span class="wa-lbl">Soporte WhatsApp</span>
     </a>
 
@@ -2017,8 +1732,8 @@
             <span>3 mineros gratis para siempre</span>
         </div>
         <div class="msb-actions">
-            <a href="/register" class="btn btn-primary btn-sm">Empezar</a>
-            <a href="/descargar_apk" class="btn btn-emerald btn-sm">APK</a>
+            <a href="/register" class="nav-cta-white" style="height:32px; padding:0 12px;">Empezar</a>
+            <a href="/descargar_apk" class="nav-login-ghost" style="height:32px; padding:0 10px; border-color:rgba(0,230,118,0.45); color:var(--green);">APK</a>
         </div>
     </div>
 
@@ -2033,21 +1748,26 @@
 
         const SLIDE_NAMES = ['Telemetría 24h', 'Flota en Vivo', 'Control Remoto', 'Telegram y Agente'];
         let currentSlide = 0;
+        let autoShowcasePaused = false;
 
-        function cambiarSlideShowcase(idx) {
+        function cambiarSlideShowcase(idx, userAction) {
+            if (userAction) autoShowcasePaused = true;
             currentSlide = (idx + 4) % 4;
             document.querySelectorAll('.mk-tab').forEach((t, i) => t.classList.toggle('active', i === currentSlide));
             document.querySelectorAll('.mk-slide').forEach((s, i) => s.classList.toggle('active', i === currentSlide));
             document.querySelectorAll('.mk-dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide));
             const cnt = document.getElementById('mkSlideCounter');
             if (cnt) cnt.textContent = `${currentSlide + 1} / 4 · ${SLIDE_NAMES[currentSlide]}`;
+            const prog = document.getElementById('mkProgFill');
+            if (prog) prog.style.width = `${(currentSlide + 1) * 25}%`;
         }
 
         function moverSlideShowcase(delta) {
-            cambiarSlideShowcase(currentSlide + delta);
+            cambiarSlideShowcase(currentSlide + delta, true);
         }
 
         function toggleSerieShowcase(btn) {
+            autoShowcasePaused = true;
             const key = btn.getAttribute('data-series');
             btn.classList.toggle('off');
             const g = document.getElementById('layer-' + key);
@@ -2063,6 +1783,7 @@
         };
 
         function setTfShowcase(btn, tf) {
+            autoShowcasePaused = true;
             btn.parentElement.querySelectorAll('.mk-tf').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             const m = TF_META[tf] || TF_META['24h'];
@@ -2083,6 +1804,7 @@
         ];
 
         function scrubChartShowcase(ev) {
+            autoShowcasePaused = true;
             const box = document.getElementById('mkChartBox');
             if (!box) return;
             const rect = box.getBoundingClientRect();
@@ -2104,16 +1826,10 @@
             if (dTs) { dTs.setAttribute('cx', best.x); dTs.setAttribute('cy', best.sY); }
             const dTa = document.getElementById('mkDotTamb');
             if (dTa) { dTa.setAttribute('cx', best.x); dTa.setAttribute('cy', best.aY); }
-
             const hud = document.getElementById('mkHudCard');
             if (hud) {
-                if (best.x < 300) {
-                    hud.style.left = 'auto';
-                    hud.style.right = '44px';
-                } else {
-                    hud.style.right = 'auto';
-                    hud.style.left = '50px';
-                }
+                if (best.x < 300) { hud.style.left = 'auto'; hud.style.right = '44px'; }
+                else { hud.style.right = 'auto'; hud.style.left = '50px'; }
             }
             document.getElementById('hudHora').textContent = best.hora;
             document.getElementById('hudHr').textContent = best.hr;
@@ -2125,8 +1841,111 @@
         }
 
         function seleccionarAccionMock(btn) {
+            autoShowcasePaused = true;
             btn.parentElement.querySelectorAll('.mk-ctrl-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
+        }
+
+        /* Interactive Workbench Modules (Capazero #webs pattern) */
+        const MODULOS_DATA = [
+            {
+                url: 'panel.elminerogris.com/granjas#escaner',
+                badge: 'Módulo 01',
+                title: 'Escáner de Red LAN Inteligente',
+                desc: 'Detecta automáticamente toda la subred local sin conocer las IPs y diferencia equipos nuevos vs ya vinculados.',
+                html: `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <strong style="color:var(--t);">Subred 192.168.1.0/24 · 14 equipos encontrados</strong>
+                        <span class="mk-pill-status">Agente Online · +12 por agregar</span>
+                       </div>
+                       <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:6px;">
+                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">192.168.1.9</div><div class="mk-kpi-val" style="color:var(--green);" translate="no">S19 Pro Hyd.</div><div style="font-size:0.72rem;color:var(--t2);margin-top:3px;">188.4 TH/s · Vinculado</div></div>
+                        <div class="mk-kpi-box" style="border-color:rgba(255,179,0,0.45);"><div class="mk-kpi-lbl">192.168.1.31</div><div class="mk-kpi-val" style="color:var(--amber);" translate="no">S21+</div><div style="font-size:0.72rem;color:var(--amber);margin-top:3px;">Nuevo · Listo para +1 clic</div></div>
+                        <div class="mk-kpi-box" style="border-color:rgba(255,179,0,0.45);"><div class="mk-kpi-lbl">192.168.1.32</div><div class="mk-kpi-val" style="color:var(--amber);" translate="no">WhatsMiner M60S</div><div style="font-size:0.72rem;color:var(--amber);margin-top:3px;">Nuevo · Listo para +1 clic</div></div>
+                       </div>`
+            },
+            {
+                url: 'panel.elminerogris.com/minero#pools',
+                badge: 'Módulo 02',
+                title: 'Plantillas de Pools y Auto-Worker Correlativo',
+                desc: 'Aplica ViaBTC, NiceHash, F2Pool, AntPool o Braiins y sugiere automáticamente el siguiente worker libre de tu flota.',
+                html: `<div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <span class="mk-pill-status" style="border-color:var(--cyan); color:var(--cyan); background:rgba(56,189,248,0.14);">ViaBTC (En uso)</span>
+                        <span class="mk-pill-gps">NiceHash</span><span class="mk-pill-gps">F2Pool</span><span class="mk-pill-gps">AntPool</span><span class="mk-pill-gps">Braiins</span>
+                       </div>
+                       <div class="mk-miner-list" style="margin-top:8px;">
+                        <div class="mk-miner-row"><span class="num" translate="no">stratum+tcp://btc.viabtc.io:3333</span><span style="color:var(--green);" translate="no">ElMineroGris.005 (libre)</span></div>
+                        <div class="mk-miner-row"><span class="num" translate="no">stratum+tcp://btc.viabtc.io:443</span><span style="color:var(--t2);" translate="no">Respaldo auto-completado</span></div>
+                        <div class="mk-miner-row"><span class="num" translate="no">stratum+tcp://btc.viabtc.io:25</span><span style="color:var(--t2);" translate="no">Puerto emergencia listo</span></div>
+                       </div>`
+            },
+            {
+                url: 'panel.elminerogris.com/minero#placas',
+                badge: 'Módulo 03',
+                title: 'Matriz Individual de Chips y Circuito Hydro',
+                desc: 'Inspecciona frecuencia, errores HW por placa y temperatura de refrigerante entrada/salida en tiempo real.',
+                html: `<div class="mk-kpi-row">
+                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">Chips Totales</div><div class="mk-kpi-val" style="color:var(--green);">720 / 720</div></div>
+                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">Freq Media</div><div class="mk-kpi-val" style="color:var(--blue);">505 MHz</div></div>
+                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">Agua Ent / Sal</div><div class="mk-kpi-val" style="color:var(--cyan);">41° / 51°C</div></div>
+                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">ΔT Térmico</div><div class="mk-kpi-val" style="color:var(--green);">+10°C OK</div></div>
+                       </div>
+                       <div class="mk-miner-list">
+                        <div class="mk-miner-row"><strong>Cadena #0</strong><span class="num" style="color:var(--cyan);">180 chips · 47.2 TH/s · 64°C</span></div>
+                        <div class="mk-miner-row"><strong>Cadena #1</strong><span class="num" style="color:var(--cyan);">180 chips · 47.1 TH/s · 63°C</span></div>
+                        <div class="mk-miner-row"><strong>Cadena #2</strong><span class="num" style="color:var(--cyan);">180 chips · 47.4 TH/s · 64°C</span></div>
+                       </div>`
+            },
+            {
+                url: 'panel.elminerogris.com/minero#lan',
+                badge: 'Módulo 04',
+                title: 'IP Fija Inteligente sin Conflictos',
+                desc: 'Verifica qué direcciones IP están libres en el router antes de guardar configuración estática o auto-configurar.',
+                html: `<div class="mk-ctrl-grid" style="grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:10px;">
+                        <div class="mk-kpi-box"><div class="mk-kpi-lbl">Modo Actual</div><div class="mk-kpi-val" style="color:var(--cyan);">DHCP / Automática</div></div>
+                        <div class="mk-kpi-box" style="border-color:rgba(0,230,118,0.45);"><div class="mk-kpi-lbl">Sugerencia Libre</div><div class="mk-kpi-val" style="color:var(--green);" translate="no">192.168.1.48 ✓</div></div>
+                       </div>
+                       <div class="mk-wd-box">Auto-relleno seguro de Máscara <span class="num">255.255.255.0</span>, Gateway <span class="num">192.168.1.1</span> y DNS primarios para que el minero conserve su IP ante cortes de luz.</div>`
+            },
+            {
+                url: 'panel.elminerogris.com/alertas#watchdog',
+                badge: 'Módulo 05',
+                title: 'Watchdog 24/7, Cuarentena y Tarifa Punta',
+                desc: 'Protege contra placas caídas, congelamiento en 0 TH/s, calor extremo y horarios eléctricos caros sin intervención humana.',
+                html: `<div class="mk-miner-list">
+                        <div class="mk-miner-row"><span>Reinicio si Hashrate cae a 0 TH/s</span><span class="mk-pill-status">Activo</span></div>
+                        <div class="mk-miner-row"><span>Corte preventivo a Reposo si temp ≥ 75°C / 85°C</span><span class="mk-pill-status">Activo</span></div>
+                        <div class="mk-miner-row"><span>Cuarentena automática tras 3 reinicios fallidos</span><span class="mk-pill-status" style="color:var(--cyan); border-color:var(--cyan); background:rgba(56,189,248,0.12);">Protegido</span></div>
+                        <div class="mk-miner-row"><span>Programación Horario Punta eléctrico (18:00–22:00)</span><span class="mk-pill-status" style="color:var(--amber); border-color:var(--amber); background:rgba(255,179,0,0.12);">Reposo auto</span></div>
+                       </div>`
+            },
+            {
+                url: 'panel.elminerogris.com/granjas#agentes',
+                badge: 'Módulo 06',
+                title: 'Agente Multi-Plataforma Android, Pi y Windows/Linux',
+                desc: 'Monitorea batería, temperatura del teléfono puente y túnel WebSocket TLS desde un mismo tablero.',
+                html: `<div class="mk-miner-list">
+                        <div class="mk-miner-row"><div><strong translate="no">Samsung Galaxy A10s</strong><div style="font-size:0.8em;color:var(--t2);">Android v1.168 · Red 192.168.0.174</div></div><span class="mk-pill-status">Cargando · 98%</span></div>
+                        <div class="mk-miner-row"><div><strong translate="no">Raspberry Pi 4 · Galpón Norte</strong><div style="font-size:0.8em;color:var(--t2);">Agente Python systemd 24/7</div></div><span class="mk-pill-status">Túnel TLS · 14 ms</span></div>
+                       </div>`
+            }
+        ];
+
+        function seleccionarModulo(idx) {
+            const m = MODULOS_DATA[idx] || MODULOS_DATA[0];
+            document.querySelectorAll('.vit-row').forEach((r, i) => r.classList.toggle('active', i === idx));
+            document.getElementById('vitUrl').textContent = m.url;
+            document.getElementById('vitBadge').textContent = m.badge;
+            document.getElementById('vitTitle').textContent = m.title;
+            document.getElementById('vitDesc').textContent = m.desc;
+            document.getElementById('vitScreen').innerHTML = m.html;
+        }
+
+        function toggleMobileDrawer(open) {
+            const d = document.getElementById('mobileDrawer');
+            if (!d) return;
+            d.classList.toggle('open', open);
+            d.setAttribute('aria-hidden', open ? 'false' : 'true');
+            document.body.style.overflow = open ? 'hidden' : '';
         }
 
         function alternarTemaLanding() {
@@ -2179,12 +1998,6 @@
             document.getElementById('calcBreakeven').textContent = '$' + breakeven.toFixed(3) + ' / kWh';
         }
 
-        function toggleFaq(btn) {
-            const item = btn.closest('.faq-item');
-            if (!item) return;
-            item.classList.toggle('open');
-        }
-
         async function refrescarMetricasRed() {
             try {
                 const resp = await fetch('/api/public/metricas_red');
@@ -2214,8 +2027,31 @@
 
         window.addEventListener('DOMContentLoaded', function() {
             actualizarIconoTema(document.documentElement.getAttribute('data-theme') || 'dark');
+            seleccionarModulo(0);
             calcularRentabilidadLanding();
             refrescarMetricasRed();
+
+            window.addEventListener('scroll', () => {
+                const h = document.getElementById('mainHeader');
+                if (h) h.classList.toggle('baja', window.scrollY > 24);
+            }, { passive: true });
+
+            if ('IntersectionObserver' in window) {
+                const io = new IntersectionObserver((entries) => {
+                    entries.forEach(en => {
+                        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+                    });
+                }, { threshold: 0.08 });
+                document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+            } else {
+                document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+            }
+
+            setInterval(() => {
+                if (!autoShowcasePaused && !document.hidden) {
+                    cambiarSlideShowcase(currentSlide + 1, false);
+                }
+            }, 6000);
         });
     </script>
     {% include "_lang_sync.html" %}
