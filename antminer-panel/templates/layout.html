@@ -784,10 +784,12 @@
             cursor: pointer;
             user-select: none;
             transition: all 0.2s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         .top-status:hover { border-color: rgba(0, 230, 118, 0.45); }
         .top-status.paused { border-color: rgba(255, 179, 0, 0.45); }
-        .status-envivo { color: var(--accent-green); display: flex; align-items: center; gap: 6px; }
+        .status-envivo { color: var(--accent-green); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
         .top-status.paused .status-envivo { color: #ffb300; }
         .dot-pulse {
             width: 8px;
@@ -1110,8 +1112,8 @@
             .lang-picker-btn { padding: 0 7px; font-size: 0.72em; gap: 4px; }
             .sidebar-mobile-lang { display: none; }
             #relojTop { display: none; }
-            .top-status { padding: 0 9px; gap: 5px; font-size: 0.74em; height: 32px; }
-            .top-btn { width: 34px; height: 32px; }
+            .top-status { padding: 0 8px; gap: 5px; font-size: 0.72em; height: 32px; white-space: nowrap; flex-shrink: 0; }
+            .top-btn { width: 32px; height: 32px; }
             .main-content { padding: 14px 10px; padding-bottom: calc(95px + env(safe-area-inset-bottom)); }
         }
     </style>

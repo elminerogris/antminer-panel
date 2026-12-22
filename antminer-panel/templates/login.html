@@ -336,8 +336,8 @@
     <div class="login-card">
         <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-bottom:12px;">
             <button type="button" id="btnTemaStandalone" title="Cambiar tema claro/oscuro"
-                onclick="(function(b){var c=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',c);try{localStorage.setItem('emg_theme',c);}catch(e){}b.textContent=c==='light'?'🌙':'☀️';})(this)"
-                style="background:var(--bg-well); border:1px solid var(--border-color); color:var(--text-main); border-radius:6px; padding:4px 9px; cursor:pointer; font-size:0.85em;">☀️</button>
+                onclick="(function(b){var c=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',c);try{localStorage.setItem('emg_theme',c);}catch(e){}b.innerHTML=c==='light'?'<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><path d=\'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z\'/></svg>':'<svg width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><circle cx=\'12\' cy=\'12\' r=\'4\'/><path d=\'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\'/></svg>';})(this)"
+                style="background:var(--bg-well); border:1px solid var(--border-color); color:var(--text-main); border-radius:6px; padding:5px 8px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"></button>
             <select id="langSelectorStandalone" class="emg-mini-lang notranslate" translate="no" aria-label="Idioma" onchange="cambiarIdiomaStandalone(this.value)">
                 <option value="es" translate="no" data-short="🌐 ES" data-full="🌐 Español">🌐 Español</option>
                 <option value="en" translate="no" data-short="🌐 EN" data-full="🌐 English">🌐 English</option>
@@ -359,7 +359,9 @@
 
         {% if mode == '2fa' %}
             <div style="text-align:center; margin: 10px 0 20px 0;">
-                <div style="font-size:2.4em; margin-bottom:6px;">📱</div>
+                <div style="display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:12px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; margin-bottom:10px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                </div><br>
                 <b style="font-size:1.15em; color:var(--text-main);">Verificación en Dos Pasos (2FA)</b>
                 <div style="font-size:0.80em; color:var(--text-muted); margin-top:5px; line-height:1.4;">
                     Ingresa el código temporal de 6 dígitos generado en tu aplicación <b>Google Authenticator</b> o <b>Authy</b>.
@@ -375,17 +377,17 @@
                 <div class="form-group">
                     <label for="codigo_2fa" style="text-align:center;">Código de Seguridad</label>
                     <div class="input-wrap">
-                        <span class="input-icon" style="left:14px;">🔑</span>
+                        <span class="input-icon" style="left:14px; display:inline-flex; align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
                         <input type="text" id="codigo_2fa" name="codigo_2fa" placeholder="••••••" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" required autofocus style="text-align:center; font-size:1.45em; letter-spacing:6px; font-weight:bold; font-family:monospace; padding-left:36px; padding-right:12px;">
                     </div>
                 </div>
 
                 <label style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.82em; color:var(--text-muted); margin:12px 0 16px 0; cursor:pointer; user-select:none;">
                     <input type="checkbox" name="recordar_dispositivo" value="1" checked style="accent-color:#3366ff; width:16px; height:16px; cursor:pointer;">
-                    <span>🛡️ Mantener sesión iniciada (Dispositivo Seguro)</span>
+                    <span>Mantener sesión iniciada (Dispositivo Seguro)</span>
                 </label>
 
-                <button type="submit" class="btn-login">🔓 Verificar e Ingresar</button>
+                <button type="submit" class="btn-login">Verificar e Ingresar</button>
                 <div style="text-align:center; margin-top:16px;">
                     <a href="/login?manual=1" style="font-size:0.80em; color:var(--text-muted); text-decoration:none;">← Cancelar y volver al inicio</a>
                 </div>
@@ -414,7 +416,7 @@
             <div class="form-group">
                 <label for="username">{{ 'Nombre de Usuario' if mode == 'register' else 'Usuario o Correo Electrónico' }}</label>
                 <div class="input-wrap">
-                    <span class="input-icon">👤</span>
+                    <span class="input-icon" style="display:inline-flex; align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
                     <input type="text" id="username" name="username" placeholder="{{ 'Ej: carlos_minero' if mode == 'register' else 'Usuario o tu@correo.com' }}" autocomplete="username" required autofocus>
                 </div>
             </div>
@@ -423,7 +425,7 @@
             <div class="form-group">
                 <label for="email">Correo Electrónico</label>
                 <div class="input-wrap">
-                    <span class="input-icon">📧</span>
+                    <span class="input-icon" style="display:inline-flex; align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
                     <input type="email" id="email" name="email" placeholder="tu@correo.com" autocomplete="email" required>
                 </div>
             </div>
@@ -432,7 +434,7 @@
             <div class="form-group">
                 <label for="password">Contraseña</label>
                 <div class="input-wrap">
-                    <span class="input-icon">🔒</span>
+                    <span class="input-icon" style="display:inline-flex; align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
                     <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" oninput="evaluarSeguridadClave(this.value)" required>
                     <button type="button" class="btn-toggle-pass" onclick="alternarVisibilidadClave(this)" title="Mostrar contraseña" aria-label="Mostrar u ocultar contraseña" tabindex="-1">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -445,13 +447,13 @@
             </div>
 
             {% if mode == 'register' %}
-                <button type="submit" id="btnSubmitAuth" class="btn-login btn-register">🚀 Registrar Nueva Cuenta</button>
+                <button type="submit" id="btnSubmitAuth" class="btn-login btn-register">Registrar Nueva Cuenta</button>
             {% else %}
                 <label style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.82em; color:var(--text-muted); margin:12px 0 16px 0; cursor:pointer; user-select:none;">
                     <input type="checkbox" name="recordar_dispositivo" value="1" checked style="accent-color:#3366ff; width:16px; height:16px; cursor:pointer;">
-                    <span>🛡️ Mantener sesión iniciada (Dispositivo Seguro)</span>
+                    <span>Mantener sesión iniciada (Dispositivo Seguro)</span>
                 </label>
-                <button type="submit" id="btnSubmitAuth" class="btn-login">⚡ Ingresar al Panel</button>
+                <button type="submit" id="btnSubmitAuth" class="btn-login">Ingresar al Panel</button>
                 <div style="text-align:center; margin-top:12px;">
                     <a href="/recuperar" style="font-size:0.78em; color:var(--text-muted); text-decoration:none;">¿Olvidaste tu contraseña? Recuperar acceso</a>
                 </div>
@@ -578,11 +580,11 @@
             if (btn) {
                 setTimeout(function() {
                     btn.disabled = true;
-                    btn.innerText = "{{ '⏳ Creando cuenta...' if mode == 'register' else '⏳ Autenticando...' }}";
+                    btn.innerText = "{{ 'Creando cuenta...' if mode == 'register' else 'Autenticando...' }}";
                 }, 10);
             }
         }
-        (function(){ try { var b = document.getElementById('btnTemaStandalone'); if (b) b.textContent = (localStorage.getItem('emg_theme') === 'light') ? '🌙' : '☀️'; } catch(e){} })();
+        (function(){ try { var b = document.getElementById('btnTemaStandalone'); if (b) b.innerHTML = (localStorage.getItem('emg_theme') === 'light') ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'; } catch(e){} })();
     </script>
     {% include "_lang_sync.html" %}
 </body>
