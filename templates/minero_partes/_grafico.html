@@ -3075,14 +3075,17 @@
         if (x < 6) x = 6;
         if (y + h > srcCanvas.height - 6) y = srcCanvas.height - h - 6;
 
+        const esTemaClaroCap = document.documentElement.getAttribute('data-theme') === 'light';
         tCtx.save();
-        tCtx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+        tCtx.shadowColor = esTemaClaroCap ? 'rgba(15, 23, 42, 0.18)' : 'rgba(0, 0, 0, 0.75)';
         tCtx.shadowBlur = 14 * scale;
         tCtx.shadowOffsetX = 0;
         tCtx.shadowOffsetY = 4 * scale;
 
-        tCtx.fillStyle = 'rgba(13, 15, 23, 0.94)';
-        tCtx.strokeStyle = tooltipFijado ? 'rgba(56, 189, 248, 0.90)' : 'rgba(56, 189, 248, 0.50)';
+        tCtx.fillStyle = esTemaClaroCap ? 'rgba(255, 255, 255, 0.96)' : 'rgba(13, 15, 23, 0.94)';
+        tCtx.strokeStyle = tooltipFijado
+            ? (esTemaClaroCap ? 'rgba(2, 132, 199, 0.90)' : 'rgba(56, 189, 248, 0.90)')
+            : (esTemaClaroCap ? 'rgba(148, 163, 184, 0.65)' : 'rgba(56, 189, 248, 0.50)');
         tCtx.lineWidth = (tooltipFijado ? 2 : 1.2) * scale;
 
         const radio = 8 * scale;
@@ -3103,7 +3106,7 @@
         const titleEl = ttEl.querySelector('.tt-title');
         if (titleEl) {
             tCtx.font = `bold ${10.5 * scale}px sans-serif`;
-            tCtx.fillStyle = '#f8fafc';
+            tCtx.fillStyle = esTemaClaroCap ? '#0f172a' : '#f8fafc';
             tCtx.textAlign = 'left';
             tCtx.textBaseline = 'middle';
             const txtTitulo = (titleEl.textContent || '').trim();
@@ -3111,7 +3114,7 @@
 
             curY += 8 * scale;
             tCtx.beginPath();
-            tCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+            tCtx.strokeStyle = esTemaClaroCap ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.14)';
             tCtx.lineWidth = 1 * scale;
             tCtx.moveTo(x + padX, curY);
             tCtx.lineTo(x + w - padX, curY);
@@ -3131,7 +3134,7 @@
             tCtx.arc(x + padX + (4 * scale), curY, 3 * scale, 0, Math.PI * 2);
             tCtx.fill();
 
-            tCtx.fillStyle = '#e2e8f0';
+            tCtx.fillStyle = esTemaClaroCap ? '#1e293b' : '#e2e8f0';
             tCtx.textAlign = 'left';
             tCtx.textBaseline = 'middle';
             const filaTxt = (r.textContent || '').replace(/[◀▶]/g, '').trim();
@@ -3143,7 +3146,7 @@
         const subs = ttEl.querySelectorAll('.tt-sub');
         if (subs.length > 0) {
             tCtx.font = `${8.5 * scale}px monospace`;
-            tCtx.fillStyle = '#94a3b8';
+            tCtx.fillStyle = esTemaClaroCap ? '#64748b' : '#94a3b8';
             subs.forEach(s => {
                 tCtx.fillText((s.textContent || '').trim(), x + padX + (14 * scale), curY);
                 curY += 12 * scale;
@@ -3190,7 +3193,8 @@
         tempCanvas.width = srcCanvas.width;
         tempCanvas.height = srcCanvas.height;
         const tCtx = tempCanvas.getContext('2d');
-        tCtx.fillStyle = '#0d0f17';
+        const esTemaClaroCap = document.documentElement.getAttribute('data-theme') === 'light';
+        tCtx.fillStyle = esTemaClaroCap ? '#f8fafc' : '#0d0f17';
         tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
 
         const ttEl = document.getElementById('customChartTooltip');
