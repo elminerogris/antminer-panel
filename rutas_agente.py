@@ -14,7 +14,8 @@ from utils import (
     enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto, normalizar_fabricante_marca,
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro, normalizar_mac, formatear_mac, normalizar_sn,
     migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos,
-    obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key
+    obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key,
+    eliminar_cuenta_completa
 )
 
 agente_bp = Blueprint('agente_bp', __name__)
@@ -4892,3 +4893,37 @@ def api_app_guardar_gps():
         "nombre_sede": nombre_sede,
         "mineros_afectados": mineros_actualizados
     }), 200
+
+
+@agente_bp.route('/api/app/cuenta/eliminar', methods=['POST'])
+def api_app_eliminar_cuenta():
+    """Eliminación permanente de la cuenta del usuario solicitada desde la app móvil."""
+    con = get_db()
+    con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada o credenciales inválidas."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Las cuentas de Técnico deben eliminarse desde la cuenta principal."}), 403
+
+    owner = str(u_row.get('username') or '').strip()
+    if not owner or owner.lower() == 'admin':
+        return jsonify({"ok": False, "msg": "La cuenta principal de administración está protegida."}), 403
+
+    if _verificar_rate_limit_agente(f"del_acc:{owner.lower()}", max_intentos=6, ventana_seg=300):
+        return jsonify({"ok": False, "msg": "Demasiados intentos recientes. Espera unos minutos."}), 429
+
+    data = request.get_json(silent=True) or {}
+    pwd = str(data.get('password') or '')
+    if not pwd or not verificar_password(u_row.get('password'), pwd):
+        return jsonify({"ok": False, "msg": "Contraseña actual incorrecta. Confirma tu clave para eliminar la cuenta."}), 403
+
+    eliminar_cuenta_completa(cur, owner)
+    try:
+        session.clear()
+    except Exception:
+        pass
+    print(f"[CUENTA_ELIMINADA_APP] Usuario={owner}")
+    return jsonify({"ok": True, "msg": "Tu cuenta y todos tus datos han sido eliminados permanentemente."}), 200
+

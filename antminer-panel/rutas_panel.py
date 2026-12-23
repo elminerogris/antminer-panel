@@ -19,7 +19,7 @@ from utils import (
     evaluar_plan_usuario,
     obtener_ubicacion_ip, desglosar_dispositivo_info, resolver_modelo_comercial,
     generar_qr_base64, normalizar_mac, normalizar_sn,
-    deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria
+    deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria, eliminar_cuenta_completa
 )
 
 panel_bp = Blueprint('panel_bp', __name__)
@@ -235,7 +235,8 @@ def _calcular_horas_rango(ini_str, fin_str):
 def landing_o_resumen():
     if 'usuario' in session:
         return redirect('/resumen')
-    if 'ElMineroGris-AndroidApp' in (request.headers.get('User-Agent') or ''):
+    ua = request.headers.get('User-Agent') or ''
+    if 'ElMineroGris-AndroidApp' in ua or 'MinerGris-GooglePlay' in ua:
         return redirect('/login')
     datos_red = obtener_datos_red()
     p = float(datos_red.get('precio') or 0.0)
@@ -2800,6 +2801,38 @@ def api_2fa_confirmar():
     session.pop('temp_totp_secret', None)
     notificar_alerta_seguridad("2FA Activado", f"El usuario {usr_actual} activó exitosamente 2FA en su cuenta.", _ip_cliente())
     return jsonify({"status": "ok", "msg": "¡Autenticación 2FA activada con éxito en tu cuenta!"})
+
+
+@panel_bp.route('/api/panel/eliminar_mi_cuenta', methods=['POST'])
+@login_required
+def api_panel_eliminar_mi_cuenta():
+    """Autogestión de eliminación permanente de cuenta desde el panel web."""
+    if es_super_admin() or session.get('admin_real'):
+        return jsonify({"ok": False, "msg": "La cuenta de administración está protegida."}), 403
+    if str(session.get('rol') or 'owner').lower() == 'tecnico':
+        return jsonify({"ok": False, "msg": "Las cuentas de Técnico deben eliminarse desde la cuenta principal."}), 403
+
+    usr_actual = str(session.get('usuario') or '').strip()
+    if not usr_actual or usr_actual.lower() == 'admin':
+        return jsonify({"ok": False, "msg": "Operación no permitida."}), 403
+
+    data = request.get_json(silent=True) or {}
+    pwd = str(data.get('password') or '')
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT id, username, password FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u = cur.fetchone()
+    if not u or not pwd or not verificar_password(u.get('password'), pwd):
+        return jsonify({"ok": False, "msg": "Contraseña actual incorrecta."}), 403
+
+    eliminar_cuenta_completa(cur, u['username'])
+    session.clear()
+    resp = jsonify({"ok": True, "msg": "Tu cuenta y todos tus datos han sido eliminados permanentemente."})
+    try:
+        limpiar_cookie_dispositivo(resp)
+    except Exception:
+        pass
+    return resp, 200
 
 @panel_bp.route('/api/2fa/ver_clave', methods=['GET', 'POST'])
 @login_required

@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 182
-APK_VERSION_NAME = "1.172"
+APK_VERSION_CODE = 183
+APK_VERSION_NAME = "1.173"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -1617,5 +1617,42 @@ def construir_auth_header_asic(www_auth, method, uri_path, username, password):
     if opaque:
         partes.append(f'opaque="{opaque}"')
     return ", ".join(partes)
+
+
+def eliminar_cuenta_completa(cur, username):
+    """Elimina permanentemente una cuenta no-admin y todos sus datos relacionados."""
+    uname = str(username or '').strip()
+    if not uname or uname.lower() == 'admin':
+        return False
+    tablas_owner = [
+        ('mineros_activos', 'owner'),
+        ('mineros_descubiertos', 'owner'),
+        ('mineros_excluidos', 'owner'),
+        ('granjas_sedes', 'owner'),
+        ('agentes_conectados', 'owner'),
+        ('nombres_mineros', 'owner'),
+        ('logs_mineros', 'owner'),
+        ('historial_nube', 'owner'),
+        ('cola_comandos', 'owner'),
+        ('registro_alertas', 'owner'),
+        ('racks_sedes', 'owner'),
+        ('enlaces_hosting', 'owner'),
+        ('movimientos_saldo', 'username'),
+        ('dispositivos_confianza', 'username'),
+        ('cupones_canjeados', 'username'),
+        ('pagos_usdt', 'username'),
+    ]
+    for tbl, col in tablas_owner:
+        try:
+            cur.execute(f"DELETE FROM {tbl} WHERE LOWER({col})=LOWER(%s)", (uname,))
+        except Exception:
+            pass
+    try:
+        cur.execute("DELETE FROM usuarios WHERE LOWER(parent_owner)=LOWER(%s) AND rol='tecnico'", (uname,))
+    except Exception:
+        pass
+    cur.execute("DELETE FROM usuarios WHERE LOWER(username)=LOWER(%s)", (uname,))
+    return True
+
 
 

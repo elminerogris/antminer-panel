@@ -1074,6 +1074,48 @@
     </div>
 </div>
 
+{% if not es_super_admin and not es_tecnico and not en_modo_soporte %}
+<!-- TARJETA 4: ELIMINACIÓN PERMANENTE DE CUENTA -->
+<div class="card-pro" style="margin-top: 18px; border-color: rgba(239, 68, 68, 0.35);">
+    <div class="card-pro-header">
+        <span class="card-pro-title">
+            <span class="card-ico" style="background:rgba(239,68,68,0.12); color:#f87171;" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </span>
+            <span>Eliminar Cuenta y Datos</span>
+        </span>
+        <span class="card-pro-badge" style="background:rgba(239,68,68,0.14); color:#f87171;">Irreversible</span>
+    </div>
+    <div class="card-pro-body">
+        <div class="panel-sub">
+            Borra permanentemente tu perfil de usuario, clave API, granjas, equipos ASIC vinculados, alertas e historial de telemetría de nuestros servidores.
+        </div>
+        <button type="button" class="btn-danger-pro" onclick="abrirModalEliminarCuenta()" style="width:auto; padding:10px 16px;">
+            <span>Eliminar mi cuenta permanentemente</span>
+        </button>
+    </div>
+</div>
+
+<div id="modalEliminarMiCuenta" class="ajustes-modal-bg" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="ajustes-modal" style="max-width:410px;">
+        <h3 style="margin-top:0; margin-bottom:8px; color:var(--accent-red); display:flex; align-items:center; gap:8px;">
+            <span>Confirmar eliminación permanente</span>
+        </h3>
+        <p style="font-size:0.82em; color:var(--text-muted); margin-bottom:12px; line-height:1.45;">
+            Esta acción no se puede deshacer y eliminará tu usuario y todos tus datos asociados de inmediato. Ingresa tu contraseña actual para confirmar:
+        </p>
+        <input type="password" id="inputPassEliminarCuenta" placeholder="Tu contraseña actual" style="width:100%; margin-bottom:12px;" class="form-input" autocomplete="current-password">
+        <div id="errEliminarCuenta" style="color:var(--accent-red); font-size:0.80em; margin-bottom:10px; display:none;"></div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button type="button" class="btn-outline-pro" onclick="document.getElementById('modalEliminarMiCuenta').classList.remove('open')">Cancelar</button>
+            <button type="button" id="btnConfirmEliminarCuenta" class="btn-danger-pro" onclick="ejecutarEliminarMiCuenta()" style="width:auto; padding:9px 14px;">
+                <span>Eliminar definitivamente</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- MODAL 1: ACTIVAR 2FA (QR + CÓDIGO) -->
 <div id="modalConfig2FA" class="ajustes-modal-bg" onclick="if(event.target===this) this.classList.remove('open')">
     <div class="ajustes-modal">
@@ -1488,6 +1530,45 @@
     }
 
     // Detección precisa de modelo de hardware y sincronización en vivo
+    function abrirModalEliminarCuenta() {
+        const m = document.getElementById('modalEliminarMiCuenta');
+        const inp = document.getElementById('inputPassEliminarCuenta');
+        const err = document.getElementById('errEliminarCuenta');
+        if (inp) inp.value = '';
+        if (err) { err.style.display = 'none'; err.innerText = ''; }
+        if (m) m.classList.add('open');
+    }
+
+    async function ejecutarEliminarMiCuenta() {
+        const inp = document.getElementById('inputPassEliminarCuenta');
+        const err = document.getElementById('errEliminarCuenta');
+        const btn = document.getElementById('btnConfirmEliminarCuenta');
+        const password = (inp && inp.value) ? inp.value : '';
+        if (!password) {
+            if (err) { err.innerText = 'Ingresa tu contraseña actual para confirmar.'; err.style.display = 'block'; }
+            return;
+        }
+        if (btn) { btn.disabled = true; btn.innerText = 'Eliminando...'; }
+        if (err) err.style.display = 'none';
+        try {
+            const r = await fetch('/api/panel/eliminar_mi_cuenta', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password })
+            });
+            const j = await r.json();
+            if (j && j.ok) {
+                window.location.href = '/login';
+            } else {
+                if (err) { err.innerText = (j && j.msg) ? j.msg : 'No se pudo eliminar la cuenta.'; err.style.display = 'block'; }
+            }
+        } catch (e) {
+            if (err) { err.innerText = 'Error de conexión.'; err.style.display = 'block'; }
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = 'Eliminar definitivamente'; }
+        }
+    }
+
     function detectarModeloHardware() {
         try {
             const ua = navigator.userAgent || '';

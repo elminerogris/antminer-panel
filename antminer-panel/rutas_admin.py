@@ -8,7 +8,7 @@ from utils import (
     LIMITE_MINEROS_GRATIS, login_required, es_super_admin, a_int_seguro, a_float_seguro,
     evaluar_plan_usuario, obtener_datos_red, calcular_segundos_desconectado,
     ordenar_ip_key, render_seguro, generar_totp_secret, verificar_totp, notificar_alerta_seguridad,
-    generar_qr_base64, parsear_fecha_pro_hasta, generar_token_soporte
+    generar_qr_base64, parsear_fecha_pro_hasta, generar_token_soporte, eliminar_cuenta_completa
 )
 
 admin_bp = Blueprint('admin_bp', __name__)
@@ -354,20 +354,8 @@ def admin_panel():
             uid = a_int_seguro(request.form.get('user_id'), 0)
             cur.execute("SELECT username FROM usuarios WHERE id=%s", (uid,))
             target = cur.fetchone()
-            if target and target['username'].lower() != 'admin':
+            if target and eliminar_cuenta_completa(cur, target['username']):
                 uname_del = target['username']
-                for tbl, col in [
-                    ('mineros_activos', 'owner'), ('granjas_sedes', 'owner'),
-                    ('nombres_mineros', 'owner'), ('logs_mineros', 'owner'),
-                    ('historial_nube', 'owner'), ('cola_comandos', 'owner'),
-                    ('registro_alertas', 'owner'), ('movimientos_saldo', 'username'),
-                    ('dispositivos_confianza', 'username'), ('pagos_usdt', 'username')
-                ]:
-                    try:
-                        cur.execute(f"DELETE FROM {tbl} WHERE LOWER({col})=LOWER(%s)", (uname_del,))
-                    except Exception:
-                        pass
-                cur.execute("DELETE FROM usuarios WHERE id=%s", (uid,))
                 msg = f"Cuenta '{uname_del}', dispositivos vinculados y todos sus datos asociados fueron eliminados de inmediato."
 
     # 1. Todos los mineros y sedes reales de usuarios existentes para estadísticas globales y mapa
