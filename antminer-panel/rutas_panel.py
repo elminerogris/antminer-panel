@@ -1316,8 +1316,9 @@ def index():
     nombres_dict = {row['ip']: row['nombre'] for row in cur.fetchall()}
 
     datos_red = obtener_datos_red()
-    registros, en_linea, offline = [], 0, 0
+    registros, en_linea, offline, alerta_count = [], 0, 0, 0
     ht, kt, gt, cw, cw_btc, tm, ig, gan_neta_total = 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, 0.0
+    efi_sum, efi_cnt = 0.0, 0
 
     for m in mineros:
         ip = m['ip']
@@ -1336,9 +1337,21 @@ def index():
         c = a_float_seguro(m.get('consumo_w'), 0.0) if esta_minando else 0.0
         eficiencia_val = round(c / hr, 2) if esta_minando else 0
         if eficiencia_val > 1000: eficiencia_val = round(eficiencia_val / 1000, 2)
+        wd_c = bool(a_int_seguro(m.get('wd_cuarentena'), 0) == 1)
+        es_sleep_r = bool(
+            str(m.get('prot_sleep_desde') or '').strip()
+            or 'sleep' in str(m.get('prot_motivo') or '').lower()
+            or str(m.get('estado') or '').lower() == 'sleep'
+        )
+        cool_str_r = f"{mod} {m.get('fans') or ''}".lower()
+        es_hyd_r = any(k in cool_str_r for k in ('hyd', 'water', 'inmers', 'immers', 'm33', 'm53', 'm63'))
+        t_warn_r = 62 if es_hyd_r else 75
+        es_alerta_row = es_online and ((t >= t_warn_r) or wd_c or (not es_sleep_r and hr <= 0))
 
         if es_online:
             en_linea += 1
+            if es_alerta_row:
+                alerta_count += 1
             es_btc = (unidad == 'TH/s' and algo == 'SHA-256')
             if esta_minando:
                 if es_btc:
@@ -1347,6 +1360,9 @@ def index():
                 elif unidad == 'kSol/s': kt += hr
                 elif unidad == 'GH/s': gt += hr
                 cw += c
+                if eficiencia_val > 0 and unidad == 'TH/s':
+                    efi_sum += eficiencia_val
+                    efi_cnt += 1
 
             tm = max(tm, t)
             if not esta_minando:
@@ -1373,7 +1389,9 @@ def index():
                 'tiempo_act': f'hace {int(segs_desconectado)}s', 'hashrate': hr,
                 'hashrate_30m': a_float_seguro(m.get('hashrate_30m'), hr) if esta_minando else 0,
                 'temp_num': t, 'consumo_kw': f"{c/1000:.2f} kW",
-                'eficiencia': eficiencia_val, 'ganancia_neta': str_gan, 'ganancia_neta_num': neto_num
+                'eficiencia': eficiencia_val, 'ganancia_neta': str_gan, 'ganancia_neta_num': neto_num,
+                'alerta': es_alerta_row, 'es_sleep': es_sleep_r, 'wd_cuarentena': wd_c,
+                'farm_id': str(m.get('farm_id') or '').strip()
             })
         else:
             offline += 1
@@ -1382,7 +1400,9 @@ def index():
                 'unidad': unidad, 'unidad_efi': unidad_efi,
                 'estado': '<span style="color:var(--accent-red);">● Sin conexión</span>',
                 'tiempo_act': f'hace {int(segs_desconectado // 60)}m', 'hashrate': 0, 'hashrate_30m': 0, 'temp_num': 0,
-                'consumo_kw': '0.00 kW', 'eficiencia': 0, 'ganancia_neta': "USD 0.00", 'ganancia_neta_num': 0.0
+                'consumo_kw': '0.00 kW', 'eficiencia': 0, 'ganancia_neta': "USD 0.00", 'ganancia_neta_num': 0.0,
+                'alerta': False, 'es_sleep': False, 'wd_cuarentena': wd_c,
+                'farm_id': str(m.get('farm_id') or '').strip()
             })
 
     flota = {
@@ -1392,6 +1412,10 @@ def index():
         'consumo_w_total': round(cw, 0),
         'consumo_w_btc': round(cw_btc, 0),
         'consumo_kw': round(cw/1000, 1), 'temp_max': tm,
+        'efi_media': round(efi_sum / efi_cnt, 1) if efi_cnt > 0 else 0.0,
+        'salud_optimos': max(0, en_linea - alerta_count),
+        'salud_alertas': alerta_count,
+        'salud_offline': offline,
         'tarifa_kwh': tarifa_kwh,
         'comision_pool': comision_pool,
         'precio_btc_raw': datos_red['precio'],
@@ -1884,10 +1908,54 @@ def detalle_minero(ip):
         except Exception:
             workers_granja = []
 
+    nav_hermanos = {'prev': None, 'next': None, 'idx': 1, 'total': 1}
+    try:
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (usr_actual,))
+        hermanos_raw = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall() or [], limpiar_db=False)
+        cur.execute("SELECT ip, COALESCE(farm_id,'') AS farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
+        n_all = {}
+        for nr in (cur.fetchall() or []):
+            nip = str(nr.get('ip') or '').strip()
+            nfid = str(nr.get('farm_id') or '').strip()
+            nnom = str(nr.get('nombre') or '').strip()
+            if nip and nnom:
+                n_all[(nip, nfid)] = nnom
+                if (nip, '') not in n_all:
+                    n_all[(nip, '')] = nnom
+        mismos_sede = [
+            x for x in hermanos_raw
+            if farm_id_minero and str(x.get('farm_id') or '').strip() == farm_id_minero
+        ]
+        lista_nav = mismos_sede if len(mismos_sede) > 1 else hermanos_raw
+        lista_fmt = []
+        for x in lista_nav:
+            xip = str(x.get('ip') or '').strip()
+            xfid = str(x.get('farm_id') or '').strip()
+            xnom = n_all.get((xip, xfid)) or n_all.get((xip, '')) or str(x.get('worker1') or '').strip() or xip
+            q_part = f"?farm={xfid}" if xfid else ""
+            lista_fmt.append({
+                'ip': xip,
+                'farm_id': xfid,
+                'nombre': xnom,
+                'url': f"/minero/{xip}{q_part}"
+            })
+        lista_fmt.sort(key=lambda item: (re.sub(r'\d+', lambda m2: m2.group(0).zfill(6), item['nombre'].lower()), ordenar_ip_key(item['ip'])))
+        cur_pos = next((i for i, item in enumerate(lista_fmt) if item['ip'] == ip and (not farm_id_minero or item['farm_id'] == farm_id_minero or not item['farm_id'])), -1)
+        if cur_pos >= 0 and len(lista_fmt) > 1:
+            nav_hermanos = {
+                'prev': lista_fmt[cur_pos - 1] if cur_pos > 0 else None,
+                'next': lista_fmt[cur_pos + 1] if cur_pos + 1 < len(lista_fmt) else None,
+                'idx': cur_pos + 1,
+                'total': len(lista_fmt)
+            }
+    except Exception:
+        nav_hermanos = {'prev': None, 'next': None, 'idx': 1, 'total': 1}
+
     return render_seguro(
         'minero.html', active_page='mineros', ip=ip, nombre=nombre_minero, modelo=mod_str,
         ultimo=dt, extra=extra, dispositivo=disp, offline=offline, tunel_activo=tunel_ok,
         es_sleep=es_sleep, farm_id=farm_id_minero, agent_id=ag_minero, proxy_agent_id=proxy_agent_id, nombre_sede=nombre_sede,
+        nav_hermanos=nav_hermanos,
         graf_fechas_raw=json.dumps(f_raw), graf_hashrate=json.dumps(hr_g),
         graf_temps=json.dumps(tp_g), graf_temp_amb=json.dumps(tamb_g),
         graf_errores=json.dumps(err_g), cadenas_json=json.dumps(cadenas),
@@ -4066,4 +4134,89 @@ def api_granjas_pools_actuales(farm_id):
         "pool3": str(m.get('pool3') or '').strip(),
         "worker3": w3_base,
         "pass3": str(m.get('pass3') or '123').strip()
+    }), 200
+
+
+@panel_bp.route('/api/panel/busqueda_rapida', methods=['GET'])
+@login_required
+def api_panel_busqueda_rapida():
+    """Devuelve resumen compacto de sedes y ASICs para la paleta de comandos Ctrl+K / Cmd+K."""
+    usr_actual = session.get('usuario', 'Admin')
+    con = get_db()
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (usr_actual,))
+    mineros_db = deduplicar_mineros_activos(cur, usr_actual, cur.fetchall() or [], limpiar_db=False)
+
+    cur.execute("SELECT ip, COALESCE(farm_id,'') AS farm_id, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
+    nom_map = {}
+    for nr in (cur.fetchall() or []):
+        nip = str(nr.get('ip') or '').strip()
+        nfid = str(nr.get('farm_id') or '').strip()
+        nnom = str(nr.get('nombre') or '').strip()
+        if nip and nnom:
+            nom_map[(nip, nfid)] = nnom
+            if (nip, '') not in nom_map:
+                nom_map[(nip, '')] = nnom
+
+    cur.execute("SELECT farm_id, nombre, ciudad FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) ORDER BY id ASC", (usr_actual,))
+    sedes_db = cur.fetchall() or []
+    sede_names = {str(s.get('farm_id') or '').strip(): str(s.get('nombre') or '').strip() for s in sedes_db}
+
+    counts_sede = {}
+    mineros_out = []
+    for m in mineros_db:
+        ip = str(m.get('ip') or '').strip()
+        if not ip:
+            continue
+        fid = str(m.get('farm_id') or '').strip()
+        ag = str(m.get('agent_id') or 'default').strip()
+        nom = nom_map.get((ip, fid)) or nom_map.get((ip, '')) or nombre_inteligente_minero(ip, {}, m.get('worker1'))
+        mod = str(m.get('modelo') or 'ASIC').strip()
+        unidad = str(m.get('unidad') or 'TH/s').strip()
+        segs = calcular_segundos_desconectado(m.get('ultima_act'))
+        online = (segs < 300) and (not es_fila_fantasma_sin_telemetria(m))
+        hr = round(a_float_seguro(m.get('hashrate'), 0.0), 1) if online else 0.0
+        temp = a_int_seguro(m.get('temp_max'), 0) if online else 0
+        es_sleep = bool(str(m.get('prot_sleep_desde') or '').strip() or 'sleep' in str(m.get('prot_motivo') or '').lower() or str(m.get('estado') or '').lower() == 'sleep')
+        alerta = online and (temp >= 75 or a_int_seguro(m.get('wd_cuarentena'), 0) == 1 or (not es_sleep and hr <= 0))
+        q_part = f"?farm={fid}" if fid else ""
+        s_key = fid or ag
+        if s_key not in counts_sede:
+            counts_sede[s_key] = {'total': 0, 'online': 0}
+        counts_sede[s_key]['total'] += 1
+        if online:
+            counts_sede[s_key]['online'] += 1
+        mineros_out.append({
+            'ip': ip,
+            'nombre': nom,
+            'modelo': mod,
+            'worker': str(m.get('worker1') or '').strip(),
+            'farm_id': fid,
+            'sede': sede_names.get(fid) or ('Principal' if not fid else fid),
+            'online': online,
+            'sleep': es_sleep,
+            'alerta': alerta,
+            'hashrate': hr,
+            'unidad': unidad,
+            'temp': temp,
+            'url': f"/minero/{ip}{q_part}"
+        })
+
+    granjas_out = []
+    for s in sedes_db:
+        fid = str(s.get('farm_id') or '').strip()
+        cnt = counts_sede.get(fid, {'total': 0, 'online': 0})
+        granjas_out.append({
+            'farm_id': fid,
+            'nombre': str(s.get('nombre') or fid),
+            'ciudad': str(s.get('ciudad') or ''),
+            'online': cnt['online'],
+            'total': cnt['total']
+        })
+
+    return jsonify({
+        'ok': True,
+        'mineros': mineros_out,
+        'granjas': granjas_out
     }), 200

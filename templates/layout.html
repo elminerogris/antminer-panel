@@ -1090,7 +1090,201 @@
             white-space: pre-wrap;
         }
 
+        /* Paleta Rápida Ctrl+K / Cmd+K (Estilo Linear / Raycast) */
+        .top-cmd-btn {
+            height: 36px;
+            padding: 0 11px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            border-radius: 8px;
+            font-size: 0.80em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .top-cmd-btn:hover {
+            color: var(--text-main);
+            border-color: #3b82f6;
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.24);
+        }
+        .top-cmd-kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.85em;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: var(--bg-well-soft);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+        }
+        .emg-cmd-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 99998;
+            background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            align-items: flex-start;
+            justify-content: center;
+            padding: min(11vh, 92px) 14px 18px;
+            box-sizing: border-box;
+        }
+        .emg-cmd-backdrop.open { display: flex; }
+        .emg-cmd-box {
+            width: 100%;
+            max-width: 580px;
+            background: rgba(15, 20, 32, 0.98);
+            border: 1px solid rgba(56, 189, 248, 0.36);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.68), 0 0 32px rgba(37, 99, 235, 0.16);
+            display: flex;
+            flex-direction: column;
+        }
+        :root[data-theme="light"] .emg-cmd-box {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+        }
+        .emg-cmd-input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .emg-cmd-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-size: 16px;
+            font-weight: 500;
+            outline: none;
+        }
+        .emg-cmd-input::placeholder { color: var(--text-muted); }
+        .emg-cmd-esc {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.72em;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: var(--bg-well-soft);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .emg-cmd-list {
+            max-height: min(56vh, 420px);
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .emg-cmd-sec {
+            font-size: 0.70em;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 8px 10px 4px;
+        }
+        .emg-cmd-item {
+            width: 100%;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-main);
+            border-radius: 9px;
+            padding: 9px 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.12s ease, border-color 0.12s ease;
+        }
+        .emg-cmd-item:hover,
+        .emg-cmd-item.is-active {
+            background: rgba(59, 130, 246, 0.14);
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+        .emg-cmd-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+        .emg-cmd-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .emg-cmd-ico {
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            background: var(--bg-well-soft);
+            border: 1px solid var(--border-subtle);
+            color: var(--accent-cyan);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .emg-cmd-title {
+            font-size: 0.88em;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .emg-cmd-sub {
+            font-size: 0.74em;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .emg-cmd-right {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-variant-numeric: tabular-nums;
+            font-size: 0.76em;
+            font-weight: 700;
+            color: var(--text-muted);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .emg-cmd-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-well);
+            font-size: 0.73em;
+            color: var(--text-muted);
+        }
+
         @media (max-width: 768px) {
+            .top-cmd-btn {
+                width: 32px;
+                height: 32px;
+                padding: 0;
+                justify-content: center;
+            }
+            .top-cmd-lbl, .top-cmd-kbd { display: none; }
             .sidebar {
                 position: fixed;
                 left: 0; top: 0; height: 100%;
@@ -1124,6 +1318,21 @@
     <div id="layoutToast" class="layout-toast" translate="no"></div>
     <div id="emgSaveTooltip" class="emg-save-tooltip"></div>
     <div class="overlay" id="sidebarOverlay" onclick="toggleMenu()"></div>
+
+    <div class="emg-cmd-backdrop" id="emgCmdModal" onclick="if(event.target===this) cerrarPaletaComandos()">
+        <div class="emg-cmd-box" role="dialog" aria-modal="true" aria-label="Búsqueda rápida y comandos">
+            <div class="emg-cmd-input-row">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--accent-cyan)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="emgCmdInput" class="emg-cmd-input" placeholder="Buscar ASIC, IP, granja o comando rápido..." autocomplete="off" oninput="filtrarPaletaComandos()" onkeydown="manejarTeclaPaleta(event)">
+                <button type="button" class="emg-cmd-esc" onclick="cerrarPaletaComandos()">ESC</button>
+            </div>
+            <div class="emg-cmd-list" id="emgCmdList"></div>
+            <div class="emg-cmd-foot">
+                <span>↑↓ Mover · ↵ Abrir · Esc Cerrar</span>
+                <span id="emgCmdCount" translate="no">0 resultados</span>
+            </div>
+        </div>
+    </div>
 
     <div class="ping-modal-backdrop" id="pingPoolsModal" onclick="if(event.target===this) cerrarModalPingPools()">
         <div class="ping-modal-box">
@@ -1290,6 +1499,11 @@
             </div>
 
             <div class="top-bar-right">
+                <button type="button" class="top-cmd-btn" id="btnCmdPalette" onclick="abrirPaletaComandos()" title="Búsqueda rápida y comandos (Ctrl+K)" aria-label="Buscar en flota y comandos">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <span class="top-cmd-lbl">Buscar...</span>
+                    <span class="top-cmd-kbd" translate="no">Ctrl K</span>
+                </button>
                 <button type="button" class="top-btn" onclick="toggleTheme()" id="themeIcon" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
                     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                 </button>
@@ -1435,13 +1649,253 @@
         }
 
         document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+                e.preventDefault();
+                const mCmd = document.getElementById('emgCmdModal');
+                if (mCmd && mCmd.classList.contains('open')) cerrarPaletaComandos();
+                else abrirPaletaComandos();
+                return;
+            }
+            if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                const act = document.activeElement;
+                if (!act || !['INPUT', 'TEXTAREA', 'SELECT'].includes(act.tagName)) {
+                    if (!hayModalAbierto()) {
+                        e.preventDefault();
+                        abrirPaletaComandos();
+                        return;
+                    }
+                }
+            }
             if (e.key === 'Escape') {
+                const mCmd = document.getElementById('emgCmdModal');
+                if (mCmd && mCmd.classList.contains('open')) {
+                    cerrarPaletaComandos();
+                    return;
+                }
                 const mPing = document.getElementById('pingPoolsModal');
                 if (mPing && mPing.classList.contains('open')) {
                     cerrarModalPingPools();
                 }
             }
         });
+
+        let _cmdDataCache = null;
+        let _cmdActiveIdx = 0;
+        let _cmdVisibleItems = [];
+
+        const EMG_CMD_STATIC = [
+            { sec: 'Navegación', title: 'Resumen de Flota', sub: '/resumen · KPIs, rentabilidad y salud', url: '/resumen' },
+            { sec: 'Navegación', title: 'Mis Granjas y Sedes', sub: '/granjas · Routers, agentes LAN y racks', url: '/granjas' },
+            { sec: 'Navegación', title: 'Flota de Mineros ASIC', sub: '/mineros · Comparador, filtros y acciones masivas', url: '/mineros' },
+            { sec: 'Navegación', title: 'Alertas y Watchdog 24/7', sub: '/alertas · Corte térmico, Telegram y horario punta', url: '/alertas' }
+            {% if not es_tecnico %}
+            ,{ sec: 'Navegación', title: 'Gestión Avanzada', sub: '/avanzada · Racks, Hosting, Firmware OTA y Técnicos', url: '/avanzada' }
+            {% if not es_app_google_play %}
+            ,{ sec: 'Navegación', title: 'Billetera y Planes', sub: '/plan · Capacidad ASIC y suscripción', url: '/plan' }
+            {% endif %}
+            ,{ sec: 'Navegación', title: 'Ajustes de Cuenta y 2FA', sub: '/ajustes · Credenciales, respaldo y dispositivos', url: '/ajustes' }
+            {% endif %}
+            {% if es_super_admin %}
+            ,{ sec: 'Navegación', title: 'Mapa de Racks 3D', sub: '/racks · Distribución física', url: '/racks' }
+            ,{ sec: 'Navegación', title: 'Panel Admin', sub: '/admin · Administración global', url: '/admin' }
+            {% endif %}
+            ,{ sec: 'Acciones Rápidas', title: 'Escanear Red LAN ahora', sub: 'Solicitar descubrimiento inmediato de ASICs al agente', action: () => { escanearRedLocal(null); } }
+            ,{ sec: 'Acciones Rápidas', title: 'Probar Latencia Ping a Pools', sub: 'Medir latencia TCP hacia ViaBTC, Binance, NiceHash, Braiins y F2Pool', action: () => { abrirModalPingPools(); } }
+            ,{ sec: 'Acciones Rápidas', title: 'Exportar Reporte CSV de Flota', sub: 'Descargar inventario y telemetría actual', url: '/exportar_csv' }
+            ,{ sec: 'Acciones Rápidas', title: 'Cambiar Tema Oscuro / Claro', sub: 'Alternar apariencia visual del panel', action: () => { if (typeof toggleTheme === 'function') toggleTheme(); } }
+        ];
+
+        async function abrirPaletaComandos() {
+            const modal = document.getElementById('emgCmdModal');
+            const inp = document.getElementById('emgCmdInput');
+            if (!modal || !inp) return;
+            modal.classList.add('open');
+            inp.value = '';
+            _cmdActiveIdx = 0;
+            renderPaletaComandos('');
+            requestAnimationFrame(() => inp.focus());
+
+            if (!_cmdDataCache || (Date.now() - _cmdDataCache.ts > 20000)) {
+                try {
+                    const r = await fetch('/api/panel/busqueda_rapida', { cache: 'no-store' });
+                    if (r.ok) {
+                        const j = await r.json();
+                        if (j && j.ok) {
+                            _cmdDataCache = { mineros: j.mineros || [], granjas: j.granjas || [], ts: Date.now() };
+                            renderPaletaComandos(inp.value);
+                        }
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function cerrarPaletaComandos() {
+            const modal = document.getElementById('emgCmdModal');
+            if (modal) modal.classList.remove('open');
+        }
+
+        function filtrarPaletaComandos() {
+            const inp = document.getElementById('emgCmdInput');
+            _cmdActiveIdx = 0;
+            renderPaletaComandos(inp ? inp.value : '');
+        }
+
+        function renderPaletaComandos(rawQuery) {
+            const listEl = document.getElementById('emgCmdList');
+            const cntEl = document.getElementById('emgCmdCount');
+            if (!listEl) return;
+            const q = String(rawQuery || '').toLowerCase().trim();
+            const items = [];
+
+            if (_cmdDataCache && Array.isArray(_cmdDataCache.mineros)) {
+                for (const m of _cmdDataCache.mineros) {
+                    const hay = `${m.nombre} ${m.ip} ${m.modelo} ${m.worker} ${m.sede}`.toLowerCase();
+                    if (!q || hay.includes(q)) {
+                        const stColor = !m.online ? '#ef4444' : (m.alerta ? '#fbbf24' : '#34d399');
+                        const rightTxt = m.online ? `${m.hashrate} ${m.unidad} · ${m.temp}°C` : 'Offline';
+                        items.push({
+                            sec: 'Equipos ASIC',
+                            title: m.nombre || m.ip,
+                            sub: `${m.ip} · ${m.modelo} · ${m.sede}`,
+                            right: rightTxt,
+                            dotColor: stColor,
+                            url: m.url
+                        });
+                    }
+                }
+            }
+
+            if (_cmdDataCache && Array.isArray(_cmdDataCache.granjas)) {
+                for (const g of _cmdDataCache.granjas) {
+                    const hay = `${g.nombre} ${g.ciudad} ${g.farm_id}`.toLowerCase();
+                    if (!q || hay.includes(q)) {
+                        items.push({
+                            sec: 'Granjas',
+                            title: g.nombre,
+                            sub: `${g.ciudad || 'Sin GPS'} · ${g.online}/${g.total} online`,
+                            right: 'Granja ›',
+                            url: '/granjas'
+                        });
+                    }
+                }
+            }
+
+            for (const st of EMG_CMD_STATIC) {
+                const hay = `${st.title} ${st.sub}`.toLowerCase();
+                if (!q || hay.includes(q)) {
+                    items.push(st);
+                }
+            }
+
+            _cmdVisibleItems = items.slice(0, 32);
+            if (_cmdActiveIdx >= _cmdVisibleItems.length) _cmdActiveIdx = Math.max(0, _cmdVisibleItems.length - 1);
+
+            listEl.textContent = '';
+            if (_cmdVisibleItems.length === 0) {
+                const empty = document.createElement('div');
+                empty.style.cssText = 'padding:24px 12px; text-align:center; color:var(--text-muted); font-size:0.86em;';
+                empty.textContent = 'No se encontraron equipos, granjas ni acciones con ese término.';
+                listEl.appendChild(empty);
+            } else {
+                let lastSec = '';
+                _cmdVisibleItems.forEach((it, idx) => {
+                    if (it.sec !== lastSec) {
+                        lastSec = it.sec;
+                        const secDiv = document.createElement('div');
+                        secDiv.className = 'emg-cmd-sec';
+                        secDiv.textContent = window.emgTr ? window.emgTr(lastSec) : lastSec;
+                        listEl.appendChild(secDiv);
+                    }
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'emg-cmd-item' + (idx === _cmdActiveIdx ? ' is-active' : '');
+                    btn.dataset.cmdIdx = String(idx);
+                    btn.onclick = () => ejecutarItemPaleta(idx);
+
+                    const left = document.createElement('div');
+                    left.className = 'emg-cmd-item-left';
+                    if (it.dotColor) {
+                        const dot = document.createElement('span');
+                        dot.className = 'emg-cmd-dot';
+                        dot.style.background = it.dotColor;
+                        dot.style.boxShadow = `0 0 8px ${it.dotColor}`;
+                        left.appendChild(dot);
+                    } else {
+                        const ico = document.createElement('span');
+                        ico.className = 'emg-cmd-ico';
+                        ico.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+                        left.appendChild(ico);
+                    }
+
+                    const txtWrap = document.createElement('div');
+                    txtWrap.style.minWidth = '0';
+                    const tEl = document.createElement('div');
+                    tEl.className = 'emg-cmd-title';
+                    if (it.sec === 'Equipos ASIC' || it.sec === 'Granjas') tEl.setAttribute('translate', 'no');
+                    tEl.textContent = (it.sec === 'Navegación' || it.sec === 'Acciones Rápidas') && window.emgTr ? window.emgTr(it.title) : it.title;
+                    const sEl = document.createElement('div');
+                    sEl.className = 'emg-cmd-sub';
+                    if (it.sec === 'Equipos ASIC') sEl.setAttribute('translate', 'no');
+                    sEl.textContent = it.sub || '';
+                    txtWrap.appendChild(tEl);
+                    txtWrap.appendChild(sEl);
+                    left.appendChild(txtWrap);
+                    btn.appendChild(left);
+
+                    if (it.right) {
+                        const rEl = document.createElement('span');
+                        rEl.className = 'emg-cmd-right';
+                        rEl.setAttribute('translate', 'no');
+                        rEl.textContent = it.right;
+                        btn.appendChild(rEl);
+                    }
+                    listEl.appendChild(btn);
+                });
+            }
+            if (cntEl) cntEl.textContent = `${_cmdVisibleItems.length} resultados`;
+        }
+
+        function ejecutarItemPaleta(idx) {
+            const it = _cmdVisibleItems[idx];
+            if (!it) return;
+            cerrarPaletaComandos();
+            if (typeof it.action === 'function') {
+                it.action();
+            } else if (it.url) {
+                window.location.href = it.url;
+            }
+        }
+
+        function manejarTeclaPaleta(e) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (_cmdVisibleItems.length > 0) {
+                    _cmdActiveIdx = (_cmdActiveIdx + 1) % _cmdVisibleItems.length;
+                    _actualizarResaltadoPaleta();
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (_cmdVisibleItems.length > 0) {
+                    _cmdActiveIdx = (_cmdActiveIdx - 1 + _cmdVisibleItems.length) % _cmdVisibleItems.length;
+                    _actualizarResaltadoPaleta();
+                }
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                ejecutarItemPaleta(_cmdActiveIdx);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                cerrarPaletaComandos();
+            }
+        }
+
+        function _actualizarResaltadoPaleta() {
+            const btns = document.querySelectorAll('#emgCmdList .emg-cmd-item');
+            btns.forEach((b, i) => {
+                const act = (i === _cmdActiveIdx);
+                b.classList.toggle('is-active', act);
+                if (act) b.scrollIntoView({ block: 'nearest' });
+            });
+        }
 
         function toggleMenu() {
             const sb = document.getElementById('sidebar') || document.querySelector('.sidebar');
@@ -2259,7 +2713,7 @@
 
         function hayModalAbierto() {
             if (document.body.classList.contains('cp-modal-open')) return true;
-            const modales = document.querySelectorAll('.farm-modal-overlay, .cp-overlay, #smartScannerModal, .ping-modal-backdrop, .modal-overlay, [role="dialog"]');
+            const modales = document.querySelectorAll('.farm-modal-overlay, .cp-overlay, #smartScannerModal, .ping-modal-backdrop, .emg-cmd-backdrop, .modal-overlay, [role="dialog"]');
             for (const m of modales) {
                 const disp = window.getComputedStyle(m).display;
                 if (!disp || disp === 'none') continue;
@@ -2665,7 +3119,13 @@
         };
 
         window.addEventListener('DOMContentLoaded', function() {
-            window.emgRegTr(['En vivo', 'Sin red']);
+            window.emgRegTr([
+                'En vivo', 'Sin red', 'Equipos ASIC', 'Granjas', 'Navegación', 'Acciones Rápidas',
+                'Resumen de Flota', 'Mis Granjas y Sedes', 'Flota de Mineros ASIC', 'Alertas y Watchdog 24/7',
+                'Gestión Avanzada', 'Billetera y Planes', 'Ajustes de Cuenta y 2FA',
+                'Escanear Red LAN ahora', 'Probar Latencia Ping a Pools',
+                'Exportar Reporte CSV de Flota', 'Cambiar Tema Oscuro / Claro'
+            ]);
             document.querySelectorAll('[data-save-title]').forEach(el => {
                 const t = el.getAttribute('data-save-title');
                 const d = el.getAttribute('data-save-desc');

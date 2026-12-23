@@ -43,6 +43,41 @@
         box-shadow: 0 0 12px rgba(51, 102, 255, 0.35);
         transform: translateX(-2px);
     }
+    .miner-sibling-nav {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--border-color);
+        background: var(--bg-well-soft);
+        border-radius: 8px;
+        overflow: hidden;
+        height: 30px;
+        flex-shrink: 0;
+    }
+    .btn-sib-step {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 100%;
+        color: var(--text-main);
+        text-decoration: none;
+        font-size: 1.05em;
+        font-weight: 700;
+        transition: background 0.16s ease, color 0.16s ease;
+    }
+    .btn-sib-step:hover { background: rgba(56, 189, 248, 0.18); color: var(--accent-cyan); }
+    .btn-sib-step.disabled { opacity: 0.32; pointer-events: none; }
+    .sib-pos-txt {
+        padding: 0 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.72em;
+        font-weight: 700;
+        color: var(--text-muted);
+        border-left: 1px solid var(--border-subtle);
+        border-right: 1px solid var(--border-subtle);
+        white-space: nowrap;
+    }
     .miner-title-row,
     .hdr-row-identity-status,
     .hdr-right-ip-online,
@@ -796,6 +831,9 @@
             font-size: 1em;
             border-radius: 7px;
         }
+        .miner-sibling-nav { height: 27px; }
+        .btn-sib-step { width: 20px; font-size: 0.96em; }
+        .sib-pos-txt { padding: 0 4px; font-size: 0.66em; }
         #nombreVistaWrap {
             min-width: 0;
             flex: 0 1 auto;
@@ -1019,6 +1057,21 @@
             <div class="hdr-row-identity-status">
                 <div class="miner-identity-pair">
                     <a href="/" class="btn-back-pro" data-top-tt="btn_volver">←</a>
+                    {% if nav_hermanos is defined and nav_hermanos.total > 1 %}
+                    <div class="miner-sibling-nav" translate="no" aria-label="Navegar entre ASICs de la flota">
+                        {% if nav_hermanos.prev %}
+                            <a href="{{ nav_hermanos.prev.url }}" class="btn-sib-step" title="Anterior ([): {{ nav_hermanos.prev.nombre }} ({{ nav_hermanos.prev.ip }})">‹</a>
+                        {% else %}
+                            <span class="btn-sib-step disabled">‹</span>
+                        {% endif %}
+                        <span class="sib-pos-txt">{{ nav_hermanos.idx }}/{{ nav_hermanos.total }}</span>
+                        {% if nav_hermanos.next %}
+                            <a href="{{ nav_hermanos.next.url }}" class="btn-sib-step" title="Siguiente (]): {{ nav_hermanos.next.nombre }} ({{ nav_hermanos.next.ip }})">›</a>
+                        {% else %}
+                            <span class="btn-sib-step disabled">›</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
 
                     <!-- Modo Vista: Nombre y botón Editar -->
                     <div id="nombreVistaWrap" class="nombre-inline-box">
@@ -1695,6 +1748,28 @@
     }
 
     window.addEventListener('DOMContentLoaded', function() {
+        {% if nav_hermanos is defined and nav_hermanos.total > 1 %}
+        document.addEventListener('keydown', function(ev) {
+            if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+            const act = document.activeElement;
+            if (act && ['INPUT', 'TEXTAREA', 'SELECT'].includes(act.tagName)) return;
+            if (typeof hayModalAbierto === 'function' && hayModalAbierto()) return;
+            {% if nav_hermanos.prev %}
+            if (ev.key === '[') {
+                ev.preventDefault();
+                window.location.href = {{ nav_hermanos.prev.url | tojson }};
+                return;
+            }
+            {% endif %}
+            {% if nav_hermanos.next %}
+            if (ev.key === ']') {
+                ev.preventDefault();
+                window.location.href = {{ nav_hermanos.next.url | tojson }};
+                return;
+            }
+            {% endif %}
+        });
+        {% endif %}
         if (typeof window.emgRegTr === 'function') {
             Object.values(INFO_TOOLTIPS_TOP).forEach(o => {
                 window.emgRegTr([o.titulo, o.desc, o.rango].filter(Boolean), true);

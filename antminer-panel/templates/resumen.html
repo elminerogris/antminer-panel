@@ -686,7 +686,92 @@
         color: var(--accent-blue-light);
     }
     .res-pill-btn.p-ok.active { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.5); color: #34d399; }
+    .res-pill-btn.p-warn.active { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.55); color: #fbbf24; }
     .res-pill-btn.p-off.active { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.5); color: #f87171; }
+
+    /* Semáforo de Salud de Flota (Estilo Braiins / Foreman) */
+    .res-health-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 13px 16px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+    .res-health-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .res-health-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.88em;
+        font-weight: 800;
+        color: var(--text-main);
+    }
+    .res-health-efi {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.10);
+        border: 1px solid rgba(56, 189, 248, 0.30);
+        color: var(--accent-cyan);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.76em;
+        font-weight: 700;
+    }
+    .res-health-bar {
+        width: 100%;
+        height: 9px;
+        border-radius: 999px;
+        background: var(--bg-well-deep);
+        overflow: hidden;
+        display: flex;
+        gap: 2px;
+    }
+    .res-health-seg { height: 100%; transition: width 0.35s ease; }
+    .res-health-seg.seg-ok { background: linear-gradient(90deg, #10b981, #34d399); }
+    .res-health-seg.seg-warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .res-health-seg.seg-off { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .res-health-chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .res-hchip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--bg-well);
+        border: 1px solid var(--border-subtle);
+        font-size: 0.76em;
+        font-weight: 700;
+        color: var(--text-sec);
+        cursor: pointer;
+        transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .res-hchip:hover { border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+    .res-hchip b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .res-hchip.h-ok b { color: #34d399; }
+    .res-hchip.h-warn b { color: #fbbf24; }
+    .res-hchip.h-off b { color: #f87171; }
+    :root[data-theme="light"] .res-hchip.h-ok b { color: #047857; }
+    :root[data-theme="light"] .res-hchip.h-warn b { color: #b45309; }
+    :root[data-theme="light"] .res-hchip.h-off b { color: #dc2626; }
+    :root[data-theme="light"] .res-pill-btn.p-warn.active { color: #b45309; }
 
     .res-toolbar-bottom {
         display: flex;
@@ -995,6 +1080,43 @@
     </div>
 </div>
 
+{% if totales > 0 %}
+{% set pct_h_ok = (flota.salud_optimos / totales * 100) if totales > 0 else 0 %}
+{% set pct_h_warn = (flota.salud_alertas / totales * 100) if totales > 0 else 0 %}
+{% set pct_h_off = (flota.salud_offline / totales * 100) if totales > 0 else 0 %}
+<div class="res-health-card" id="resHealthCard" data-no-live-patch="1">
+    <div class="res-health-head">
+        <span class="res-health-title">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="var(--accent-cyan)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            <span>Semáforo de Salud de Flota</span>
+        </span>
+        <span class="res-health-efi" translate="no">
+            <span>Eficiencia media:</span>
+            <b>{{ flota.efi_media if flota.efi_media > 0 else '--' }} J/TH</b>
+        </span>
+    </div>
+    <div class="res-health-bar" role="img" aria-label="Distribución de salud de flota">
+        {% if pct_h_ok > 0 %}<div class="res-health-seg seg-ok" style="width:{{ "%.1f"|format(pct_h_ok) }}%;"></div>{% endif %}
+        {% if pct_h_warn > 0 %}<div class="res-health-seg seg-warn" style="width:{{ "%.1f"|format(pct_h_warn) }}%;"></div>{% endif %}
+        {% if pct_h_off > 0 %}<div class="res-health-seg seg-off" style="width:{{ "%.1f"|format(pct_h_off) }}%;"></div>{% endif %}
+    </div>
+    <div class="res-health-chips">
+        <button type="button" class="res-hchip h-ok" onclick="setFiltroResumen('online')">
+            <span class="res-status-dot" style="color:#10b981;"></span>
+            <span>Óptimos: <b translate="no">{{ flota.salud_optimos }}</b></span>
+        </button>
+        <button type="button" class="res-hchip h-warn" onclick="setFiltroResumen('alerta')">
+            <span class="res-status-dot" style="color:#f59e0b;"></span>
+            <span>Alerta térmica / 0 TH: <b translate="no">{{ flota.salud_alertas }}</b></span>
+        </button>
+        <button type="button" class="res-hchip h-off" onclick="setFiltroResumen('offline')">
+            <span class="res-status-dot" style="color:#ef4444;"></span>
+            <span>Sin conexión: <b translate="no">{{ flota.salud_offline }}</b></span>
+        </button>
+    </div>
+</div>
+{% endif %}
+
 {% if totales == 0 %}
 <!-- Tarjeta Guiada de Primeros Pasos -->
 <div class="onboarding-card" id="onboardingCard" data-no-live-patch="1">
@@ -1233,6 +1355,7 @@
         <div class="res-filter-pills" id="resFilterPills">
             <button type="button" class="res-pill-btn active" id="resPillAll" onclick="setFiltroResumen('all')">Todos <span class="pill-num" id="resCntAll">{{ totales }}</span></button>
             <button type="button" class="res-pill-btn p-ok" id="resPillOnline" onclick="setFiltroResumen('online')">En Línea <span class="pill-num" id="resCntOnline">{{ en_linea }}</span></button>
+            <button type="button" class="res-pill-btn p-warn" id="resPillAlerta" onclick="setFiltroResumen('alerta')">Alertas <span class="pill-num" id="resCntAlerta">{{ flota.salud_alertas }}</span></button>
             <button type="button" class="res-pill-btn p-off" id="resPillOffline" onclick="setFiltroResumen('offline')">Offline <span class="pill-num" id="resCntOffline">{{ offline }}</span></button>
         </div>
     </div>
@@ -1297,6 +1420,7 @@
             {% set es_sha256_activo = esta_minando and (r.unidad == 'TH/s') and (r.algoritmo == 'SHA-256') %}
             <tr data-ip="{{ r.ip }}"
                 data-online="{{ '1' if es_online else '0' }}"
+                data-alerta="{{ '1' if r.alerta else '0' }}"
                 data-search="{{ (r.nombre ~ ' ' ~ r.ip ~ ' ' ~ r.modelo ~ ' ' ~ (r.moneda or 'BTC')) | lower }}"
                 onclick="toggleFilaResumen(event, this)">
                 <td><input type="checkbox" class="miner-check" value="{{ r.ip }}" onchange="actualizarSeleccionResumen()"></td>
@@ -1432,7 +1556,7 @@
         if (filtroEstadoRes === estado && estado !== 'all') estado = 'all';
         filtroEstadoRes = estado;
         document.querySelectorAll('#resFilterPills .res-pill-btn').forEach(b => b.classList.remove('active'));
-        const mapId = { all: 'resPillAll', online: 'resPillOnline', offline: 'resPillOffline' };
+        const mapId = { all: 'resPillAll', online: 'resPillOnline', alerta: 'resPillAlerta', offline: 'resPillOffline' };
         const el = document.getElementById(mapId[estado] || 'resPillAll');
         if (el) el.classList.add('active');
         aplicarFiltrosResumen();
@@ -1441,15 +1565,18 @@
     function aplicarFiltrosResumen() {
         const inp = document.getElementById('resBuscador');
         const q = (inp ? inp.value : '').toLowerCase().trim();
-        let tot = 0, on = 0, off = 0;
+        let tot = 0, on = 0, alt = 0, off = 0;
         document.querySelectorAll('#tablaResumen tbody tr').forEach(tr => {
             const isOn = tr.getAttribute('data-online') === '1';
+            const isAlt = tr.getAttribute('data-alerta') === '1';
             const txt = tr.getAttribute('data-search') || '';
             tot++;
             if (isOn) on++; else off++;
+            if (isAlt) alt++;
 
             let pasaEstado = true;
             if (filtroEstadoRes === 'online') pasaEstado = isOn;
+            else if (filtroEstadoRes === 'alerta') pasaEstado = isAlt;
             else if (filtroEstadoRes === 'offline') pasaEstado = !isOn;
 
             const pasaQ = !q || txt.includes(q);
@@ -1457,9 +1584,11 @@
         });
         const cAll = document.getElementById('resCntAll');
         const cOn = document.getElementById('resCntOnline');
+        const cAlt = document.getElementById('resCntAlerta');
         const cOff = document.getElementById('resCntOffline');
         if (cAll) cAll.innerText = tot;
         if (cOn) cOn.innerText = on;
+        if (cAlt) cAlt.innerText = alt;
         if (cOff) cOff.innerText = off;
         actualizarSeleccionResumen();
     }
@@ -1875,6 +2004,12 @@
         const gridNue = doc.getElementById('resGridTop');
         if (gridAct && gridNue) {
             gridAct.innerHTML = gridNue.innerHTML;
+        }
+
+        const healthAct = document.getElementById('resHealthCard');
+        const healthNue = doc.getElementById('resHealthCard');
+        if (healthAct && healthNue) {
+            healthAct.innerHTML = healthNue.innerHTML;
         }
 
         const tbodyAct = document.querySelector('#tablaResumen tbody');
