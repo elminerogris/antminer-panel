@@ -4089,6 +4089,7 @@ def api_app_minero(ip):
         farm_lon_val = -63.1821
 
     err_24h = 0
+    last_point_ts = 0
     try:
         cur.execute("""
             SELECT MAX(fecha) AS ultima_f
@@ -4099,6 +4100,7 @@ def api_app_minero(ip):
         max_f_str = str((uf_row or {}).get('ultima_f') or '').strip()
         if max_f_str:
             dt_ref_24h = datetime.strptime(max_f_str[:19], "%Y-%m-%d %H:%M:%S")
+            last_point_ts = int(calendar.timegm(dt_ref_24h.timetuple()))
             lim_24h_str = (dt_ref_24h - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
             cur.execute("""
                 SELECT hashrate, errores
@@ -4137,6 +4139,7 @@ def api_app_minero(ip):
             "consumo_kw": round(c_val / 1000.0, 2), "eficiencia": efi_val,
             "errores": a_int_seguro(m.get('errores'), 0),
             "err_24h": err_24h,
+            "last_point_ts": last_point_ts,
             "fans": str(m.get('fans') or '0 / 0 RPM'),
             "uptime": 'Modo Reposo' if es_sleep else (str(m.get('uptime') or 'En línea') if es_online else 'Desconectado'),
             "mac": str(m.get('mac') or '-'), "serial": str(m.get('serial') or '-'),
