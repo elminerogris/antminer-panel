@@ -5819,6 +5819,26 @@ def api_app_admin():
                             (new_plan, new_susp, new_notas, uid))
             return jsonify({"ok": True, "msg": f"Cuenta '{old_u}' actualizada."}), 200
 
+        if accion == 'entrar_soporte':
+            uid = a_int_seguro(data.get('user_id'), 0)
+            cur.execute("SELECT id, username, api_key FROM usuarios WHERE id=%s LIMIT 1", (uid,))
+            target = cur.fetchone()
+            if not target:
+                return jsonify({"ok": False, "msg": "Usuario no encontrado."}), 404
+            t_user = str(target.get('username') or '').strip()
+            if not t_user:
+                return jsonify({"ok": False, "msg": "Usuario inválido."}), 400
+            t_key = str(target.get('api_key') or '').strip()
+            if not t_key:
+                t_key = generar_api_key()
+                cur.execute("UPDATE usuarios SET api_key=%s WHERE id=%s", (t_key, uid))
+            return jsonify({
+                "ok": True,
+                "target_username": t_user,
+                "target_api_key": t_key,
+                "msg": f"Modo Soporte activo en @{t_user}"
+            }), 200
+
         return jsonify({"ok": False, "msg": "Acción inválida."}), 400
 
     cur.execute("SELECT valor FROM config_global WHERE clave='anuncio_global' LIMIT 1")
