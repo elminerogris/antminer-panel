@@ -2844,9 +2844,10 @@
                     html += `<div class="${clsRow('clima')}"><span class="tt-box" style="background:#38bdf8;"></span>${ttRowIcon('clima')} ${_trGrafHtml('Clima')}: <b translate="no">${meta.clima}°C</b>${flechaFocus('clima')}</div>`;
                 }
                 let errNuevos = meta.err || 0;
-                let ds = meta.deltaS || pasoAgrupacionActualSeg;
-                let porSeg = (errNuevos / ds).toFixed(2);
-                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:#ff5252;"></span>${ttRowIcon('err')} ${_trGrafHtml('Errores HW')}: <b translate="no">${errNuevos}</b> (<span translate="no">${porSeg}/s</span>)${flechaFocus('err')}</div>`;
+                let ds = Math.max(1, meta.deltaS || pasoAgrupacionActualSeg || 60);
+                const hwInfo = calcularInfoTasaHwWeb(errNuevos, ds, meta.hr, unidadMinero);
+                const errValShow = hwInfo.pctText ? `${errNuevos} (${hwInfo.rateOnly} · ${hwInfo.pctText})` : hwInfo.compact;
+                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:${hwInfo.color};"></span>${ttRowIcon('err')} ${_trGrafHtml('Errores HW')}: <b style="color:${hwInfo.color};" translate="no">${errValShow}</b>${flechaFocus('err')}</div>`;
             }
 
             const evCercano = buscarEventoCercano(tsSegundos);
@@ -3449,6 +3450,62 @@
         }, { passive: true });
     }
 
+    function calcularInfoTasaHwWeb(errCount, deltaSec, hashrate, unidad) {
+        const safeErr = Math.max(0, Number(errCount) || 0);
+        const safeSec = Math.max(1, Number(deltaSec) || 60);
+        const hrNum = Math.max(0, Number(hashrate) || 0);
+        const perSec = safeErr / safeSec;
+        const perMin = perSec * 60.0;
+        const perHour = perSec * 3600.0;
+
+        const uLow = String(unidad || 'TH/s').trim().toLowerCase();
+        let diff1PerUnitSec = 0;
+        if (uLow.startsWith('th')) diff1PerUnitSec = 232.83064365386963;
+        else if (uLow.startsWith('gh')) diff1PerUnitSec = 0.23283064365386963;
+        else if (uLow.startsWith('mh')) diff1PerUnitSec = 0.00023283064365386963;
+
+        let hwPct = null;
+        if (safeErr >= 0 && hrNum > 0 && diff1PerUnitSec > 0) {
+            const work = hrNum * diff1PerUnitSec * safeSec;
+            if (work > 0) hwPct = (safeErr / (work + safeErr)) * 100.0;
+        }
+        let pctText = null;
+        if (hwPct !== null) {
+            if (hwPct <= 0) pctText = '0%';
+            else if (hwPct < 0.0001) pctText = '<0.0001%';
+            else if (hwPct < 0.01) pctText = hwPct.toFixed(4) + '%';
+            else if (hwPct < 1.0) pctText = hwPct.toFixed(3) + '%';
+            else pctText = hwPct.toFixed(2) + '%';
+        }
+
+        let severity = 'normal';
+        if (perSec > 2.0 || (hwPct !== null && hwPct >= 0.5)) severity = 'critical';
+        else if (perSec >= 0.5 || (hwPct !== null && hwPct >= 0.05)) severity = 'warning';
+
+        let rateOnly = '0/min';
+        if (safeErr > 0) {
+            if (perSec >= 1.0) rateOnly = perSec.toFixed(1) + '/s';
+            else if (perMin >= 1.0) {
+                const rnd = Math.round(perMin);
+                rateOnly = (Math.abs(perMin - rnd) < 0.05 ? rnd : perMin.toFixed(1)) + '/min';
+            } else if (perMin >= 0.1) rateOnly = perMin.toFixed(1) + '/min';
+            else rateOnly = Math.max(1, Math.round(perHour)) + '/h';
+        }
+
+        const color = severity === 'critical' ? '#ff5252' : (severity === 'warning' ? '#f59e0b' : (safeErr > 0 ? '#34d399' : '#94a3b8'));
+        const barBg = severity === 'critical' ? 'rgba(255, 82, 82, 0.72)' : (severity === 'warning' ? 'rgba(245, 158, 11, 0.62)' : 'rgba(52, 211, 153, 0.36)');
+        const sevLabel = severity === 'critical' ? 'Crítico' : (severity === 'warning' ? 'Revisar' : 'Normal');
+        return {
+            severity,
+            color,
+            barBg,
+            rateOnly,
+            pctText,
+            sevLabel,
+            compact: `${safeErr} (${rateOnly})`
+        };
+    }
+
     function extraerTempSecundariaPlaca(cads, tempMaxFallback) {
         if (!cads || !Array.isArray(cads) || cads.length === 0) {
             return (tempMaxFallback > 10 && tempMaxFallback < 150) ? Math.max(15, tempMaxFallback - 8) : null;
@@ -3961,9 +4018,25 @@
             hidden: visibilidadCurvas['sensacion'] === false
         });
 
+        const ptsEHrMap = {};
+        for (let k = 0; k < ptsH.length; k++) {
+            if (ptsH[k] && ptsH[k].x !== undefined) ptsEHrMap[ptsH[k].x] = ptsH[k].y || 0;
+        }
+        const ptsEBgColors = ptsE.map(p => {
+            const dsBar = Math.max(1, (p.meta && p.meta.deltaS) || pasoAgrupacionActualSeg || 60);
+            const hrBar = (p.meta && p.meta.hr) || ptsEHrMap[p.x] || 0;
+            const infoB = calcularInfoTasaHwWeb(p.y || 0, dsBar, hrBar, unidadMinero);
+            return infoB.barBg;
+        });
+        const ptsEBorderColors = ptsE.map(p => {
+            const dsBar = Math.max(1, (p.meta && p.meta.deltaS) || pasoAgrupacionActualSeg || 60);
+            const hrBar = (p.meta && p.meta.hr) || ptsEHrMap[p.x] || 0;
+            const infoB = calcularInfoTasaHwWeb(p.y || 0, dsBar, hrBar, unidadMinero);
+            return infoB.color;
+        });
         datasetsList.push({
             id: 'err', type: 'bar', label: 'Errores HW', data: ptsE,
-            borderColor: '#ff5252', backgroundColor: 'rgba(255, 82, 82, 0.5)',
+            borderColor: ptsEBorderColors, backgroundColor: ptsEBgColors,
             maxBarThickness: 5, categoryPercentage: 0.85, barPercentage: 0.9, yAxisID: 'y2',
             hidden: visibilidadCurvas['err'] === false
         });

@@ -1084,15 +1084,19 @@
                         </button>
                     </div>
 
-                    <!-- Modo Edición In-Place: Input moderado y compacto profesional -->
-                    <div id="nombreEdicionWrap" class="nombre-inline-box" style="display: none;">
-                        <input type="text" id="inputNombreInline" class="input-name-inline" maxlength="40" value="{{ nombre }}" placeholder="Nombre del minero..." onkeydown="manejarTeclaNombreInline(event)">
+                    <!-- Modo Edición In-Place: máximo 13 letras con auto-ajuste -->
+                    <div id="nombreEdicionWrap" class="nombre-inline-box" style="display: none; flex-wrap:wrap; align-items:center; gap:5px;">
+                        <input type="text" id="inputNombreInline" class="input-name-inline" maxlength="13" value="{{ (nombre | string)[:13] }}" placeholder="Nombre ASIC..." onkeydown="manejarTeclaNombreInline(event)" oninput="ajustarNombreInlineLimite(this)">
+                        <span id="contadorNombreInline" style="font-size:0.75em; font-family:monospace; color:var(--text-muted); font-weight:700;">0/13</span>
                         <button type="button" id="btnGuardarNombreInline" class="btn-save-inline" data-top-tt="btn_guardar_nombre" onclick="guardarNombreInline()" style="display:inline-flex; align-items:center; gap:5px;">
                             <svg class="emg-save-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                             <span>Guardar</span>
                         </button>
                         <button type="button" class="btn-cancel-inline" data-top-tt="btn_cancelar_nombre" onclick="cancelarEdicionNombreInline()" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                         <span id="feedbackNombreInline" style="font-size:0.78em; font-family:monospace; font-weight:bold;"></span>
+                        <div id="avisoLimiteNombreInline" style="display:none; width:100%; background:rgba(245,158,11,0.13); border:1px solid rgba(245,158,11,0.48); color:#fbbf24; border-radius:7px; padding:6px 9px; font-size:0.78em; line-height:1.35;">
+                            <b>⚠ Máximo 13 letras:</b> Solo puedes escribir hasta 13 caracteres para que el nombre completo se vea siempre sin cortes.
+                        </div>
                     </div>
                 </div>
 
@@ -1318,28 +1322,26 @@
     </div>
 
     <!-- 5. ERRORES DE HARDWARE (HW) -->
-    {% set col_err = 'var(--accent-red)' if err_hw > 100 else ('var(--accent-gold)' if err_hw > 15 else 'var(--accent-green)') %}
-    {% set col_err_svg = '#ef4444' if err_hw > 100 else ('#f59e0b' if err_hw > 15 else '#00e676') %}
-    <div class="kpi-card-pro" data-top-tt="kpi_errores">
+    <div class="kpi-card-pro" data-top-tt="kpi_errores" id="kpiCardErroresHw">
         <div class="kpi-top-row">
             <h4 class="kpi-label">
                 <svg class="kpi-label-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="rgba(239,68,68,0.14)" stroke="{{ col_err_svg }}" stroke-width="1.8" stroke-linejoin="round"/>
-                    <line x1="12" y1="9" x2="12" y2="13.5" stroke="{{ col_err_svg }}" stroke-width="2" stroke-linecap="round"/>
-                    <circle cx="12" cy="17" r="1.1" fill="{{ col_err_svg }}"/>
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="rgba(52,211,153,0.12)" id="kpiErrTriBg" stroke="#34d399" stroke-width="1.8" stroke-linejoin="round"/>
+                    <line x1="12" y1="9" x2="12" y2="13.5" id="kpiErrTriL1" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="12" cy="17" r="1.1" id="kpiErrTriDot" fill="#34d399"/>
                 </svg>
                 <span>Errores <span translate="no">HW</span></span>
             </h4>
-            <span class="kpi-mini-badge" style="background:var(--bg-well-soft); color:{{ col_err }};">
-                {{ 'Revisar' if err_hw > 100 else 'Normal' }}
+            <span class="kpi-mini-badge" id="kpiErrBadgeTop" style="background:var(--bg-well-soft); color:#34d399;">
+                Normal
             </span>
         </div>
-        <div class="kpi-val-main" style="color:{{ col_err }};" translate="no">
+        <div class="kpi-val-main" id="kpiErrValMain" style="color:#34d399;" translate="no">
             {{ "{:,}".format(err_hw) }}
         </div>
         <div class="kpi-sub-row">
-            <span>Desde arranque:</span>
-            <b translate="no">{{ ultimo.uptime }}</b>
+            <span>Tasa / Arranque:</span>
+            <b id="kpiErrSubTxt" translate="no">{{ ultimo.uptime }}</b>
         </div>
     </div>
 
@@ -1543,17 +1545,39 @@
         }
     };
 
+    function ajustarNombreInlineLimite(input) {
+        if (!input) return;
+        const val = input.value || '';
+        const av = document.getElementById('avisoLimiteNombreInline');
+        const cnt = document.getElementById('contadorNombreInline');
+        if (val.length > 13) {
+            input.value = val.slice(0, 13);
+            if (av) av.style.display = 'block';
+        } else if (val.length < 13 && av) {
+            av.style.display = 'none';
+        }
+        const lenCur = (input.value || '').length;
+        input.style.width = Math.max(115, Math.min(260, lenCur * 10 + 34)) + 'px';
+        if (cnt) {
+            cnt.textContent = lenCur + '/13';
+            cnt.style.color = lenCur >= 13 ? '#f59e0b' : 'var(--text-muted)';
+        }
+    }
+
     function activarEdicionNombreInline() {
         const vWrap = document.getElementById('nombreVistaWrap');
         const eWrap = document.getElementById('nombreEdicionWrap');
         const input = document.getElementById('inputNombreInline');
         const txt = document.getElementById('nombreTexto');
         const hdr = document.querySelector('.top-miner-header');
+        const av = document.getElementById('avisoLimiteNombreInline');
         if (!vWrap || !eWrap || !input) return;
-        input.value = txt ? txt.innerText.trim() : '{{ nombre }}';
+        input.value = (txt ? txt.innerText.trim() : '{{ nombre }}').slice(0, 13);
+        if (av) av.style.display = 'none';
         if (hdr) hdr.classList.add('is-editing-name');
         vWrap.style.display = 'none';
         eWrap.style.display = 'inline-flex';
+        ajustarNombreInlineLimite(input);
         input.focus();
         input.select();
     }
@@ -1562,20 +1586,30 @@
         const vWrap = document.getElementById('nombreVistaWrap');
         const eWrap = document.getElementById('nombreEdicionWrap');
         const fb = document.getElementById('feedbackNombreInline');
+        const av = document.getElementById('avisoLimiteNombreInline');
         const hdr = document.querySelector('.top-miner-header');
         if (fb) fb.innerText = '';
+        if (av) av.style.display = 'none';
         if (eWrap) eWrap.style.display = 'none';
         if (vWrap) vWrap.style.display = 'inline-flex';
         if (hdr) hdr.classList.remove('is-editing-name');
     }
 
     function manejarTeclaNombreInline(ev) {
+        const input = document.getElementById('inputNombreInline');
+        const av = document.getElementById('avisoLimiteNombreInline');
         if (ev.key === 'Enter') {
             ev.preventDefault();
             guardarNombreInline();
         } else if (ev.key === 'Escape') {
             ev.preventDefault();
             cancelarEdicionNombreInline();
+        } else if (input && input.value.length >= 13 && ev.key && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+            const selLen = Math.abs((input.selectionEnd || 0) - (input.selectionStart || 0));
+            if (selLen === 0) {
+                ev.preventDefault();
+                if (av) av.style.display = 'block';
+            }
         }
     }
 
@@ -1747,7 +1781,47 @@
         });
     }
 
+    function parseUptimeSecWeb(u) {
+        const s = String(u || '').toLowerCase();
+        let tot = 0, ok = false;
+        const dm = s.match(/(\d+)\s*d/); if (dm) { tot += Number(dm[1]) * 86400; ok = true; }
+        const hm = s.match(/(\d+)\s*h/); if (hm) { tot += Number(hm[1]) * 3600; ok = true; }
+        const mm = s.match(/(\d+)\s*m/); if (mm) { tot += Number(mm[1]) * 60; ok = true; }
+        const sm = s.match(/(\d+)\s*s/); if (sm) { tot += Number(sm[1]); ok = true; }
+        return (ok && tot > 0) ? tot : null;
+    }
+
+    function aplicarSemaforoKpiErroresHwWeb() {
+        const errCnt = {{ err_hw | int }};
+        const hrVal = {{ hr_5s | float }};
+        const unitStr = {{ (ultimo.unidad | default('TH/s')) | tojson }};
+        const upSec = parseUptimeSecWeb({{ (ultimo.uptime | default('')) | tojson }});
+        if (!upSec || typeof calcularInfoTasaHwWeb !== 'function') return;
+        const info = calcularInfoTasaHwWeb(errCnt, upSec, hrVal, unitStr);
+        const valEl = document.getElementById('kpiErrValMain');
+        const bdgEl = document.getElementById('kpiErrBadgeTop');
+        const subEl = document.getElementById('kpiErrSubTxt');
+        const bgTri = document.getElementById('kpiErrTriBg');
+        const l1Tri = document.getElementById('kpiErrTriL1');
+        const dTri = document.getElementById('kpiErrTriDot');
+        if (valEl) valEl.style.color = info.color;
+        if (bdgEl) {
+            bdgEl.textContent = info.sevLabel;
+            bdgEl.style.color = info.color;
+        }
+        if (subEl) {
+            subEl.textContent = info.pctText ? `${info.rateOnly} · ${info.pctText}` : `${info.rateOnly}`;
+        }
+        if (bgTri) {
+            bgTri.setAttribute('stroke', info.color);
+            bgTri.setAttribute('fill', info.barBg);
+        }
+        if (l1Tri) l1Tri.setAttribute('stroke', info.color);
+        if (dTri) dTri.setAttribute('fill', info.color);
+    }
+
     window.addEventListener('DOMContentLoaded', function() {
+        aplicarSemaforoKpiErroresHwWeb();
         {% if nav_hermanos is defined and nav_hermanos.total > 1 %}
         document.addEventListener('keydown', function(ev) {
             if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
