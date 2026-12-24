@@ -2848,12 +2848,12 @@
                 let ds = Math.max(1, meta.deltaS || pasoAgrupacionActualSeg || 60);
                 const hwInfo = calcularInfoTasaHwWeb(errNuevos, ds, meta.hr, unidadMinero);
                 const hwRowCompact = errNuevos <= 0 ? '0/min' : hwInfo.compact;
-                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:${hwInfo.color};"></span>${ttRowIcon('err')} ${_trGrafHtml('Err. HW')}: <b style="color:${hwInfo.color};" translate="no">${hwRowCompact}</b>${flechaFocus('err')}</div>`;
+                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:#34d399;"></span>${ttRowIcon('err')} ${_trGrafHtml('Err. HW')}: <b style="color:#34d399;" translate="no">${hwRowCompact}</b>${flechaFocus('err')}</div>`;
                 if (errNuevos > 0 && (hwInfo.pctText || hwInfo.sevLabel)) {
                     const subCls = (focusId && focusId !== 'err') ? ' tt-dim' : '';
                     const sevTr = _trGrafHtml(hwInfo.sevLabel || '', false);
                     const subTxtHw = hwInfo.pctText ? `HW ${hwInfo.pctText} · ${sevTr}` : sevTr;
-                    html += `<div class="tt-sub${subCls}" style="color:${hwInfo.severity === 'normal' ? '#94a3b8' : hwInfo.color};" translate="no">${subTxtHw}</div>`;
+                    html += `<div class="tt-sub${subCls}" style="color:#94a3b8;" translate="no">${subTxtHw}</div>`;
                 }
             }
 
@@ -2980,11 +2980,11 @@
                 svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 14.8V4a2 2 0 0 0-4 0v10.8a3.8 3.8 0 1 0 4 0Z"/><circle cx="7.5" cy="17.2" r="1.2" fill="currentColor" stroke="none"/><path d="M14.2 7.2a4.5 4.5 0 0 1 0 6.2M17.3 5a7.5 7.5 0 0 1 0 10.6"/></svg>`
             },
             err: {
-                accent: '#ff5252',
-                bg: 'rgba(255, 82, 82, 0.14)',
-                border: 'rgba(255, 82, 82, 0.34)',
-                hoverBg: 'rgba(255, 82, 82, 0.11)',
-                glow: 'rgba(255, 82, 82, 0.25)',
+                accent: '#34d399',
+                bg: 'rgba(52, 211, 153, 0.14)',
+                border: 'rgba(52, 211, 153, 0.34)',
+                hoverBg: 'rgba(52, 211, 153, 0.11)',
+                glow: 'rgba(52, 211, 153, 0.25)',
                 svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" fill="currentColor" fill-opacity="0.14"/><line x1="12" y1="9" x2="12" y2="13.2"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg>`
             }
         };
@@ -4025,25 +4025,9 @@
             hidden: visibilidadCurvas['sensacion'] === false
         });
 
-        const ptsEHrMap = {};
-        for (let k = 0; k < ptsH.length; k++) {
-            if (ptsH[k] && ptsH[k].x !== undefined) ptsEHrMap[ptsH[k].x] = ptsH[k].y || 0;
-        }
-        const ptsEBgColors = ptsE.map(p => {
-            const dsBar = Math.max(1, (p.meta && p.meta.deltaS) || pasoAgrupacionActualSeg || 60);
-            const hrBar = (p.meta && p.meta.hr) || ptsEHrMap[p.x] || 0;
-            const infoB = calcularInfoTasaHwWeb(p.y || 0, dsBar, hrBar, unidadMinero);
-            return infoB.barBg;
-        });
-        const ptsEBorderColors = ptsE.map(p => {
-            const dsBar = Math.max(1, (p.meta && p.meta.deltaS) || pasoAgrupacionActualSeg || 60);
-            const hrBar = (p.meta && p.meta.hr) || ptsEHrMap[p.x] || 0;
-            const infoB = calcularInfoTasaHwWeb(p.y || 0, dsBar, hrBar, unidadMinero);
-            return infoB.color;
-        });
         datasetsList.push({
             id: 'err', type: 'bar', label: 'Errores HW', data: ptsE,
-            borderColor: ptsEBorderColors, backgroundColor: ptsEBgColors,
+            borderColor: '#34d399', backgroundColor: 'rgba(52, 211, 153, 0.44)',
             maxBarThickness: 5, categoryPercentage: 0.85, barPercentage: 0.9, yAxisID: 'y2',
             hidden: visibilidadCurvas['err'] === false
         });
