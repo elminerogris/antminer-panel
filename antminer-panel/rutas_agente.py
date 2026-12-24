@@ -1,12 +1,14 @@
 from flask import Blueprint, redirect, request, session, jsonify, Response
-import psycopg2.extras, json, time, calendar, io, hashlib, zipfile, re, urllib.request, threading, base64, os, uuid, concurrent.futures
+from werkzeug.security import generate_password_hash
+from werkzeug.utils import secure_filename
+import psycopg2.extras, json, time, calendar, io, hashlib, zipfile, re, urllib.request, threading, base64, os, uuid, secrets, concurrent.futures
 from datetime import datetime, timedelta
 
 from db import get_db
 from tunel import enviar_orden_tunel, enviar_peticion_proxy, tunel_esta_activo, segundos_desde_desconexion_ws, limpiar_desconexion_ws
 from resolver_modelos import resolver_nombre_dispositivo
 from utils import (
-    APK_VERSION_CODE, APK_VERSION_NAME, login_required, generar_api_key,
+    APK_VERSION_CODE, APK_VERSION_NAME, LIMITE_MINEROS_GRATIS, login_required, generar_api_key,
     verificar_password, a_int_seguro, a_float_seguro, evaluar_plan_usuario,
     es_cuenta_pro, clave_granja_minero, nombre_inteligente_minero,
     calcular_segundos_desconectado, alerta_en_enfriamiento,
@@ -15,7 +17,9 @@ from utils import (
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro, normalizar_mac, formatear_mac, normalizar_sn,
     migrar_ip_en_tablas, es_fila_fantasma_sin_telemetria, deduplicar_mineros_activos,
     obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key,
-    eliminar_cuenta_completa
+    eliminar_cuenta_completa, generar_totp_secret, generar_qr_base64, verificar_totp,
+    notificar_alerta_seguridad, desglosar_dispositivo_info, parsear_fecha_pro_hasta,
+    obtener_ubicacion_ip
 )
 
 agente_bp = Blueprint('agente_bp', __name__)
@@ -3765,6 +3769,9 @@ def api_app_dashboard():
         "ts": int(time.time()),
         "usuario": {
             "username": owner,
+            "rol": "tecnico" if u_row.get('_es_tecnico') else "owner",
+            "es_admin": bool(is_admin_u and not u_row.get('_es_tecnico')),
+            "totp_activo": bool(a_int_seguro(u_row.get('totp_activo'), 0) == 1),
             "plan": 'Pro' if es_pro_u else 'Gratis',
             "plan_detalle": plan_detalle_u,
             "saldo_usdt": saldo_u,
@@ -4962,4 +4969,899 @@ def api_app_eliminar_cuenta():
         pass
     print(f"[CUENTA_ELIMINADA_APP] Usuario={owner}")
     return jsonify({"ok": True, "msg": "Tu cuenta y todos tus datos han sido eliminados permanentemente."}), 200
+
+
+# ==============================================================================
+# APIS NATIVAS MÓVILES 100% EN APP (Auth, Seguridad/2FA, Hosting, Técnicos, Racks, Firmware, Admin)
+# ==============================================================================
+_app_2fa_pending = {}
+_app_reset_codes = {}
+_app_sec_lock = threading.Lock()
+
+
+def _client_ip_app():
+    cf = request.headers.get('CF-Connecting-IP', '')
+    xff = request.headers.get('X-Forwarded-For', '')
+    return cf.strip() if cf else (xff.split(',')[0].strip() if xff else (request.remote_addr or 'unknown'))
+
+
+@agente_bp.route('/api/app/register', methods=['POST'])
+def api_app_register():
+    """Registro nativo de nueva cuenta directamente desde la app Android/iOS."""
+    ip_cli = _client_ip_app()
+    if _verificar_rate_limit_agente(f"app_reg:{ip_cli}", max_intentos=10, ventana_seg=300):
+        return jsonify({"ok": False, "msg": "Demasiados registros recientes. Intenta en unos minutos."}), 429
+
+    data = request.get_json(silent=True) or {}
+    u = (data.get('username') or '').strip()
+    em = (data.get('email') or '').strip().lower()
+    p = data.get('password') or ''
+    if not u or not p or not em:
+        return jsonify({"ok": False, "msg": "Completa usuario, correo electrónico y contraseña."}), 400
+    if len(u) < 3 or len(u) > 30 or ' ' in u:
+        return jsonify({"ok": False, "msg": "El usuario debe tener entre 3 y 30 caracteres sin espacios."}), 400
+    reservados = {'admin', 'administrator', 'root', 'soporte', 'system', 'elminerogris', 'moderador', 'staff', 'owner', 'miner'}
+    if u.lower() in reservados:
+        return jsonify({"ok": False, "msg": "Nombre de usuario reservado o no permitido."}), 400
+    if len(p) < 6:
+        return jsonify({"ok": False, "msg": "La contraseña debe tener al menos 6 caracteres."}), 400
+    if not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', em) or len(em) > 120:
+        return jsonify({"ok": False, "msg": "Ingresa un correo electrónico válido."}), 400
+
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT id FROM usuarios WHERE LOWER(username)=LOWER(%s)", (u,))
+    if cur.fetchone():
+        return jsonify({"ok": False, "msg": "El nombre de usuario ya está en uso."}), 409
+    cur.execute("SELECT id FROM usuarios WHERE LOWER(email)=LOWER(%s)", (em,))
+    if cur.fetchone():
+        return jsonify({"ok": False, "msg": "Este correo electrónico ya está registrado en otra cuenta."}), 409
+
+    hoy_str = datetime.utcnow().strftime("%Y-%m-%d")
+    api_k = generar_api_key()
+    pwd_hash = generate_password_hash(p)
+    cur.execute("""
+        INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, api_key, email_verificado, email_token, email_token_exp)
+        VALUES (%s, %s, %s, %s, 'Gratis', 0.0, %s, 1, '', '')
+    """, (u, em, hoy_str, pwd_hash, api_k))
+    return jsonify({
+        "ok": True,
+        "username": u,
+        "api_key": api_k,
+        "subnet": "192.168.0",
+        "miner_user": "root",
+        "miner_pass": "",
+        "msg": "¡Cuenta creada! Bienvenido a MinerGris."
+    }), 201
+
+
+@agente_bp.route('/api/app/recuperar', methods=['POST'])
+def api_app_recuperar():
+    """Recuperación nativa de contraseña mediante código enviado a Telegram."""
+    ip_cli = _client_ip_app()
+    if _verificar_rate_limit_agente(f"app_rec:{ip_cli}", max_intentos=8, ventana_seg=600):
+        return jsonify({"ok": False, "msg": "Demasiados intentos. Espera 10 minutos."}), 429
+
+    data = request.get_json(silent=True) or {}
+    paso = (data.get('paso') or 'solicitar').strip()
+    u_in = (data.get('username') or '').strip()
+    if not u_in:
+        return jsonify({"ok": False, "msg": "Ingresa tu usuario o correo electrónico."}), 400
+
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute(
+        "SELECT id, username, tg_token, tg_chat_id FROM usuarios WHERE LOWER(username)=LOWER(%s) OR (email != '' AND LOWER(email)=LOWER(%s)) LIMIT 1",
+        (u_in, u_in)
+    )
+    usr = cur.fetchone()
+    if not usr:
+        return jsonify({"ok": False, "msg": "Usuario o correo no encontrado."}), 404
+
+    if paso == 'solicitar':
+        if not usr.get('tg_token') or not usr.get('tg_chat_id'):
+            return jsonify({"ok": False, "msg": "Esta cuenta no tiene bot de Telegram vinculado. Contacta soporte@elminerogris.com."}), 400
+        codigo = f"{secrets.randbelow(900000) + 100000}"
+        clave_u = usr['username'].lower()
+        with _app_sec_lock:
+            _app_reset_codes[clave_u] = {"code": codigo, "exp": time.time() + 600, "attempts": 0}
+        ok_tg = enviar_telegram(
+            usr['tg_token'], usr['tg_chat_id'],
+            f"🔑 <b>El Minero Gris — Código de Recuperación</b>\nUsuario: <b>{usr['username']}</b>\nCódigo: <code>{codigo}</code>\nVálido por 10 minutos."
+        )
+        if not ok_tg:
+            return jsonify({"ok": False, "msg": "No se pudo enviar el código por Telegram. Verifica tu bot."}), 502
+        return jsonify({"ok": True, "username": usr['username'], "msg": "Código enviado a tu Telegram. Ingrésalo con tu nueva clave."}), 200
+
+    codigo_in = str(data.get('codigo') or '').strip()
+    p1 = data.get('nueva_pass') or ''
+    p2 = data.get('confirm_pass') or ''
+    if len(p1) < 6 or p1 != p2:
+        return jsonify({"ok": False, "msg": "Las contraseñas deben coincidir y tener al menos 6 caracteres."}), 400
+
+    clave_u = usr['username'].lower()
+    with _app_sec_lock:
+        rec = _app_reset_codes.get(clave_u)
+        if not rec or time.time() > rec['exp']:
+            _app_reset_codes.pop(clave_u, None)
+            return jsonify({"ok": False, "msg": "El código expiró. Solicita uno nuevo."}), 400
+        rec['attempts'] += 1
+        if rec['attempts'] > 5:
+            _app_reset_codes.pop(clave_u, None)
+            return jsonify({"ok": False, "msg": "Demasiados intentos incorrectos. Solicita otro código."}), 429
+        if not secrets.compare_digest(rec['code'], codigo_in):
+            return jsonify({"ok": False, "msg": "Código incorrecto. Revisa tu Telegram."}), 400
+        _app_reset_codes.pop(clave_u, None)
+
+    cur.execute("UPDATE usuarios SET password=%s WHERE id=%s", (generate_password_hash(p1), usr['id']))
+    return jsonify({"ok": True, "msg": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."}), 200
+
+
+@agente_bp.route('/api/app/seguridad', methods=['GET', 'POST'])
+def api_app_seguridad():
+    """Centro nativo de Seguridad: contraseña, username, API key, 2FA TOTP y dispositivos de confianza."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Módulo disponible únicamente para el propietario."}), 403
+
+    owner = u_row['username']
+    owner_key = owner.lower()
+
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        accion = str(data.get('accion') or '').strip()
+
+        if accion == 'regenerar_key':
+            nueva_k = generar_api_key()
+            cur.execute("UPDATE usuarios SET api_key=%s WHERE LOWER(username)=LOWER(%s)", (nueva_k, owner))
+            return jsonify({"ok": True, "api_key": nueva_k, "msg": "API Key regenerada y vinculada correctamente."}), 200
+
+        if accion == 'cambiar_username':
+            nuevo_u = str(data.get('nuevo_username') or '').strip()
+            if owner_key == 'admin':
+                return jsonify({"ok": False, "msg": "La cuenta principal Admin no puede cambiar de nombre."}), 403
+            if len(nuevo_u) < 3 or len(nuevo_u) > 30 or ' ' in nuevo_u:
+                return jsonify({"ok": False, "msg": "El usuario debe tener entre 3 y 30 caracteres sin espacios."}), 400
+            if nuevo_u == owner:
+                return jsonify({"ok": False, "msg": "El nombre de usuario no tuvo cambios."}), 400
+            cur.execute("SELECT id FROM usuarios WHERE LOWER(username)=LOWER(%s) AND LOWER(username) != LOWER(%s)", (nuevo_u, owner))
+            if cur.fetchone():
+                return jsonify({"ok": False, "msg": "Ese nombre de usuario ya está en uso."}), 409
+            cur.execute("UPDATE usuarios SET username=%s WHERE LOWER(username)=LOWER(%s)", (nuevo_u, owner))
+            for tbl, col in [
+                ('mineros_activos', 'owner'), ('granjas_sedes', 'owner'),
+                ('nombres_mineros', 'owner'), ('logs_mineros', 'owner'),
+                ('historial_nube', 'owner'), ('cola_comandos', 'owner'),
+                ('registro_alertas', 'owner'), ('movimientos_saldo', 'username'),
+                ('enlaces_hosting', 'owner'), ('hosting_cuentas', 'owner'),
+                ('racks_sedes', 'owner'), ('agentes_conectados', 'owner'),
+                ('mineros_descubiertos', 'owner'), ('dispositivos_confianza', 'username'),
+                ('pagos_usdt', 'username'), ('firmware_ota', 'owner'),
+                ('firmware_ota_jobs', 'owner'), ('cupones_canjeados', 'username'),
+                ('mineros_excluidos', 'owner')
+            ]:
+                try:
+                    cur.execute(f"UPDATE {tbl} SET {col}=%s WHERE LOWER({col})=LOWER(%s)", (nuevo_u, owner))
+                except Exception:
+                    pass
+            return jsonify({"ok": True, "username": nuevo_u, "msg": f"Usuario actualizado a '@{nuevo_u}'."}), 200
+
+        if accion == 'cambiar_password':
+            act_p = str(data.get('actual_pass') or '')
+            p1 = str(data.get('nueva_pass') or '')
+            p2 = str(data.get('confirm_pass') or '')
+            if not act_p or not verificar_password(u_row.get('password'), act_p):
+                return jsonify({"ok": False, "msg": "La contraseña actual no es correcta."}), 403
+            if len(p1) < 6:
+                return jsonify({"ok": False, "msg": "La nueva contraseña debe tener al menos 6 caracteres."}), 400
+            if p1 != p2:
+                return jsonify({"ok": False, "msg": "Las contraseñas nuevas no coinciden."}), 400
+            cur.execute("UPDATE usuarios SET password=%s WHERE LOWER(username)=LOWER(%s)", (generate_password_hash(p1), owner))
+            notificar_alerta_seguridad("Contraseña actualizada", f"Usuario {owner} cambió su clave desde la app móvil.", _client_ip_app())
+            return jsonify({"ok": True, "msg": "Contraseña actualizada y cifrada correctamente."}), 200
+
+        if accion == '2fa_iniciar':
+            secret = generar_totp_secret()
+            with _app_sec_lock:
+                _app_2fa_pending[owner_key] = {"secret": secret, "exp": time.time() + 600}
+            uri = f"otpauth://totp/ElMineroGris:{owner}?secret={secret}&issuer=ElMineroGris"
+            qr_b64 = generar_qr_base64(uri)
+            return jsonify({"ok": True, "secret": secret, "uri": uri, "qr_b64": qr_b64}), 200
+
+        if accion == '2fa_confirmar':
+            codigo = str(data.get('codigo') or '').strip().replace(' ', '')
+            with _app_sec_lock:
+                rec = _app_2fa_pending.get(owner_key)
+            if not rec or time.time() > rec['exp']:
+                return jsonify({"ok": False, "msg": "Configuración 2FA expirada. Genera un código nuevo."}), 400
+            secret = rec['secret']
+            if not verificar_totp(secret, codigo):
+                return jsonify({"ok": False, "msg": "Código 2FA incorrecto. Revisa la hora de tu teléfono."}), 400
+            cur.execute("UPDATE usuarios SET totp_secret=%s, totp_activo=1 WHERE LOWER(username)=LOWER(%s)", (secret, owner))
+            with _app_sec_lock:
+                _app_2fa_pending.pop(owner_key, None)
+            notificar_alerta_seguridad("2FA Activado", f"Usuario {owner} activó 2FA desde la app.", _client_ip_app())
+            return jsonify({"ok": True, "msg": "¡Autenticación 2FA activada con éxito!"}), 200
+
+        if accion == '2fa_ver':
+            sec = str(u_row.get('totp_secret') or '').strip()
+            if not sec or a_int_seguro(u_row.get('totp_activo'), 0) != 1:
+                return jsonify({"ok": False, "msg": "El 2FA no está activo en esta cuenta."}), 400
+            uri = f"otpauth://totp/ElMineroGris:{owner}?secret={sec}&issuer=ElMineroGris"
+            return jsonify({"ok": True, "secret": sec, "uri": uri, "qr_b64": generar_qr_base64(uri)}), 200
+
+        if accion == '2fa_desactivar':
+            codigo = str(data.get('codigo') or '').strip().replace(' ', '')
+            if a_int_seguro(u_row.get('totp_activo'), 0) != 1:
+                return jsonify({"ok": False, "msg": "El 2FA ya está desactivado."}), 400
+            if not verificar_totp(u_row.get('totp_secret'), codigo):
+                return jsonify({"ok": False, "msg": "Código 2FA incorrecto para desactivar."}), 400
+            cur.execute("UPDATE usuarios SET totp_activo=0, totp_secret='' WHERE LOWER(username)=LOWER(%s)", (owner,))
+            notificar_alerta_seguridad("2FA Desactivado", f"Usuario {owner} desactivó 2FA desde la app.", _client_ip_app())
+            return jsonify({"ok": True, "msg": "Protección 2FA desactivada."}), 200
+
+        if accion == 'revocar_dispositivo':
+            disp_id = a_int_seguro(data.get('id'), 0)
+            if disp_id <= 0:
+                return jsonify({"ok": False, "msg": "ID inválido."}), 400
+            cur.execute("DELETE FROM dispositivos_confianza WHERE id=%s AND LOWER(username)=LOWER(%s)", (disp_id, owner))
+            return jsonify({"ok": True, "msg": "Dispositivo revocado correctamente."}), 200
+
+        if accion == 'revocar_todos_dispositivos':
+            cur.execute("DELETE FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s)", (owner,))
+            return jsonify({"ok": True, "msg": "Todos los dispositivos de confianza fueron revocados."}), 200
+
+        return jsonify({"ok": False, "msg": "Acción no reconocida."}), 400
+
+    ahora_dt = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute(
+        "SELECT id, dispositivo, ip, fecha_creacion, expira_en, COALESCE(ubicacion, '') as ubicacion FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s) AND expira_en > %s ORDER BY id DESC",
+        (owner, ahora_dt)
+    )
+    dispositivos_out = []
+    for d in (cur.fetchall() or []):
+        info = desglosar_dispositivo_info(d.get('dispositivo') or 'Navegador Web')
+        d_ip = d.get('ip') or ''
+        d_loc = (d.get('ubicacion') or '').strip()
+        if (not d_loc or len(d_loc) <= 3 or 'desconocid' in d_loc.lower()) and d_ip:
+            d_loc_n = obtener_ubicacion_ip(d_ip, None)
+            if d_loc_n and 'desconocid' not in d_loc_n.lower():
+                d_loc = d_loc_n
+        dispositivos_out.append({
+            "id": a_int_seguro(d.get('id'), 0),
+            "dispositivo": f"{info['modelo']} · {info['navegador']}",
+            "ip": d_ip or "Desconocida",
+            "ubicacion": d_loc or "Ubicación no registrada",
+            "fecha_creacion": str(d.get('fecha_creacion') or ''),
+            "expira_en": str(d.get('expira_en') or '')
+        })
+    ak = str(u_row.get('api_key') or '')
+    ak_mask = f"{ak[:6]}••••{ak[-4:]}" if len(ak) > 12 else "••••••••"
+    return jsonify({
+        "ok": True,
+        "username": owner,
+        "email": str(u_row.get('email') or ''),
+        "api_key": ak,
+        "api_key_masked": ak_mask,
+        "totp_activo": bool(a_int_seguro(u_row.get('totp_activo'), 0) == 1),
+        "dispositivos": dispositivos_out
+    }), 200
+
+
+@agente_bp.route('/api/app/hosting', methods=['GET', 'POST'])
+def api_app_hosting():
+    """Gestión nativa de Enlaces Públicos de Hosting (/h/<token>) y Cuentas de Clientes Hosting."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado para Técnicos."}), 403
+
+    owner = u_row['username']
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        accion = str(data.get('accion') or '').strip()
+
+        if accion == 'crear_enlace':
+            titulo = (str(data.get('titulo') or 'Cliente Hosting')).strip()[:60] or 'Cliente Hosting'
+            ips_sel = [str(x).strip() for x in (data.get('ips') or []) if str(x).strip()]
+            if not ips_sel:
+                return jsonify({"ok": False, "msg": "Selecciona al menos un ASIC para el enlace."}), 400
+            token = secrets.token_urlsafe(12)
+            ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute(
+                "INSERT INTO enlaces_hosting (owner, token, titulo, ips_json, activo, fecha_creacion) VALUES (%s, %s, %s, %s, 1, %s)",
+                (owner, token, titulo, json.dumps(ips_sel), ahora)
+            )
+            return jsonify({"ok": True, "url": f"https://elminerogris.com/h/{token}", "msg": f"Enlace '{titulo}' creado."}), 200
+
+        if accion == 'eliminar_enlace':
+            eid = a_int_seguro(data.get('enlace_id'), 0)
+            cur.execute("DELETE FROM enlaces_hosting WHERE id=%s AND LOWER(owner)=LOWER(%s)", (eid, owner))
+            return jsonify({"ok": True, "msg": "Enlace revocado."}), 200
+
+        if accion == 'crear_cuenta':
+            u_cli = str(data.get('username') or '').strip()
+            p_cli = str(data.get('password') or '')
+            nombre = str(data.get('nombre_display') or 'Cliente').strip()[:60] or 'Cliente'
+            email = str(data.get('email') or '').strip()[:120]
+            ips_sel = [str(x).strip() for x in (data.get('ips') or []) if str(x).strip()]
+            notas = str(data.get('notas') or '').strip()[:200]
+            perms_in = data.get('permisos') or {}
+            permisos = {
+                "ver_estado": True,
+                "ver_logs": bool(perms_in.get('ver_logs')),
+                "reiniciar": bool(perms_in.get('reiniciar')),
+                "cambiar_pools": bool(perms_in.get('cambiar_pools')),
+                "blink_led": bool(perms_in.get('blink_led')),
+            }
+            if len(u_cli) < 3 or len(u_cli) > 30 or ' ' in u_cli:
+                return jsonify({"ok": False, "msg": "Usuario debe tener entre 3 y 30 caracteres sin espacios."}), 400
+            if len(p_cli) < 6:
+                return jsonify({"ok": False, "msg": "Contraseña mínima de 6 caracteres."}), 400
+            if not ips_sel:
+                return jsonify({"ok": False, "msg": "Selecciona al menos un ASIC para el cliente."}), 400
+            cur.execute("SELECT id FROM hosting_cuentas WHERE LOWER(owner)=LOWER(%s) AND LOWER(username)=LOWER(%s)", (owner, u_cli))
+            if cur.fetchone():
+                return jsonify({"ok": False, "msg": f"Ya existe una cuenta de cliente '{u_cli}'."}), 409
+            ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("""
+                INSERT INTO hosting_cuentas (owner, username, password, nombre_display, email, ips_json, permisos_json, activo, fecha_creacion, notas)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, 1, %s, %s)
+            """, (owner, u_cli, generate_password_hash(p_cli), nombre, email, json.dumps(ips_sel), json.dumps(permisos), ahora, notas))
+            return jsonify({"ok": True, "msg": f"Cuenta de cliente '{u_cli}' creada."}), 200
+
+        if accion == 'actualizar_cuenta':
+            cid = a_int_seguro(data.get('cuenta_id'), 0)
+            ips_sel = [str(x).strip() for x in (data.get('ips') or []) if str(x).strip()]
+            nombre = str(data.get('nombre_display') or 'Cliente').strip()[:60] or 'Cliente'
+            notas = str(data.get('notas') or '').strip()[:200]
+            perms_in = data.get('permisos') or {}
+            permisos = {
+                "ver_estado": True,
+                "ver_logs": bool(perms_in.get('ver_logs')),
+                "reiniciar": bool(perms_in.get('reiniciar')),
+                "cambiar_pools": bool(perms_in.get('cambiar_pools')),
+                "blink_led": bool(perms_in.get('blink_led')),
+            }
+            new_pass = str(data.get('new_password') or '').strip()
+            if new_pass and len(new_pass) < 6:
+                return jsonify({"ok": False, "msg": "La nueva contraseña debe tener al menos 6 caracteres."}), 400
+            if new_pass:
+                cur.execute("UPDATE hosting_cuentas SET nombre_display=%s, ips_json=%s, permisos_json=%s, notas=%s, password=%s WHERE id=%s AND LOWER(owner)=LOWER(%s)",
+                            (nombre, json.dumps(ips_sel), json.dumps(permisos), notas, generate_password_hash(new_pass), cid, owner))
+            else:
+                cur.execute("UPDATE hosting_cuentas SET nombre_display=%s, ips_json=%s, permisos_json=%s, notas=%s WHERE id=%s AND LOWER(owner)=LOWER(%s)",
+                            (nombre, json.dumps(ips_sel), json.dumps(permisos), notas, cid, owner))
+            return jsonify({"ok": True, "msg": "Cliente actualizado."}), 200
+
+        if accion == 'toggle_cuenta':
+            cid = a_int_seguro(data.get('cuenta_id'), 0)
+            cur.execute("SELECT activo FROM hosting_cuentas WHERE id=%s AND LOWER(owner)=LOWER(%s)", (cid, owner))
+            row = cur.fetchone()
+            if not row:
+                return jsonify({"ok": False, "msg": "Cuenta no encontrada."}), 404
+            nuevo = 0 if a_int_seguro(row.get('activo'), 1) == 1 else 1
+            cur.execute("UPDATE hosting_cuentas SET activo=%s WHERE id=%s AND LOWER(owner)=LOWER(%s)", (nuevo, cid, owner))
+            return jsonify({"ok": True, "msg": "Cuenta activada." if nuevo == 1 else "Cuenta suspendida."}), 200
+
+        if accion == 'eliminar_cuenta':
+            cid = a_int_seguro(data.get('cuenta_id'), 0)
+            cur.execute("DELETE FROM hosting_cuentas WHERE id=%s AND LOWER(owner)=LOWER(%s)", (cid, owner))
+            return jsonify({"ok": True, "msg": "Cuenta de cliente eliminada."}), 200
+
+        return jsonify({"ok": False, "msg": "Acción inválida."}), 400
+
+    cur.execute("SELECT * FROM enlaces_hosting WHERE LOWER(owner)=LOWER(%s) ORDER BY id DESC", (owner,))
+    enlaces = []
+    for e in (cur.fetchall() or []):
+        try:
+            ips_l = json.loads(e.get('ips_json') or '[]')
+        except Exception:
+            ips_l = []
+        tok = str(e.get('token') or '')
+        enlaces.append({
+            "id": a_int_seguro(e.get('id'), 0),
+            "titulo": str(e.get('titulo') or 'Hosting'),
+            "token": tok,
+            "url": f"https://elminerogris.com/h/{tok}",
+            "ips": ips_l,
+            "activo": bool(a_int_seguro(e.get('activo'), 1) == 1),
+            "fecha_creacion": str(e.get('fecha_creacion') or '')
+        })
+
+    cur.execute("SELECT * FROM hosting_cuentas WHERE LOWER(owner)=LOWER(%s) ORDER BY id DESC", (owner,))
+    cuentas = []
+    for c in (cur.fetchall() or []):
+        try:
+            ips_l = json.loads(c.get('ips_json') or '[]')
+        except Exception:
+            ips_l = []
+        try:
+            p_l = json.loads(c.get('permisos_json') or '{}')
+        except Exception:
+            p_l = {}
+        cuentas.append({
+            "id": a_int_seguro(c.get('id'), 0),
+            "username": str(c.get('username') or ''),
+            "nombre_display": str(c.get('nombre_display') or 'Cliente'),
+            "email": str(c.get('email') or ''),
+            "ips": ips_l,
+            "permisos": {
+                "ver_estado": True,
+                "ver_logs": bool(p_l.get('ver_logs')),
+                "reiniciar": bool(p_l.get('reiniciar')),
+                "cambiar_pools": bool(p_l.get('cambiar_pools')),
+                "blink_led": bool(p_l.get('blink_led')),
+            },
+            "activo": bool(a_int_seguro(c.get('activo'), 1) == 1),
+            "notas": str(c.get('notas') or ''),
+            "fecha_creacion": str(c.get('fecha_creacion') or '')
+        })
+
+    cur.execute("SELECT ip, modelo, worker1 FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    filas_m = sorted(cur.fetchall() or [], key=ordenar_ip_key)
+    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    n_dict = {r['ip']: r['nombre'] for r in (cur.fetchall() or [])}
+    mineros_disp = [{
+        "ip": m['ip'],
+        "nombre": nombre_inteligente_minero(m['ip'], n_dict, m.get('worker1')),
+        "modelo": m.get('modelo') or 'Antminer'
+    } for m in filas_m]
+
+    return jsonify({"ok": True, "enlaces": enlaces, "cuentas": cuentas, "mineros": mineros_disp}), 200
+
+
+@agente_bp.route('/api/app/tecnicos', methods=['GET', 'POST'])
+def api_app_tecnicos():
+    """Gestión nativa de subcuentas con rol Técnico."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado."}), 403
+
+    owner = u_row['username']
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        accion = str(data.get('accion') or '').strip()
+        if accion == 'crear_tecnico':
+            u_tec = str(data.get('username') or '').strip()
+            p_tec = str(data.get('password') or '')
+            if len(u_tec) < 3 or len(u_tec) > 30 or ' ' in u_tec:
+                return jsonify({"ok": False, "msg": "El usuario debe tener entre 3 y 30 caracteres sin espacios."}), 400
+            if len(p_tec) < 6:
+                return jsonify({"ok": False, "msg": "La contraseña debe tener al menos 6 caracteres."}), 400
+            cur.execute("SELECT id FROM usuarios WHERE LOWER(username)=LOWER(%s)", (u_tec,))
+            if cur.fetchone():
+                return jsonify({"ok": False, "msg": "Ese nombre de usuario ya está en uso."}), 409
+            hoy = datetime.utcnow().strftime("%Y-%m-%d")
+            cur.execute(
+                "INSERT INTO usuarios (username, password, fecha_registro, plan, api_key, parent_owner, rol) VALUES (%s, %s, %s, 'Pro', %s, %s, 'tecnico')",
+                (u_tec, generate_password_hash(p_tec), hoy, generar_api_key(), owner)
+            )
+            return jsonify({"ok": True, "msg": f"Subcuenta Técnico '{u_tec}' creada correctamente."}), 200
+        if accion == 'eliminar_tecnico':
+            tid = a_int_seguro(data.get('tec_id'), 0)
+            cur.execute("DELETE FROM usuarios WHERE id=%s AND LOWER(parent_owner)=LOWER(%s) AND rol='tecnico'", (tid, owner))
+            return jsonify({"ok": True, "msg": "Técnico eliminado."}), 200
+        return jsonify({"ok": False, "msg": "Acción inválida."}), 400
+
+    cur.execute(
+        "SELECT id, username, fecha_registro, ultima_conexion FROM usuarios WHERE LOWER(parent_owner)=LOWER(%s) AND rol='tecnico' ORDER BY id DESC",
+        (owner,)
+    )
+    tecs = [{
+        "id": a_int_seguro(t.get('id'), 0),
+        "username": str(t.get('username') or ''),
+        "fecha_registro": str(t.get('fecha_registro') or ''),
+        "ultima_conexion": str(t.get('ultima_conexion') or '')
+    } for t in (cur.fetchall() or [])]
+    return jsonify({"ok": True, "tecnicos": tecs}), 200
+
+
+@agente_bp.route('/api/app/racks', methods=['GET', 'POST'])
+def api_app_racks():
+    """Gestión y mapa interactivo de Racks y Posiciones nativo dentro de la app."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado para Técnicos."}), 403
+
+    owner = u_row['username']
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        accion = str(data.get('accion') or '').strip()
+        if accion == 'crear':
+            nombre = str(data.get('nombre') or '').strip()[:40]
+            filas = max(1, min(12, a_int_seguro(data.get('filas'), 4)))
+            columnas = max(1, min(16, a_int_seguro(data.get('columnas'), 6)))
+            if not nombre:
+                return jsonify({"ok": False, "msg": "Ingresa un nombre para el rack."}), 400
+            cur.execute("""
+                INSERT INTO racks_sedes (owner, nombre, filas, columnas)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (owner, nombre) DO UPDATE SET filas=EXCLUDED.filas, columnas=EXCLUDED.columnas
+            """, (owner, nombre, filas, columnas))
+            return jsonify({"ok": True, "msg": f"Rack '{nombre}' guardado."}), 200
+
+        if accion == 'editar':
+            rid = a_int_seguro(data.get('id'), 0)
+            nuevo_nom = str(data.get('nombre') or '').strip()[:40]
+            filas = max(1, min(12, a_int_seguro(data.get('filas'), 4)))
+            columnas = max(1, min(16, a_int_seguro(data.get('columnas'), 6)))
+            if rid <= 0 or not nuevo_nom:
+                return jsonify({"ok": False, "msg": "Datos de rack inválidos."}), 400
+            cur.execute("SELECT nombre FROM racks_sedes WHERE LOWER(owner)=LOWER(%s) AND id=%s", (owner, rid))
+            r_old = cur.fetchone()
+            if not r_old:
+                return jsonify({"ok": False, "msg": "Rack no encontrado."}), 404
+            cur.execute("UPDATE racks_sedes SET nombre=%s, filas=%s, columnas=%s WHERE id=%s AND LOWER(owner)=LOWER(%s)", (nuevo_nom, filas, columnas, rid, owner))
+            if nuevo_nom != r_old['nombre']:
+                cur.execute("UPDATE mineros_activos SET rack_nombre=%s WHERE LOWER(owner)=LOWER(%s) AND rack_nombre=%s", (nuevo_nom, owner, r_old['nombre']))
+            cur.execute("UPDATE mineros_activos SET rack_nombre='', rack_fila=0, rack_col=0 WHERE LOWER(owner)=LOWER(%s) AND rack_nombre=%s AND (rack_fila > %s OR rack_col > %s)", (owner, nuevo_nom, filas, columnas))
+            return jsonify({"ok": True, "msg": f"Rack '{nuevo_nom}' actualizado."}), 200
+
+        if accion == 'eliminar':
+            nombre = str(data.get('nombre') or '').strip()
+            if not nombre:
+                return jsonify({"ok": False, "msg": "Nombre requerido."}), 400
+            cur.execute("UPDATE mineros_activos SET rack_nombre='', rack_fila=0, rack_col=0 WHERE LOWER(owner)=LOWER(%s) AND rack_nombre=%s", (owner, nombre))
+            cur.execute("DELETE FROM racks_sedes WHERE LOWER(owner)=LOWER(%s) AND nombre=%s", (owner, nombre))
+            return jsonify({"ok": True, "msg": f"Rack '{nombre}' eliminado."}), 200
+
+        if accion == 'asignar':
+            ip_t = str(data.get('ip') or '').strip()
+            r_nom = str(data.get('rack_nombre') or '').strip()
+            fila = a_int_seguro(data.get('fila'), 0)
+            col = a_int_seguro(data.get('col'), 0)
+            if r_nom and fila > 0 and col > 0:
+                cur.execute("UPDATE mineros_activos SET rack_nombre='', rack_fila=0, rack_col=0 WHERE LOWER(owner)=LOWER(%s) AND rack_nombre=%s AND rack_fila=%s AND rack_col=%s",
+                            (owner, r_nom, fila, col))
+            if ip_t:
+                cur.execute("UPDATE mineros_activos SET rack_nombre=%s, rack_fila=%s, rack_col=%s WHERE LOWER(owner)=LOWER(%s) AND ip=%s",
+                            (r_nom, fila, col, owner, ip_t))
+            return jsonify({"ok": True, "msg": "Posición en rack actualizada."}), 200
+
+        return jsonify({"ok": False, "msg": "Acción inválida."}), 400
+
+    cur.execute("SELECT * FROM racks_sedes WHERE LOWER(owner)=LOWER(%s) ORDER BY id ASC", (owner,))
+    racks_db = cur.fetchall() or []
+    cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner,))
+    filas_m = deduplicar_mineros_activos(cur, owner, cur.fetchall(), limpiar_db=False)
+    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    nombres_d = {r['ip']: r['nombre'] for r in (cur.fetchall() or [])}
+
+    mineros_out = []
+    for m in filas_m:
+        ip = m['ip']
+        segs = calcular_segundos_desconectado(m.get('ultima_act'))
+        es_on = (segs < 300) and (not es_fila_fantasma_sin_telemetria(m))
+        mineros_out.append({
+            "ip": ip,
+            "nombre": nombre_inteligente_minero(ip, nombres_d, m.get('worker1')),
+            "modelo": str(m.get('modelo') or 'Antminer'),
+            "online": es_on,
+            "hashrate": round(a_float_seguro(m.get('hashrate'), 0.0), 1) if es_on else 0.0,
+            "unidad": str(m.get('unidad') or 'TH/s'),
+            "temp": a_int_seguro(m.get('temp_max'), 0) if es_on else 0,
+            "rack_nombre": str(m.get('rack_nombre') or '').strip(),
+            "rack_fila": a_int_seguro(m.get('rack_fila'), 0),
+            "rack_col": a_int_seguro(m.get('rack_col'), 0)
+        })
+    racks_out = [{
+        "id": a_int_seguro(rk.get('id'), 0),
+        "nombre": str(rk.get('nombre') or ''),
+        "filas": max(1, min(12, a_int_seguro(rk.get('filas'), 4))),
+        "columnas": max(1, min(16, a_int_seguro(rk.get('columnas'), 6)))
+    } for rk in racks_db]
+    return jsonify({"ok": True, "racks": racks_out, "mineros": mineros_out}), 200
+
+
+@agente_bp.route('/api/app/firmware', methods=['GET', 'POST'])
+def api_app_firmware():
+    """Gestión y flasheo masivo de Firmware OTA nativo desde la app."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado."}), 403
+
+    owner = u_row['username']
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        accion = str(data.get('accion') or '').strip()
+        if accion == 'eliminar':
+            fw_id = a_int_seguro(data.get('firmware_id'), 0)
+            cur.execute("SELECT nombre_archivo FROM firmware_ota WHERE id=%s AND LOWER(owner)=LOWER(%s)", (fw_id, owner))
+            row = cur.fetchone()
+            if not row:
+                return jsonify({"ok": False, "msg": "Firmware no encontrado."}), 404
+            fw_dir = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'firmware_uploads'))
+            cand = os.path.realpath(os.path.join(fw_dir, str(row.get('nombre_archivo') or '')))
+            if cand.startswith(fw_dir + os.sep) and os.path.exists(cand):
+                try:
+                    os.remove(cand)
+                except Exception:
+                    pass
+            cur.execute("DELETE FROM firmware_ota_jobs WHERE firmware_id=%s AND LOWER(owner)=LOWER(%s)", (fw_id, owner))
+            cur.execute("DELETE FROM firmware_ota WHERE id=%s AND LOWER(owner)=LOWER(%s)", (fw_id, owner))
+            return jsonify({"ok": True, "msg": "Firmware eliminado."}), 200
+
+        if accion == 'flashear':
+            fw_id = a_int_seguro(data.get('firmware_id'), 0)
+            ips = [str(x).strip() for x in (data.get('ips') or []) if str(x).strip()]
+            if fw_id <= 0 or not ips:
+                return jsonify({"ok": False, "msg": "Selecciona un firmware y al menos un ASIC."}), 400
+            cur.execute("SELECT id, nombre, checksum_sha256 FROM firmware_ota WHERE id=%s AND LOWER(owner)=LOWER(%s)", (fw_id, owner))
+            fw = cur.fetchone()
+            if not fw:
+                return jsonify({"ok": False, "msg": "Firmware no encontrado."}), 404
+            ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            api_k = str(u_row.get('api_key') or '')
+            jobs_creados = 0
+            for ip_c in ips:
+                cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s LIMIT 1", (owner, ip_c))
+                r_ag = cur.fetchone() or {}
+                ag_id = str(r_ag.get('agent_id') or 'default').strip() or 'default'
+                cur.execute("""
+                    INSERT INTO firmware_ota_jobs (owner, firmware_id, agent_id, ip, estado, progreso, mensaje, fecha_creacion)
+                    VALUES (%s, %s, %s, %s, 'pendiente', 0, 'En cola de actualización', %s)
+                """, (owner, fw_id, ag_id, ip_c, ahora))
+                cmd_str = f"flash_firmware|{fw_id}|{fw['checksum_sha256']}|{api_k}"
+                ok_ws = enviar_orden_tunel(owner, ip_c, cmd_str, agent_id=ag_id)
+                cur.execute("INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, %s, %s, %s)",
+                            (owner, ag_id, ip_c, cmd_str, 'enviado' if ok_ws else 'pendiente', ahora))
+                jobs_creados += 1
+            return jsonify({"ok": True, "msg": f"OTA enviada a {jobs_creados} equipo(s) ({fw['nombre']})."}), 200
+
+        return jsonify({"ok": False, "msg": "Acción inválida."}), 400
+
+    cur.execute("SELECT id, nombre, modelo_compatible, version, tamano_mb, checksum_sha256, fecha_subida FROM firmware_ota WHERE LOWER(owner)=LOWER(%s) ORDER BY id DESC", (owner,))
+    fws = [{
+        "id": a_int_seguro(r.get('id'), 0),
+        "nombre": str(r.get('nombre') or ''),
+        "modelo": str(r.get('modelo_compatible') or 'Universal'),
+        "version": str(r.get('version') or '-'),
+        "tamano_mb": a_float_seguro(r.get('tamano_mb'), 0.0),
+        "checksum": str(r.get('checksum_sha256') or '')[:12],
+        "fecha": str(r.get('fecha_subida') or '')
+    } for r in (cur.fetchall() or [])]
+
+    cur.execute("""
+        SELECT j.id, j.ip, j.estado, j.progreso, j.mensaje, j.fecha_creacion, f.nombre AS fw_nombre
+        FROM firmware_ota_jobs j
+        LEFT JOIN firmware_ota f ON f.id = j.firmware_id AND f.owner = j.owner
+        WHERE LOWER(j.owner)=LOWER(%s) ORDER BY j.id DESC LIMIT 40
+    """, (owner,))
+    jobs = [{
+        "id": a_int_seguro(j.get('id'), 0),
+        "ip": str(j.get('ip') or ''),
+        "estado": str(j.get('estado') or 'pendiente'),
+        "progreso": a_int_seguro(j.get('progreso'), 0),
+        "mensaje": str(j.get('mensaje') or ''),
+        "fw_nombre": str(j.get('fw_nombre') or ''),
+        "fecha": str(j.get('fecha_creacion') or '')
+    } for j in (cur.fetchall() or [])]
+
+    cur.execute("SELECT ip, modelo, firmware, fw_tipo FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    filas_m = sorted(cur.fetchall() or [], key=ordenar_ip_key)
+    cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    n_dict = {r['ip']: r['nombre'] for r in (cur.fetchall() or [])}
+    mineros_disp = [{
+        "ip": m['ip'],
+        "nombre": nombre_inteligente_minero(m['ip'], n_dict, ''),
+        "modelo": str(m.get('modelo') or 'Antminer'),
+        "fw": str(m.get('firmware') or '-'),
+        "fw_tipo": str(m.get('fw_tipo') or 'Stock')
+    } for m in filas_m]
+
+    return jsonify({"ok": True, "firmwares": fws, "jobs": jobs, "mineros": mineros_disp}), 200
+
+
+@agente_bp.route('/api/app/firmware/subir', methods=['POST'])
+def api_app_firmware_subir():
+    """Subida multipart de firmware OTA autenticada por X-API-KEY."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Permiso denegado."}), 403
+    if 'archivo' not in request.files:
+        return jsonify({"ok": False, "msg": "No se seleccionó archivo."}), 400
+    archivo = request.files['archivo']
+    if not archivo.filename:
+        return jsonify({"ok": False, "msg": "Nombre de archivo vacío."}), 400
+    ext_ok = any(archivo.filename.lower().endswith(ext) for ext in ('.tar.gz', '.img', '.bin', '.swu', '.zip', '.tar'))
+    if not ext_ok:
+        return jsonify({"ok": False, "msg": "Formato no válido (.tar.gz, .img, .bin, .swu, .zip, .tar)."}), 400
+
+    data = archivo.read()
+    max_sz = 300 * 1024 * 1024
+    if len(data) > max_sz:
+        return jsonify({"ok": False, "msg": "Archivo supera el máximo de 300 MB."}), 400
+
+    owner = u_row['username']
+    nombre_fw = (request.form.get('nombre') or archivo.filename).strip()[:80]
+    modelo = (request.form.get('modelo_compatible') or '').strip()[:60]
+    version = (request.form.get('version') or '').strip()[:30]
+    checksum = hashlib.sha256(data).hexdigest()
+    tamano_mb = round(len(data) / (1024 * 1024), 2)
+    fw_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'firmware_uploads')
+    os.makedirs(fw_dir, exist_ok=True)
+    nombre_alm = f"{owner}_{checksum[:12]}_{secure_filename(archivo.filename)}"
+    with open(os.path.join(fw_dir, nombre_alm), 'wb') as f:
+        f.write(data)
+    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("""
+        INSERT INTO firmware_ota (owner, nombre, nombre_archivo, modelo_compatible, version, tamano_mb, checksum_sha256, notas, fecha_subida)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, '', %s) RETURNING id
+    """, (owner, nombre_fw, nombre_alm, modelo, version, tamano_mb, checksum, ahora))
+    new_id = (cur.fetchone() or {}).get('id', 0)
+    return jsonify({"ok": True, "id": new_id, "msg": f"Firmware '{nombre_fw}' ({tamano_mb} MB) subido."}), 200
+
+
+@agente_bp.route('/api/app/admin', methods=['GET', 'POST'])
+def api_app_admin():
+    """Panel Administrador 100% nativo en la app (exclusivo para cuenta principal Admin)."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if str(u_row.get('username') or '').strip().lower() != 'admin' or u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Acceso exclusivo para Administrador."}), 403
+
+    ahora_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        accion = str(data.get('accion') or '').strip()
+
+        if accion == 'guardar_anuncio':
+            txt_an = str(data.get('anuncio_global') or '').strip()
+            cur.execute("INSERT INTO config_global (clave, valor) VALUES ('anuncio_global', %s) ON CONFLICT(clave) DO UPDATE SET valor=EXCLUDED.valor", (txt_an,))
+            return jsonify({"ok": True, "msg": "Anuncio global actualizado." if txt_an else "Anuncio desactivado."}), 200
+
+        if accion == 'limpiar_bd_manual':
+            dias = max(1, min(30, a_int_seguro(data.get('dias_retencion'), 30)))
+            fecha_lim = (datetime.utcnow() - timedelta(days=dias)).strftime("%Y-%m-%d %H:%M:%S")
+            fecha_lim_c = (datetime.utcnow() - timedelta(days=min(dias, 7))).strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("DELETE FROM historial_nube WHERE fecha < %s", (fecha_lim,))
+            borrados = cur.rowcount
+            cur.execute("UPDATE historial_nube SET cadenas=NULL WHERE fecha < %s AND cadenas IS NOT NULL", (fecha_lim_c,))
+            cur.execute("DELETE FROM registro_alertas WHERE fecha < %s", (fecha_lim,))
+            cur.execute("DELETE FROM cola_comandos WHERE estado='enviado' AND fecha < %s", (fecha_lim,))
+            cur.execute("DELETE FROM mineros_activos WHERE owner NOT IN (SELECT username FROM usuarios)")
+            huerf = cur.rowcount
+            return jsonify({"ok": True, "msg": f"Limpieza OK: {borrados:,} filas >{dias}d y {huerf} huérfano(s)."}), 200
+
+        if accion == 'regalar_pro':
+            uid = a_int_seguro(data.get('user_id'), 0)
+            dias = max(1, min(3650, a_int_seguro(data.get('dias_pro'), 15)))
+            lim_raw = a_int_seguro(data.get('limite_mineros'), 10)
+            lim_m = max(LIMITE_MINEROS_GRATIS, min(5000, lim_raw if lim_raw > 0 else 10))
+            nota = str(data.get('nota') or '').strip()
+            cur.execute("SELECT username, pro_hasta FROM usuarios WHERE id=%s", (uid,))
+            target = cur.fetchone()
+            if not target:
+                return jsonify({"ok": False, "msg": "Usuario no encontrado."}), 404
+            base_dt = datetime.utcnow()
+            dt_p = parsear_fecha_pro_hasta(target.get('pro_hasta'))
+            if dt_p and dt_p > base_dt:
+                base_dt = dt_p
+            nueva_exp = (base_dt + timedelta(days=dias)).strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("UPDATE usuarios SET plan='Pro', pro_hasta=%s, limite_mineros=%s WHERE id=%s", (nueva_exp, lim_m, uid))
+            nota_reg = f"Regalo Pro: +{dias}d ({lim_m} ASICs)" + (f" · {nota}" if nota else "")
+            cur.execute("INSERT INTO movimientos_saldo (username, tipo, monto, nota, fecha) VALUES (%s, 'regalo_pro', 0, %s, %s)",
+                        (target['username'], nota_reg, ahora_str))
+            return jsonify({"ok": True, "msg": f"Regalo aplicado a '{target['username']}': +{dias} días ({lim_m} ASICs)."}), 200
+
+        if accion == 'movimiento_saldo':
+            uid = a_int_seguro(data.get('user_id'), 0)
+            tipo_m = str(data.get('tipo_mov') or 'deposito')
+            monto = abs(a_float_seguro(data.get('monto'), 0.0))
+            nota = str(data.get('nota') or '').strip()
+            if monto <= 0:
+                return jsonify({"ok": False, "msg": "Monto inválido."}), 400
+            cur.execute("SELECT username, saldo, saldo_bonus FROM usuarios WHERE id=%s", (uid,))
+            target = cur.fetchone()
+            if not target:
+                return jsonify({"ok": False, "msg": "Usuario no encontrado."}), 404
+            if tipo_m in ('bonus', 'quitar_bonus'):
+                delta = -monto if tipo_m == 'quitar_bonus' else monto
+                nuevo_b = max(0.0, round(a_float_seguro(target.get('saldo_bonus'), 0.0) + delta, 2))
+                cur.execute("UPDATE usuarios SET saldo_bonus=%s WHERE id=%s", (nuevo_b, uid))
+                cur.execute("INSERT INTO movimientos_saldo (username, tipo, monto, nota, fecha) VALUES (%s, %s, %s, %s, %s)",
+                            (target['username'], 'credito_promo' if delta >= 0 else 'ajuste_promo', delta, nota or 'Crédito Promo App', ahora_str))
+                return jsonify({"ok": True, "msg": f"Bonus de '{target['username']}': ${nuevo_b:.2f} USDT."}), 200
+            delta = -monto if tipo_m in ('gasto', 'retiro') else monto
+            nuevo_s = round(a_float_seguro(target.get('saldo'), 0.0) + delta, 2)
+            cur.execute("UPDATE usuarios SET saldo=%s WHERE id=%s", (nuevo_s, uid))
+            cur.execute("INSERT INTO movimientos_saldo (username, tipo, monto, nota, fecha) VALUES (%s, %s, %s, %s, %s)",
+                        (target['username'], tipo_m, delta, nota, ahora_str))
+            return jsonify({"ok": True, "msg": f"Saldo de '{target['username']}': ${nuevo_s:.2f} USDT."}), 200
+
+        if accion == 'editar_usuario':
+            uid = a_int_seguro(data.get('user_id'), 0)
+            cur.execute("SELECT * FROM usuarios WHERE id=%s", (uid,))
+            target = cur.fetchone()
+            if not target:
+                return jsonify({"ok": False, "msg": "Usuario no encontrado."}), 404
+            old_u = target['username']
+            es_adm_t = (old_u.lower() == 'admin')
+            new_plan = 'Pro' if es_adm_t else str(data.get('plan') or 'Gratis')
+            new_susp = 0 if es_adm_t else (1 if data.get('suspendido') else 0)
+            new_notas = str(data.get('notas_admin') or '').strip()
+            new_pass = str(data.get('nueva_password') or '').strip()
+            extra_sql = ", pro_hasta='', limite_mineros=0" if (new_plan == 'Gratis' and not es_adm_t) else ""
+            if new_pass:
+                if len(new_pass) < 6:
+                    return jsonify({"ok": False, "msg": "Contraseña mínima de 6 caracteres."}), 400
+                cur.execute(f"UPDATE usuarios SET plan=%s, suspendido=%s, notas_admin=%s, password=%s{extra_sql} WHERE id=%s",
+                            (new_plan, new_susp, new_notas, generate_password_hash(new_pass), uid))
+            else:
+                cur.execute(f"UPDATE usuarios SET plan=%s, suspendido=%s, notas_admin=%s{extra_sql} WHERE id=%s",
+                            (new_plan, new_susp, new_notas, uid))
+            return jsonify({"ok": True, "msg": f"Cuenta '{old_u}' actualizada."}), 200
+
+        return jsonify({"ok": False, "msg": "Acción inválida."}), 400
+
+    cur.execute("SELECT valor FROM config_global WHERE clave='anuncio_global' LIMIT 1")
+    an_row = cur.fetchone() or {}
+    anuncio = str(an_row.get('valor') or '')
+    cur.execute("""
+        SELECT id, username, email, fecha_registro, suspendido, plan, saldo, saldo_bonus,
+               pro_hasta, limite_mineros, notas_admin, ultima_conexion, rol, parent_owner
+        FROM usuarios ORDER BY id ASC
+    """)
+    usuarios_db = cur.fetchall() or []
+    cur.execute("SELECT owner, COUNT(*) AS tot FROM mineros_activos GROUP BY owner")
+    min_cnt = {str(r['owner']).lower(): a_int_seguro(r['tot'], 0) for r in (cur.fetchall() or [])}
+    cur.execute("SELECT COUNT(*) AS tot FROM mineros_activos")
+    tot_min_srv = a_int_seguro((cur.fetchone() or {}).get('tot'), 0)
+
+    users_out = []
+    pro_cnt = 0
+    for u in usuarios_db:
+        es_p, lim_ef, _ = evaluar_plan_usuario(cur, u)
+        if es_p:
+            pro_cnt += 1
+        users_out.append({
+            "id": a_int_seguro(u.get('id'), 0),
+            "username": str(u.get('username') or ''),
+            "email": str(u.get('email') or ''),
+            "plan": "Pro" if es_p else "Gratis",
+            "limite": lim_ef,
+            "saldo": round(a_float_seguro(u.get('saldo'), 0.0), 2),
+            "saldo_bonus": round(a_float_seguro(u.get('saldo_bonus'), 0.0), 2),
+            "pro_hasta": str(u.get('pro_hasta') or '')[:10],
+            "suspendido": bool(a_int_seguro(u.get('suspendido'), 0) == 1),
+            "notas": str(u.get('notas_admin') or ''),
+            "mineros": min_cnt.get(str(u.get('username') or '').lower(), 0),
+            "rol": str(u.get('rol') or 'owner'),
+            "ultima_conexion": str(u.get('ultima_conexion') or '')[:16]
+        })
+    return jsonify({
+        "ok": True,
+        "anuncio_global": anuncio,
+        "total_usuarios": len(users_out),
+        "total_pro": pro_cnt,
+        "total_mineros": tot_min_srv,
+        "usuarios": users_out
+    }), 200
 
