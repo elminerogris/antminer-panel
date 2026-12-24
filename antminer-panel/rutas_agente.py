@@ -2241,10 +2241,10 @@ def recibir_datos():
         ultima_limpieza_bd = ahora_ts
         try:
             fecha_limite_30d = (ahora_dt - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
-            fecha_limite_24h = (ahora_dt - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+            fecha_limite_cads = (ahora_dt - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
             fecha_limite_cmd = (ahora_dt - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
             cur.execute("DELETE FROM historial_nube WHERE fecha < %s", (fecha_limite_30d,))
-            cur.execute("UPDATE historial_nube SET cadenas=NULL WHERE fecha < %s AND cadenas IS NOT NULL", (fecha_limite_24h,))
+            cur.execute("UPDATE historial_nube SET cadenas=NULL WHERE fecha < %s AND cadenas IS NOT NULL", (fecha_limite_cads,))
             cur.execute("DELETE FROM registro_alertas WHERE fecha < %s", (fecha_limite_30d,))
             cur.execute("DELETE FROM cola_comandos WHERE estado='enviado' AND fecha < %s", (fecha_limite_cmd,))
         except Exception as err_clean:
@@ -4088,6 +4088,38 @@ def api_app_minero(ip):
         farm_lat_val = -17.7833
         farm_lon_val = -63.1821
 
+    err_24h = 0
+    try:
+        cur.execute("""
+            SELECT MAX(fecha) AS ultima_f
+            FROM historial_nube
+            WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
+        """, (owner, ip, fid_actual, ag_actual))
+        uf_row = cur.fetchone()
+        max_f_str = str((uf_row or {}).get('ultima_f') or '').strip()
+        if max_f_str:
+            dt_ref_24h = datetime.strptime(max_f_str[:19], "%Y-%m-%d %H:%M:%S")
+            lim_24h_str = (dt_ref_24h - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("""
+                SELECT hashrate, errores
+                FROM historial_nube
+                WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
+                  AND fecha >= %s
+                ORDER BY id ASC
+            """, (owner, ip, fid_actual, ag_actual, lim_24h_str))
+            prev_e24 = None
+            for idx24, r24 in enumerate(cur.fetchall() or []):
+                te24 = a_int_seguro(r24.get('errores'), 0)
+                if idx24 == 0:
+                    prev_e24 = te24
+                    continue
+                d24 = max(0, te24 - prev_e24 if te24 >= prev_e24 else te24)
+                prev_e24 = te24
+                if a_float_seguro(r24.get('hashrate'), 0.0) > 0.0:
+                    err_24h += d24
+    except Exception:
+        err_24h = 0
+
     return jsonify({
         "ok": True,
         "ts": int(time.time()),
@@ -4104,6 +4136,7 @@ def api_app_minero(ip):
             "temp_max": t_val, "temp_amb": t_amb_val,
             "consumo_kw": round(c_val / 1000.0, 2), "eficiencia": efi_val,
             "errores": a_int_seguro(m.get('errores'), 0),
+            "err_24h": err_24h,
             "fans": str(m.get('fans') or '0 / 0 RPM'),
             "uptime": 'Modo Reposo' if es_sleep else (str(m.get('uptime') or 'En línea') if es_online else 'Desconectado'),
             "mac": str(m.get('mac') or '-'), "serial": str(m.get('serial') or '-'),

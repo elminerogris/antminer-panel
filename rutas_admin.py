@@ -234,10 +234,10 @@ def admin_panel():
         elif accion == 'limpiar_bd_manual':
             dias = max(1, min(30, a_int_seguro(request.form.get('dias_retencion'), 30)))
             fecha_lim = (datetime.utcnow() - timedelta(days=dias)).strftime("%Y-%m-%d %H:%M:%S")
-            fecha_lim_48h = (datetime.utcnow() - timedelta(hours=48)).strftime("%Y-%m-%d %H:%M:%S")
+            fecha_lim_cads = (datetime.utcnow() - timedelta(days=min(dias, 7))).strftime("%Y-%m-%d %H:%M:%S")
             cur.execute("DELETE FROM historial_nube WHERE fecha < %s", (fecha_lim,))
             borrados_h = cur.rowcount
-            cur.execute("UPDATE historial_nube SET cadenas=NULL WHERE fecha < %s AND cadenas IS NOT NULL", (fecha_lim_48h,))
+            cur.execute("UPDATE historial_nube SET cadenas=NULL WHERE fecha < %s AND cadenas IS NOT NULL", (fecha_lim_cads,))
             cur.execute("DELETE FROM registro_alertas WHERE fecha < %s", (fecha_lim,))
             cur.execute("DELETE FROM cola_comandos WHERE estado='enviado' AND fecha < %s", (fecha_lim,))
             cur.execute("DELETE FROM mineros_activos WHERE owner NOT IN (SELECT username FROM usuarios)")
