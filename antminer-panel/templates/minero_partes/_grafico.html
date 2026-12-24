@@ -1523,6 +1523,7 @@
             'Editar GPS', 'Fijado', 'Hashrate', 'Detenido', 'Temp Máx',
             'Sensación', 'Clima', 'Encendido sin minar', 'Placa', 'Salida', 'PCB',
             'Agua Salida', 'Temp Mín (PCB)', 'Agua Entrada', 'Entrada/Amb', 'Errores HW',
+            'Err. HW', 'Normal', 'Revisar', 'Crítico',
             GRANJA_CIUDAD, GRANJA_PAIS, ubicacionFull,
             'Ej: Santa Cruz, Miami, Asunción...', 'Usar GPS de este dispositivo',
             'Ubicación personalizada', 'Detectando ciudad...', 'Ubicación en Mapa',
@@ -2846,8 +2847,14 @@
                 let errNuevos = meta.err || 0;
                 let ds = Math.max(1, meta.deltaS || pasoAgrupacionActualSeg || 60);
                 const hwInfo = calcularInfoTasaHwWeb(errNuevos, ds, meta.hr, unidadMinero);
-                const errValShow = hwInfo.pctText ? `${errNuevos} (${hwInfo.rateOnly} · ${hwInfo.pctText})` : hwInfo.compact;
-                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:${hwInfo.color};"></span>${ttRowIcon('err')} ${_trGrafHtml('Errores HW')}: <b style="color:${hwInfo.color};" translate="no">${errValShow}</b>${flechaFocus('err')}</div>`;
+                const hwRowCompact = errNuevos <= 0 ? '0/min' : hwInfo.compact;
+                html += `<div class="${clsRow('err')}"><span class="tt-box" style="background:${hwInfo.color};"></span>${ttRowIcon('err')} ${_trGrafHtml('Err. HW')}: <b style="color:${hwInfo.color};" translate="no">${hwRowCompact}</b>${flechaFocus('err')}</div>`;
+                if (errNuevos > 0 && (hwInfo.pctText || hwInfo.sevLabel)) {
+                    const subCls = (focusId && focusId !== 'err') ? ' tt-dim' : '';
+                    const sevTr = _trGrafHtml(hwInfo.sevLabel || '', false);
+                    const subTxtHw = hwInfo.pctText ? `HW ${hwInfo.pctText} · ${sevTr}` : sevTr;
+                    html += `<div class="tt-sub${subCls}" style="color:${hwInfo.severity === 'normal' ? '#94a3b8' : hwInfo.color};" translate="no">${subTxtHw}</div>`;
+                }
             }
 
             const evCercano = buscarEventoCercano(tsSegundos);
