@@ -1751,13 +1751,23 @@ def init_tunel(app):
     @app.route('/proxy/<ip>', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
     @app.route('/proxy/<ip>/', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
     @app.route('/proxy/<ip>/<path:subpath>', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
-    @login_required
     def proxy_web_local(ip, subpath):
+        owner = session.get('usuario')
+        if not owner:
+            hdr_key = (request.headers.get('X-API-Key') or '').strip()
+            owner_hdr = _verificar_api_key(hdr_key) if hdr_key else None
+            if owner_hdr:
+                owner = owner_hdr
+                session['usuario'] = owner_hdr
+                session.permanent = True
+            else:
+                return redirect('/login')
+
         if request.path == f'/proxy/{ip}' and request.method == 'GET':
             qs = request.query_string.decode('utf-8', errors='ignore')
             return redirect(f'/proxy/{ip}/' + (f'?{qs}' if qs else ''))
 
-        owner = session.get('usuario', 'Admin')
+        owner = owner or 'Admin'
         if not _es_ip_local_privada(ip):
             return "IP no permitida. Solo se permiten direcciones privadas de red local.", 403
 
