@@ -1629,10 +1629,22 @@
             mostrarToastFlota('Selecciona al menos un minero en la tabla.', true);
             return;
         }
+        let textoFinal = texto;
+        if (accion !== 'eliminar' && accion !== 'eliminar_individual') {
+            const filasOnline = filas.filter(f => f.getAttribute('data-online') === '1');
+            const offlineCnt = filas.length - filasOnline.length;
+            if (filasOnline.length === 0) {
+                mostrarToastFlota('⚠️ Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa su cable Ethernet primero.', true);
+                return;
+            }
+            if (offlineCnt > 0) {
+                textoFinal += `\n\n⚠️ ${offlineCnt} equipo(s) sin conexión se omitirán automáticamente (se aplicará a ${filasOnline.length} en línea).`;
+            }
+        }
         ipIndividualEliminar = null;
         accionMasivaPendiente = accion;
         document.getElementById('confirmBulkTitle').innerText = `${titulo} (${filas.length})`;
-        document.getElementById('confirmBulkText').innerText = texto;
+        document.getElementById('confirmBulkText').innerText = textoFinal;
         document.getElementById('confirmBulkModal').style.display = 'flex';
     }
 
@@ -1645,12 +1657,20 @@
     document.getElementById('btnConfirmBulkExec').addEventListener('click', function() {
         if (!accionMasivaPendiente) return;
         let acc = accionMasivaPendiente;
+        const esEliminar = (acc === 'eliminar' || acc === 'eliminar_individual');
         let ips = (acc === 'eliminar_individual' && ipIndividualEliminar)
             ? [ipIndividualEliminar]
-            : obtenerFilasSeleccionadas().map(f => f.getAttribute('data-ip'));
+            : obtenerFilasSeleccionadas()
+                .filter(f => esEliminar || f.getAttribute('data-online') === '1')
+                .map(f => f.getAttribute('data-ip'));
         cerrarModalConfirm();
 
-        if (acc === 'eliminar' || acc === 'eliminar_individual') {
+        if (!esEliminar && ips.length === 0) {
+            mostrarToastFlota('⚠️ Ninguno de los ASICs seleccionados está en línea.', true);
+            return;
+        }
+
+        if (esEliminar) {
             fetch('/api/eliminar_mineros', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
@@ -1678,17 +1698,20 @@
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({accion: acc, ips: ips})
-        }).then(r => {
+        }).then(async r => {
+            const d = await r.json().catch(() => ({}));
             if (r.status === 403) {
                 mostrarToastFlota('Las acciones masivas requieren Plan Pro.', true);
+            } else if (!r.ok || d.status === 'error') {
+                mostrarToastFlota(d.msg || 'No se pudo enviar la orden masiva.', true);
             } else {
-                mostrarToastFlota(`Orden "${acc}" enviada a ${ips.length} minero(s).`);
+                mostrarToastFlota(d.msg || `Orden "${acc}" enviada a ${ips.length} minero(s).`);
                 if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('comando');
                 if (typeof actualizacionSilenciosaEnVivo === 'function') {
                     setTimeout(() => actualizacionSilenciosaEnVivo(), 450);
                 }
             }
-        });
+        }).catch(() => mostrarToastFlota('Error de conexión al enviar acción masiva.', true));
     });
 
     function abrirModalPoolsMasivo() {
@@ -1806,7 +1829,13 @@
             return;
         }
 
-        let ordenes_custom = filas.map(fila => {
+        const filasOnline = filas.filter(f => f.getAttribute('data-online') === '1');
+        if (filasOnline.length === 0) {
+            mostrarToastFlota('⚠️ Todos los ASICs seleccionados están desconectados. No se pueden aplicar Pools sin conexión.', true);
+            return;
+        }
+
+        let ordenes_custom = filasOnline.map(fila => {
             let w1 = armarWorkerParaFila(b1, fila);
             let w2 = armarWorkerParaFila(b2, fila);
             let w3 = armarWorkerParaFila(b3, fila);
@@ -1821,13 +1850,18 @@
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ordenes_custom: ordenes_custom})
-        }).then(r => {
+        }).then(async r => {
+            const d = await r.json().catch(() => ({}));
             if (r.status === 403) {
                 mostrarToastFlota('Las acciones masivas requieren Plan Pro.', true);
+            } else if (!r.ok || d.status === 'error') {
+                mostrarToastFlota(d.msg || 'No se pudieron aplicar las Pools masivas.', true);
             } else {
-                mostrarToastFlota(`Pools personalizados enviados a ${ordenes_custom.length} minero(s).`);
+                const omitidos = filas.length - filasOnline.length;
+                const extraMsg = omitidos > 0 ? ` (${omitidos} desconectado(s) omitido(s))` : '';
+                mostrarToastFlota(d.msg || `Pools enviadas a ${ordenes_custom.length} minero(s) en línea${extraMsg}.`);
             }
-        });
+        }).catch(() => mostrarToastFlota('Error de conexión al aplicar Pools.', true));
     }
 
     // ==================== TOOLTIP FLOTANTE ESTILO TELEMETRÍA ====================

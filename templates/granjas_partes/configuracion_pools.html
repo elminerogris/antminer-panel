@@ -975,6 +975,9 @@
                 </div>
             </div>
 
+            <!-- Aviso contextual cuando existen ASICs desconectados -->
+            <div id="cpOfflineNotice" style="display:none;margin:0 0 10px 0;padding:8px 11px;border-radius:9px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.42);color:#fde68a;font-size:11.5px;line-height:1.38;"></div>
+
             <!-- Fila 3: Lista de ASICs (Ordenados por IP ascendente) -->
             <div class="cp-table-container">
                 <div class="cp-table-head">
@@ -1085,6 +1088,24 @@
         }
     }
 
+    function _esAsicOnlineEnGranja(targetIp, targetFarmId) {
+        const scope = (targetFarmId && document.querySelector(`.farm-card[data-farm-id="${targetFarmId}"]`)) || document;
+        const wraps = scope.querySelectorAll('.rack-tile-wrap');
+        for (const w of wraps) {
+            const tile = w.querySelector('a.rack-tile, .rack-tile');
+            const editBtn = w.querySelector('.btn-asic-edit');
+            const oc = editBtn ? (editBtn.getAttribute('onclick') || '') : '';
+            const ds = w.getAttribute('ondragstart') || '';
+            const href = tile ? (tile.getAttribute('href') || '') : '';
+            if (oc.includes(`'${targetIp}'`) || oc.includes(`"${targetIp}"`) ||
+                ds.includes(`'${targetIp}'`) || ds.includes(`"${targetIp}"`) ||
+                href.includes(`/${encodeURIComponent(targetIp)}`) || href.includes(`=${targetIp}`)) {
+                if (tile) return !tile.classList.contains('off');
+            }
+        }
+        return true;
+    }
+
     // Búsqueda del nombre real del ASIC asignado en la página web
     function _obtenerNombreAsicDePagina(targetIp, targetFarmId) {
         const wraps = document.querySelectorAll('.rack-tile-wrap');
@@ -1178,7 +1199,7 @@
         }
 
         _cpContext.asics = Array.from(asicsMap.entries())
-            .map(([ip, nombre]) => ({ ip, nombre }))
+            .map(([ip, nombre]) => ({ ip, nombre, online: _esAsicOnlineEnGranja(ip, farmId) }))
             .sort((a, b) => _compararIpsNatural(a.ip, b.ip));
 
         if (_cpContext.asics.length === 0) {
@@ -1187,8 +1208,23 @@
             return;
         }
 
+        const onlineCount = _cpContext.asics.filter(a => a.online).length;
+        const offlineCount = _cpContext.asics.length - onlineCount;
+        const noticeEl = document.getElementById('cpOfflineNotice');
+        if (noticeEl) {
+            if (onlineCount === 0) {
+                noticeEl.innerHTML = '⚠️ <strong>Todos los ASICs de esta granja están desconectados.</strong> Enciéndelos o revisa su red Ethernet para poder configurar Pools.';
+                noticeEl.style.display = 'block';
+            } else if (offlineCount > 0) {
+                noticeEl.innerHTML = `⚠️ <strong>${offlineCount} ASIC(s) sin conexión</strong> se omitirán automáticamente (se aplicará solo a <strong>${onlineCount}</strong> en línea).`;
+                noticeEl.style.display = 'block';
+            } else {
+                noticeEl.style.display = 'none';
+            }
+        }
+
         const countEl = document.getElementById('cpFooterCount');
-        if (countEl) countEl.textContent = String(_cpContext.asics.length);
+        if (countEl) countEl.textContent = String(onlineCount);
 
         aplicarPlantillaPool('viabtc');
         _renderizarFilasAsics();
@@ -1342,6 +1378,10 @@
             const row = document.createElement('div');
             row.className = 'cp-asic-row';
             row.id = `cpRow_${CSS.escape(asic.ip)}`;
+            if (!asic.online) row.style.opacity = '0.58';
+            const offlineTag = asic.online
+                ? ''
+                : ' <span style="font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);vertical-align:middle;">Sin red</span>';
 
             row.innerHTML = `
                 <div class="cp-row-main">
@@ -1352,10 +1392,10 @@
                     </button>
                     <div class="cp-asic-meta" title="${asic.nombre} (${asic.ip})">
                         <span class="cp-asic-name">${asic.nombre}</span>
-                        <span class="cp-asic-ip">${asic.ip}</span>
+                        <span class="cp-asic-ip">${asic.ip}${offlineTag}</span>
                     </div>
                     <div>
-                        <input type="text" class="cp-input cp-row-worker" data-ip="${asic.ip}" value="${workerCalculado}"
+                        <input type="text" class="cp-input cp-row-worker" data-ip="${asic.ip}" data-online="${asic.online ? '1' : '0'}" value="${workerCalculado}"
                                oninput="_alModificarWorkerFila(this)" placeholder="worker.${idx+1}">
                     </div>
                     <div>
@@ -1553,12 +1593,18 @@
         }
 
         const ordenesCustom = [];
+        let offlineOmitidos = 0;
         const rows = document.querySelectorAll('.cp-asic-row');
 
         rows.forEach(r => {
             const inpW = r.querySelector('.cp-row-worker');
             const inpP = r.querySelector('.cp-row-pass');
             const ip = inpW?.getAttribute('data-ip');
+            const isOnline = inpW?.getAttribute('data-online') !== '0';
+            if (!isOnline) {
+                offlineOmitidos++;
+                return;
+            }
             const worker = (inpW?.value || '').trim();
             const pass = (inpP?.value || '123').trim();
 
@@ -1576,11 +1622,15 @@
         });
 
         if (ordenesCustom.length === 0) {
-            mostrarFarmToast('No hay ASICs válidos para configurar.', false);
+            const msgNoOnline = offlineOmitidos > 0
+                ? '⚠️ Todos los ASICs de esta granja están desconectados. No se pueden configurar Pools sin conexión.'
+                : 'No hay ASICs válidos para configurar.';
+            mostrarFarmToast(msgNoOnline, false);
             return;
         }
 
-        if (!confirm(`¿Aplicar esta configuración a los ${ordenesCustom.length} ASICs de "${_cpContext.farmName}"?`)) {
+        const noteOffline = offlineOmitidos > 0 ? `\n\n(${offlineOmitidos} ASIC(s) sin conexión se omitirán)` : '';
+        if (!confirm(`¿Aplicar esta configuración a ${ordenesCustom.length} ASIC(s) en línea de "${_cpContext.farmName}"?${noteOffline}`)) {
             return;
         }
 

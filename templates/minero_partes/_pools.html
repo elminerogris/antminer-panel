@@ -811,6 +811,13 @@
 3. Presiona <b>Guardar Todos los Pools</b>. Si el servidor #1 falla alguna vez, tu minero cambiará automáticamente al #2 o #3 sin dejar de minar.
     </div>
 
+    {% if offline %}
+    <div id="offlinePoolsBanner" style="padding:10px 16px; background:rgba(255,82,82,0.12); border-bottom:1px solid rgba(255,82,82,0.40); color:#fca5a5; font-size:0.80em; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <b style="color:#ff5252;">⚠ ASIC sin conexión:</b>
+        <span>No se pueden guardar cambios de Pools ni Worker mientras el equipo esté apagado o sin red. Enciéndelo primero para aplicar cambios.</span>
+    </div>
+    {% endif %}
+
     <!-- Barra de métricas globales de Shares + Plantillas Rápidas 1-Clic -->
     <div class="pools-subbar">
         <div class="pools-stats-list">
@@ -1405,6 +1412,10 @@
         let w3 = encodeURIComponent(document.getElementById('user_3').value.replace(/\s+/g, '').trim());
         let p3 = encodeURIComponent(document.getElementById('pass_3').value.trim() || defPassSave);
 
+        if (window.EMG_MINERO_OFFLINE) {
+            alert('Este ASIC está desconectado de la red local. Enciéndelo o revisa su cable Ethernet antes de cambiar las Pools.');
+            return;
+        }
         if (confirm('¿Guardar y aplicar la configuración de Pools en el minero?')) {
             const btns = document.querySelectorAll('.btn-guardar-pools');
             const svgSave = window.EMG_SVG_SAVE || '<svg class="emg-save-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
@@ -1415,7 +1426,12 @@
             setIconoBtnGuardarPools(svgWait);
 
             fetch(`/cmd/{{ ip }}/guardar_pools?u1=${u1}&w1=${w1}&p1=${p1}&u2=${u2}&w2=${w2}&p2=${p2}&u3=${u3}&w3=${w3}&p3=${p3}`)
-            .then(() => {
+            .then(async r => {
+                let d = null;
+                try { d = await r.json(); } catch(e) {}
+                if (!r.ok || (d && d.ok === false)) {
+                    throw new Error((d && d.msg) || 'No se pudo aplicar las pools (equipo sin conexión).');
+                }
                 btns.forEach(b => { b.classList.remove('is-saving'); b.classList.add('is-saved'); b.disabled = false; });
                 capturarBaselinePools();
                 setIconoBtnGuardarPools(svgOk);
@@ -1426,10 +1442,11 @@
                     evaluarEstadoPoolsDirty();
                 }, 4000);
             })
-            .catch(() => {
+            .catch(err => {
                 btns.forEach(b => { b.classList.remove('is-saving'); b.disabled = false; });
                 setIconoBtnGuardarPools(svgSave);
                 evaluarEstadoPoolsDirty();
+                alert((err && err.message) || 'No se pudo aplicar las pools al ASIC.');
             });
         }
     }

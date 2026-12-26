@@ -397,6 +397,11 @@
     }
 
     function ejecutarComandoPro(titulo, mensajeConfirm, urlCmd, textoExito, recargar = false, onConfirm = null, onCancel = null) {
+        if (window.EMG_MINERO_OFFLINE) {
+            if (typeof onCancel === 'function') { try { onCancel(); } catch(e) {} }
+            alert(_trCtrl('Este ASIC está desconectado de la red local. Enciéndelo o revisa su cable Ethernet antes de enviar órdenes.'));
+            return;
+        }
         accionCtrlPendiente = { urlCmd, textoExito, recargar, onConfirm, onCancel };
         const modal = document.getElementById('ctrlConfirmModal');
         const tEl = document.getElementById('ctrlConfirmTitle');
@@ -430,7 +435,12 @@
                 badge.innerHTML = `<span style="display:inline-flex; align-items:center; gap:4px;">${window.EMG_SVG_WAIT || ''}<span>${_trCtrl('Enviando orden...')}</span></span>`;
             }
             fetch(urlCmd)
-                .then(() => {
+                .then(async r => {
+                    let d = null;
+                    try { d = await r.json(); } catch(e) {}
+                    if (!r.ok || (d && d.ok === false)) {
+                        throw new Error((d && d.msg) || _trCtrl('El ASIC no respondió o está desconectado.'));
+                    }
                     if (badge) {
                         badge.style.color = '#00e676';
                         badge.innerHTML = `<span style="display:inline-flex; align-items:center; gap:4px;">${window.EMG_SVG_CHECK || ''}<span>${_trCtrl(textoExito || 'En cola (15-30s)')}</span></span>`;
@@ -446,11 +456,12 @@
                         }, 5000);
                     }
                 })
-                .catch(() => {
+                .catch(err => {
                     if (badge) {
                         badge.style.color = '#ff5252';
-                        badge.innerHTML = `<span style="display:inline-flex; align-items:center; gap:4px;">${window.EMG_SVG_WARN || ''}<span>${_trCtrl('Error de red')}</span></span>`;
+                        badge.innerHTML = `<span style="display:inline-flex; align-items:center; gap:4px;">${window.EMG_SVG_WARN || ''}<span>${(err && err.message) || _trCtrl('Error de red')}</span></span>`;
                     }
+                    if (err && err.message) alert(err.message);
                 });
         });
     }
@@ -473,6 +484,10 @@
     }
 
     function abrirLogUnificado(tipo) {
+        if (window.EMG_MINERO_OFFLINE) {
+            alert(_trCtrl('Este ASIC está desconectado. Enciéndelo y espera a que aparezca En Línea para leer sus registros en tiempo real.'));
+            return;
+        }
         tipoLogActivo = tipo;
         document.querySelectorAll('.btn-log-tab').forEach(b => b.classList.remove('active'));
         const tabBtn = document.getElementById('tab-' + tipo);

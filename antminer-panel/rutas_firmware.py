@@ -16,7 +16,7 @@ from db import get_db
 from utils import (
     login_required, a_int_seguro, a_float_seguro,
     nombre_inteligente_minero, calcular_segundos_desconectado,
-    ordenar_ip_key, render_seguro
+    ordenar_ip_key, render_seguro, asic_esta_online
 )
 
 firmware_bp = Blueprint('firmware_bp', __name__)
@@ -76,7 +76,7 @@ def vista_firmware():
     jobs = cur.fetchall()
 
     # Mineros disponibles para flashear
-    cur.execute("SELECT ip, modelo, firmware, fw_tipo, agent_id FROM mineros_activos WHERE owner=%s", (usr_actual,))
+    cur.execute("SELECT ip, modelo, firmware, fw_tipo, agent_id, ultima_act, hashrate, temp_max, consumo_w, mac, serial, cadenas FROM mineros_activos WHERE owner=%s", (usr_actual,))
     filas_m = sorted(cur.fetchall(), key=ordenar_ip_key)
     cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE owner=%s", (usr_actual,))
     nombres_dict = {r['ip']: r['nombre'] for r in cur.fetchall()}
@@ -87,7 +87,8 @@ def vista_firmware():
         'modelo': m.get('modelo') or 'Antminer',
         'firmware': m.get('firmware') or 'Desconocido',
         'fw_tipo': m.get('fw_tipo') or 'Stock',
-        'agent_id': m.get('agent_id') or 'default'
+        'agent_id': m.get('agent_id') or 'default',
+        'online': asic_esta_online(m)
     } for m in filas_m]
 
     # Estadísticas de jobs
@@ -263,6 +264,7 @@ def api_firmware_flashear():
     api_key = (u_row or {}).get('api_key') or ''
 
     jobs_creados = 0
+    omitidos_offline = 0
     from tunel import enviar_orden_tunel
 
     for ip in ips:
@@ -270,9 +272,12 @@ def api_firmware_flashear():
         if not ip_c:
             continue
 
-        cur.execute("SELECT agent_id FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip_c))
+        cur.execute("SELECT * FROM mineros_activos WHERE owner=%s AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_c))
         row_ag = cur.fetchone()
-        ag_id = str((row_ag or {}).get('agent_id') or 'default').strip()
+        if not row_ag or not asic_esta_online(row_ag):
+            omitidos_offline += 1
+            continue
+        ag_id = str(row_ag.get('agent_id') or 'default').strip() or 'default'
 
         # Crear job en BD
         cur.execute("""
@@ -290,7 +295,16 @@ def api_firmware_flashear():
                     (usr_actual, ag_id, ip_c, cmd_str, estado, ahora))
         jobs_creados += 1
 
-    return jsonify({"status": "ok", "jobs_creados": jobs_creados, "firmware": fw['nombre']})
+    if jobs_creados == 0:
+        return jsonify({
+            "status": "error", "offline": True,
+            "msg": "No se puede iniciar actualización de firmware en equipos desconectados. Enciéndelos primero."
+        }), 409
+
+    msg_fw = f"Actualización OTA iniciada en {jobs_creados} ASIC(s) en línea."
+    if omitidos_offline > 0:
+        msg_fw += f" Se omitieron {omitidos_offline} desconectado(s)."
+    return jsonify({"status": "ok", "jobs_creados": jobs_creados, "omitidos_offline": omitidos_offline, "firmware": fw['nombre'], "msg": msg_fw})
 
 
 # ==================== REPORTAR PROGRESO DE FLASHEO (DESDE EL AGENTE) ====================

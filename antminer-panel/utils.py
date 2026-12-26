@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 207
-APK_VERSION_NAME = "1.197"
+APK_VERSION_CODE = 208
+APK_VERSION_NAME = "1.198"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -426,6 +426,11 @@ def calcular_segundos_desconectado(ult_str):
         return max(0, segs)
     except Exception:
         return 999999
+
+def asic_esta_online(m):
+    if not isinstance(m, dict):
+        return False
+    return (calcular_segundos_desconectado(m.get('ultima_act')) < 300) and (not es_fila_fantasma_sin_telemetria(m))
 
 def alerta_en_enfriamiento(cur, owner, ip, tipo, segundos=1800):
     cur.execute(

@@ -791,10 +791,23 @@
         return _leafletPromise;
     }
 
+    function _calcularSiguienteNombreGranjaLocal() {
+        const usados = new Set();
+        document.querySelectorAll('.farm-title, .farm-name, [data-farm-name], .card-title').forEach(el => {
+            const t = (el.getAttribute('data-farm-name') || el.textContent || '').trim();
+            const m = t.match(/^granja[\s_-]*0*(\d+)$/i);
+            if (m && parseInt(m[1], 10) >= 1) usados.add(parseInt(m[1], 10));
+        });
+        let n = 1;
+        while (usados.has(n)) n++;
+        return `Granja ${String(n).padStart(3, '0')}`;
+    }
+
     function abrirNuevaGranjaModal() {
         document.getElementById('farmModalTitle').innerText = '＋ Nueva Granja / Sede';
         document.getElementById('fm_id').value = '';
-        document.getElementById('fm_nombre').value = '';
+        const inpNom = document.getElementById('fm_nombre');
+        inpNom.value = _calcularSiguienteNombreGranjaLocal();
         document.getElementById('fm_ciudad').value = 'Santa Cruz de la Sierra';
         document.getElementById('fm_cap_kw').value = 50;
         document.getElementById('fm_tarifa').value = 0.06;
@@ -802,6 +815,11 @@
         document.getElementById('fm_notas').value = '';
         document.getElementById('btnEliminarGranja').style.display = 'none';
         document.getElementById('farmModal').style.display = 'flex';
+        fetch('/api/granjas/siguiente_nombre').then(r => r.json()).then(d => {
+            if (d && d.nombre && !document.getElementById('fm_id').value) {
+                inpNom.value = d.nombre;
+            }
+        }).catch(() => {});
     }
 
     function editarGranjaModal(farmId, nombre, ciudad, capKw, tarifa, gateway, notas, esManual) {
@@ -831,7 +849,7 @@
             gateway: document.getElementById('fm_gateway').value.trim(),
             notas: document.getElementById('fm_notas').value.trim()
         };
-        if (!payload.nombre) {
+        if (payload.farm_id && !payload.nombre) {
             mostrarFarmToast('Ingresa un nombre para la granja.', false);
             return;
         }
@@ -1137,6 +1155,19 @@
     }
 
     // ==================== INTERRUPTOR REPOSO MASIVO POR GRANJA ====================
+    function _ipsOnlineEnGranjaDom(farmIps) {
+        const setAll = new Set(farmIps || []);
+        const on = [];
+        document.querySelectorAll('.rack-tile-wrap a.rack-tile').forEach(a => {
+            const href = a.getAttribute('href') || '';
+            const m = href.match(/\/minero\/([^/?#]+)/);
+            if (!m) return;
+            const ipT = decodeURIComponent(m[1]);
+            if (setAll.has(ipT) && !a.classList.contains('off') && !on.includes(ipT)) on.push(ipT);
+        });
+        return on;
+    }
+
     function toggleReposoGranja(chk, ips, nombreGranja) {
         const activarSleep = chk.checked;
         if (!ips || ips.length === 0) {
@@ -1144,10 +1175,18 @@
             mostrarFarmToast(`No hay equipos asignados en ${nombreGranja}.`, false);
             return;
         }
+        const onIps = _ipsOnlineEnGranjaDom(ips);
+        const offCnt = Math.max(0, ips.length - onIps.length);
+        if (onIps.length === 0) {
+            chk.checked = !activarSleep;
+            mostrarFarmToast(`Todos los ASICs de "${nombreGranja}" están desconectados. Enciéndelos antes de usar Reposo.`, false);
+            return;
+        }
         const accion = activarSleep ? 'sleep' : 'normal';
+        const notaOff = offCnt > 0 ? ` (Se omitirán ${offCnt} desconectado(s))` : '';
         const msg = activarSleep
-            ? `¿Poner en Modo Reposo (Sleep) los ${ips.length} ASICs de "${nombreGranja}"?`
-            : `¿Despertar y reanudar en Modo Normal los ${ips.length} ASICs de "${nombreGranja}"?`;
+            ? `¿Poner en Modo Reposo (Sleep) los ${onIps.length} ASIC(s) en línea de "${nombreGranja}"?${notaOff}`
+            : `¿Despertar y reanudar en Modo Normal los ${onIps.length} ASIC(s) en línea de "${nombreGranja}"?${notaOff}`;
 
         if (!confirm(msg)) {
             chk.checked = !activarSleep;
@@ -1158,14 +1197,14 @@
         fetch('/cmd_bulk', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ accion: accion, ips: ips })
+            body: JSON.stringify({ accion: accion, ips: onIps })
         })
         .then(r => r.json().then(d => ({ ok: r.ok, d })))
         .then(({ ok, d }) => {
             if (ok && d.status === 'ok') {
-                mostrarFarmToast(activarSleep
-                    ? `Modo Reposo enviado a ${ips.length} equipos de ${nombreGranja}.`
-                    : `Modo Normal enviado a ${ips.length} equipos de ${nombreGranja}.`);
+                mostrarFarmToast(d.msg || (activarSleep
+                    ? `Modo Reposo enviado a ${onIps.length} equipos de ${nombreGranja}.`
+                    : `Modo Normal enviado a ${onIps.length} equipos de ${nombreGranja}.`));
                 if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('comando');
                 if (typeof _sincronizarPaginaTrasCambioEscaner === 'function') {
                     setTimeout(() => _sincronizarPaginaTrasCambioEscaner(), 600);
@@ -1474,10 +1513,17 @@
             mostrarFarmToast(`No hay equipos asignados en ${nombreGranja}.`, false);
             return;
         }
+        const onIps = _ipsOnlineEnGranjaDom(ips);
+        const offCnt = Math.max(0, ips.length - onIps.length);
+        if (onIps.length === 0) {
+            mostrarFarmToast(`Todos los ASICs de "${nombreGranja}" están desconectados. No se pueden enviar órdenes sin conexión.`, false);
+            return;
+        }
         const etiqueta = accion === 'reset'
             ? 'RESTABLECER DE FÁBRICA (borrará pools y ajustes)'
             : (accion === 'restart' ? 'REINICIAR' : accion);
-        if (!confirm(`¿Seguro que deseas ${etiqueta} los ${ips.length} mineros de "${nombreGranja}"?`)) return;
+        const notaOff = offCnt > 0 ? `\n\n⚠ Nota: Se omitirán ${offCnt} equipo(s) desconectados.` : '';
+        if (!confirm(`¿Seguro que deseas ${etiqueta} los ${onIps.length} ASIC(s) en línea de "${nombreGranja}"?${notaOff}`)) return;
 
         const origHtml = btn ? btn.innerHTML : '';
         if (btn) { btn.disabled = true; btn.innerText = '⏳ ...'; }
@@ -1485,12 +1531,12 @@
         fetch('/cmd_bulk', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ accion: accion, ips: ips })
+            body: JSON.stringify({ accion: accion, ips: onIps })
         })
         .then(r => r.json().then(d => ({ ok: r.ok, d })))
         .then(({ ok, d }) => {
             if (ok && d.status === 'ok') {
-                mostrarFarmToast(`Orden "${accion}" enviada a ${ips.length} equipos de ${nombreGranja}.`);
+                mostrarFarmToast(d.msg || `Orden "${accion}" enviada a ${onIps.length} equipos de ${nombreGranja}.`);
                 if (typeof window.emgEmitirCambioGlobal === 'function') window.emgEmitirCambioGlobal('comando');
             } else {
                 mostrarFarmToast(d.msg || `No se pudo enviar "${accion}".`, false);

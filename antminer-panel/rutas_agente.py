@@ -19,7 +19,7 @@ from utils import (
     obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key,
     eliminar_cuenta_completa, generar_totp_secret, generar_qr_base64, verificar_totp,
     notificar_alerta_seguridad, desglosar_dispositivo_info, parsear_fecha_pro_hasta,
-    obtener_ubicacion_ip
+    obtener_ubicacion_ip, asic_esta_online
 )
 
 agente_bp = Blueprint('agente_bp', __name__)
@@ -4342,16 +4342,22 @@ def api_app_minero_comando(ip):
     req_fid = str(data.get('farm_id') or '').strip()
     m_row = None
     if req_ag:
-        cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip, req_ag))
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip, req_ag))
         m_row = cur.fetchone()
     if not m_row and req_fid:
-        cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip, req_fid))
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip, req_fid))
         m_row = cur.fetchone()
     if not m_row:
-        cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip))
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip))
         m_row = cur.fetchone()
     if not m_row:
         return jsonify({"ok": False, "msg": "Minero no pertenece a esta cuenta"}), 404
+    if not asic_esta_online(m_row):
+        return jsonify({
+            "ok": False,
+            "offline": True,
+            "msg": f"El ASIC {ip} está desconectado. Enciéndelo o revisa su cable Ethernet antes de cambiar pools, red o enviar comandos."
+        }), 409
 
     ag_id = str(req_ag or m_row.get('agent_id') or 'default').strip() or 'default'
     ok_ws = _ejecutar_comando_asic_app(cur, owner, ip, cmd_str, ag_id, data=data)
@@ -4406,6 +4412,7 @@ def api_app_comando_masivo():
         if len(ordenes_custom) > 1 and not es_pro_oc and owner.lower() != 'admin':
             return jsonify({"ok": False, "msg": "Las acciones masivas en múltiples equipos requieren Plan Pro."}), 403
         enviados_oc = 0
+        omitidos_offline_oc = 0
         for oc in ordenes_custom:
             if not isinstance(oc, dict):
                 continue
@@ -4417,20 +4424,31 @@ def api_app_comando_masivo():
             fid_req = str(oc.get('farm_id') or '').strip()
             mr = None
             if ag_req:
-                cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s LIMIT 1", (owner, ip_oc, ag_req))
+                cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s LIMIT 1", (owner, ip_oc, ag_req))
                 mr = cur.fetchone()
             if not mr and fid_req:
-                cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_oc, fid_req))
+                cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_oc, fid_req))
                 mr = cur.fetchone()
             if not mr:
-                cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_oc))
+                cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_oc))
                 mr = cur.fetchone()
             if not mr:
+                continue
+            if not asic_esta_online(mr):
+                omitidos_offline_oc += 1
                 continue
             ag_x = str(ag_req or mr.get('agent_id') or 'default').strip() or 'default'
             _ejecutar_comando_asic_app(cur, owner, ip_oc, cmd_oc, ag_x, data=oc, ahora=ahora)
             enviados_oc += 1
-        return jsonify({"ok": True, "procesados": enviados_oc, "msg": f"Pools enviadas con éxito a {enviados_oc} ASIC(s)."}), 200
+        if enviados_oc == 0 and omitidos_offline_oc > 0:
+            return jsonify({
+                "ok": False, "offline": True,
+                "msg": "Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa el cable Ethernet antes de aplicar cambios."
+            }), 409
+        msg_oc = f"Configuración enviada con éxito a {enviados_oc} ASIC(s) en línea."
+        if omitidos_offline_oc > 0:
+            msg_oc += f" Se omitieron {omitidos_offline_oc} desconectado(s)."
+        return jsonify({"ok": True, "procesados": enviados_oc, "omitidos_offline": omitidos_offline_oc, "msg": msg_oc}), 200
 
     if not targets:
         return jsonify({"ok": False, "msg": "Selecciona al menos un equipo"}), 400
@@ -4473,27 +4491,39 @@ def api_app_comando_masivo():
         return jsonify({"ok": False, "msg": "Acción masiva no válida"}), 400
 
     enviados = 0
+    omitidos_offline = 0
     for tg in targets:
         ip_x = tg["ip"]
         ag_req = tg["agent_id"]
         fid_req = tg["farm_id"]
         mr = None
         if ag_req:
-            cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s LIMIT 1", (owner, ip_x, ag_req))
+            cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s LIMIT 1", (owner, ip_x, ag_req))
             mr = cur.fetchone()
         if not mr and fid_req:
-            cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_x, fid_req))
+            cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_x, fid_req))
             mr = cur.fetchone()
         if not mr:
-            cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_x))
+            cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_x))
             mr = cur.fetchone()
         if not mr:
+            continue
+        if not asic_esta_online(mr):
+            omitidos_offline += 1
             continue
         ag_x = str(ag_req or mr.get('agent_id') or 'default').strip() or 'default'
         _ejecutar_comando_asic_app(cur, owner, ip_x, cmd_str, ag_x, data=data, ahora=ahora)
         enviados += 1
 
-    return jsonify({"ok": True, "procesados": enviados, "msg": f"Orden aplicada a {enviados} equipo(s)."}), 200
+    if enviados == 0 and omitidos_offline > 0:
+        return jsonify({
+            "ok": False, "offline": True,
+            "msg": "Todos los ASICs seleccionados están desconectados. Enciéndelos antes de enviar comandos."
+        }), 409
+    msg_bulk = f"Orden aplicada a {enviados} ASIC(s) en línea."
+    if omitidos_offline > 0:
+        msg_bulk += f" Se omitieron {omitidos_offline} desconectado(s)."
+    return jsonify({"ok": True, "procesados": enviados, "omitidos_offline": omitidos_offline, "msg": msg_bulk}), 200
 
 
 @agente_bp.route('/api/app/minero/<ip>/nombre', methods=['POST'])
@@ -5677,9 +5707,13 @@ def api_app_firmware():
             ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
             api_k = str(u_row.get('api_key') or '')
             jobs_creados = 0
+            omitidos_fw = 0
             for ip_c in ips:
-                cur.execute("SELECT agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s LIMIT 1", (owner, ip_c))
-                r_ag = cur.fetchone() or {}
+                cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (owner, ip_c))
+                r_ag = cur.fetchone()
+                if not r_ag or not asic_esta_online(r_ag):
+                    omitidos_fw += 1
+                    continue
                 ag_id = str(r_ag.get('agent_id') or 'default').strip() or 'default'
                 cur.execute("""
                     INSERT INTO firmware_ota_jobs (owner, firmware_id, agent_id, ip, estado, progreso, mensaje, fecha_creacion)
@@ -5690,7 +5724,15 @@ def api_app_firmware():
                 cur.execute("INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, %s, %s, %s, %s)",
                             (owner, ag_id, ip_c, cmd_str, 'enviado' if ok_ws else 'pendiente', ahora))
                 jobs_creados += 1
-            return jsonify({"ok": True, "msg": f"OTA enviada a {jobs_creados} equipo(s) ({fw['nombre']})."}), 200
+            if jobs_creados == 0:
+                return jsonify({
+                    "ok": False, "offline": True,
+                    "msg": "No se puede flashear firmware en equipos desconectados. Enciéndelos primero."
+                }), 409
+            msg_fw = f"OTA enviada a {jobs_creados} ASIC(s) en línea ({fw['nombre']})."
+            if omitidos_fw > 0:
+                msg_fw += f" Se omitieron {omitidos_fw} desconectado(s)."
+            return jsonify({"ok": True, "msg": msg_fw}), 200
 
         return jsonify({"ok": False, "msg": "Acción inválida."}), 400
 
@@ -5721,7 +5763,7 @@ def api_app_firmware():
         "fecha": str(j.get('fecha_creacion') or '')
     } for j in (cur.fetchall() or [])]
 
-    cur.execute("SELECT ip, modelo, firmware, fw_tipo FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    cur.execute("SELECT ip, modelo, firmware, fw_tipo, ultima_act, hashrate, temp_max, consumo_w, mac, serial, cadenas FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
     filas_m = sorted(cur.fetchall() or [], key=ordenar_ip_key)
     cur.execute("SELECT ip, nombre FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s)", (owner,))
     n_dict = {r['ip']: r['nombre'] for r in (cur.fetchall() or [])}
@@ -5730,7 +5772,8 @@ def api_app_firmware():
         "nombre": nombre_inteligente_minero(m['ip'], n_dict, ''),
         "modelo": str(m.get('modelo') or 'Antminer'),
         "fw": str(m.get('firmware') or '-'),
-        "fw_tipo": str(m.get('fw_tipo') or 'Stock')
+        "fw_tipo": str(m.get('fw_tipo') or 'Stock'),
+        "online": asic_esta_online(m)
     } for m in filas_m]
 
     return jsonify({"ok": True, "firmwares": fws, "jobs": jobs, "mineros": mineros_disp}), 200

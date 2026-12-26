@@ -19,7 +19,8 @@ from utils import (
     evaluar_plan_usuario,
     obtener_ubicacion_ip, desglosar_dispositivo_info, resolver_modelo_comercial,
     generar_qr_base64, normalizar_mac, normalizar_sn,
-    deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria, eliminar_cuenta_completa
+    deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria, eliminar_cuenta_completa,
+    asic_esta_online
 )
 
 panel_bp = Blueprint('panel_bp', __name__)
@@ -3425,14 +3426,55 @@ def cmd_bulk():
         return jsonify({"status": "error", "msg": "Las Acciones Masivas requieren Plan Pro."}), 403
 
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-    con = get_db(); con.autocommit = True; cur = con.cursor()
+    con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    aplicados = 0
+    omitidos_offline = 0
     if ordenes_custom:
         for item in ordenes_custom:
-            despachar_comando(cur, usr_actual, item['ip'], item['comando'], ahora)
+            ip_it = str(item.get('ip') or '').strip()
+            cmd_it = str(item.get('comando') or '').strip()
+            if not ip_it or not cmd_it:
+                continue
+            cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_it))
+            m_it = cur.fetchone()
+            if not m_it or not asic_esta_online(m_it):
+                omitidos_offline += 1
+                continue
+            despachar_comando(cur, usr_actual, ip_it, cmd_it, ahora)
+            aplicados += 1
+        if aplicados == 0:
+            return jsonify({
+                "status": "error", "ok": False, "offline": True,
+                "msg": "Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa el cable Ethernet antes de aplicar cambios."
+            }), 409
+        msg_oc = f"Aplicado a {aplicados} ASIC(s) en línea."
+        if omitidos_offline > 0:
+            msg_oc += f" Se omitieron {omitidos_offline} desconectado(s)."
+        return jsonify({"status": "ok", "ok": True, "procesados": aplicados, "omitidos_offline": omitidos_offline, "msg": msg_oc})
     elif accion and ips:
+        es_eliminar = (str(accion).strip().lower() == 'eliminar')
         for ip in ips:
-            despachar_comando(cur, usr_actual, ip, accion, ahora)
-    return jsonify({"status": "ok"})
+            ip_c = str(ip or '').strip()
+            if not ip_c:
+                continue
+            if not es_eliminar:
+                cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_c))
+                m_it = cur.fetchone()
+                if not m_it or not asic_esta_online(m_it):
+                    omitidos_offline += 1
+                    continue
+            despachar_comando(cur, usr_actual, ip_c, accion, ahora)
+            aplicados += 1
+        if aplicados == 0 and not es_eliminar:
+            return jsonify({
+                "status": "error", "ok": False, "offline": True,
+                "msg": "Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa el cable Ethernet antes de enviar comandos."
+            }), 409
+        msg_bulk = f"Orden '{accion}' enviada a {aplicados} ASIC(s) en línea."
+        if omitidos_offline > 0:
+            msg_bulk += f" Se omitieron {omitidos_offline} desconectado(s)."
+        return jsonify({"status": "ok", "ok": True, "procesados": aplicados, "omitidos_offline": omitidos_offline, "msg": msg_bulk})
+    return jsonify({"status": "ok", "ok": True})
 
 @panel_bp.route('/api/minero/<ip>/credenciales', methods=['POST'])
 @login_required
@@ -3512,13 +3554,30 @@ def comando_minero(ip, accion):
 
     usr_actual = session.get('usuario', 'Admin')
 
-    con = get_db(); con.autocommit = True; cur = con.cursor()
+    con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     if ip == 'all':
-        cur.execute("SELECT 1 FROM mineros_activos WHERE owner=%s LIMIT 1", (usr_actual,))
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
+        filas_all = cur.fetchall() or []
+        if not filas_all:
+            return jsonify({"status": "error", "ok": False, "msg": "Minero no autorizado"}), 403
+        filas_online = [f for f in filas_all if asic_esta_online(f)]
+        if not filas_online and accion != 'scan':
+            return jsonify({
+                "status": "error", "ok": False, "offline": True,
+                "msg": "No hay ASICs en línea en este momento para recibir la orden."
+            }), 409
+        online_ips = [f['ip'] for f in filas_online]
     else:
-        cur.execute("SELECT 1 FROM mineros_activos WHERE owner=%s AND ip=%s LIMIT 1", (usr_actual, ip))
-    if not cur.fetchone():
-        return jsonify({"status": "error", "msg": "Minero no autorizado"}), 403
+        cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip))
+        m_target = cur.fetchone()
+        if not m_target:
+            return jsonify({"status": "error", "ok": False, "msg": "Minero no autorizado"}), 403
+        if not asic_esta_online(m_target):
+            return jsonify({
+                "status": "error", "ok": False, "offline": True,
+                "msg": f"El ASIC {ip} está desconectado. Enciéndelo o revisa su cable Ethernet antes de cambiar pools, red o enviar comandos."
+            }), 409
+        online_ips = [ip]
 
     cmd_str = ""
     if accion in ['restart', 'reset', 'sleep', 'normal', 'blink', 'blink_off', 'scan', 'get_log', 'clog', 'hlog', 'dlog'] or accion.startswith('profile_'):
@@ -3636,15 +3695,13 @@ def comando_minero(ip, accion):
 
     if cmd_str:
         if ip == 'all':
-            cur.execute("SELECT ip FROM mineros_activos WHERE owner=%s", (usr_actual,))
-            filas_ips = cur.fetchall() or []
-            for r_m in filas_ips:
-                m_ip = r_m['ip'] if isinstance(r_m, dict) else r_m[0]
+            for m_ip in online_ips:
                 despachar_comando(cur, usr_actual, m_ip, cmd_str)
+            return jsonify({"status": "ok", "ok": True, "procesados": len(online_ips), "msg": f"Orden enviada a {len(online_ips)} ASIC(s) en línea."})
         else:
             agent_cmd = str(request.args.get('agent', '')).strip()
             despachar_comando(cur, usr_actual, ip, cmd_str, agent_id=agent_cmd if (agent_cmd and agent_cmd != 'default') else None)
-    return "OK"
+    return jsonify({"status": "ok", "ok": True, "msg": "Orden enviada al ASIC."})
 
 @panel_bp.route('/exportar_csv')
 @login_required

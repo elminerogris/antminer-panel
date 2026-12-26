@@ -836,9 +836,86 @@ def _construir_interceptor_js(prefix, target_ip="", wildcard_mode=False):
       }};
       if (showDiagForce) {{
         setTimeout(ensureDiagUi, 300);
-      }} else {{
-        setTimeout(ensureDiagUi, 7000);
       }}
+    }}
+  }} catch(e) {{}}
+  try {{
+    // Adaptación automática móvil para páginas web locales de ASICs y Routers (sin alterar PC)
+    var emgMobileSetup = function(){{
+      try {{
+        var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+        var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /Android|iPhone|iPad|Mobile|ElMineroGris-AndroidApp/i.test(navigator.userAgent || '');
+        if (!isTouch && vw > 860) return;
+        if (document.head) {{
+          var vp = document.querySelector('meta[name="viewport"]');
+          if (!vp) {{
+            vp = document.createElement('meta');
+            vp.name = 'viewport';
+            vp.content = 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes';
+            document.head.appendChild(vp);
+          }} else {{
+            var cVp = (vp.getAttribute('content') || '');
+            if (!/device-width/i.test(cVp) || /width\s*=\s*\d{{3,4}}/i.test(cVp)) {{
+              vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
+            }}
+          }}
+          if (!document.getElementById('emg-mobile-proxy-css')) {{
+            var st = document.createElement('style');
+            st.id = 'emg-mobile-proxy-css';
+            st.textContent = '@media screen and (max-width: 860px) {{' +
+              'html, body {{ max-width: 100vw !important; overflow-x: auto !important; -webkit-text-size-adjust: 100%; box-sizing: border-box !important; }}' +
+              'body {{ padding: 6px !important; margin: 0 !important; }}' +
+              '*, *:before, *:after {{ box-sizing: border-box; }}' +
+              'img, svg, canvas, video, iframe {{ max-width: 100%; height: auto; }}' +
+              '.emg-proxy-scroll {{ width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; display: block; }}' +
+              'input:not([type="checkbox"]):not([type="radio"]), select, textarea {{ max-width: 100% !important; min-height: 34px; font-size: 14px !important; }}' +
+              'button, input[type="button"], input[type="submit"], a.btn, .cbi-button {{ min-height: 34px; max-width: 100%; touch-action: manipulation; }}' +
+              '#menubar, #main_nav, #leftmenu, #menu, .nav-sidebar, .sidebar, .side-nav, .left-menu, .cbi-tabmenu {{ width: 100% !important; max-width: 100% !important; float: none !important; position: static !important; height: auto !important; overflow-x: auto !important; white-space: normal !important; }}' +
+              '#maincontent, .main-content, #content, .content, .container, .container-fluid, .wrapper, .main-wrapper {{ width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin-left: 0 !important; padding-left: 4px !important; padding-right: 4px !important; float: none !important; }}' +
+              'form, .cbi-section, .cbi-map, fieldset {{ max-width: 100% !important; min-width: 0 !important; }}' +
+              '}}';
+            document.head.appendChild(st);
+          }}
+        }}
+        if (document.body) {{
+          var maxW = (window.innerWidth || 380) - 12;
+          var tables = document.querySelectorAll('table');
+          for (var ti = 0; ti < tables.length; ti++) {{
+            var tbl = tables[ti];
+            if (!tbl.parentElement || tbl.parentElement.classList.contains('emg-proxy-scroll')) continue;
+            if (tbl.scrollWidth > maxW || tbl.offsetWidth > maxW) {{
+              var wr = document.createElement('div');
+              wr.className = 'emg-proxy-scroll';
+              tbl.parentNode.insertBefore(wr, tbl);
+              wr.appendChild(tbl);
+            }}
+          }}
+          var fixedEls = document.querySelectorAll('div, section, main, header, nav, form');
+          for (var ei = 0; ei < fixedEls.length; ei++) {{
+            var el = fixedEls[ei];
+            var stEl = window.getComputedStyle(el);
+            if (stEl && stEl.minWidth && parseFloat(stEl.minWidth) > maxW) {{
+              el.style.minWidth = '0px';
+              el.style.maxWidth = '100%';
+            }}
+          }}
+        }}
+        // Si es firmware legado basado en <frameset cols="...,*">, convertir columnas a filas en teléfono
+        var fsets = document.querySelectorAll('frameset[cols]');
+        for (var fi = 0; fi < fsets.length; fi++) {{
+          var fs = fsets[fi];
+          if ((window.innerWidth || 380) <= 860 && fs.getAttribute('cols') && fs.getAttribute('cols').indexOf(',') !== -1) {{
+            fs.removeAttribute('cols');
+            if (!fs.getAttribute('rows')) fs.setAttribute('rows', '84px,*');
+          }}
+        }}
+      }} catch(e) {{}}
+    }};
+    if (document.readyState === 'loading') {{
+      document.addEventListener('DOMContentLoaded', function(){{ emgMobileSetup(); setTimeout(emgMobileSetup, 900); }});
+    }} else {{
+      emgMobileSetup();
+      setTimeout(emgMobileSetup, 900);
     }}
   }} catch(e) {{}}
   var origOpen = XMLHttpRequest.prototype.open;

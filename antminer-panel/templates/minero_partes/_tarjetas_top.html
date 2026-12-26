@@ -1138,7 +1138,7 @@
                             <span>Sin Túnel</span>
                         </span>
                     {% endif %}
-                    <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open" data-top-tt="abrir_web_local" data-no-live-patch="1">
+                    <a href="/proxy/{{ ip }}/?scheme=http&agent_id={{ proxy_agent_id | default(agent_id) }}{% if farm_id %}&farm_id={{ farm_id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="btn-proxy-open{{ ' offline-dim' if offline else '' }}" data-top-tt="abrir_web_local" data-no-live-patch="1" onclick="return verificarWebLocalOnline(this, event);">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                         <span>Abrir Web Local ↗</span>
                     </a>
@@ -1679,7 +1679,21 @@
         });
     }
 
+    window.EMG_MINERO_OFFLINE = {{ 'true' if offline else 'false' }};
+    function verificarWebLocalOnline(el, ev) {
+        if (window.EMG_MINERO_OFFLINE) {
+            if (ev) ev.preventDefault();
+            alert('Este ASIC está desconectado de la red local. Enciéndelo o revisa el cable Ethernet para abrir su Web Local.');
+            return false;
+        }
+        return true;
+    }
+
     function confirmarReinicioCabecera() {
+        if (window.EMG_MINERO_OFFLINE) {
+            alert('Este ASIC está desconectado. Conéctalo a la red eléctrica y Ethernet para poder reiniciarlo.');
+            return;
+        }
         if (typeof ejecutarComandoPro === 'function') {
             ejecutarComandoPro(
                 '🔄 Reiniciar Minero',
@@ -1697,6 +1711,10 @@
     }
 
     function confirmarFormateoCabecera() {
+        if (window.EMG_MINERO_OFFLINE) {
+            alert('Este ASIC está desconectado. Debe estar encendido y en línea para restablecerlo de fábrica.');
+            return;
+        }
         if (typeof ejecutarComandoPro === 'function') {
             ejecutarComandoPro(
                 '🧹 Formatear Minero (Factory Reset)',
@@ -1714,18 +1732,27 @@
     }
 
     function toggleLedCabecera(chk) {
+        if (window.EMG_MINERO_OFFLINE) {
+            chk.checked = !chk.checked;
+            alert('Este ASIC está desconectado. Enciéndelo para poder controlar el LED físico.');
+            return;
+        }
         const encender = chk.checked;
         try { sessionStorage.setItem('emg_led_{{ ip }}', encender ? '1' : '0'); } catch(e) {}
         const agParam = "{{ agent_id | default(extra.agent_id | default('')) }}";
         const url = (encender ? '/cmd/{{ ip }}/blink' : '/cmd/{{ ip }}/blink_off') + (agParam ? '?agent=' + encodeURIComponent(agParam) : '');
         fetch(url)
-            .then(r => {
-                if (!r.ok) throw new Error('Error al enviar orden de LED');
+            .then(async r => {
+                if (!r.ok) {
+                    let msgErr = 'Error al enviar orden de LED';
+                    try { const d = await r.json(); if (d && d.msg) msgErr = d.msg; } catch(e) {}
+                    throw new Error(msgErr);
+                }
             })
-            .catch(() => {
+            .catch(err => {
                 chk.checked = !encender;
                 try { sessionStorage.setItem('emg_led_{{ ip }}', !encender ? '1' : '0'); } catch(e) {}
-                alert('No se pudo enviar la orden de LED.');
+                alert((err && err.message) || 'No se pudo enviar la orden de LED.');
             });
     }
 
@@ -1739,6 +1766,11 @@
     })();
 
     function toggleReposoCabecera(chk) {
+        if (window.EMG_MINERO_OFFLINE) {
+            chk.checked = !chk.checked;
+            alert('Este ASIC está desconectado. Debe estar encendido y en línea para activar o salir de Modo Reposo.');
+            return;
+        }
         const activarSleep = chk.checked;
         const titulo = activarSleep ? '🌙 Activar Modo Reposo' : '▶ Reanudar Modo Normal';
         const msg = activarSleep

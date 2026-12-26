@@ -410,11 +410,15 @@
         </div>
         <div class="miners-pick" id="flashMinersPick">
             {% for m in mineros_disp %}
-            <label class="pick-item" data-modelo="{{ m.modelo }}">
-                <input type="checkbox" class="flash-cb" value="{{ m.ip }}">
+            <label class="pick-item" data-modelo="{{ m.modelo }}" data-online="{{ '1' if m.online else '0' }}" style="{{ 'opacity:0.55;' if not m.online else '' }}">
+                <input type="checkbox" class="flash-cb" value="{{ m.ip }}" {{ 'disabled' if not m.online else '' }}>
                 <span style="font-weight:bold;" translate="no">{{ m.nombre }}</span>
                 <span style="color:var(--text-muted); font-family:monospace; font-size:0.84em;" translate="no">({{ m.ip }} · {{ m.modelo }})</span>
+                {% if not m.online %}
+                <span style="font-size:0.72em; color:#ef4444; font-weight:bold; margin-left:auto;">Sin conexión</span>
+                {% else %}
                 <span style="font-size:0.72em; color:#c084fc; margin-left:auto;">{{ m.fw_tipo }} {{ m.firmware[:15] }}</span>
+                {% endif %}
             </label>
             {% endfor %}
         </div>
@@ -497,7 +501,7 @@ function abrirModalFlash(fwId, fwName, modelo) {
 function cerrarModal() { document.getElementById('flashModal').classList.remove('open'); }
 
 function toggleAllMiners(state) {
-    document.querySelectorAll('.flash-cb').forEach(cb => cb.checked = state);
+    document.querySelectorAll('.flash-cb:not(:disabled)').forEach(cb => cb.checked = state);
 }
 
 async function eliminarFirmware(fwId, nombre) {
@@ -517,7 +521,7 @@ async function iniciarFlash() {
     const fwId = parseInt(document.getElementById('flashFwId').value);
     const ips = [...document.querySelectorAll('.flash-cb:checked')].map(cb => cb.value);
 
-    if (ips.length === 0) { alert('Selecciona al menos un equipo.'); return; }
+    if (ips.length === 0) { alert('Selecciona al menos un equipo en línea.'); return; }
     if (!confirm(`¿Flashear ${ips.length} equipo(s)? Los ASICs se reiniciarán durante el proceso.`)) return;
 
     const btn = document.getElementById('btnFlash');
