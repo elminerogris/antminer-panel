@@ -624,6 +624,27 @@ def api_eliminar_agente():
 
     return jsonify({"status": "ok", "agent_id": agent_id, "reemplazo_agent_id": reemplazo_id})
 
+def _siguiente_nombre_granja_panel(cur, owner):
+    cur.execute("SELECT nombre FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    usados = set()
+    for r in (cur.fetchall() or []):
+        nom = str((r.get('nombre') if isinstance(r, dict) else r[0]) or '').strip()
+        m = re.match(r'^granja[\s_-]*0*(\d+)$', nom, re.IGNORECASE)
+        if m and int(m.group(1)) >= 1:
+            usados.add(int(m.group(1)))
+    n = 1
+    while n in usados:
+        n += 1
+    return f"Granja {n:03d}"
+
+@panel_bp.route('/api/granjas/siguiente_nombre', methods=['GET'])
+@login_required
+def api_granjas_siguiente_nombre():
+    usr_actual = session.get('usuario', 'Admin')
+    con = get_db()
+    cur = con.cursor()
+    return jsonify({"status": "ok", "nombre": _siguiente_nombre_granja_panel(cur, usr_actual)})
+
 @panel_bp.route('/api/granjas/guardar', methods=['POST'])
 @login_required
 def api_granjas_guardar():
@@ -637,12 +658,13 @@ def api_granjas_guardar():
     gateway = str(data.get('gateway') or '').strip()[:60]
     notas = sanitizar_texto_seguro(data.get('notas'), max_len=200)
 
-    if not nombre:
-        return jsonify({"status": "error", "msg": "El nombre de la granja es obligatorio"}), 400
+    con = get_db(); con.autocommit = True; cur = con.cursor()
     if not farm_id:
         farm_id = "SEDE-" + uuid.uuid4().hex[:8].upper()
-
-    con = get_db(); con.autocommit = True; cur = con.cursor()
+        if not nombre:
+            nombre = _siguiente_nombre_granja_panel(cur, usr_actual)
+    if not nombre:
+        return jsonify({"status": "error", "msg": "El nombre de la granja es obligatorio"}), 400
     cur.execute("""
         INSERT INTO granjas_sedes (owner, farm_id, nombre, ciudad, gateway, cap_kw, tarifa_kwh, notas)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)

@@ -182,18 +182,49 @@ def _extraer_nombre_desde_worker(worker_str, ip_str):
             return f"{sufijo} (.{octeto})"[:40]
     return f"Minero .{octeto}"
 
-def _siguiente_nombre_granja(cur, owner):
-    cur.execute("SELECT nombre FROM granjas_sedes WHERE owner=%s", (owner,))
-    rows = cur.fetchall() or []
-    max_num = len(rows)
-    for r in rows:
-        nom = str(r.get('nombre') or '').strip()
-        m = re.match(r'^granja\s+(\d+)$', nom, re.IGNORECASE)
+def _extraer_nums_usados_granjas(rows):
+    usados = set()
+    for r in (rows or []):
+        nom = str((r.get('nombre') if isinstance(r, dict) else r[0]) or '').strip()
+        m = re.match(r'^granja[\s_-]*0*(\d+)$', nom, re.IGNORECASE)
         if m:
             n = int(m.group(1))
-            if n > max_num:
-                max_num = n
-    return f"Granja {max_num + 1:03d}"
+            if n >= 1:
+                usados.add(n)
+    return usados
+
+def _siguiente_nombre_granja(cur, owner):
+    cur.execute("SELECT nombre FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s)", (owner,))
+    usados = _extraer_nums_usados_granjas(cur.fetchall())
+    n = 1
+    while n in usados:
+        n += 1
+    return f"Granja {n:03d}"
+
+def _siguiente_nombre_asic_desde_usados(usados):
+    n = 1
+    while n in usados:
+        n += 1
+    usados.add(n)
+    return f"{n:03d}"
+
+def _obtener_nums_asic_usados(cur, owner):
+    usados = set()
+    cur.execute("""
+        SELECT DISTINCT nm.nombre
+        FROM mineros_activos ma
+        JOIN nombres_mineros nm
+          ON LOWER(nm.owner) = LOWER(ma.owner) AND nm.ip = ma.ip
+        WHERE LOWER(ma.owner) = LOWER(%s)
+    """, (owner,))
+    for r in (cur.fetchall() or []):
+        nom = str((r.get('nombre') if isinstance(r, dict) else r[0]) or '').strip()
+        m = re.match(r'^0*(\d+)$', nom)
+        if m:
+            n = int(m.group(1))
+            if n >= 1:
+                usados.add(n)
+    return usados
 
 def _formatear_nombre_agente(row):
     brand = str(row.get('brand') or '').strip()
@@ -2761,6 +2792,31 @@ def api_escaner_resultados():
         lista_final = [it for it in lista_final if it.get('router_farm_id') == farm_filtro or it.get('farm_id') == farm_filtro]
     lista_final.sort(key=lambda x: (0 if x.get('es_asic', True) else 1, 0 if not x['ya_agregado'] else 1, _ip_sort_tuple(x['ip'])))
 
+    usados_asic_nums = set()
+    for act in activos:
+        ip_a = str(act.get('ip') or '')
+        fid_a = str(act.get('farm_id') or '').strip()
+        nom_a = str(nombres_map_farm.get((fid_a, ip_a)) or nombres_map.get(ip_a) or '').strip()
+        m_a = re.match(r'^0*(\d+)$', nom_a)
+        if m_a and int(m_a.group(1)) >= 1:
+            usados_asic_nums.add(int(m_a.group(1)))
+    for it_ex in lista_final:
+        if it_ex.get('ya_agregado'):
+            m_ex = re.match(r'^0*(\d+)$', str(it_ex.get('nombre') or '').strip())
+            if m_ex and int(m_ex.group(1)) >= 1:
+                usados_asic_nums.add(int(m_ex.group(1)))
+
+    asignados_ids = set()
+    for it_new in lista_final:
+        if it_new.get('es_asic', True) and not it_new.get('ya_agregado'):
+            it_new['nombre'] = _siguiente_nombre_asic_desde_usados(usados_asic_nums)
+            asignados_ids.add(id(it_new))
+    for g_it in grupos_lista:
+        for m_new in g_it.get("mineros", []):
+            if id(m_new) not in asignados_ids and m_new.get('es_asic', True) and not m_new.get('ya_agregado'):
+                m_new['nombre'] = _siguiente_nombre_asic_desde_usados(usados_asic_nums)
+                asignados_ids.add(id(m_new))
+
     return jsonify({
         "ok": True,
         "es_pro": bool(es_pro),
@@ -3130,7 +3186,8 @@ def api_escaner_agregar():
         ip_c = str(it.get('ip') or '').strip()
         if not ip_c:
             continue
-        nombre_custom = sanitizar_nombre_minero(it.get('nombre'), ip_defecto=ip_c)
+        raw_nom_it = str(it.get('nombre') or '').strip()
+        nombre_custom = sanitizar_nombre_minero(raw_nom_it, ip_defecto=ip_c) if raw_nom_it else ""
         farm_dest = str(it.get('farm_id') or '').strip()
         agent_src = str(it.get('agent_id') or '').strip()
         it_user = str(it.get('usuario') or it.get('miner_user') or top_user or '').strip()[:40]
@@ -3228,6 +3285,7 @@ def api_escaner_agregar():
 
     idx_nuevo = 0
     cred_guardada_nueva = None
+    usados_asic_lote = None
     for ent in preparados:
         ip_c = ent["ip_c"]
         nombre_custom = ent["nombre_custom"]
@@ -3342,6 +3400,10 @@ def api_escaner_agregar():
             if cur.rowcount > 0:
                 actualizados += 1
 
+        if not nombre_custom and not ya_existe:
+            if usados_asic_lote is None:
+                usados_asic_lote = _obtener_nums_asic_usados(cur, owner_canon)
+            nombre_custom = _siguiente_nombre_asic_desde_usados(usados_asic_lote)
         if nombre_custom:
             cur.execute("DELETE FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND owner != %s", (owner_canon, ip_c, owner_canon))
             cur.execute("""
@@ -4780,10 +4842,12 @@ def api_app_granja_guardar():
     tarifa_kwh = max(0.0, a_float_seguro(data.get('tarifa_kwh'), 0.06))
     gateway = str(data.get('gateway') or '').strip()[:60]
     notas = sanitizar_texto_seguro(data.get('notas'), max_len=200)
-    if not nombre:
-        return jsonify({"ok": False, "msg": "El nombre de la granja es obligatorio"}), 400
     if not farm_id:
         farm_id = "SEDE-" + uuid.uuid4().hex[:8].upper()
+        if not nombre:
+            nombre = _siguiente_nombre_granja(cur, owner)
+    if not nombre:
+        return jsonify({"ok": False, "msg": "El nombre de la granja es obligatorio"}), 400
 
     cur.execute("""
         INSERT INTO granjas_sedes (owner, farm_id, nombre, ciudad, gateway, cap_kw, tarifa_kwh, notas)

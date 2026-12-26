@@ -791,10 +791,23 @@
         return _leafletPromise;
     }
 
+    function _calcularSiguienteNombreGranjaLocal() {
+        const usados = new Set();
+        document.querySelectorAll('.farm-title, .farm-name, [data-farm-name], .card-title').forEach(el => {
+            const t = (el.getAttribute('data-farm-name') || el.textContent || '').trim();
+            const m = t.match(/^granja[\s_-]*0*(\d+)$/i);
+            if (m && parseInt(m[1], 10) >= 1) usados.add(parseInt(m[1], 10));
+        });
+        let n = 1;
+        while (usados.has(n)) n++;
+        return `Granja ${String(n).padStart(3, '0')}`;
+    }
+
     function abrirNuevaGranjaModal() {
         document.getElementById('farmModalTitle').innerText = '＋ Nueva Granja / Sede';
         document.getElementById('fm_id').value = '';
-        document.getElementById('fm_nombre').value = '';
+        const inpNom = document.getElementById('fm_nombre');
+        inpNom.value = _calcularSiguienteNombreGranjaLocal();
         document.getElementById('fm_ciudad').value = 'Santa Cruz de la Sierra';
         document.getElementById('fm_cap_kw').value = 50;
         document.getElementById('fm_tarifa').value = 0.06;
@@ -802,6 +815,11 @@
         document.getElementById('fm_notas').value = '';
         document.getElementById('btnEliminarGranja').style.display = 'none';
         document.getElementById('farmModal').style.display = 'flex';
+        fetch('/api/granjas/siguiente_nombre').then(r => r.json()).then(d => {
+            if (d && d.nombre && !document.getElementById('fm_id').value) {
+                inpNom.value = d.nombre;
+            }
+        }).catch(() => {});
     }
 
     function editarGranjaModal(farmId, nombre, ciudad, capKw, tarifa, gateway, notas, esManual) {
@@ -831,7 +849,7 @@
             gateway: document.getElementById('fm_gateway').value.trim(),
             notas: document.getElementById('fm_notas').value.trim()
         };
-        if (!payload.nombre) {
+        if (payload.farm_id && !payload.nombre) {
             mostrarFarmToast('Ingresa un nombre para la granja.', false);
             return;
         }
