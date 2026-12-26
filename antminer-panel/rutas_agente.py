@@ -578,6 +578,23 @@ def api_agente_login():
     if a_int_seguro(usr.get('suspendido'), 0) == 1:
         return jsonify({"ok": False, "msg": "Cuenta suspendida. Contacta soporte."}), 403
 
+    if data.get('support_2fa') and a_int_seguro(usr.get('totp_activo'), 0) == 1 and str(usr.get('totp_secret') or '').strip():
+        codigo_2fa = str(data.get('codigo_2fa') or '').strip()
+        if not codigo_2fa:
+            return jsonify({
+                "ok": False,
+                "requires_2fa": True,
+                "username": usr['username'],
+                "msg": "Ingresa el código de 6 dígitos de tu app 2FA."
+            }), 200
+        if not verificar_totp(usr.get('totp_secret'), codigo_2fa):
+            return jsonify({
+                "ok": False,
+                "requires_2fa": True,
+                "username": usr['username'],
+                "msg": "Código 2FA incorrecto. Revisa la hora de tu dispositivo."
+            }), 401
+
     ahora_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("UPDATE usuarios SET ultima_conexion=%s WHERE id=%s", (ahora_str, usr['id']))
 
@@ -594,6 +611,15 @@ def api_agente_login():
         "miner_user": usr.get('miner_user') or 'root',
         "miner_pass": usr.get('miner_pass') or ''
     }), 200
+
+@agente_bp.route('/api/app/red_publica', methods=['GET'])
+def api_app_red_publica():
+    """Datos públicos de red Bitcoin para calculadora y vista previa antes de iniciar sesión."""
+    try:
+        datos = obtener_datos_red() or {}
+        return jsonify({"ok": True, "red": datos}), 200
+    except Exception:
+        return jsonify({"ok": False, "red": {}}), 200
 
 @agente_bp.route('/api/agente/version')
 def api_agente_version():
