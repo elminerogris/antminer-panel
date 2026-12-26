@@ -844,6 +844,7 @@ def _construir_interceptor_js(prefix, target_ip="", wildcard_mode=False):
     var emgMobileSetup = function(){{
       try {{
         var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+        var vh = window.innerHeight || document.documentElement.clientHeight || 0;
         var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /Android|iPhone|iPad|Mobile|ElMineroGris-AndroidApp/i.test(navigator.userAgent || '');
         if (!isTouch && vw > 860) return;
         if (document.head) {{
@@ -863,22 +864,101 @@ def _construir_interceptor_js(prefix, target_ip="", wildcard_mode=False):
             var st = document.createElement('style');
             st.id = 'emg-mobile-proxy-css';
             st.textContent = '@media screen and (max-width: 860px) {{' +
-              'html, body {{ max-width: 100vw !important; overflow-x: auto !important; -webkit-text-size-adjust: 100%; box-sizing: border-box !important; }}' +
-              'body {{ padding: 6px !important; margin: 0 !important; }}' +
+              'html, body {{ width: 100% !important; max-width: 100vw !important; overflow-x: hidden !important; margin: 0 !important; -webkit-text-size-adjust: 100%; box-sizing: border-box !important; }}' +
               '*, *:before, *:after {{ box-sizing: border-box; }}' +
               'img, svg, canvas, video, iframe {{ max-width: 100%; height: auto; }}' +
               '.emg-proxy-scroll {{ width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; display: block; }}' +
               'input:not([type="checkbox"]):not([type="radio"]), select, textarea {{ max-width: 100% !important; min-height: 34px; font-size: 14px !important; }}' +
               'button, input[type="button"], input[type="submit"], a.btn, .cbi-button {{ min-height: 34px; max-width: 100%; touch-action: manipulation; }}' +
-              '#menubar, #main_nav, #leftmenu, #menu, .nav-sidebar, .sidebar, .side-nav, .left-menu, .cbi-tabmenu {{ width: 100% !important; max-width: 100% !important; float: none !important; position: static !important; height: auto !important; overflow-x: auto !important; white-space: normal !important; }}' +
-              '#maincontent, .main-content, #content, .content, .container, .container-fluid, .wrapper, .main-wrapper {{ width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin-left: 0 !important; padding-left: 4px !important; padding-right: 4px !important; float: none !important; }}' +
+              '.emg-mob-row2col {{ display: flex !important; flex-direction: column !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; height: auto !important; }}' +
+              '.emg-mob-side, #menubar, #main_nav, #leftmenu, #menu, .nav-sidebar, .sidebar, .side-nav, .left-menu, .cbi-tabmenu, aside, .el-aside, .ant-layout-sider {{ width: 100% !important; min-width: 0 !important; max-width: 100% !important; float: none !important; position: relative !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; height: auto !important; min-height: 0 !important; flex: none !important; }}' +
+              '.emg-mob-side.emg-collapsed {{ max-height: 52px !important; overflow: hidden !important; padding-top: 6px !important; padding-bottom: 6px !important; }}' +
+              '.emg-mob-side.emg-collapsed > * {{ margin-top: 0 !important; margin-bottom: 4px !important; }}' +
+              '.emg-mob-main, #maincontent, .main-content, #content, .content, .container, .container-fluid, .wrapper, .main-wrapper, .el-main, .ant-layout-content {{ width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin-left: 0 !important; left: 0 !important; padding-left: 6px !important; padding-right: 6px !important; float: none !important; flex: 1 1 auto !important; }}' +
               'form, .cbi-section, .cbi-map, fieldset {{ max-width: 100% !important; min-width: 0 !important; }}' +
+              '#emgMobMenuBtn {{ position: absolute !important; top: 9px !important; right: 10px !important; z-index: 9999 !important; background: rgba(37,99,235,0.92) !important; color: #ffffff !important; border: 1px solid rgba(56,189,248,0.65) !important; border-radius: 7px !important; padding: 5px 11px !important; font-size: 12px !important; font-weight: 700 !important; line-height: 1.2 !important; cursor: pointer !important; box-shadow: 0 2px 8px rgba(0,0,0,0.35) !important; }}' +
               '}}';
             document.head.appendChild(st);
           }}
         }}
-        if (document.body) {{
-          var maxW = (window.innerWidth || 380) - 12;
+        if (document.body && vw <= 860) {{
+          var maxW = vw - 12;
+          // Detectar sidebars laterales por geometría real (compat. Antminer Vue, WhatsMiner, LuCI, Routers)
+          var sideCandidate = null;
+          var nodes = document.querySelectorAll('aside, nav, div, section');
+          for (var si = 0; si < nodes.length && si < 220; si++) {{
+            var elS = nodes[si];
+            if (elS.id === 'emgMobMenuBtn' || elS.classList.contains('emg-mob-side')) {{
+              if (elS.classList.contains('emg-mob-side')) sideCandidate = elS;
+              continue;
+            }}
+            var stS = window.getComputedStyle(elS);
+            if (!stS || stS.display === 'none' || stS.visibility === 'hidden') continue;
+            var rS = elS.getBoundingClientRect();
+            if (rS.left <= 24 && rS.width >= 110 && rS.width <= vw * 0.68 && rS.height >= Math.max(260, vh * 0.45)) {{
+              // Evitar contenedores raíz completos; elegir el panel lateral con ítems de menú dentro
+              var hasMenuTxt = /dashboard|settings|ip setting|system|miner|pool|network|status|overview|wireless|reboot/i.test(elS.textContent || '');
+              var childDivs = elS.children ? elS.children.length : 0;
+              if (hasMenuTxt && childDivs >= 2 && rS.width < vw * 0.72) {{
+                sideCandidate = elS;
+              }}
+            }}
+          }}
+          if (sideCandidate) {{
+            if (!sideCandidate.classList.contains('emg-mob-side')) {{
+              sideCandidate.classList.add('emg-mob-side');
+              sideCandidate.classList.add('emg-collapsed');
+            }}
+            var sidePar = sideCandidate.parentElement;
+            if (sidePar && sidePar !== document.body && sidePar !== document.documentElement) {{
+              sidePar.classList.add('emg-mob-row2col');
+              for (var k = 0; k < sidePar.children.length; k++) {{
+                var sib = sidePar.children[k];
+                if (sib !== sideCandidate && sib.tagName !== 'SCRIPT' && sib.tagName !== 'STYLE') {{
+                  sib.classList.add('emg-mob-main');
+                }}
+              }}
+            }}
+            // Marcar también hermanos fijos con margin-left o left >= 100px
+            var allMainCands = document.querySelectorAll('main, section, div');
+            for (var mi = 0; mi < allMainCands.length && mi < 160; mi++) {{
+              var mEl = allMainCands[mi];
+              if (mEl === sideCandidate || sideCandidate.contains(mEl)) continue;
+              var mSt = window.getComputedStyle(mEl);
+              if (!mSt) continue;
+              if ((parseFloat(mSt.marginLeft) || 0) >= 110 || (mSt.position === 'fixed' && (parseFloat(mSt.left) || 0) >= 110)) {{
+                mEl.classList.add('emg-mob-main');
+              }}
+            }}
+            if (!document.getElementById('emgMobMenuBtn')) {{
+              var mBtn = document.createElement('button');
+              mBtn.id = 'emgMobMenuBtn';
+              mBtn.type = 'button';
+              var syncBtnTxt = function(){{
+                mBtn.textContent = sideCandidate.classList.contains('emg-collapsed') ? '☰ Menú' : '✕ Cerrar';
+              }};
+              syncBtnTxt();
+              mBtn.addEventListener('click', function(ev){{
+                ev.preventDefault();
+                ev.stopPropagation();
+                sideCandidate.classList.toggle('emg-collapsed');
+                syncBtnTxt();
+              }}, true);
+              sideCandidate.appendChild(mBtn);
+              // Colapsar automáticamente solo cuando se pulsa una opción final de navegación (sin submenú)
+              sideCandidate.addEventListener('click', function(ev){{
+                if (ev.target && ev.target.id === 'emgMobMenuBtn') return;
+                var txtClick = (ev.target && ev.target.textContent || '').trim();
+                var isParentToggle = /system|sistema|network|red|advanced|avanzado/i.test(txtClick) && ev.target.closest && ev.target.closest('div,li') && (ev.target.closest('div,li').querySelector('svg,i,[class*="arrow"],[class*="chevron"]'));
+                if (!isParentToggle) {{
+                  setTimeout(function(){{
+                    sideCandidate.classList.add('emg-collapsed');
+                    syncBtnTxt();
+                  }}, 180);
+                }}
+              }}, false);
+            }}
+          }}
           var tables = document.querySelectorAll('table');
           for (var ti = 0; ti < tables.length; ti++) {{
             var tbl = tables[ti];
@@ -893,9 +973,13 @@ def _construir_interceptor_js(prefix, target_ip="", wildcard_mode=False):
           var fixedEls = document.querySelectorAll('div, section, main, header, nav, form');
           for (var ei = 0; ei < fixedEls.length; ei++) {{
             var el = fixedEls[ei];
+            if (el.id === 'emgMobMenuBtn') continue;
             var stEl = window.getComputedStyle(el);
             if (stEl && stEl.minWidth && parseFloat(stEl.minWidth) > maxW) {{
               el.style.minWidth = '0px';
+              el.style.maxWidth = '100%';
+            }}
+            if (stEl && stEl.width && parseFloat(stEl.width) > vw + 4 && el.tagName !== 'TABLE') {{
               el.style.maxWidth = '100%';
             }}
           }}
@@ -911,11 +995,30 @@ def _construir_interceptor_js(prefix, target_ip="", wildcard_mode=False):
         }}
       }} catch(e) {{}}
     }};
-    if (document.readyState === 'loading') {{
-      document.addEventListener('DOMContentLoaded', function(){{ emgMobileSetup(); setTimeout(emgMobileSetup, 900); }});
-    }} else {{
+    var _emgMobTimer = null;
+    var emgScheduleMobileSetup = function(){{
       emgMobileSetup();
-      setTimeout(emgMobileSetup, 900);
+      setTimeout(emgMobileSetup, 450);
+      setTimeout(emgMobileSetup, 1200);
+      setTimeout(emgMobileSetup, 2500);
+      setTimeout(emgMobileSetup, 4200);
+    }};
+    if (document.readyState === 'loading') {{
+      document.addEventListener('DOMContentLoaded', emgScheduleMobileSetup);
+    }} else {{
+      emgScheduleMobileSetup();
+    }}
+    window.addEventListener('load', emgScheduleMobileSetup);
+    if (typeof MutationObserver !== 'undefined') {{
+      var _emgObs = new MutationObserver(function(){{
+        clearTimeout(_emgMobTimer);
+        _emgMobTimer = setTimeout(emgMobileSetup, 250);
+      }});
+      var _emgStartObs = function(){{
+        if (document.body) _emgObs.observe(document.body, {{ childList: true, subtree: true }});
+      }};
+      if (document.body) _emgStartObs();
+      else document.addEventListener('DOMContentLoaded', _emgStartObs);
     }}
   }} catch(e) {{}}
   var origOpen = XMLHttpRequest.prototype.open;
