@@ -525,14 +525,16 @@ def _parsear_host_wildcard(host_hdr, wildcard_dom):
         return None
     return h, ip
 
-def _construir_interceptor_js(prefix, target_ip="", wildcard_mode=False):
+def _construir_interceptor_js(prefix, target_ip="", wildcard_mode=False, is_router=False):
     wc_flag = "true" if wildcard_mode else "false"
+    ir_flag = "true" if is_router else "false"
     diag_https = "/?__emg_scheme=https" if wildcard_mode else f"{prefix}/?scheme=https"
     return f"""<script>
 (function(){{
   var P = "{prefix}";
   var TIP = "{target_ip}";
   var WC = {wc_flag};
+  var IR = {ir_flag};
   if (!WC) {{
     window.__emgLocPath = function(l){{
       try {{
@@ -840,36 +842,48 @@ def _construir_interceptor_js(prefix, target_ip="", wildcard_mode=False):
     }}
   }} catch(e) {{}}
   try {{
-    // Adaptación automática móvil para páginas web locales de ASICs y Routers (sin alterar PC)
+    // Adaptación automática móvil para páginas web locales de ASICs y vista completa zoomable en Routers
     var emgMobileSetup = function(){{
       try {{
         var vw = window.innerWidth || document.documentElement.clientWidth || 0;
         var vh = window.innerHeight || document.documentElement.clientHeight || 0;
         var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /Android|iPhone|iPad|Mobile|ElMineroGris-AndroidApp/i.test(navigator.userAgent || '');
         if (!isTouch && vw > 860) return;
+        if (IR) {{
+          // En routers conservar exactamente la interfaz original de escritorio escalada y permitir zoom libre
+          if (document.head) {{
+            var vpR = document.querySelector('meta[name="viewport"]');
+            if (!vpR) {{
+              vpR = document.createElement('meta');
+              vpR.name = 'viewport';
+              vpR.content = 'width=1024, initial-scale=0.38, minimum-scale=0.15, maximum-scale=5.0, user-scalable=yes';
+              document.head.appendChild(vpR);
+            }} else {{
+              vpR.setAttribute('content', 'width=1024, initial-scale=0.38, minimum-scale=0.15, maximum-scale=5.0, user-scalable=yes');
+            }}
+          }}
+          return;
+        }}
         if (document.head) {{
           var vp = document.querySelector('meta[name="viewport"]');
           if (!vp) {{
             vp = document.createElement('meta');
             vp.name = 'viewport';
-            vp.content = 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes';
+            vp.content = 'width=device-width, initial-scale=1.0, minimum-scale=0.30, maximum-scale=5.0, user-scalable=yes';
             document.head.appendChild(vp);
           }} else {{
-            var cVp = (vp.getAttribute('content') || '');
-            if (!/device-width/i.test(cVp) || /width\s*=\s*\d{{3,4}}/i.test(cVp)) {{
-              vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
-            }}
+            vp.setAttribute('content', 'width=device-width, initial-scale=1.0, minimum-scale=0.30, maximum-scale=5.0, user-scalable=yes');
           }}
           if (!document.getElementById('emg-mobile-proxy-css')) {{
             var st = document.createElement('style');
             st.id = 'emg-mobile-proxy-css';
             st.textContent = '@media screen and (max-width: 860px) {{' +
-              'html, body {{ width: 100% !important; max-width: 100vw !important; overflow-x: hidden !important; margin: 0 !important; -webkit-text-size-adjust: 100%; box-sizing: border-box !important; }}' +
+              'html, body {{ width: 100%; margin: 0 !important; overflow-x: auto !important; -webkit-text-size-adjust: 100%; box-sizing: border-box !important; }}' +
               '*, *:before, *:after {{ box-sizing: border-box; }}' +
               'img, svg, canvas, video, iframe {{ max-width: 100%; height: auto; }}' +
               '.emg-proxy-scroll {{ width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; display: block; }}' +
               'input:not([type="checkbox"]):not([type="radio"]), select, textarea {{ max-width: 100% !important; min-height: 34px; font-size: 14px !important; }}' +
-              'button, input[type="button"], input[type="submit"], a.btn, .cbi-button {{ min-height: 34px; max-width: 100%; touch-action: manipulation; }}' +
+              'button, input[type="button"], input[type="submit"], a.btn, .cbi-button {{ min-height: 34px; max-width: 100%; }}' +
               '.emg-mob-row2col {{ display: flex !important; flex-direction: column !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; height: auto !important; }}' +
               '.emg-mob-side, #menubar, #main_nav, #leftmenu, #menu, .nav-sidebar, .sidebar, .side-nav, .left-menu, .cbi-tabmenu, aside, .el-aside, .ant-layout-sider {{ width: 100% !important; min-width: 0 !important; max-width: 100% !important; float: none !important; position: relative !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; height: auto !important; min-height: 0 !important; flex: none !important; }}' +
               '.emg-mob-side *:not(#emgMobMenuBtn) {{ position: static !important; bottom: auto !important; left: auto !important; }}' +
@@ -1278,7 +1292,7 @@ def _reescribir_html_seguro(html_txt, prefix, target_ip):
             salida.append(p)
     return "".join(salida)
 
-def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip="", is_document=False, wildcard_mode=False):
+def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip="", is_document=False, wildcard_mode=False, is_router=False):
     ct = (content_type or "").lower()
     if not any(t in ct for t in ("text/html", "application/xhtml+xml", "text/css", "javascript", "application/json")):
         return body_bytes, False
@@ -1295,7 +1309,7 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip="", 
                 es_doc_html = bool(re.search(r'(?is)<\s*(?:!doctype|html|head|body|frameset)\b', txt_strip))
                 es_json_o_xml = txt_strip.startswith(("{", "[")) or (txt_strip.startswith("<?xml") and not es_doc_html)
                 if not es_json_o_xml and "<" in txt_strip and (es_doc_html or is_document):
-                    interceptor = _construir_interceptor_js("", target_ip=target_ip, wildcard_mode=True)
+                    interceptor = _construir_interceptor_js("", target_ip=target_ip, wildcard_mode=True, is_router=is_router)
                     if re.search(r'(?i)<head[^>]*>', txt):
                         txt = re.sub(r'(?i)(<head[^>]*>)', lambda m: m.group(1) + interceptor, txt, count=1)
                     elif re.search(r'(?i)<html[^>]*>', txt):
@@ -1317,7 +1331,7 @@ def _reescribir_contenido_proxy(body_bytes, content_type, prefix, target_ip="", 
             else:
                 txt = _reescribir_html_seguro(txt, prefix, target_ip)
                 if es_doc_html or is_document:
-                    interceptor = _construir_interceptor_js(prefix, target_ip=target_ip, wildcard_mode=False)
+                    interceptor = _construir_interceptor_js(prefix, target_ip=target_ip, wildcard_mode=False, is_router=is_router)
                     if re.search(r'(?i)<head[^>]*>', txt):
                         txt = re.sub(r'(?i)(<head[^>]*>)', lambda m: m.group(1) + interceptor, txt, count=1)
                     elif re.search(r'(?i)<html[^>]*>', txt):
@@ -1634,7 +1648,7 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
         fue_reescrito = False
     else:
         body_bytes, fue_reescrito = _reescribir_contenido_proxy(
-            body_bytes, content_type, prefix, target_ip=ip, is_document=is_document, wildcard_mode=wildcard_mode
+            body_bytes, content_type, prefix, target_ip=ip, is_document=is_document, wildcard_mode=wildcard_mode, is_router=is_router
         )
     flask_resp = Response(body_bytes, status=status_code)
 

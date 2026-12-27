@@ -1618,7 +1618,7 @@
     }
 
     function _sanitizarNombreAsic(val) {
-        return String(val ?? '').slice(0, MAX_NOMBRE_ASIC_CHARS);
+        return String(val ?? '').replace(/\s*\(\.\d+\)$/, '').trim().slice(0, MAX_NOMBRE_ASIC_CHARS);
     }
 
     function _manejarInputNombreAsic(itemKey, inpEl) {

@@ -368,6 +368,80 @@
         font-weight: 600;
     }
 
+    .farm-filter-select {
+        background: var(--bg-well-soft);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: var(--text-main);
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 0.78em;
+        font-weight: 700;
+        min-height: 32px;
+        max-width: 210px;
+        outline: none;
+        cursor: pointer;
+    }
+    .farm-filter-select:focus { border-color: #3b82f6; }
+
+    tr.farm-group-hdr {
+        background: rgba(30, 41, 59, 0.72) !important;
+        cursor: pointer;
+        user-select: none;
+    }
+    tr.farm-group-hdr:hover td {
+        background: rgba(56, 189, 248, 0.08) !important;
+    }
+    tr.farm-group-hdr td {
+        padding: 8px 10px !important;
+        border-top: 1px solid rgba(56, 189, 248, 0.28);
+        border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+    }
+    .farm-grp-inner {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex-wrap: wrap;
+        font-weight: 800;
+        font-size: 0.88em;
+        color: var(--text-main);
+    }
+    .farm-grp-chev {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #38bdf8;
+        font-size: 0.86em;
+        transition: transform 0.16s ease;
+    }
+    .farm-grp-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.13);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #34d399;
+        font-size: 0.78em;
+        font-weight: 700;
+    }
+    .farm-grp-badge.has-off {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.38);
+        color: #fbbf24;
+    }
+    .farm-grp-hr {
+        color: #60a5fa;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.82em;
+        font-weight: 700;
+    }
+
     .gain-usd { color: var(--accent-green); font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; font-size: 1.02em; }
     .gain-crypto { font-size: 0.75em; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; margin-top: 2px; }
 
@@ -805,9 +879,9 @@
         <div class="min-topbar-text">
             <div class="min-topbar-title-row">
                 <h1 class="min-topbar-title">Flota de Mineros</h1>
-                <span id="minTopbarBadge" class="min-topbar-badge {{ 'empty' if stats.total == 0 else ('warn' if stats.offline > 0 else '') }}" translate="no">
+                <span id="minTopbarBadge" class="min-topbar-badge {{ 'empty' if stats.total == 0 else ('warn' if stats.offline > 0 else '') }}">
                     <span class="min-dot-live"></span>
-                    <span>{{ stats.online }}/{{ stats.total }} online</span>
+                    <span><span translate="no">{{ stats.online }}/{{ stats.total }}</span> en línea</span>
                 </span>
             </div>
             <div class="min-topbar-sub">Control masivo, telemetría térmica, comparador y escáner ASIC</div>
@@ -872,7 +946,7 @@
             </div>
             <div class="pill-sub">
                 {% if stats.offline > 0 %}
-                    <span class="pill-offline-chip" onclick="event.stopPropagation(); filtrarEstado('offline');" title="Clic para filtrar solo los desconectados">{{ stats.offline }} Offline</span>
+                    <span class="pill-offline-chip" onclick="event.stopPropagation(); filtrarEstado('offline');" title="Clic para filtrar solo los desconectados">{{ stats.offline }} Sin conexión</span>
                 {% else %}
                     Minando normal
                 {% endif %}
@@ -915,12 +989,18 @@
             <span class="search-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </span>
-            <input type="text" id="buscadorFlota" class="search-input" placeholder="Buscar por nombre, granja, IP, modelo, moneda..." oninput="aplicarFiltrosTabla()">
+            <input type="text" id="buscadorFlota" class="search-input" placeholder="Buscar por nombre, IP, modelo, moneda..." oninput="aplicarFiltrosTabla()">
         </div>
         <div class="fleet-status-pills" id="fleetStatusPills">
+            <select id="selectFiltroGranja" class="farm-filter-select" onchange="filtrarPorGranja(this.value)" title="Filtrar por granja">
+                <option value="all">Todas las granjas</option>
+            </select>
+            <button type="button" id="btnToggleAllFarms" class="fleet-qpill" onclick="toggleColapsarTodasGranjas()" title="Contraer o expandir todas las granjas">
+                <span id="icoToggleFarms">▾</span> <span>Granjas</span>
+            </button>
             <button type="button" class="fleet-qpill active" data-qpill="all" onclick="filtrarEstado('all')">Todos <span class="qpill-n" id="qCntAll">{{ stats.total }}</span></button>
-            <button type="button" class="fleet-qpill p-ok" data-qpill="online" onclick="filtrarEstado('online')">Online <span class="qpill-n" id="qCntOnline">{{ stats.online }}</span></button>
-            <button type="button" class="fleet-qpill p-off" data-qpill="offline" onclick="filtrarEstado('offline')">Offline <span class="qpill-n" id="qCntOffline">{{ stats.offline }}</span></button>
+            <button type="button" class="fleet-qpill p-ok" data-qpill="online" onclick="filtrarEstado('online')">En línea <span class="qpill-n" id="qCntOnline">{{ stats.online }}</span></button>
+            <button type="button" class="fleet-qpill p-off" data-qpill="offline" onclick="filtrarEstado('offline')">Sin conexión <span class="qpill-n" id="qCntOffline">{{ stats.offline }}</span></button>
             <button type="button" class="fleet-qpill p-warn" data-qpill="alerta" onclick="filtrarEstado('alerta')">Alertas <span class="qpill-n" id="qCntAlert">0</span></button>
         </div>
     </div>
@@ -949,7 +1029,7 @@
         </button>
         <button type="button" class="btn-fleet glow-danger bulk-action-btn dimmed" data-ftt="btn_reset" onclick="confirmarAccionMasiva('reset', 'Formatear de Fábrica', '¿Estás seguro de formatear a valores de fábrica los mineros seleccionados?')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-            <span>Reset</span>
+            <span>Formatear</span>
         </button>
         <button type="button" class="btn-fleet glow-danger bulk-action-btn dimmed" data-ftt="btn_delete" onclick="confirmarAccionMasiva('eliminar', 'Quitar del Panel', '¿Quitar los mineros seleccionados del panel? Esto libera cupo si cambiaron de IP o fueron desconectados.')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -1035,19 +1115,17 @@
                 data-worker1="{{ m.worker1 }}"
                 data-pool2="{{ m.pool2 }}"
                 data-pool3="{{ m.pool3 }}"
-                data-search="{{ (m.ip ~ ' ' ~ m.nombre ~ ' ' ~ granja_lbl ~ ' ' ~ m.modelo ~ ' ' ~ moneda_m ~ ' ' ~ m.mac ~ ' ' ~ m.worker1 ~ ' ' ~ m.pool1 ~ (' online reposo' if (m.online and m.es_sleep) else (' online' if m.online else ' offline')))|lower }}">
+                data-farm-id="{{ (m.farm_id or m.agent_id or 'default')|e }}"
+                data-farm-nombre="{{ granja_lbl|e }}"
+                data-search="{{ (m.ip ~ ' ' ~ m.nombre ~ ' ' ~ granja_lbl ~ ' ' ~ m.modelo ~ ' ' ~ moneda_m ~ ' ' ~ m.mac ~ ' ' ~ m.worker1 ~ ' ' ~ m.pool1 ~ (' en línea reposo online' if (m.online and m.es_sleep) else (' en línea online' if m.online else ' sin conexión offline')))|lower }}">
                 
                 <td><input type="checkbox" class="cb-minero" value="{{ m.ip }}" onchange="actualizarContadorSeleccion()"></td>
                 
-                <!-- 1. Nombre + IP + Nombre de su Granja -->
+                <!-- 1. Nombre + IP -->
                 <td data-sort-str="{{ m.nombre }}" translate="no">
                     <a href="/minero/{{ m.ip }}{% if m.farm_id %}?farm={{ m.farm_id }}{% elif m.agent_id %}?agent={{ m.agent_id }}{% endif %}" class="miner-link" title="IP: {{ m.ip }} · {{ m.modelo }}">{{ m.nombre }}</a>
                     <div class="sub-txt" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:3px;">
                         <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#3b82f6; font-weight:700; font-size:0.86em;">{{ m.ip }}</span>
-                        <span class="farm-tag-pill">
-                            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path></svg>
-                            <span>{{ granja_lbl }}</span>
-                        </span>
                     </div>
                 </td>
 
@@ -1059,11 +1137,11 @@
                             <span>Reposo</span>
                         </span>
                     {% elif m.online and m.hashrate > 0 %}
-                        <span class="status-pill online"><span class="status-dot"></span><span>Online</span></span>
+                        <span class="status-pill online"><span class="status-dot"></span><span>En línea</span></span>
                     {% elif m.online %}
                         <span class="status-pill warn"><span class="status-dot"></span><span>0 {{ m.unidad }}</span></span>
                     {% else %}
-                        <span class="status-pill offline"><span class="status-dot"></span><span>Offline</span></span>
+                        <span class="status-pill offline"><span class="status-dot"></span><span>Sin conexión</span></span>
                     {% endif %}
                     <div class="sub-txt" translate="no" style="margin-top:3px;">
                         <span class="uptime-hover" data-ftt="uptime_info">{{ m.uptime }}</span>
@@ -1162,6 +1240,8 @@
 
     let sortColActual = 1;
     let sortAscActual = true;
+    let filtroGranjaActual = 'all';
+    const colapsadasGranjas = new Set();
 
     const PLANTILLAS_MASIVAS_BTC = {
         'viabtc': ['stratum+tcp://btc.viabtc.io:3333', 'stratum+tcp://btc.viabtc.io:443', 'stratum+tcp://btc.viabtc.io:25'],
@@ -1179,8 +1259,8 @@
         'kpi_online': { t: 'Mineros En Línea', d: 'Cantidad de equipos conectados y minando normalmente respecto al total de tu flota.', r: 'Clic para filtrar solo los equipos en línea' },
         'kpi_eficiencia': { t: 'Eficiencia Media', d: 'Promedio de cuánta electricidad (Joules) gasta tu flota por cada unidad de potencia.', r: 'Menor número = equipos más modernos y menos gasto de luz' },
         'kpi_ganancia': { t: 'Ganancia Estimada por Día', d: 'Ingreso diario aproximado en dólares (USD) sumando todos tus equipos activos.', r: 'Clic para ordenar del que más dinero genera al que menos' },
-        'col_nombre': { t: 'Nombre del Minero', d: 'Nombre de cada equipo y, justo debajo, la granja a la que pertenece.', r: 'Clic para ordenar por número (001, 002...) o A–Z' },
-        'col_estado': { t: 'Estado de Conexión', d: 'Muestra si el minero está activo en línea o desconectado, junto a su tiempo encendido.', r: 'Clic para agrupar Online / Offline' },
+        'col_nombre': { t: 'Nombre del Minero', d: 'Nombre de cada equipo y su dirección IP dentro de la granja.', r: 'Clic para ordenar por número (001, 002...) o A–Z' },
+        'col_estado': { t: 'Estado de Conexión', d: 'Muestra si el minero está activo en línea o desconectado, junto a su tiempo encendido.', r: 'Clic para ordenar En línea / Sin conexión' },
         'col_hashrate': { t: 'Hashrate (Potencia)', d: 'Velocidad real de minado actual y promedio de los últimos 30 minutos.', r: 'Clic para ordenar de mayor a menor potencia' },
         'col_temp': { t: 'Temperatura (Chip y Amb)', d: 'Muestra el calor de los chips internos del minero y <b>Amb</b> (Temperatura Ambiente), que es el calor del aire que entra por los ventiladores.', r: '< 75°C Normal · 75–84°C Calor · >= 85°C Crítica' },
         'col_consumo': { t: 'Consumo Eléctrico (kW)', d: 'Energía aproximada que consume cada minero por hora en kilovatios (kW).', r: 'Clic para ordenar por consumo' },
@@ -1191,10 +1271,10 @@
         'row_remove': { t: 'Quitar Minero del Panel', d: 'Quita este equipo de tu lista y libera 1 cupo en tu plan al instante. No apaga ni borra el minero físico.', r: 'Puedes volver a agregarlo luego desde el Escáner' },
         'btn_pools': { t: 'Cambio Masivo de Pools', d: 'Configura las 3 URLs Stratum y asigna automáticamente el sufijo de cada Worker.' },
         'btn_restart': { t: 'Reinicio Masivo', d: 'Envía orden de reinicio a todos los mineros marcados.' },
-        'btn_sleep': { t: 'Reposo Masivo (Sleep)', d: 'Detiene el minado manteniendo la placa de control encendida (~40W).' },
+        'btn_sleep': { t: 'Reposo Masivo', d: 'Detiene el minado manteniendo la placa de control encendida (~40W).' },
         'btn_normal': { t: 'Reanudar Minado', d: 'Devuelve los mineros seleccionados a operación normal.' },
         'btn_led': { t: 'Localizador LED', d: 'Hace parpadear el LED físico de los equipos marcados para ubicarlos en el rack.' },
-        'btn_reset': { t: 'Factory Reset', d: 'Restaura los valores de fábrica de los equipos seleccionados.' },
+        'btn_reset': { t: 'Formateo de Fábrica', d: 'Restaura los valores de fábrica de los equipos seleccionados.' },
         'btn_delete': { t: 'Quitar Seleccionados', d: 'Quita del panel todos los mineros marcados y libera sus cupos en tu plan.', r: 'No afecta la configuración física del minero' },
         'btn_compare': { t: 'Comparar 2 Mineros', d: 'Compara hashrate, temperatura, eficiencia y errores de 2 equipos lado a lado.' },
         'btn_scan': { t: 'Escáner Inteligente de Red', d: 'Escanea tus redes conectadas para detectar ASIC nuevos y agregarlos en 1 clic.' },
@@ -1315,11 +1395,169 @@
         }
     }
 
-    // ==================== ORDENAMIENTO NATURAL E INTUITIVO ====================
+    // ==================== ORDENAMIENTO Y AGRUPACIÓN POR GRANJAS ====================
+    function _escHtmlFleet(v) {
+        return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function poblarSelectorGranjas() {
+        const sel = document.getElementById('selectFiltroGranja');
+        if (!sel) return;
+        const mapGr = new Map();
+        document.querySelectorAll('#tablaMineros tbody tr.fila-minero').forEach(fila => {
+            const fid = fila.getAttribute('data-farm-id') || 'default';
+            const fNom = fila.getAttribute('data-farm-nombre') || fid;
+            if (!mapGr.has(fid)) mapGr.set(fid, { nombre: fNom, total: 0 });
+            mapGr.get(fid).total += 1;
+        });
+        const sortedFarms = Array.from(mapGr.entries()).sort((a, b) =>
+            a[1].nombre.localeCompare(b[1].nombre, 'es', { numeric: true, sensitivity: 'base' })
+        );
+        const todasTxt = (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr('Todas las granjas', true) : 'Todas las granjas';
+        let opts = `<option value="all">${todasTxt}</option>`;
+        sortedFarms.forEach(([fid, info]) => {
+            opts += `<option value="${_escHtmlFleet(fid)}">${_escHtmlFleet(info.nombre)} (${info.total})</option>`;
+        });
+        sel.innerHTML = opts;
+        if (filtroGranjaActual !== 'all' && mapGr.has(filtroGranjaActual)) {
+            sel.value = filtroGranjaActual;
+        } else {
+            filtroGranjaActual = 'all';
+            sel.value = 'all';
+        }
+    }
+
+    function filtrarPorGranja(fid) {
+        filtroGranjaActual = fid || 'all';
+        if (filtroGranjaActual !== 'all') {
+            colapsadasGranjas.delete(filtroGranjaActual);
+        }
+        aplicarFiltrosTabla();
+    }
+
+    function toggleGrupoGranja(fid) {
+        if (colapsadasGranjas.has(fid)) colapsadasGranjas.delete(fid);
+        else colapsadasGranjas.add(fid);
+        reconstruirGruposGranja();
+        actualizarContadorSeleccion();
+    }
+
+    function toggleColapsarTodasGranjas() {
+        const grupos = Array.from(document.querySelectorAll('#tablaMineros tbody tr.farm-group-hdr')).filter(h => h.style.display !== 'none');
+        if (grupos.length === 0) return;
+        const algunExpandido = grupos.some(h => !colapsadasGranjas.has(h.getAttribute('data-group-farm') || ''));
+        grupos.forEach(h => {
+            const fid = h.getAttribute('data-group-farm') || '';
+            if (!fid) return;
+            if (algunExpandido) colapsadasGranjas.add(fid);
+            else colapsadasGranjas.delete(fid);
+        });
+        reconstruirGruposGranja();
+        actualizarContadorSeleccion();
+    }
+
+    function seleccionarGranja(fid, checked) {
+        document.querySelectorAll('#tablaMineros tbody tr.fila-minero').forEach(fila => {
+            if ((fila.getAttribute('data-farm-id') || 'default') === fid && fila._matchFilter !== false) {
+                const cb = fila.querySelector('.cb-minero');
+                if (cb) cb.checked = checked;
+            }
+        });
+        actualizarContadorSeleccion();
+    }
+
+    function reconstruirGruposGranja() {
+        const tbody = document.querySelector('#tablaMineros tbody');
+        if (!tbody) return;
+        tbody.querySelectorAll('tr.farm-group-hdr').forEach(h => h.remove());
+        const filas = Array.from(tbody.querySelectorAll('tr.fila-minero'));
+        if (filas.length === 0) return;
+
+        const grupos = new Map();
+        filas.forEach(fila => {
+            const fid = fila.getAttribute('data-farm-id') || 'default';
+            const fNom = fila.getAttribute('data-farm-nombre') || fid;
+            if (!grupos.has(fid)) {
+                grupos.set(fid, { fid, nombre: fNom, rows: [], visCount: 0, onVis: 0, hrSum: 0, checkedVis: 0 });
+            }
+            const g = grupos.get(fid);
+            g.rows.push(fila);
+            const match = (fila._matchFilter !== false);
+            if (match) {
+                g.visCount++;
+                if (fila.getAttribute('data-online') === '1') {
+                    g.onVis++;
+                    g.hrSum += parseFloat(fila.getAttribute('data-hr') || '0') || 0;
+                }
+                const cb = fila.querySelector('.cb-minero');
+                if (cb && cb.checked) g.checkedVis++;
+            }
+        });
+
+        const sortedGroups = Array.from(grupos.values()).sort((a, b) =>
+            a.nombre.localeCompare(b.nombre, 'es', { numeric: true, sensitivity: 'base' })
+        );
+
+        const frag = document.createDocumentFragment();
+        const trFn = (s) => (typeof window.emgHtmlTr === 'function') ? window.emgHtmlTr(s, true) : s;
+        let visGroups = 0, collapsedGroups = 0;
+
+        sortedGroups.forEach(g => {
+            const isCollapsed = colapsadasGranjas.has(g.fid);
+            const hdr = document.createElement('tr');
+            hdr.className = 'farm-group-hdr' + (isCollapsed ? ' collapsed' : '');
+            hdr.setAttribute('data-group-farm', g.fid);
+            if (g.visCount === 0) {
+                hdr.style.display = 'none';
+            } else {
+                visGroups++;
+                if (isCollapsed) collapsedGroups++;
+            }
+            const allChecked = g.visCount > 0 && g.checkedVis === g.visCount;
+            const hasOff = g.onVis < g.visCount;
+            hdr.onclick = function(ev) {
+                if (ev.target && ev.target.tagName === 'INPUT') return;
+                toggleGrupoGranja(g.fid);
+            };
+            const tdChk = document.createElement('td');
+            const cbAllFarm = document.createElement('input');
+            cbAllFarm.type = 'checkbox';
+            cbAllFarm.checked = allChecked;
+            cbAllFarm.onclick = function(ev) {
+                ev.stopPropagation();
+                seleccionarGranja(g.fid, this.checked);
+            };
+            tdChk.appendChild(cbAllFarm);
+
+            const tdInfo = document.createElement('td');
+            tdInfo.colSpan = 8;
+            const onTxt = trFn('en línea');
+            tdInfo.innerHTML = `<div class="farm-grp-inner">` +
+                `<span class="farm-grp-chev">${isCollapsed ? '▸' : '▾'}</span>` +
+                `<span>${_escHtmlFleet(g.nombre)}</span>` +
+                `<span class="farm-grp-badge${hasOff ? ' has-off' : ''}"><span translate="no">${g.onVis}/${g.visCount}</span> ${onTxt}</span>` +
+                `<span class="farm-grp-hr" translate="no">${g.hrSum.toFixed(1)} TH/s</span>` +
+                `</div>`;
+            hdr.appendChild(tdChk);
+            hdr.appendChild(tdInfo);
+            frag.appendChild(hdr);
+
+            g.rows.forEach(fila => {
+                const match = (fila._matchFilter !== false);
+                fila.style.display = (match && !isCollapsed) ? '' : 'none';
+                frag.appendChild(fila);
+            });
+        });
+
+        tbody.replaceChildren(frag);
+        const icoAll = document.getElementById('icoToggleFarms');
+        if (icoAll) icoAll.innerText = (visGroups > 0 && collapsedGroups === visGroups) ? '▸' : '▾';
+    }
+
     function ordenarTabla(colIdx, forzarAsc = null) {
         const tbody = document.querySelector('#tablaMineros tbody');
         if (!tbody) return;
-        const filas = Array.from(tbody.querySelectorAll('tr'));
+        const filas = Array.from(tbody.querySelectorAll('tr.fila-minero'));
 
         if (forzarAsc !== null) {
             sortColActual = colIdx;
@@ -1352,6 +1590,7 @@
         });
 
         filas.forEach(f => tbody.appendChild(f));
+        reconstruirGruposGranja();
 
         document.querySelectorAll('#tablaMineros thead th.sortable').forEach(th => {
             const c = parseInt(th.getAttribute('data-col'), 10);
@@ -1415,14 +1654,18 @@
 
         document.querySelectorAll('.fila-minero').forEach(fila => {
             const txt = fila.getAttribute('data-search') || '';
+            const fid = fila.getAttribute('data-farm-id') || 'default';
             const online = fila.getAttribute('data-online') === '1';
             const temp = parseInt(fila.getAttribute('data-temp') || '0', 10);
             const hw = fila.getAttribute('data-hw') === '1';
             const esAlerta = (online && (temp >= 80 || hw));
+            const pasaGranja = (filtroGranjaActual === 'all' || fid === filtroGranjaActual);
 
-            tot++;
-            if (online) on++; else off++;
-            if (esAlerta) alrt++;
+            if (pasaGranja) {
+                tot++;
+                if (online) on++; else off++;
+                if (esAlerta) alrt++;
+            }
 
             let pasaEstado = true;
             if (filtroEstadoActual === 'online') pasaEstado = online;
@@ -1430,8 +1673,10 @@
             else if (filtroEstadoActual === 'alerta') pasaEstado = esAlerta;
 
             const pasaBusqueda = !q || txt.includes(q);
-            fila.style.display = (pasaEstado && pasaBusqueda) ? '' : 'none';
+            fila._matchFilter = (pasaEstado && pasaGranja && pasaBusqueda);
         });
+
+        reconstruirGruposGranja();
 
         const eAll = document.getElementById('qCntAll');
         const eOn = document.getElementById('qCntOnline');
@@ -1447,9 +1692,9 @@
 
     function seleccionarTodosVisibles(master) {
         document.querySelectorAll('.fila-minero').forEach(fila => {
-            if (fila.style.display !== 'none') {
+            if (fila._matchFilter !== false && fila.style.display !== 'none') {
                 let cb = fila.querySelector('.cb-minero');
-                cb.checked = master.checked;
+                if (cb) cb.checked = master.checked;
             }
         });
         actualizarContadorSeleccion();
@@ -1937,7 +2182,7 @@
             const selSet = new Set(
                 Array.from(tbodyAct.querySelectorAll('.cb-minero:checked')).map(cb => cb.value)
             );
-            const nuevasFilas = Array.from(tbodyNue.querySelectorAll('tr')).map(tr => document.importNode(tr, true));
+            const nuevasFilas = Array.from(tbodyNue.querySelectorAll('tr.fila-minero')).map(tr => document.importNode(tr, true));
             tbodyAct.replaceChildren(...nuevasFilas);
             if (selSet.size > 0) {
                 tbodyAct.querySelectorAll('.cb-minero').forEach(cb => {
@@ -1947,6 +2192,7 @@
             if (typeof actualizarContadorSeleccion === 'function') actualizarContadorSeleccion();
         }
 
+        poblarSelectorGranjas();
         calcularKPIsFlota();
         ordenarTabla(sortColActual, sortAscActual);
         aplicarFiltrosTabla();
@@ -1972,12 +2218,14 @@
                 'Métrica', 'Estado', '● En línea', '● Desconectado', 'Modelo', 'Hashrate (5s / 30m)',
                 'Temp. Máx Chips', 'Temp. Ambiente', 'Consumo', 'Eficiencia', 'Placas / Chips',
                 'pl.', 'ch.', 'Errores HW', 'Rechazos (%)', 'Refrigeración', 'Tiempo Activo',
-                'Vista previa de Workers:'
+                'Vista previa de Workers:', 'Todas las granjas', 'Granjas', 'en línea', 'En línea',
+                'Sin conexión', 'Formatear'
             ], false);
         }
     });
 
     window.addEventListener('load', function() {
+        poblarSelectorGranjas();
         calcularKPIsFlota();
         ordenarTabla(1, true);
         aplicarFiltrosTabla();

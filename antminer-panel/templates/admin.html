@@ -620,7 +620,7 @@
         <div id="globalFarmsMap" class="noc-dark-tiles"></div>
         <div class="map-hud">
             <span>En línea: <b style="color:var(--accent-green);" translate="no">{{ stats.mineros_online }}</b></span>
-            <span>Offline: <b style="color:var(--accent-red);" translate="no">{{ stats.mineros_offline }}</b></span>
+            <span>Sin conexión: <b style="color:var(--accent-red);" translate="no">{{ stats.mineros_offline }}</b></span>
             <span><b class="adm-purple-txt" translate="no">{{ stats.hashrate_global }} TH/s</b></span>
             <span id="hudDragStatus" style="display:none; color:var(--accent-gold);">Modo Mover Pin activo</span>
         </div>
@@ -1077,7 +1077,7 @@
             } else {
                 html += `<div class="popup-asic-row">
                     <span>🔴 ${a.ip}</span>
-                    <span style="color:var(--accent-red);">OFFLINE</span>
+                    <span style="color:var(--accent-red);">SIN CONEXIÓN</span>
                 </div>`;
             }
         });
@@ -1180,7 +1180,7 @@
                     <div style="font-weight:bold; font-size:13px; margin-bottom:2px; color:var(--accent-blue-light);">🏭 ${tituloGranja}</div>
                     <div style="font-family:monospace; font-size:11px; color:var(--text-muted); margin-bottom:5px;">Subred: ${g.subred}${g.farm_id ? ' · ' + g.farm_id : ''}</div>
                     👤 Dueño: <b>${g.owner}</b> · Total: <b>${g.total} ASICs</b><br>
-                    🟢 En línea: <b style="color:var(--accent-green);">${g.online}</b> · 🔴 Offline: <b style="color:var(--accent-red);">${g.offline}</b><br>
+                    🟢 En línea: <b style="color:var(--accent-green);">${g.online}</b> · 🔴 Sin conexión: <b style="color:var(--accent-red);">${g.offline}</b><br>
                     ⚡ Hashrate: <b class="adm-purple-txt">${g.hashrate} TH/s</b> · 🌡️ <b>${g.temp_max}°C</b>${climaHtml}<br>
                     Estado: <b style="color:${estadoColor};">${g.estado_txt}</b>
                     ${desvHtml}

@@ -1,6 +1,6 @@
 {% set farm_ips = g.mineros | map(attribute='ip') | list %}
 {% set status_cls = 'empty' if g.total == 0 else ('crit' if g.online == 0 else ('warn' if g.offline > 0 else 'ok')) %}
-{% set status_txt = 'SIN EQUIPOS' if g.total == 0 else (g.online ~ '/' ~ g.total ~ ' ONLINE') %}
+{% set status_txt = 'SIN EQUIPOS' if g.total == 0 else (g.online ~ '/' ~ g.total ~ ' EN LÍNEA') %}
 {% set temp_cls = 'fk-crit' if g.temp_max >= 85 else ('fk-warn' if g.temp_max >= 75 else 'fk-ok') %}
 {% set ns_ag = namespace(activos=0) %}
 {% for ag in (g.agentes or []) %}
@@ -413,7 +413,7 @@
                 <a href="/minero/{{ m.ip }}?farm={{ g.farm_id }}" draggable="false" class="rack-tile {{ tile_cls }}" title="{{ m.nombre }} ({{ m.ip }}) - {{ m.hashrate }} {{ m.unidad }} - {{ m.temp_max }}°C">
                     <span class="rack-tile-name">{{ m.nombre }}</span>
                     <div class="rack-tile-foot">
-                        <span>{{ (m.temp_max ~ '°C') if m.online else 'OFF' }}</span>
+                        <span>{{ (m.temp_max ~ '°C') if m.online else 'APAG.' }}</span>
                     </div>
                 </a>
             </div>

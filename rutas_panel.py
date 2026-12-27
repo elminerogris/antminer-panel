@@ -625,26 +625,28 @@ def api_eliminar_agente():
 
     return jsonify({"status": "ok", "agent_id": agent_id, "reemplazo_agent_id": reemplazo_id})
 
-def _siguiente_nombre_granja_panel(cur, owner):
+def _siguiente_nombre_granja_panel(cur, owner, prefijo="Granja"):
+    pref = sanitizar_texto_seguro(prefijo, max_len=24, defecto="Granja") or "Granja"
     cur.execute("SELECT nombre FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s)", (owner,))
     usados = set()
     for r in (cur.fetchall() or []):
         nom = str((r.get('nombre') if isinstance(r, dict) else r[0]) or '').strip()
-        m = re.match(r'^granja[\s_-]*0*(\d+)$', nom, re.IGNORECASE)
+        m = re.match(r'^[^\d]+?0*(\d+)$', nom)
         if m and int(m.group(1)) >= 1:
             usados.add(int(m.group(1)))
     n = 1
     while n in usados:
         n += 1
-    return f"Granja {n:03d}"
+    return f"{pref} {n:03d}"
 
 @panel_bp.route('/api/granjas/siguiente_nombre', methods=['GET'])
 @login_required
 def api_granjas_siguiente_nombre():
     usr_actual = session.get('usuario', 'Admin')
+    pref = (request.args.get('prefijo') or 'Granja').strip()
     con = get_db()
     cur = con.cursor()
-    return jsonify({"status": "ok", "nombre": _siguiente_nombre_granja_panel(cur, usr_actual)})
+    return jsonify({"status": "ok", "nombre": _siguiente_nombre_granja_panel(cur, usr_actual, prefijo=pref)})
 
 @panel_bp.route('/api/granjas/guardar', methods=['POST'])
 @login_required
@@ -653,6 +655,7 @@ def api_granjas_guardar():
     data = request.get_json(silent=True) or {}
     farm_id = str(data.get('farm_id') or '').strip()
     nombre = sanitizar_nombre_granja(data.get('nombre'), defecto="")
+    prefijo = str(data.get('prefijo_granja') or 'Granja').strip()
     ciudad = sanitizar_texto_seguro(data.get('ciudad'), max_len=60, defecto='Santa Cruz de la Sierra')
     cap_kw = max(1.0, a_float_seguro(data.get('cap_kw'), 50.0))
     tarifa_kwh = max(0.0, a_float_seguro(data.get('tarifa_kwh'), 0.06))
@@ -663,7 +666,7 @@ def api_granjas_guardar():
     if not farm_id:
         farm_id = "SEDE-" + uuid.uuid4().hex[:8].upper()
         if not nombre:
-            nombre = _siguiente_nombre_granja_panel(cur, usr_actual)
+            nombre = _siguiente_nombre_granja_panel(cur, usr_actual, prefijo=prefijo)
     if not nombre:
         return jsonify({"status": "error", "msg": "El nombre de la granja es obligatorio"}), 400
     cur.execute("""
@@ -3933,27 +3936,32 @@ def api_historial_minero(ip):
 
     es_pro = es_cuenta_pro(usr_actual, plan_actual)
     if not es_pro:
-        limite_hist = 1440
+        limite_hist = 3000
         paso_seg = 60
+        dias_ventana = 1
     elif rango == '30d':
-        limite_hist = 44000
+        limite_hist = 85000
         paso_seg = 900
+        dias_ventana = 30
     else:
         rango = '7d'
-        limite_hist = 10500
+        limite_hist = 25000
         paso_seg = 300
+        dias_ventana = 7
 
+    cutoff_fecha = (datetime.utcnow() - timedelta(days=dias_ventana)).strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
         SELECT fecha, hashrate, temp_max, temp_amb, errores, cadenas
         FROM (
             SELECT id, fecha, hashrate, temp_max, temp_amb, errores, cadenas
             FROM historial_nube
             WHERE owner=%s AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
+              AND fecha >= %s
             ORDER BY id DESC
             LIMIT %s
         ) sub
         ORDER BY id ASC
-    """, (usr_actual, ip, fid_actual, ag_actual, limite_hist))
+    """, (usr_actual, ip, fid_actual, ag_actual, cutoff_fecha, limite_hist))
     rows = cur.fetchall() or []
 
     buckets = {}

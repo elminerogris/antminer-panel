@@ -175,31 +175,32 @@ def _extraer_nombre_desde_worker(worker_str, ip_str):
     if w and w not in ('-', 'None', 'null'):
         sufijo = w.split('.')[-1].strip() if '.' in w else w
         if sufijo and sufijo not in ('-', 'None'):
-            if sufijo.isdigit() and octeto.isdigit() and int(sufijo) == int(octeto):
-                return sufijo[:40]
+            if sufijo.isdigit():
+                return f"{int(sufijo):03d}" if len(sufijo) <= 3 else sufijo[:40]
             if sufijo.lower() in ('001', '01', '1', 'default', 'worker', 'miner', 'asic', 'antminer', 'root'):
-                return f"Minero .{octeto}"
-            return f"{sufijo} (.{octeto})"[:40]
-    return f"Minero .{octeto}"
+                return f"{int(octeto):03d}" if octeto.isdigit() else str(octeto)[:40]
+            return re.sub(r'\s*\(\.\d+\)$', '', sufijo).strip()[:40]
+    return f"{int(octeto):03d}" if octeto.isdigit() else str(octeto)[:40]
 
 def _extraer_nums_usados_granjas(rows):
     usados = set()
     for r in (rows or []):
         nom = str((r.get('nombre') if isinstance(r, dict) else r[0]) or '').strip()
-        m = re.match(r'^granja[\s_-]*0*(\d+)$', nom, re.IGNORECASE)
+        m = re.match(r'^[^\d]+?0*(\d+)$', nom)
         if m:
             n = int(m.group(1))
             if n >= 1:
                 usados.add(n)
     return usados
 
-def _siguiente_nombre_granja(cur, owner):
+def _siguiente_nombre_granja(cur, owner, prefijo="Granja"):
+    pref = sanitizar_texto_seguro(prefijo, max_len=24, defecto="Granja") or "Granja"
     cur.execute("SELECT nombre FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s)", (owner,))
     usados = _extraer_nums_usados_granjas(cur.fetchall())
     n = 1
     while n in usados:
         n += 1
-    return f"Granja {n:03d}"
+    return f"{pref} {n:03d}"
 
 def _siguiente_nombre_asic_desde_usados(usados):
     n = 1
@@ -1169,7 +1170,8 @@ def recibir_datos():
         print(f"Error resolviendo granja ({agent_id}): {err_rtr}")
         farm_id_efectivo = agent_id
 
-    nombre_defecto_granja = _siguiente_nombre_granja(cur, owner_user)
+    prefijo_granja = str(datos.get('prefijo_granja') or 'Granja').strip()
+    nombre_defecto_granja = _siguiente_nombre_granja(cur, owner_user, prefijo=prefijo_granja)
     tarifa_defecto = a_float_seguro(u_cfg.get('tarifa_kwh'), 0.06)
 
     try:
@@ -2675,6 +2677,7 @@ def api_escaner_resultados():
     vistos_ip_por_granja = set()
     vistos_mac_por_granja = set()
     vistos_global = set()
+    usados_asic_preview = _obtener_nums_asic_usados(cur, owner)
     lista_final = []
 
     for d in descubiertos_raw:
@@ -2729,8 +2732,6 @@ def api_escaner_resultados():
         if not cred_d:
             cred_d = f"{cred_info['user']} / {cred_info['pass']}"
 
-        nombre_defecto = nombres_map_farm.get((router_fid, ip_d)) or nombres_map.get(ip_d) or _extraer_nombre_desde_worker(d.get('worker1'), ip_d)
-
         activo_row = (
             activos_por_agent_ip.get((d_ag, ip_d))
             or (activos_por_farm_ip.get((router_fid, ip_d)) if (not activos_por_farm_ip.get((router_fid, ip_d)) or activos_por_farm_ip.get((router_fid, ip_d), {}).get('agent_id') in ('', d_ag, 'default') or len(agentes) <= 1) else None)
@@ -2738,6 +2739,14 @@ def api_escaner_resultados():
             or (activos_por_mac.get(mac_d) if mac_d else None)
         )
         ya_agregado = (activo_row is not None) or (bool(mac_d) and mac_d in macs_activas)
+
+        nombre_guardado = nombres_map_farm.get((router_fid, ip_d)) or nombres_map.get(ip_d)
+        if nombre_guardado:
+            nombre_defecto = nombre_guardado
+        elif not ya_agregado and int(d.get('es_asic') or 0) == 1:
+            nombre_defecto = _siguiente_nombre_asic_desde_usados(usados_asic_preview)
+        else:
+            nombre_defecto = _extraer_nombre_desde_worker(d.get('worker1'), ip_d)
 
         eff_user = ''
         eff_pass = ''
@@ -3212,7 +3221,7 @@ def api_escaner_agregar():
         ip_c = str(it.get('ip') or '').strip()
         if not ip_c:
             continue
-        raw_nom_it = str(it.get('nombre') or '').strip()
+        raw_nom_it = re.sub(r'\s*\(\.\d+\)$', '', str(it.get('nombre') or '')).strip()
         nombre_custom = sanitizar_nombre_minero(raw_nom_it, ip_defecto=ip_c) if raw_nom_it else ""
         farm_dest = str(it.get('farm_id') or '').strip()
         agent_src = str(it.get('agent_id') or '').strip()
@@ -3949,36 +3958,44 @@ def api_app_minero(ip):
 
     es_pro = es_cuenta_pro(owner, plan_actual, pro_hasta)
     if rango == '1h':
-        limite_hist = 70
+        limite_hist = 120
         paso_seg = 60
+        horas_ventana = 1
     elif rango == '6h':
-        limite_hist = 380
+        limite_hist = 600
         paso_seg = 60
+        horas_ventana = 6
     elif not es_pro:
-        limite_hist = 1440
+        limite_hist = 3000
         paso_seg = 60
+        horas_ventana = 24
     elif rango == '30d':
-        limite_hist = 44000
+        limite_hist = 95000
         paso_seg = 900
+        horas_ventana = 30 * 24
     elif rango == '7d':
-        limite_hist = 10500
+        limite_hist = 45000
         paso_seg = 300
+        horas_ventana = 7 * 24
     else:
         rango = '24h'
-        limite_hist = 1600
+        limite_hist = 3000
         paso_seg = 60
+        horas_ventana = 24
 
+    cutoff_fecha = (datetime.utcnow() - timedelta(hours=horas_ventana)).strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
         SELECT fecha, hashrate, temp_max, temp_amb, errores, cadenas
         FROM (
             SELECT id, fecha, hashrate, temp_max, temp_amb, errores, cadenas
             FROM historial_nube
             WHERE owner=%s AND ip=%s AND (farm_id=%s OR agent_id=%s OR (farm_id='' AND agent_id='default'))
+              AND fecha >= %s
             ORDER BY id DESC
             LIMIT %s
         ) sub
         ORDER BY id ASC
-    """, (owner, ip, fid_actual, ag_actual, limite_hist))
+    """, (owner, ip, fid_actual, ag_actual, cutoff_fecha, limite_hist))
     rows = cur.fetchall() or []
 
     mod_cool_low = f"{m.get('modelo') or ''} {m.get('fans') or ''}".lower()
@@ -4896,12 +4913,13 @@ def api_app_granja_guardar():
     ciudad = sanitizar_texto_seguro(data.get('ciudad'), max_len=60, defecto='Santa Cruz de la Sierra')
     cap_kw = max(1.0, a_float_seguro(data.get('cap_kw'), 50.0))
     tarifa_kwh = max(0.0, a_float_seguro(data.get('tarifa_kwh'), 0.06))
+    prefijo_granja = str(data.get('prefijo_granja') or 'Granja').strip()
     gateway = str(data.get('gateway') or '').strip()[:60]
     notas = sanitizar_texto_seguro(data.get('notas'), max_len=200)
     if not farm_id:
         farm_id = "SEDE-" + uuid.uuid4().hex[:8].upper()
         if not nombre:
-            nombre = _siguiente_nombre_granja(cur, owner)
+            nombre = _siguiente_nombre_granja(cur, owner, prefijo=prefijo_granja)
     if not nombre:
         return jsonify({"ok": False, "msg": "El nombre de la granja es obligatorio"}), 400
 
