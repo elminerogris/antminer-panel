@@ -3923,6 +3923,7 @@ def api_app_dashboard():
         "ts": int(time.time()),
         "usuario": {
             "username": owner,
+            "email": str(u_row.get('email') or ''),
             "rol": "tecnico" if u_row.get('_es_tecnico') else "owner",
             "es_admin": bool(is_admin_u and not u_row.get('_es_tecnico')),
             "totp_activo": bool(a_int_seguro(u_row.get('totp_activo'), 0) == 1),
@@ -5358,6 +5359,26 @@ def api_app_seguridad():
             cur.execute("UPDATE usuarios SET password=%s WHERE LOWER(username)=LOWER(%s)", (generate_password_hash(p1), owner))
             notificar_alerta_seguridad("Contraseña actualizada", f"Usuario {owner} cambió su clave desde la app móvil.", _client_ip_app())
             return jsonify({"ok": True, "msg": "Contraseña actualizada y cifrada correctamente."}), 200
+
+        if accion == 'cambiar_email':
+            act_p = str(data.get('actual_pass') or '')
+            nuevo_em = str(data.get('nuevo_email') or '').strip().lower()
+            if not act_p or not verificar_password(u_row.get('password'), act_p):
+                return jsonify({"ok": False, "msg": "La contraseña actual no es correcta."}), 403
+            if not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', nuevo_em) or len(nuevo_em) > 120:
+                return jsonify({"ok": False, "msg": "Ingresa un correo electrónico válido."}), 400
+            cur_em = str(u_row.get('email') or '').strip().lower()
+            if nuevo_em == cur_em:
+                return jsonify({"ok": False, "msg": "El correo electrónico no tuvo cambios."}), 400
+            cur.execute("SELECT id FROM usuarios WHERE LOWER(email)=LOWER(%s) AND LOWER(username) != LOWER(%s)", (nuevo_em, owner))
+            if cur.fetchone():
+                return jsonify({"ok": False, "msg": "Este correo electrónico ya está registrado en otra cuenta."}), 409
+            cur.execute(
+                "UPDATE usuarios SET email=%s, email_verificado=1, email_token='', email_token_exp='' WHERE LOWER(username)=LOWER(%s)",
+                (nuevo_em, owner)
+            )
+            notificar_alerta_seguridad("Correo actualizado", f"Usuario {owner} actualizó su correo desde la app móvil.", _client_ip_app())
+            return jsonify({"ok": True, "email": nuevo_em, "msg": f"Correo actualizado a '{nuevo_em}'."}), 200
 
         if accion == '2fa_iniciar':
             secret = generar_totp_secret()
