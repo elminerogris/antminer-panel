@@ -3625,6 +3625,47 @@ def api_app_dashboard():
     precio_btc = a_float_seguro(datos_red.get('precio'), 0.0)
     recomp = a_float_seguro(datos_red.get('recompensa'), 3.125)
 
+    sparklines_farm_ag_ip = {}
+    sparklines_ag_ip = {}
+    sparklines_ip = {}
+    if filas:
+        try:
+            cutoff_sp = (datetime.utcnow() - timedelta(hours=6)).strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("""
+                SELECT ip, COALESCE(farm_id, '') AS farm_id, COALESCE(agent_id, 'default') AS agent_id,
+                       LEFT(fecha, 15) AS slot10, AVG(hashrate) AS hr_avg
+                FROM historial_nube
+                WHERE owner=%s AND fecha >= %s AND hashrate > 0
+                GROUP BY ip, COALESCE(farm_id, ''), COALESCE(agent_id, 'default'), LEFT(fecha, 15)
+                ORDER BY slot10 ASC
+            """, (owner, cutoff_sp))
+            tmp_fai, tmp_ai, tmp_ip = {}, {}, {}
+            for sp_r in (cur.fetchall() or []):
+                sp_ip = str(sp_r.get('ip') or '').strip()
+                sp_fid = str(sp_r.get('farm_id') or '').strip()
+                sp_aid = str(sp_r.get('agent_id') or 'default').strip() or 'default'
+                sp_hr = round(a_float_seguro(sp_r.get('hr_avg'), 0.0), 2)
+                if not sp_ip or sp_hr <= 0.0:
+                    continue
+                tmp_fai.setdefault((sp_fid, sp_aid, sp_ip), []).append(sp_hr)
+                tmp_ai.setdefault((sp_aid, sp_ip), []).append(sp_hr)
+                tmp_ip.setdefault(sp_ip, []).append(sp_hr)
+
+            def _compact_sp(vals, limit=14):
+                if len(vals) <= limit:
+                    return vals
+                step = (len(vals) - 1) / float(limit - 1)
+                return [vals[int(round(i * step))] for i in range(limit)]
+
+            sparklines_farm_ag_ip = {k: _compact_sp(v) for k, v in tmp_fai.items()}
+            sparklines_ag_ip = {k: _compact_sp(v) for k, v in tmp_ai.items()}
+            sparklines_ip = {k: _compact_sp(v) for k, v in tmp_ip.items()}
+        except Exception:
+            try:
+                con.rollback()
+            except Exception:
+                pass
+
     lista_mineros = []
     tot_ht, tot_kt, tot_gt, tot_cw, tot_ig, tot_neto = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
     temp_pico_flota = 0
@@ -3736,6 +3777,21 @@ def api_app_dashboard():
             'Modo Reposo' if es_sleep else (m.get('uptime') or 'En línea')
         ) if es_online else (f"Hace {int(segs // 60)}m" if segs < 99999 else "Sin conexión")
 
+        raw_sp = (
+            sparklines_farm_ag_ip.get((fid, ag_id, ip))
+            or sparklines_farm_ag_ip.get((m.get('farm_id') or '', ag_id, ip))
+            or sparklines_ag_ip.get((ag_id, ip))
+            or sparklines_ip.get(ip)
+            or []
+        ) if es_online else []
+        if es_online and esta_minando and hr > 0:
+            sp_vals = list(raw_sp[-13:]) if len(raw_sp) >= 14 else list(raw_sp)
+            if not sp_vals and hr_30m > 0:
+                sp_vals = [round(hr_30m, 2)]
+            sp_vals.append(round(hr, 2))
+        else:
+            sp_vals = []
+
         lista_mineros.append({
             "ip": ip, "nombre": nombre, "modelo": mod,
             "farm_id": fid, "agent_id": ag_id, "granja_nombre": granja_nombre,
@@ -3743,6 +3799,7 @@ def api_app_dashboard():
             "online": es_online, "es_sleep": es_sleep, "minando": esta_minando,
             "segs_desconectado": int(segs) if segs < 999999 else 999999,
             "uptime": uptime_txt, "hashrate": round(hr, 2), "hashrate_30m": round(hr_30m, 2),
+            "sparkline": sp_vals,
             "consumo_kw": round(cons_w / 1000.0, 2), "eficiencia": efi,
             "temp_max": t_max, "temp_amb": t_amb, "errores": err_hw,
             "fans": m.get('fans') or '0 / 0 RPM',

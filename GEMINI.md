@@ -13,3 +13,8 @@
      1. Preparar los archivos modificados: `git add .`
      2. Crear un commit con un mensaje claro y descriptivo del trabajo realizado: `git commit -m "..."`
      3. Subir de inmediato los cambios al repositorio remoto en la nube: `git push origin <rama-actual>`
+
+## Publicación e Instalación Automática en Android Studio
+
+3. **Al finalizar cualquier modificación en la app Android:**
+   - Compilar, generar la última versión firmada e instalarla y abrirla automáticamente en el emulador de Android Studio para que el usuario pueda verla de inmediato, sincronizando además la versión (`APK_VERSION_CODE` y `APK_VERSION_NAME`) en el backend cuando aplique.
