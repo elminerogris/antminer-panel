@@ -800,55 +800,64 @@
         }
         .chart-stats-bar {
             display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 8px 10px;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            gap: 10px;
+            padding: 7px 14px 7px 10px;
+            -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+            mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
         }
+        .chart-stats-bar::-webkit-scrollbar { display: none; }
         .stats-row-mob {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            width: 100%;
-            gap: 4px 10px;
+            display: contents;
         }
         .chart-stats-bar .stat-item {
             width: auto;
-            max-width: 100%;
+            max-width: none;
             min-width: 0;
-            flex: 0 1 auto;
+            flex: 0 0 auto;
             flex-wrap: nowrap;
             white-space: nowrap;
-            font-size: clamp(9.5px, 2.55vw, 11.5px);
+            font-size: 11px;
             gap: 3px;
         }
         .chart-stats-bar .stat-item[data-stat-key="clima_hoy"] {
-            overflow: hidden;
+            overflow: visible;
         }
         .chart-stats-bar .stat-lbl-trunc {
             min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            overflow: visible;
+            text-overflow: clip;
             white-space: nowrap;
         }
         .stat-info-icon {
             display: none !important;
         }
         .chart-CustomLegends {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
             gap: 6px;
             width: 100%;
+            padding-bottom: 2px;
         }
+        .chart-CustomLegends::-webkit-scrollbar { display: none; }
         .legend-pill {
-            width: 100%;
+            width: auto;
+            flex: 0 0 auto;
             min-width: 0;
             box-sizing: border-box;
-            padding: 5px 8px 5px 5px;
+            padding: 4px 9px 4px 5px;
             border-radius: 9px;
-            font-size: clamp(10.5px, 2.75vw, 12px);
-            gap: 6px;
+            font-size: 11px;
+            gap: 5px;
             justify-content: flex-start;
+            white-space: nowrap;
         }
         .legend-icon-badge {
             width: 19px;
@@ -976,12 +985,12 @@
             font-size: 9px;
         }
         .chart-CustomLegends {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            display: flex;
             gap: 5px;
         }
         .legend-pill {
-            padding: 4px 6px 4px 4px;
-            font-size: 10px;
+            padding: 4px 8px 4px 4px;
+            font-size: 10.5px;
             gap: 4px;
         }
     }
@@ -1048,7 +1057,7 @@
         <div class="chart-hdr-bar">
             <div class="chart-hdr-row-mob">
                 <span id="tituloTelemetriaGraf" class="chart-title-main" style="display:inline-flex; align-items:center; gap:6px;"><span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue-light)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><polyline points="7 14 11 10 15 13 20 7"/></svg></span><span>Telemetría e Historial</span></span>
-                <span id="hydroModeBadge" class="hydro-mode-badge" style="display:inline-flex; align-items:center; gap:4px;"><span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z" fill="rgba(56,189,248,0.28)"/></svg></span><span>Modo Hydro</span></span>
+                <span id="hydroModeBadge" class="hydro-mode-badge" style="display:none; align-items:center; gap:4px;"><span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z" fill="rgba(56,189,248,0.28)"/></svg></span><span>Modo Hydro</span></span>
                 <span id="btnGuiaGrafico" class="btn-help-guide">? Cómo leer</span>
                 <span id="btnToggleTimezone" class="btn-tz-toggle" onclick="alternarZonaHorariaGrafico()" style="display:inline-flex; align-items:center; gap:5px;"><span class="chart-hdr-ico" style="display:inline-flex; align-items:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span><span>Hora Granja</span></span>
             </div>
@@ -2438,17 +2447,22 @@
 
                     const fechaIniStr = formatearFechaTooltip(new Date(primerTsGrabadoGlobal * 1000));
                     const duracionTxt = diasRealesGrabados >= 1 ? `${diasRealesGrabados}d` : `${horasRealesGrabadas}h`;
+                    const yCorteColision = y1Axis ? y1Axis.getPixelForValue(obtenerCorteTempActual().temp) : -999;
+                    let yRegBase = ca.top + 18;
+                    if (yCorteColision >= ca.top && Math.abs(yCorteColision - (ca.top + 24)) < 26 && xInicioDatos > ca.right - 260) {
+                        yRegBase = Math.max(ca.top + 18, yCorteColision + 18);
+                    }
                     ctx.font = 'bold 10px sans-serif';
                     ctx.fillStyle = esClaro ? 'rgba(2, 132, 199, 0.95)' : 'rgba(56, 189, 248, 0.85)';
                     if (xInicioDatos - ca.left > 145) {
                         ctx.textAlign = 'right';
-                        ctx.fillText(`◀ ${_trGraf('Sin registro previo')}`, xInicioDatos - 8, ca.top + 18);
+                        ctx.fillText(`◀ ${_trGraf('Sin registro previo')}`, xInicioDatos - 8, yRegBase);
                         ctx.font = '9.5px monospace';
                         ctx.fillStyle = esClaro ? 'rgba(71, 85, 105, 0.88)' : 'rgba(165, 167, 181, 0.78)';
-                        ctx.fillText(`${_trGraf('Inicio')}: ${fechaIniStr} (${duracionTxt})`, xInicioDatos - 8, ca.top + 32);
+                        ctx.fillText(`${_trGraf('Inicio')}: ${fechaIniStr} (${duracionTxt})`, xInicioDatos - 8, yRegBase + 14);
                     } else {
                         ctx.textAlign = 'left';
-                        ctx.fillText(`▶ ${_trGraf('Inicio')}: ${fechaIniStr} (${duracionTxt})`, xInicioDatos + 6, ca.top + 18);
+                        ctx.fillText(`▶ ${_trGraf('Inicio')}: ${fechaIniStr} (${duracionTxt})`, xInicioDatos + 6, yRegBase);
                     }
                 }
             }

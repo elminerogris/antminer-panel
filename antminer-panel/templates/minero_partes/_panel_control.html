@@ -1,11 +1,11 @@
 <style>
-    /* Tarjeta Principal del Centro de Control y Logs */
+    /* Tarjeta Principal de la Consola de Diagnóstico */
     .ctrl-card-pro {
         background: var(--bg-card);
         border: 1px solid var(--border-color);
         border-radius: 8px;
         margin-bottom: 20px;
-        padding: 16px;
+        overflow: hidden;
         position: relative;
     }
     .ctrl-grid-sections {
@@ -117,9 +117,9 @@
 
     /* Consola / Terminal Unificada de Diagnóstico (Logs) */
     .terminal-section-pro {
-        margin-top: 16px;
-        padding-top: 14px;
-        border-top: 1px solid var(--border-subtle);
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
     }
     .terminal-toolbar {
         display: flex;
@@ -127,15 +127,38 @@
         justify-content: space-between;
         gap: 10px;
         flex-wrap: wrap;
+        padding: 12px 16px;
+        background: var(--bg-well-soft);
+        border-bottom: 1px solid var(--border-subtle);
     }
     .terminal-tabs {
-        display: inline-flex;
+        display: grid;
+        grid-template-columns: repeat(4, auto);
         gap: 5px;
-        flex-wrap: wrap;
         background: var(--bg-well-deep);
         padding: 4px;
         border-radius: 8px;
         border: 1px solid var(--border-subtle);
+    }
+    @media (max-width: 768px) {
+        .terminal-toolbar {
+            padding: 10px 12px;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .terminal-tabs {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .btn-log-tab {
+            text-align: center;
+            padding: 6px 8px;
+            font-size: 0.78em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
     }
     .btn-log-tab {
         background: transparent;
@@ -305,7 +328,7 @@
             </div>
         </div>
 
-        <div id="terminalUnificadaBox" class="terminal-window-pro">Seleccione una pestaña de log arriba...</div>
+        <div id="terminalUnificadaBox" class="terminal-window-pro" style="margin: 12px 16px;">Seleccione una pestaña de log arriba...</div>
     </div>
 </div>
 

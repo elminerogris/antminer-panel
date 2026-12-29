@@ -636,21 +636,34 @@
     /* Ajustes específicos para Celular */
     @media (max-width: 768px) {
         .btn-guia-pools,
-        #poolsBeginnerGuide,
-        .pools-stats-list {
+        #poolsBeginnerGuide {
             display: none !important;
+        }
+        .pools-stats-list {
+            display: flex !important;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px 8px;
+            width: 100%;
+            padding-bottom: 4px;
+            margin-bottom: 2px;
+        }
+        .pools-stats-list .pool-stat-item,
+        .pools-stats-list .sync-toggle-pill {
+            flex: 0 1 auto;
+            white-space: nowrap;
+            font-size: 0.72em;
         }
         .pools-subbar {
             padding: 8px 10px;
-        }
-        .mobile-scroll-hint {
-            display: flex;
-            align-items: center;
-            justify-content: center;
             gap: 6px;
         }
+        .mobile-scroll-hint {
+            display: none !important;
+        }
         .pools-table-outer::after {
-            display: block;
+            display: none !important;
         }
         .pools-presets-outer::after {
             display: none !important;
@@ -693,12 +706,96 @@
             color: #047857;
             border-color: #059669;
         }
-        .pools-table-pro {
-            min-width: 860px;
+        .pools-table-scroll {
+            overflow-x: visible;
         }
-        .pools-table-pro th:first-child,
+        .pools-table-pro {
+            display: block;
+            width: 100%;
+            min-width: 0 !important;
+        }
+        .pools-table-pro thead {
+            display: none;
+        }
+        .pools-table-pro tbody {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px;
+        }
+        .pools-table-pro tbody tr {
+            display: grid;
+            grid-template-columns: auto auto minmax(0, 1fr) auto;
+            gap: 7px 6px;
+            align-items: center;
+            background: var(--bg-well);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 9px 10px;
+        }
+        .pools-table-pro tbody tr:hover {
+            background: var(--bg-well);
+        }
+        .pools-table-pro td {
+            display: block;
+            padding: 0 !important;
+            border-bottom: none !important;
+            font-size: 0.80em;
+            min-width: 0;
+        }
+        .pools-table-pro th:first-child { display: none !important; }
         .pools-table-pro td:first-child {
-            display: none !important;
+            display: block !important;
+            grid-column: 1;
+            grid-row: 1;
+        }
+        .pools-table-pro td:nth-child(5) {
+            grid-column: 2;
+            grid-row: 1;
+        }
+        .pools-table-pro td:nth-child(6) {
+            grid-column: 3;
+            grid-row: 1;
+        }
+        .pools-table-pro td:nth-child(7) {
+            grid-column: 4;
+            grid-row: 1;
+            justify-self: end;
+        }
+        .pools-table-pro td:nth-child(2) {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+        .pools-table-pro td:nth-child(3) {
+            grid-column: 1 / 4;
+            grid-row: 3;
+        }
+        .pools-table-pro td:nth-child(4) {
+            grid-column: 4 / 5;
+            grid-row: 3;
+            min-width: 68px;
+        }
+        .pool-rank-wrap {
+            flex-direction: row;
+            gap: 4px;
+            min-width: 0;
+            padding: 2px 4px;
+        }
+        .pool-rank-badge {
+            width: 20px;
+            height: 20px;
+            font-size: 0.85em;
+        }
+        .pool-rank-sub {
+            margin-top: 0;
+            font-size: 0.72em;
+        }
+        .shares-cell-wrap {
+            min-width: 0 !important;
+            font-size: 0.88em;
+        }
+        .rej-val-group {
+            font-size: 0.86em;
         }
         .pools-header-pro {
             padding: 10px 12px;
@@ -725,13 +822,13 @@
         }
         .btn-guardar-pools .txt-save-full { display: none !important; }
         .btn-guardar-pools .txt-save-short { display: inline !important; }
-        .pools-table-pro th,
-        .pools-table-pro td {
-            padding: 7px 6px;
-        }
         .input-pool-pro {
             font-size: 11.5px;
-            padding: 6px 28px 6px 7px;
+            padding: 6px 26px 6px 8px;
+        }
+        .input-pool-pro.pass-field {
+            padding: 6px 8px;
+            text-align: center;
         }
         .worker-sugg-popover {
             max-width: calc(100vw - 20px);
