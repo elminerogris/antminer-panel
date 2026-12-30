@@ -966,7 +966,7 @@
                             </svg>
                         </span>
                         <span class="cp-quick-lbl">Contraseña:</span>
-                        <input type="text" id="cp_quick_pass" class="cp-input cp-quick-pass-inp" value="x" oninput="sincronizarPasswordsGlobal(this.value)">
+                        <input type="text" id="cp_quick_pass" class="cp-input cp-quick-pass-inp" value="123" oninput="sincronizarPasswordsGlobal(this.value)">
                     </div>
                     <button type="button" id="cpBtnToggleAutoNum" class="cp-toggle-autonum on" onclick="toggleAutoNumerar()" title="Prender / Apagar autonumeración">
                         <span class="cp-autonum-led"></span>
@@ -1030,11 +1030,11 @@
             s1: "stratum+tcp://btc.viabtc.io:3333",
             s2: "stratum+tcp://btc.viabtc.io:443",
             s3: "stratum+tcp://btc.viabtc.io:25",
-            pass: "x"
+            pass: "123"
         },
         braiins: {
             s1: "stratum+tcp://stratum.braiins.com:3333",
-            s2: "stratum+tcp://us-east.stratum.braiins.com:3333",
+            s2: "stratum+tcp://stratum.braiins.com:443",
             s3: "stratum+ssl://stratum.braiins.com:3443",
             pass: "x"
         },
@@ -1057,6 +1057,12 @@
             pass: "123"
         }
     };
+
+    function _cpDefaultPassParaUrls(u1, u2) {
+        const all = ((u1 || '') + ' ' + (u2 || '')).toLowerCase();
+        const k = Object.keys(_CP_PRESETS).find(p => all.includes(p));
+        return (k && _CP_PRESETS[k].pass) ? _CP_PRESETS[k].pass : '123';
+    }
 
     // Ordenamiento numérico natural por octetos de IP
     function _compararIpsNatural(ipA, ipB) {
@@ -1370,7 +1376,7 @@
         if (!container) return;
         container.innerHTML = '';
 
-        const defPass = document.getElementById('cp_quick_pass')?.value || 'x';
+        const defPass = document.getElementById('cp_quick_pass')?.value || _cpDefaultPassParaUrls(document.getElementById('cp_stratum1')?.value, document.getElementById('cp_stratum2')?.value);
         const baseWorker = document.getElementById('cp_quick_worker')?.value.trim() || 'ElMineroGris.001';
 
         _cpContext.asics.forEach((asic, idx) => {
@@ -1563,8 +1569,9 @@
         const row = document.getElementById(`cpRow_${CSS.escape(_cpOpenDrawerIp)}`);
         if (!drawer || !row) return;
 
+        const defPassFallback = _cpDefaultPassParaUrls(s1, s2);
         const w = row.querySelector('.cp-row-worker')?.value.trim() || '-';
-        const p = row.querySelector('.cp-row-pass')?.value.trim() || '123';
+        const p = row.querySelector('.cp-row-pass')?.value.trim() || defPassFallback;
 
         drawer.querySelector('.dw-s1').textContent = s1;
         drawer.querySelector('.dw-w1').textContent = w;
@@ -1605,14 +1612,15 @@
                 offlineOmitidos++;
                 return;
             }
+            const defPassFallback = _cpDefaultPassParaUrls(s1, s2);
             const worker = (inpW?.value || '').trim();
-            const pass = (inpP?.value || '123').trim();
+            const pass = (inpP?.value || defPassFallback).trim() || defPassFallback;
 
             if (ip && worker) {
                 const w2 = s2 ? worker : '';
-                const p2 = s2 ? pass : '123';
+                const p2 = s2 ? pass : defPassFallback;
                 const w3 = s3 ? worker : '';
-                const p3 = s3 ? pass : '123';
+                const p3 = s3 ? pass : defPassFallback;
 
                 ordenesCustom.push({
                     ip: ip,
