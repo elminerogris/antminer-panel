@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 230
-APK_VERSION_NAME = "1.220"
+APK_VERSION_CODE = 231
+APK_VERSION_NAME = "1.221"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -1609,12 +1609,12 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
         asunto = f"⚡ Alcanzaste el límite de {limite_asics} ASICs — Protege toda tu flota en El Minero Gris"
         intro = (
             f"Tu cuenta alcanzó el máximo actual de <b>{int(limite_asics)} equipo(s) ASIC</b> y tus equipos adicionales quedaron sin monitoreo ni Watchdog 24/7. "
-            "Amplía tu capacidad en minutos desde <b>$3.99 USDT/mes</b> (o <b>$5.73/mes</b> en Plan Pro 6 meses con Corte Térmico Hydro, Racks y Hosting) "
+            "Amplía tu capacidad en minutos desde <b>$4.99 USDT/mes</b> (o <b>$6.55/mes</b> en Plan Pro 6 meses para 20 ASICs: Corte Térmico Hydro, Racks y Hosting desde $0.40/ASIC frente a $0.60–$2.00/ASIC del mercado) "
             "recargando directo con <b>USDT (BEP20, Solana o TRC20)</b> en nuestro portal web."
         )
         tg_txt = (
             f"⚡ <b>Límite de capacidad alcanzado ({int(limite_asics)} ASICs)</b>\n"
-            f"Hola <b>{u_html}</b>, para proteger el resto de tu flota con Watchdog 24/7 y Corte Térmico, recarga USDT directo en la web (desde $3.99/mes · BEP20 ~$0.15 fee):\n"
+            f"Hola <b>{u_html}</b>, para proteger el resto de tu flota con Watchdog 24/7 y Corte Térmico, recarga USDT directo en la web (desde $4.99/mes · BEP20 ~$0.15 fee):\n"
             f"👉 <a href=\"{url_planes}\">{url_planes}</a>\n"
             f"<i>Los días pagados se acumulan y todo se refleja al instante en tu app móvil.</i>"
         )
@@ -1622,7 +1622,7 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
         asunto = "⚡ Bienvenido a El Minero Gris — Gestiona y protege tu flota ASIC"
         intro = (
             f"Tu cuenta ya incluye monitoreo para hasta <b>{int(limite_asics)} equipo(s) ASIC gratis para siempre</b>. "
-            "Cuando necesites conectar más máquinas, Watchdog 24/7 o Corte Térmico automático, puedes ampliar desde <b>$3.99 USDT/mes</b> en nuestro portal web "
+            "Cuando necesites conectar más máquinas, Watchdog 24/7 o Corte Térmico automático, puedes ampliar desde <b>$4.99 USDT/mes</b> en nuestro portal web "
             "(BEP20, Solana o TRC20) y tus días activos se acumulan automáticamente en tu app móvil."
         )
         tg_txt = ""
@@ -1653,7 +1653,7 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
     """
     texto_plano = (
         f"El Minero Gris\n\nHola {u_disp},\n\n"
-        f"Amplía la capacidad de tu flota desde $3.99 USDT/mes (Watchdog 24/7, Corte Térmico y Racks) directamente desde nuestra web oficial:\n"
+        f"Amplía la capacidad de tu flota desde $4.99 USDT/mes (Watchdog 24/7, Corte Térmico y Racks; desde $0.40/ASIC frente a $0.60-$2.00/ASIC del mercado) directamente desde nuestra web oficial:\n"
         f"{url_planes}\n\nTodo cambio se sincroniza automáticamente en la app."
     )
 

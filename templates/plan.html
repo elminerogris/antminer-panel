@@ -804,7 +804,7 @@
                 <small>Saldo USDT Disponible</small>
                 <strong translate="no">${{ "%.2f"|format(saldo|default(0.0, true)|float) }} USDT</strong>
             </div>
-            <button type="button" class="btn-quick-recharge" onclick="abrirRecargaUsdt(6.99)">
+            <button type="button" class="btn-quick-recharge" onclick="abrirRecargaUsdt(7.99)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 <span>Recargar</span>
             </button>
@@ -854,7 +854,7 @@
         </div>
         <div class="roi-pill-card">
             <span style="color:#10b981; font-weight:800;">📉</span>
-            <span><b>Hasta 75% más económico:</b> Otros paneles cobran $1.50–$2.00 por cada ASIC/mes. En Pro pagas <b>$0.35/ASIC</b> (<b>$0.26</b> anual).</span>
+            <span><b>Más económico que el mercado:</b> Otros cobran $0.60–$2.00 por ASIC/mes ($12–$40 por 20 equipos). En Pro pagas <b>$0.40/ASIC</b> (<b>$0.30</b> anual).</span>
         </div>
         <div class="roi-pill-card">
             <span style="color:#60a5fa; font-weight:800;">🔄</span>
@@ -898,51 +898,51 @@
             </div>
         </div>
 
-        <!-- 2. INICIO ($3.99/mes base · 10 ASIC) -->
+        <!-- 2. INICIO ($4.99/mes base · 10 ASIC) -->
         <div class="plan-card {{ 'current' if current_plan == 'Inicio' else '' }}" id="cardPlanInicio" onclick="focoSticky('inicio')">
             <div>
                 <div class="plan-name">Inicio</div>
                 <div class="plan-sub-tagline">3 gratis + 7 extra · Protege tu rack</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val" id="priceValInicio" translate="no">$3.27 <small>/mes</small></div>
-                    <span class="plan-price-strike" id="priceStrikeInicio" translate="no">$3.99</span>
+                    <div class="plan-price-val" id="priceValInicio" translate="no">$4.09 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikeInicio" translate="no">$4.99</span>
                 </div>
-                <div class="plan-savings-note" id="priceSaveInicio">Ahorras $4.31 · Total $19.63 USDT (6m)</div>
+                <div class="plan-savings-note" id="priceSaveInicio">Ahorras $5.39 · Total $24.55 USDT (6m)</div>
                 <ul class="plan-features">
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>2 granjas · <strong>Hasta 10 mineros ASIC</strong></span></li>
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Watchdog 24/7</strong> de reinicio auto</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Gratis · $0.40/ASIC base</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Gratis · $0.50/ASIC base</span></li>
                     <li class="locked"><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span><span>Sin Corte Térmico, Racks ni Hosting</span></li>
                 </ul>
             </div>
             <div>
-                <button type="button" id="btnPlanInicio" class="btn-plan btn-plan-action" onclick="event.stopPropagation(); activarPlanConfirmado('inicio', 10, 3.99)">
-                    {{ '✓ Renovar Inicio' if current_plan == 'Inicio' else 'Activar Inicio ($19.63)' }}
+                <button type="button" id="btnPlanInicio" class="btn-plan btn-plan-action" onclick="event.stopPropagation(); activarPlanConfirmado('inicio', 10, 4.99)">
+                    {{ '✓ Renovar Inicio' if current_plan == 'Inicio' else 'Activar Inicio ($24.55)' }}
                 </button>
             </div>
         </div>
 
-        <!-- 3. PRO ($6.99/mes base · 20 ASIC · TINDER GOLD HERO) -->
+        <!-- 3. PRO ($7.99/mes base · 20 ASIC · TINDER GOLD HERO) -->
         <div class="plan-card tinder-gold {{ 'current' if current_plan == 'Pro' else '' }}" id="cardPlanPro" onclick="focoSticky('pro')">
             <span class="plan-card-tag">★ MÁS POPULAR · DOBLE CAPACIDAD +3 USD</span>
             <div>
                 <div class="plan-name pro-gold-txt">Pro</div>
                 <div class="plan-sub-tagline">3 gratis + 17 extra · Granjas y hosting</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val pro-gold-txt" id="priceValPro" translate="no">$5.73 <small>/mes</small></div>
-                    <span class="plan-price-strike" id="priceStrikePro" translate="no">$6.99</span>
+                    <div class="plan-price-val pro-gold-txt" id="priceValPro" translate="no">$6.55 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikePro" translate="no">$7.99</span>
                 </div>
-                <div class="plan-savings-note" id="priceSavePro">Ahorras $7.55 · Total $34.39 USDT (6m)</div>
+                <div class="plan-savings-note" id="priceSavePro">Ahorras $8.63 · Total $39.31 USDT (6m)</div>
                 <ul class="plan-features">
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>5 granjas</strong> · <strong>Hasta 20 mineros ASIC</strong> (2x)</span></li>
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Watchdog + Corte Térmico Hydro</strong></span></li>
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Mapa de Racks</strong> y Links Clientes</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Historial <strong>30 días</strong> · Solo <strong>$0.35/ASIC</strong> base</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Historial <strong>30 días</strong> · Solo <strong>$0.40/ASIC</strong> base</span></li>
                 </ul>
             </div>
             <div>
-                <button type="button" id="btnPlanPro" class="btn-plan btn-plan-gold" onclick="event.stopPropagation(); activarPlanConfirmado('pro', 20, 6.99)">
-                    {{ '✓ Renovar Pro' if current_plan == 'Pro' else 'Activar Pro ($34.39)' }}
+                <button type="button" id="btnPlanPro" class="btn-plan btn-plan-gold" onclick="event.stopPropagation(); activarPlanConfirmado('pro', 20, 7.99)">
+                    {{ '✓ Renovar Pro' if current_plan == 'Pro' else 'Activar Pro ($39.31)' }}
                 </button>
             </div>
         </div>
@@ -954,10 +954,10 @@
                 <div class="plan-name">Personalizado</div>
                 <div class="plan-sub-tagline">Escala industrial de 30 a 1,000 ASICs</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val" id="priceValCustom" translate="no">$8.60 <small>/mes</small></div>
-                    <span class="plan-price-strike" id="priceStrikeCustom" translate="no">$10.49</span>
+                    <div class="plan-price-val" id="priceValCustom" translate="no">$9.83 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikeCustom" translate="no">$11.99</span>
                 </div>
-                <div class="plan-savings-note" id="priceSaveCustom">Ahorras $11.33 · Total $51.61 USDT (6m)</div>
+                <div class="plan-savings-note" id="priceSaveCustom">Ahorras $12.95 · Total $58.99 USDT (6m)</div>
 
                 <!-- Stepper editable de 10 en 10 -->
                 <div class="stepper-wrap" onclick="event.stopPropagation()">
@@ -967,7 +967,7 @@
                         <div class="stepper-count"><span id="customAsicNum">30</span> ASICs</div>
                         <button type="button" class="stepper-btn" onclick="modificarAsicsCustom(10)">+</button>
                     </div>
-                    <div class="stepper-hint">Pro ($6.99) + $3.50 por cada 10 extra</div>
+                    <div class="stepper-hint">Pro ($7.99) + $4.00 por cada 10 extra</div>
                 </div>
 
                 <ul class="plan-features">
@@ -977,7 +977,7 @@
             </div>
             <div>
                 <button type="button" id="btnPlanCustom" class="btn-plan btn-plan-primary" onclick="event.stopPropagation(); activarPlanCustom()">
-                    Activar A Medida ($51.61)
+                    Activar A Medida ($58.99)
                 </button>
             </div>
         </div>
@@ -1035,17 +1035,17 @@
         </div>
 
         <div class="preset-chips" id="presetChipsWrap">
-            <button type="button" class="preset-chip" id="chipExactInicio" onclick="seleccionarPresetMontoCiclo('inicio')">Inicio ($19.63)</button>
-            <button type="button" class="preset-chip active" id="chipExactPro" onclick="seleccionarPresetMontoCiclo('pro')">★ Pro ($34.39)</button>
-            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(6.99)">Pro 1m ($6.99)</button>
-            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(62.91)">Pro 12m ($62.91)</button>
+            <button type="button" class="preset-chip" id="chipExactInicio" onclick="seleccionarPresetMontoCiclo('inicio')">Inicio ($24.55)</button>
+            <button type="button" class="preset-chip active" id="chipExactPro" onclick="seleccionarPresetMontoCiclo('pro')">★ Pro ($39.31)</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(7.99)">Pro 1m ($7.99)</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(71.91)">Pro 12m ($71.91)</button>
             <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(50)">$50 USDT</button>
         </div>
 
         <div class="pay-input-row">
             <div>
                 <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Monto exacto a recargar (USDT)</label>
-                <input type="number" id="usdtMonto" class="pay-input" value="34.39" min="3" max="5000" step="0.01">
+                <input type="number" id="usdtMonto" class="pay-input" value="39.31" min="3" max="5000" step="0.01">
             </div>
             <div>
                 <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Red de Depósito (Comisión mínima)</label>
@@ -1059,7 +1059,7 @@
 
         <button type="button" id="btnGenerarUsdt" class="btn-plan btn-plan-primary" onclick="generarPagoUsdt()" style="padding:13px; font-size:0.95em;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/><line x1="2" y1="8.5" x2="22" y2="8.5"/></svg>
-            <span id="btnGenerarUsdtTxt">Generar Dirección de Pago ($34.39 USDT)</span>
+            <span id="btnGenerarUsdtTxt">Generar Dirección de Pago ($39.31 USDT)</span>
         </button>
         <div id="usdtErr" style="color:var(--accent-red, #f87171); font-size:0.84em; margin-top:8px; display:none;"></div>
 
@@ -1136,16 +1136,16 @@
 <div class="mobile-sticky-plan" id="mobileStickyPlan">
     <div class="msp-meta">
         <small id="mspTag">★ Pro · 20 ASICs · 6 meses (-18%)</small>
-        <strong id="mspPrice">$34.39 USDT total ($5.73/mes)</strong>
+        <strong id="mspPrice">$39.31 USDT total ($6.55/mes)</strong>
     </div>
     <button type="button" class="msp-cta" id="mspBtn" onclick="activarPlanSticky()">Activar Pro</button>
 </div>
 
 <script>
     const DESCUENTOS_CICLO = { 1: 1.00, 3: 0.90, 6: 0.82, 12: 0.75 };
-    const PRECIO_INICIO_BASE = 3.99;
-    const PRECIO_PRO_BASE = 6.99;
-    const PASO_10_EXTRA = 3.50;
+    const PRECIO_INICIO_BASE = 4.99;
+    const PRECIO_PRO_BASE = 7.99;
+    const PASO_10_EXTRA = 4.00;
     let saldoActual = {{ saldo|default(0.0, true)|float }};
     let asicsCustom = {{ [[((m_usados + 9) // 10) * 10, 30]|max, 1000]|min }};
     let cicloMeses = 6;
@@ -1272,7 +1272,7 @@
     }
 
     function seleccionarPresetMonto(v) {
-        const monto = Math.max(3, Math.round(Number(v || 6.99) * 100) / 100);
+        const monto = Math.max(3, Math.round(Number(v || 7.99) * 100) / 100);
         document.getElementById('usdtMonto').value = monto.toFixed(2);
         document.querySelectorAll('.preset-chip').forEach(c => {
             c.classList.remove('active');
@@ -1284,7 +1284,7 @@
     }
 
     function abrirRecargaUsdt(montoSugerido) {
-        const m = Math.max(3, Math.round((montoSugerido || 6.99) * 100) / 100);
+        const m = Math.max(3, Math.round((montoSugerido || 7.99) * 100) / 100);
         seleccionarPresetMonto(m);
         const el = document.getElementById('payCheckoutSection');
         if (el) el.scrollIntoView({ behavior: 'smooth' });
