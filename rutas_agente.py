@@ -19,7 +19,7 @@ from utils import (
     obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key,
     eliminar_cuenta_completa, generar_totp_secret, generar_qr_base64, verificar_totp,
     notificar_alerta_seguridad, desglosar_dispositivo_info, parsear_fecha_pro_hasta,
-    obtener_ubicacion_ip, asic_esta_online
+    obtener_ubicacion_ip, asic_esta_online, notificar_capacidad_web_async
 )
 
 agente_bp = Blueprint('agente_bp', __name__)
@@ -3481,6 +3481,15 @@ def api_escaner_agregar():
                 "agregados": 0,
             }), 503
         if bloqueados > 0:
+            if str(owner_canon).strip().lower() != 'admin':
+                notificar_capacidad_web_async(
+                    u_cfg.get('email') or '',
+                    owner_canon,
+                    motivo='limite',
+                    limite_asics=limite_efectivo,
+                    tg_token=u_cfg.get('tg_token') or '',
+                    tg_chat_id=u_cfg.get('tg_chat_id') or '',
+                )
             msg_lim = (
                 f"Límite máximo de Administrador alcanzado ({limite_efectivo} ASICs)."
                 if str(owner_canon).strip().lower() == 'admin'
@@ -5220,6 +5229,7 @@ def api_app_register():
         INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, api_key, email_verificado, email_token, email_token_exp)
         VALUES (%s, %s, %s, %s, 'Gratis', 0.0, %s, 1, '', '')
     """, (u, em, hoy_str, pwd_hash, api_k))
+    notificar_capacidad_web_async(em, u, motivo='registro', limite_asics=LIMITE_MINEROS_GRATIS)
     return jsonify({
         "ok": True,
         "username": u,

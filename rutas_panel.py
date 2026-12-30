@@ -20,7 +20,7 @@ from utils import (
     obtener_ubicacion_ip, desglosar_dispositivo_info, resolver_modelo_comercial,
     generar_qr_base64, normalizar_mac, normalizar_sn,
     deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria, eliminar_cuenta_completa,
-    asic_esta_online
+    asic_esta_online, notificar_capacidad_web_async, LIMITE_MINEROS_GRATIS
 )
 
 panel_bp = Blueprint('panel_bp', __name__)
@@ -3271,6 +3271,7 @@ def register():
                 INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, api_key, email_verificado, email_token, email_token_exp)
                 VALUES (%s, %s, %s, %s, 'Gratis', 0.0, %s, 1, '', '')
             """, (u, em, hoy_str, pwd_hash, api_k))
+            notificar_capacidad_web_async(em, u, motivo='registro', limite_asics=LIMITE_MINEROS_GRATIS)
 
             session.clear()
             session.permanent = True

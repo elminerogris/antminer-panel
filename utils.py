@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 227
-APK_VERSION_NAME = "1.217"
+APK_VERSION_CODE = 228
+APK_VERSION_NAME = "1.218"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -1485,14 +1485,13 @@ def enmascarar_email(email_str):
         u_mask = usuario[0] + "*" * (len(usuario) - 2) + usuario[-1]
     return f"{u_mask}@{dominio}"
 
-def enviar_email_codigo(email_dest, codigo, username=""):
-    """
-    Envía un código OTP de 6 dígitos por correo usando SMTP configurado
-    (Gmail, Brevo, SendGrid, Amazon SES o SMTP personalizado).
-    Si no hay credenciales SMTP configuradas en variables de entorno, registra el código
-    en los logs para permitir pruebas en desarrollo sin bloquear al usuario.
-    """
-    if not email_dest or not codigo:
+_aviso_capacidad_lock = threading.Lock()
+_aviso_capacidad_cache = {}
+
+
+def _enviar_smtp_email(email_dest, asunto, html_content, texto_plano, log_dev_msg=""):
+    """Envía un correo HTML + texto plano usando las credenciales SMTP configuradas."""
+    if not email_dest:
         return False
 
     smtp_host = os.environ.get("SMTP_HOST", "").strip()
@@ -1501,7 +1500,43 @@ def enviar_email_codigo(email_dest, codigo, username=""):
     smtp_pass = os.environ.get("SMTP_PASS", "").strip()
     smtp_from = os.environ.get("SMTP_FROM", "").strip() or f"El Minero Gris <{smtp_user or 'no-reply@elminerogris.com'}>"
 
+    if not smtp_host or not smtp_user or not smtp_pass:
+        if log_dev_msg:
+            print(log_dev_msg)
+        return True
+
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = asunto
+        msg["From"] = smtp_from
+        msg["To"] = email_dest
+        msg.attach(MIMEText(texto_plano, "plain", "utf-8"))
+        msg.attach(MIMEText(html_content, "html", "utf-8"))
+
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=8) as server:
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_from, [email_dest], msg.as_string())
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=8) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_from, [email_dest], msg.as_string())
+        return True
+    except Exception as e:
+        print(f"❌ Error enviando email a {email_dest}: {e}")
+        return False
+
+
+def enviar_email_codigo(email_dest, codigo, username=""):
+    """
+    Envía un código OTP de 6 dígitos por correo usando SMTP configurado.
+    """
+    if not email_dest or not codigo:
+        return False
+
     asunto = f"🔐 Código de Verificación: {codigo} — El Minero Gris"
+    u_safe = html.escape(str(username or "Minero"))
 
     html_content = f"""
     <!DOCTYPE html>
@@ -1514,7 +1549,7 @@ def enviar_email_codigo(email_dest, codigo, username=""):
           <p style="margin:6px 0 0 0; font-size:13px; color:#94a3b8;">Monitoreo Profesional de Minería ASIC</p>
         </div>
         <div style="padding:30px 25px;">
-          <p style="margin-top:0; font-size:15px; color:#f1f5f9;">¡Hola, <b>{username or 'Minero'}</b>!</p>
+          <p style="margin-top:0; font-size:15px; color:#f1f5f9;">¡Hola, <b>{u_safe}</b>!</p>
           <p style="font-size:14px; line-height:1.6; color:#cbd5e1;">Gracias por registrarte en <b>El Minero Gris</b>. Para activar tu cuenta y proteger el acceso a tus mineros, ingresa el siguiente código de verificación:</p>
           <div style="text-align:center; margin:30px 0;">
             <div style="display:inline-block; background:#0f172a; border:2px solid #38bdf8; border-radius:10px; padding:15px 35px; font-size:32px; font-weight:bold; letter-spacing:8px; color:#38bdf8; font-family:monospace; box-shadow:0 0 20px rgba(56,189,248,0.25);">
@@ -1540,31 +1575,99 @@ def enviar_email_codigo(email_dest, codigo, username=""):
         f"Si no solicitaste este código, ignora este mensaje."
     )
 
-    if not smtp_host or not smtp_user or not smtp_pass:
-        print(f"⚠️ [DEV MODE - SMTP NO CONFIGURADO] Código para '{username}' ({email_dest}): {codigo}")
-        return True
+    return _enviar_smtp_email(
+        email_dest,
+        asunto,
+        html_content,
+        texto_plano,
+        log_dev_msg=f"⚠️ [DEV MODE - SMTP NO CONFIGURADO] Código para '{username}' ({email_dest}): {codigo}",
+    )
 
-    try:
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = asunto
-        msg["From"] = smtp_from
-        msg["To"] = email_dest
-        msg.attach(MIMEText(texto_plano, "plain", "utf-8"))
-        msg.attach(MIMEText(html_content, "html", "utf-8"))
 
-        if smtp_port == 465:
-            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=8) as server:
-                server.login(smtp_user, smtp_pass)
-                server.sendmail(smtp_from, [email_dest], msg.as_string())
-        else:
-            with smtplib.SMTP(smtp_host, smtp_port, timeout=8) as server:
-                server.starttls()
-                server.login(smtp_user, smtp_pass)
-                server.sendmail(smtp_from, [email_dest], msg.as_string())
-        return True
-    except Exception as e:
-        print(f"❌ Error enviando email a {email_dest}: {e}")
-        return False
+def notificar_capacidad_web_async(email_dest, username="", motivo="registro", limite_asics=3, tg_token="", tg_chat_id=""):
+    """
+    Envía fuera de la app (correo y/o Telegram) la guía para gestionar saldo USDT y ampliar capacidad en la web.
+    Aplica enfriamiento en memoria para no repetir envíos dentro de 24 horas.
+    """
+    un_key = f"{str(username or email_dest or '').strip().lower()}:{motivo}"
+    ahora_ts = time.time()
+    with _aviso_cap_lock:
+        prev_ts = _aviso_capacidad_cache.get(un_key, 0.0)
+        if ahora_ts - prev_ts < 86400.0:
+            return False
+        _aviso_capacidad_cache[un_key] = ahora_ts
+        if len(_aviso_capacidad_cache) > 5000:
+            corte = ahora_ts - 86400.0
+            for k_old in [k for k, v in _aviso_capacidad_cache.items() if v < corte]:
+                _aviso_capacidad_cache.pop(k_old, None)
+
+    u_disp = str(username or "Minero").strip() or "Minero"
+    u_html = html.escape(u_disp)
+    url_planes = "https://elminerogris.com/planes"
+
+    if motivo == "limite":
+        asunto = f"⚡ Alcanzaste el límite de {limite_asics} ASICs — Amplía tu flota en El Minero Gris"
+        intro = (
+            f"Tu cuenta alcanzó el máximo actual de <b>{int(limite_asics)} equipo(s) ASIC</b>. "
+            "Para añadir más mineros, granjas o activar Watchdog y Corte Térmico 24/7, puedes cargar saldo con <b>USDT</b> "
+            "(TRC20, BEP20 o Solana) o canjear el cupón <b>PRO10</b> desde el portal web."
+        )
+        tg_txt = (
+            f"⚡ <b>Límite de capacidad alcanzado ({int(limite_asics)} ASICs)</b>\n"
+            f"Hola <b>{u_html}</b>, para agregar más equipos puedes recargar saldo USDT o activar tu plan directo en la web:\n"
+            f"👉 <a href=\"{url_planes}\">{url_planes}</a>\n"
+            f"<i>Los cambios se reflejan al instante en tu app móvil.</i>"
+        )
+    else:
+        asunto = "⚡ Bienvenido a El Minero Gris — Cómo gestionar tu flota y capacidad"
+        intro = (
+            f"Tu cuenta ya incluye monitoreo para hasta <b>{int(limite_asics)} equipo(s) ASIC gratis</b>. "
+            "Cuando necesites conectar más equipos, puedes cargar saldo con <b>USDT</b> (TRC20, BEP20 o Solana) "
+            "o canjear el cupón <b>PRO10</b> (10 equipos gratis de prueba) directamente en nuestro portal web."
+        )
+        tg_txt = ""
+
+    html_content = f"""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head><meta charset="UTF-8"></head>
+    <body style="margin:0; padding:20px; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color:#0b1320; color:#e2e8f0;">
+      <div style="max-width:540px; margin:0 auto; background:#111b2b; border-radius:12px; border:1px solid #1e293b; overflow:hidden;">
+        <div style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding:22px 25px; text-align:center; border-bottom:1px solid #334155;">
+          <h1 style="margin:0; font-size:21px; color:#38bdf8; letter-spacing:1px;">⚡ EL MINERO GRIS</h1>
+          <p style="margin:6px 0 0 0; font-size:12.5px; color:#94a3b8;">Gestión de Flota &amp; Telemetría ASIC</p>
+        </div>
+        <div style="padding:26px 25px;">
+          <p style="margin-top:0; font-size:15px; color:#f1f5f9;">Hola, <b>{u_html}</b>:</p>
+          <p style="font-size:14px; line-height:1.6; color:#cbd5e1;">{intro}</p>
+          <div style="text-align:center; margin:26px 0;">
+            <a href="{url_planes}" style="display:inline-block; background:#10b981; color:#042f2e; text-decoration:none; font-weight:700; font-size:14px; padding:12px 24px; border-radius:8px;">
+              Ir a Planes y Recarga USDT
+            </a>
+          </div>
+          <p style="font-size:12.5px; color:#94a3b8; line-height:1.5;">Enlace directo: <span style="color:#38bdf8;">{url_planes}</span><br>Todo lo que actives en la web se sincroniza automáticamente con tu app móvil.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+    texto_plano = (
+        f"El Minero Gris\n\nHola {u_disp},\n\n"
+        f"Puedes recargar saldo USDT (TRC20/BEP20/Solana), canjear el cupón PRO10 o ampliar tu capacidad desde nuestra web oficial:\n"
+        f"{url_planes}\n\nTodo cambio se sincroniza automáticamente en la app."
+    )
+
+    def _worker():
+        if email_dest and os.environ.get("SMTP_HOST", "").strip():
+            _enviar_smtp_email(email_dest, asunto, html_content, texto_plano)
+        if tg_txt and tg_token and tg_chat_id:
+            try:
+                enviar_telegram(tg_token, tg_chat_id, tg_txt)
+            except Exception:
+                pass
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return True
 
 
 def obtener_header_ci(headers, nombre):
