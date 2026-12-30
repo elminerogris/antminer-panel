@@ -16,7 +16,8 @@ from db import get_db
 from utils import (
     login_required, a_int_seguro, a_float_seguro,
     nombre_inteligente_minero, calcular_segundos_desconectado,
-    ordenar_ip_key, render_seguro
+    ordenar_ip_key, render_seguro,
+    es_super_admin, evaluar_plan_usuario, tiene_pro_avanzado
 )
 
 hosting_bp = Blueprint('hosting_bp', __name__)
@@ -62,50 +63,58 @@ def gestion_hosting_cuentas():
     msg_tipo = 'ok'
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_hc = cur.fetchone()
+    _, _, _d_hc = evaluar_plan_usuario(cur, u_hc)
+    es_pro_hc = es_super_admin() or (_d_hc != 0 and tiene_pro_avanzado(u_hc))
 
     if request.method == 'POST':
         accion = request.form.get('accion')
 
         if accion == 'crear_cuenta':
-            u_cli = (request.form.get('username') or '').strip()
-            p_cli = request.form.get('password') or ''
-            nombre = (request.form.get('nombre_display') or 'Cliente').strip()[:60]
-            email = (request.form.get('email') or '').strip()[:120]
-            ips_sel = request.form.getlist('ips')
-            notas = (request.form.get('notas') or '').strip()[:200]
-
-            # Parsear permisos del formulario
-            permisos = {
-                "ver_estado": True,  # Siempre activo
-                "ver_logs": bool(request.form.get('perm_ver_logs')),
-                "reiniciar": bool(request.form.get('perm_reiniciar')),
-                "cambiar_pools": bool(request.form.get('perm_cambiar_pools')),
-                "blink_led": bool(request.form.get('perm_blink_led'))
-            }
-
-            if len(u_cli) < 3 or len(u_cli) > 30 or ' ' in u_cli:
-                msg = "El usuario debe tener entre 3 y 30 caracteres sin espacios."
-                msg_tipo = 'error'
-            elif len(p_cli) < 6:
-                msg = "La contraseña debe tener al menos 6 caracteres."
-                msg_tipo = 'error'
-            elif not ips_sel:
-                msg = "Selecciona al menos un equipo para asignar al cliente."
+            if not es_pro_hc:
+                msg = "Crear nuevas cuentas de cliente Hosting requiere Prueba Pro o Plan Pro (20 ASICs)."
                 msg_tipo = 'error'
             else:
-                # Verificar que no existe ya
-                cur.execute("SELECT id FROM hosting_cuentas WHERE owner=%s AND LOWER(username)=LOWER(%s)", (usr_actual, u_cli))
-                if cur.fetchone():
-                    msg = f"Ya existe una cuenta de hosting con usuario '{u_cli}'."
+                u_cli = (request.form.get('username') or '').strip()
+                p_cli = request.form.get('password') or ''
+                nombre = (request.form.get('nombre_display') or 'Cliente').strip()[:60]
+                email = (request.form.get('email') or '').strip()[:120]
+                ips_sel = request.form.getlist('ips')
+                notas = (request.form.get('notas') or '').strip()[:200]
+
+                # Parsear permisos del formulario
+                permisos = {
+                    "ver_estado": True,  # Siempre activo
+                    "ver_logs": bool(request.form.get('perm_ver_logs')),
+                    "reiniciar": bool(request.form.get('perm_reiniciar')),
+                    "cambiar_pools": bool(request.form.get('perm_cambiar_pools')),
+                    "blink_led": bool(request.form.get('perm_blink_led'))
+                }
+
+                if len(u_cli) < 3 or len(u_cli) > 30 or ' ' in u_cli:
+                    msg = "El usuario debe tener entre 3 y 30 caracteres sin espacios."
+                    msg_tipo = 'error'
+                elif len(p_cli) < 6:
+                    msg = "La contraseña debe tener al menos 6 caracteres."
+                    msg_tipo = 'error'
+                elif not ips_sel:
+                    msg = "Selecciona al menos un equipo para asignar al cliente."
                     msg_tipo = 'error'
                 else:
-                    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-                    cur.execute("""
-                        INSERT INTO hosting_cuentas (owner, username, password, nombre_display, email, ips_json, permisos_json, activo, fecha_creacion, notas)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, 1, %s, %s)
-                    """, (usr_actual, u_cli, generate_password_hash(p_cli), nombre, email,
-                          json.dumps(ips_sel), json.dumps(permisos), ahora, notas))
-                    msg = f"✅ Cuenta de hosting '{u_cli}' creada. El cliente puede ingresar desde la página de login de hosting."
+                    # Verificar que no existe ya
+                    cur.execute("SELECT id FROM hosting_cuentas WHERE owner=%s AND LOWER(username)=LOWER(%s)", (usr_actual, u_cli))
+                    if cur.fetchone():
+                        msg = f"Ya existe una cuenta de hosting con usuario '{u_cli}'."
+                        msg_tipo = 'error'
+                    else:
+                        ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+                        cur.execute("""
+                            INSERT INTO hosting_cuentas (owner, username, password, nombre_display, email, ips_json, permisos_json, activo, fecha_creacion, notas)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, 1, %s, %s)
+                        """, (usr_actual, u_cli, generate_password_hash(p_cli), nombre, email,
+                              json.dumps(ips_sel), json.dumps(permisos), ahora, notas))
+                        msg = f"✅ Cuenta de hosting '{u_cli}' creada. El cliente puede ingresar desde la página de login de hosting."
 
         elif accion == 'eliminar_cuenta':
             cid = a_int_seguro(request.form.get('cuenta_id'), 0)
@@ -163,7 +172,7 @@ def gestion_hosting_cuentas():
     ]
 
     return render_seguro('hosting_cuentas.html', active_page='hosting_cuentas', active_subnav='hosting_cuentas',
-                         cuentas=cuentas, mineros_disp=mineros_disp, msg=msg, msg_tipo=msg_tipo)
+                         cuentas=cuentas, mineros_disp=mineros_disp, msg=msg, msg_tipo=msg_tipo, es_pro_hc=es_pro_hc)
 
 
 # ==================== LOGIN PÚBLICO PARA CLIENTES DE HOSTING ====================

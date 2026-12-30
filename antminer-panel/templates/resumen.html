@@ -985,6 +985,30 @@
     </div>
 </div>
 
+{% if es_prueba_pro %}
+<div data-no-live-patch="1" style="margin-bottom:14px; padding:11px 16px; border-radius:11px; background:linear-gradient(135deg, rgba(245,158,11,0.15), rgba(59,130,246,0.08)); border:1px solid rgba(245,158,11,0.45); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:0.84em;">
+    <span><b style="color:#fbbf24;">★ Prueba Pro Activa ({{ pro_dias_restantes|default(7, true) }} día(s) restantes)</b> · Estás operando hasta {{ limite_efectivo|default(20, true) }} ASICs con Watchdog 24/7, Corte Térmico y Mapa de Racks.</span>
+    <a href="/plan" class="btn-res-nav-pill primary" style="padding:6px 12px; font-size:0.9em;">Asegurar Plan ($0.14–$0.22/día)</a>
+</div>
+{% elif not es_pro_avanzado and totales > 0 %}
+    {% if flota.temp_max >= 78 %}
+    <div data-no-live-patch="1" style="margin-bottom:14px; padding:11px 16px; border-radius:11px; background:rgba(239,68,68,0.11); border:1px solid rgba(239,68,68,0.42); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:0.84em;">
+        <span><b style="color:#f87171;">🌡️ {{ flota.temp_max }}°C detectados</b> · Tu flota no tiene Corte Térmico automático activo. Protege tus hashboards ($450–$1,200) desde ~$0.22/día.</span>
+        <a href="/plan?pro_req=corte" class="btn-res-nav-pill primary" style="padding:6px 12px; font-size:0.9em;">Activar Protección Pro</a>
+    </div>
+    {% elif offline > 0 and not tiene_watchdog %}
+    <div data-no-live-patch="1" style="margin-bottom:14px; padding:11px 16px; border-radius:11px; background:rgba(245,158,11,0.11); border:1px solid rgba(245,158,11,0.40); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:0.84em;">
+        <span><b style="color:#fbbf24;">⚡ {{ offline }} equipo(s) desconectado(s)</b> · Evita pérdida de hashrate nocturna con Watchdog automático 24/7 desde ~$0.14/día.</span>
+        <a href="/plan?pro_req=wd" class="btn-res-nav-pill primary" style="padding:6px 12px; font-size:0.9em;">Activar Watchdog</a>
+    </div>
+    {% elif totales >= limite_efectivo %}
+    <div data-no-live-patch="1" style="margin-bottom:14px; padding:11px 16px; border-radius:11px; background:rgba(59,130,246,0.11); border:1px solid rgba(59,130,246,0.38); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:0.84em;">
+        <span><b style="color:#60a5fa;">🔒 Capacidad al 100% ({{ totales }}/{{ limite_efectivo }} ASICs)</b> · Conecta más mineros y Watchdog 24/7 desde ~$0.14/día.</span>
+        <a href="/plan?pro_req=cap" class="btn-res-nav-pill primary" style="padding:6px 12px; font-size:0.9em;">Ampliar Capacidad</a>
+    </div>
+    {% endif %}
+{% endif %}
+
 <!-- 1. Tarjetas KPI de la Flota -->
 <div class="grid-top" id="resGridTop" data-no-live-patch="1">
     <div class="kpi-card" data-rtt="kpi_flota">
@@ -1932,7 +1956,14 @@
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({accion: accion, ips: ips})
-            }).then(() => mostrarResToast(`Orden "${accion}" enviada a ${ips.length} minero(s).`));
+            }).then(r => r.json()).then(d => {
+                if (d && d.requiere_pro) {
+                    mostrarResToast(d.msg || 'Requiere Plan Pro.');
+                    setTimeout(() => { window.location.href = '/plan?pro_req=bulk'; }, 1200);
+                } else {
+                    mostrarResToast(`Orden "${accion}" enviada a ${ips.length} minero(s).`);
+                }
+            }).catch(() => mostrarResToast(`Orden "${accion}" enviada a ${ips.length} minero(s).`));
         });
     }
 

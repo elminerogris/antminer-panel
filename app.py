@@ -8,7 +8,8 @@ from db import DB_URL, get_db, cerrar_conexion_bd, init_db, asegurar_bd_iniciali
 from utils import (
     LIMITE_MINEROS_GRATIS, es_super_admin, a_int_seguro, a_float_seguro,
     evaluar_plan_usuario, iniciar_warmup_red, verificar_token_soporte,
-    fijar_cookie_dispositivo, limpiar_cookie_dispositivo
+    fijar_cookie_dispositivo, limpiar_cookie_dispositivo,
+    tiene_watchdog, tiene_pro_avanzado, es_prueba_pro_activa
 )
 from rutas_admin import admin_bp
 from rutas_panel import panel_bp
@@ -510,6 +511,10 @@ def inyectar_globales():
     saldo_bonus_u = 0.0
     pro_dias_u = None
     limite_efectivo_u = LIMITE_MINEROS_GRATIS
+    es_pro_av_u = False
+    tiene_wd_u = False
+    es_prueba_pro_u = False
+    raw_plan_u = 'Gratis'
     es_tecnico_u = (str(session.get('rol') or 'owner').lower() == 'tecnico')
     try:
         if 'usuario' in session and DB_URL:
@@ -528,15 +533,32 @@ def inyectar_globales():
             urow = getattr(g, '_usr_ctx_row', None)
             if not urow:
                 cur.execute(
-                    "SELECT username, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos FROM usuarios WHERE LOWER(username)=LOWER(%s)",
+                    "SELECT username, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos, rol FROM usuarios WHERE LOWER(username)=LOWER(%s)",
                     (session['usuario'],)
                 )
                 urow = cur.fetchone()
             if urow:
                 es_pro_u, limite_efectivo_u, pro_dias_u = evaluar_plan_usuario(cur, urow)
+                if pro_dias_u == 0:
+                    es_pro_av_u = False
+                    tiene_wd_u = False
+                    es_prueba_pro_u = False
+                    raw_plan_u = 'Gratis'
+                else:
+                    es_pro_av_u = tiene_pro_avanzado(urow)
+                    tiene_wd_u = tiene_watchdog(urow)
+                    es_prueba_pro_u = es_prueba_pro_activa(urow)
+                    if es_prueba_pro_u:
+                        raw_plan_u = 'Prueba Pro'
+                    elif es_pro_av_u:
+                        raw_plan_u = 'Pro'
+                    elif tiene_wd_u:
+                        raw_plan_u = 'Inicio'
+                    else:
+                        raw_plan_u = 'Gratis'
                 saldo_bonus_u = round(a_float_seguro(urow.get('saldo_bonus'), 0.0), 2)
                 session['saldo'] = round(a_float_seguro(urow.get('saldo'), 0.0), 2)
-                session['plan'] = 'Pro' if es_pro_u else 'Gratis'
+                session['plan'] = raw_plan_u
                 omitidos_u = a_int_seguro(urow.get('mineros_omitidos'), 0)
                 if es_pro_u and limite_efectivo_u == 0:
                     omitidos_u = 0
@@ -577,7 +599,11 @@ def inyectar_globales():
         'es_tecnico': es_tecnico_u,
         'es_app_google_play': ('MinerGris-GooglePlay' in (request.headers.get('User-Agent') or '')),
         'mineros_omitidos': omitidos_u,
-        'es_pro_actual': es_pro_u,
+        'es_pro_actual': es_pro_av_u,
+        'es_pro_avanzado': es_pro_av_u,
+        'tiene_watchdog': tiene_wd_u,
+        'es_prueba_pro': es_prueba_pro_u,
+        'raw_plan_actual': raw_plan_u,
         'limite_gratis': LIMITE_MINEROS_GRATIS,
         'limite_efectivo': limite_efectivo_u,
         'saldo_bonus_actual': saldo_bonus_u,

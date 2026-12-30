@@ -10,7 +10,8 @@ from resolver_modelos import resolver_nombre_dispositivo
 from utils import (
     APK_VERSION_CODE, APK_VERSION_NAME, LIMITE_MINEROS_GRATIS, login_required, generar_api_key,
     verificar_password, a_int_seguro, a_float_seguro, evaluar_plan_usuario,
-    es_cuenta_pro, clave_granja_minero, nombre_inteligente_minero,
+    es_cuenta_pro, tiene_watchdog, tiene_pro_avanzado, es_prueba_pro_activa,
+    clave_granja_minero, nombre_inteligente_minero,
     calcular_segundos_desconectado, alerta_en_enfriamiento,
     obtener_ubicacion_ip_agente, obtener_clima_coordenadas, ventilador_en_cero,
     enviar_telegram, obtener_codigo_agente_configurado, determinar_credenciales_defecto, normalizar_fabricante_marca,
@@ -994,7 +995,9 @@ def recibir_datos():
         return jsonify({"status": "error", "msg": "Las sub-cuentas Técnico no pueden vincular agentes"}), 403
 
     owner_user = u_cfg['username']
-    es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
+    es_pro, limite_efectivo, dias_plan_tel = evaluar_plan_usuario(cur, u_cfg)
+    _wd_permitido_plan = False if dias_plan_tel == 0 else tiene_watchdog(u_cfg)
+    _pro_av_plan = False if dias_plan_tel == 0 else tiene_pro_avanzado(u_cfg)
 
     excluidos_farm_ip = set()
     excluidos_global_ip = set()
@@ -1453,7 +1456,7 @@ def recibir_datos():
         except Exception as err_ph:
             print(f"Error procesando telemetría agente {agent_id}: {err_ph}")
 
-    wd_activo = bool(a_int_seguro(u_cfg.get('wd_activo'), 0) == 1)
+    wd_activo = _wd_permitido_plan and bool(a_int_seguro(u_cfg.get('wd_activo'), 0) == 1)
     wd_alcance = (u_cfg.get('wd_alcance') or 'all')
     try: wd_granjas_list = json.loads((u_cfg.get('wd_granjas') or '[]'))
     except: wd_granjas_list = []
@@ -1471,7 +1474,7 @@ def recibir_datos():
     wd_cuarentena_on = bool(a_int_seguro(u_cfg.get('wd_cuarentena_on'), 0) == 1)
     wd_max_reinicios = max(1, a_int_seguro(u_cfg.get('wd_max_reinicios'), 3))
 
-    prot_activo = bool(a_int_seguro(u_cfg.get('prot_activo'), 0) == 1)
+    prot_activo = _pro_av_plan and bool(a_int_seguro(u_cfg.get('prot_activo'), 0) == 1)
     prot_temp_on = bool(a_int_seguro(u_cfg.get('prot_temp_on'), 0) == 1)
     prot_temp_val = a_int_seguro(u_cfg.get('prot_temp_val'), 85)
     prot_temp_accion = (u_cfg.get('prot_temp_accion') or 'sleep')
@@ -2590,7 +2593,9 @@ def api_escaner_resultados():
 
     cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (owner,))
     u_cfg = cur.fetchone() or {}
-    es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
+    es_pro, limite_efectivo, dias_plan_tel = evaluar_plan_usuario(cur, u_cfg)
+    _wd_permitido_plan = False if dias_plan_tel == 0 else tiene_watchdog(u_cfg)
+    _pro_av_plan = False if dias_plan_tel == 0 else tiene_pro_avanzado(u_cfg)
 
     cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) ORDER BY ultima_act DESC", (owner,))
     activos = deduplicar_mineros_activos(cur, owner, cur.fetchall(), limpiar_db=True)
@@ -3120,7 +3125,9 @@ def api_escaner_agregar():
     cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s)", (owner,))
     u_cfg = cur.fetchone() or {}
     owner_canon = str(u_cfg.get('username') or owner).strip() or owner
-    es_pro, limite_efectivo, _ = evaluar_plan_usuario(cur, u_cfg)
+    es_pro, limite_efectivo, dias_plan_tel = evaluar_plan_usuario(cur, u_cfg)
+    _wd_permitido_plan = False if dias_plan_tel == 0 else tiene_watchdog(u_cfg)
+    _pro_av_plan = False if dias_plan_tel == 0 else tiene_pro_avanzado(u_cfg)
 
     cur.execute("SELECT farm_id, agent_id, subred FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) ORDER BY id ASC", (owner_canon,))
     sedes_rows = cur.fetchall() or []
@@ -3918,11 +3925,14 @@ def api_app_dashboard():
     if efi_media > 1000:
         efi_media = round(efi_media / 1000.0, 2)
 
-    is_admin_u = (str(owner).strip().lower() == 'admin')
+    is_admin_u = (str(owner).strip().lower() == 'admin' and not u_row.get('_es_tecnico'))
+    tiene_wd_u = False if pro_dias_u == 0 else tiene_watchdog(u_row)
+    es_pro_av_u = False if pro_dias_u == 0 else tiene_pro_avanzado(u_row)
+    es_prueba_u = False if pro_dias_u == 0 else es_prueba_pro_activa(u_row)
     granjas_max_u = 999 if (is_admin_u or limite_efectivo_u > 20) else (1 if limite_efectivo_u <= 4 else (2 if limite_efectivo_u <= 10 else 5))
     plan_detalle_u = (
         f"Admin ({limite_efectivo_u} ASICs)" if is_admin_u
-        else ('Gratis' if limite_efectivo_u <= 4 else ('Inicio' if limite_efectivo_u <= 10 else ('Pro' if limite_efectivo_u <= 20 else f"Personalizado ({limite_efectivo_u} ASICs)")))
+        else ('Prueba Pro' if es_prueba_u else ('Gratis' if limite_efectivo_u <= 4 else ('Inicio' if limite_efectivo_u <= 10 else ('Pro' if limite_efectivo_u <= 20 else f"Personalizado ({limite_efectivo_u} ASICs)"))))
     )
     saldo_u = round(a_float_seguro(u_row.get('saldo'), 0.0), 2)
     pro_hasta_u = str(u_row.get('pro_hasta') or '').strip()[:10]
@@ -3934,15 +3944,18 @@ def api_app_dashboard():
             "username": owner,
             "email": str(u_row.get('email') or ''),
             "rol": "tecnico" if u_row.get('_es_tecnico') else "owner",
-            "es_admin": bool(is_admin_u and not u_row.get('_es_tecnico')),
+            "es_admin": bool(is_admin_u),
             "totp_activo": bool(a_int_seguro(u_row.get('totp_activo'), 0) == 1),
-            "plan": 'Pro' if es_pro_u else 'Gratis',
+            "plan": 'Prueba Pro' if es_prueba_u else ('Pro' if es_pro_av_u else ('Inicio' if tiene_wd_u else 'Gratis')),
             "plan_detalle": plan_detalle_u,
             "saldo_usdt": saldo_u,
             "pro_hasta": pro_hasta_u,
             "granjas_max": granjas_max_u,
             "granjas_usadas": max(len(lista_granjas), 1 if cont['total'] > 0 else 0),
-            "es_pro": bool(es_pro_u),
+            "es_pro": bool(es_pro_av_u),
+            "es_pro_avanzado": bool(es_pro_av_u),
+            "tiene_watchdog": bool(tiene_wd_u),
+            "es_prueba_pro": bool(es_prueba_u),
             "pro_dias": pro_dias_u,
             "limite_efectivo": limite_efectivo_u,
             "tarifa_kwh": tarifa_kwh,
@@ -4023,7 +4036,9 @@ def api_app_minero(ip):
     nombres_dict = {ip: (nombre_exact or nombre_any)} if (nombre_exact or nombre_any) else {}
     nombre_minero = nombre_inteligente_minero(ip, nombres_dict, m.get('worker1'))
 
-    es_pro = es_cuenta_pro(owner, plan_actual, pro_hasta)
+    es_pro_hist, _, dias_hist = evaluar_plan_usuario(cur, u_row)
+    es_pro = False if dias_hist == 0 else (es_pro_hist or es_cuenta_pro(owner, plan_actual, pro_hasta, u_row.get('limite_mineros')))
+    es_wd_hist = False if dias_hist == 0 else tiene_watchdog(u_row)
     if rango == '1h':
         limite_hist = 120
         paso_seg = 60
@@ -4032,15 +4047,11 @@ def api_app_minero(ip):
         limite_hist = 600
         paso_seg = 60
         horas_ventana = 6
-    elif not es_pro:
-        limite_hist = 3000
-        paso_seg = 60
-        horas_ventana = 24
-    elif rango == '30d':
+    elif rango == '30d' and es_pro:
         limite_hist = 95000
         paso_seg = 900
         horas_ventana = 30 * 24
-    elif rango == '7d':
+    elif rango in ('7d', '30d') and (es_pro or es_wd_hist):
         limite_hist = 45000
         paso_seg = 300
         horas_ventana = 7 * 24
@@ -4520,7 +4531,7 @@ def api_app_comando_masivo():
             return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
         es_pro_oc, _, _ = evaluar_plan_usuario(cur, u_row)
         if len(ordenes_custom) > 1 and not es_pro_oc and owner.lower() != 'admin':
-            return jsonify({"ok": False, "msg": "Las acciones masivas en múltiples equipos requieren Plan Pro."}), 403
+            return jsonify({"ok": False, "requiere_pro": True, "nivel_requerido": "pro", "msg": "Las acciones masivas en múltiples equipos requieren Prueba Pro o Plan Pro (20 ASICs)."}), 403
         enviados_oc = 0
         omitidos_offline_oc = 0
         for oc in ordenes_custom:
@@ -4565,7 +4576,7 @@ def api_app_comando_masivo():
 
     es_pro_u, _, _ = evaluar_plan_usuario(cur, u_row)
     if len(targets) > 1 and not es_pro_u and owner.lower() != 'admin':
-        return jsonify({"ok": False, "msg": "Las acciones masivas en múltiples equipos requieren Plan Pro."}), 403
+        return jsonify({"ok": False, "requiere_pro": True, "nivel_requerido": "pro", "msg": "Las acciones masivas en múltiples equipos requieren Prueba Pro o Plan Pro (20 ASICs)."}), 403
     if accion == 'eliminar':
         eliminados = 0
         for tg in targets:
@@ -4685,6 +4696,17 @@ def api_app_minero_proteccion(ip):
     corte_activo = 1 if data.get('corte_activo') else 0
     corte_temp = max(60, min(105, a_int_seguro(data.get('corte_temp'), 85)))
     wd_activo = 1 if data.get('watchdog_activo', True) else 0
+    _, _, _dias_prot = evaluar_plan_usuario(cur, u_row)
+    if corte_activo == 1 and (_dias_prot == 0 or not tiene_pro_avanzado(u_row)):
+        return jsonify({
+            "ok": False, "requiere_pro": True, "nivel_requerido": "pro",
+            "msg": "Corte Térmico automático requiere Prueba Pro o Plan Pro (20 ASICs)."
+        }), 403
+    if wd_activo == 1 and (_dias_prot == 0 or not tiene_watchdog(u_row)):
+        return jsonify({
+            "ok": False, "requiere_pro": True, "nivel_requerido": "inicio",
+            "msg": "Watchdog 24/7 por ASIC disponible desde Plan Inicio (10 ASICs) o Prueba Pro."
+        }), 403
     cur.execute(
         f"UPDATE mineros_activos SET corte_activo=%s, corte_temp=%s, watchdog_activo=%s, wd_fallo_desde='' WHERE LOWER(owner)=LOWER(%s) AND ip=%s{scope_sql}",
         (corte_activo, corte_temp, wd_activo, owner, ip) + scope_args
@@ -4904,6 +4926,20 @@ def api_app_alertas():
         curt_acc = str(data.get('curt_accion') or u_row.get('curt_accion') or 'profile|low')
         if curt_acc not in ('profile|low', 'sleep'):
             curt_acc = 'profile|low'
+
+        _, _, _dias_aj = evaluar_plan_usuario(cur, u_row)
+        _wd_ok = False if _dias_aj == 0 else tiene_watchdog(u_row)
+        _pro_ok = False if _dias_aj == 0 else tiene_pro_avanzado(u_row)
+        if wd_act == 1 and not _wd_ok:
+            return jsonify({
+                "ok": False, "requiere_pro": True, "nivel_requerido": "inicio",
+                "msg": "Watchdog 24/7 disponible desde Plan Inicio (10 ASICs) o Prueba Pro."
+            }), 403
+        if (prot_act == 1 or curt_act == 1) and not _pro_ok:
+            return jsonify({
+                "ok": False, "requiere_pro": True, "nivel_requerido": "pro",
+                "msg": "Corte Térmico Hydro y Horarios de Energía requieren Prueba Pro o Plan Pro (20 ASICs)."
+            }), 403
 
         cur.execute("""
             UPDATE usuarios
@@ -5222,14 +5258,19 @@ def api_app_register():
     if cur.fetchone():
         return jsonify({"ok": False, "msg": "Este correo electrónico ya está registrado en otra cuenta."}), 409
 
+    ip_cli_reg = _client_ip_app()
+    if _verificar_rate_limit_agente(f"app_reg:{ip_cli_reg}", max_intentos=5, ventana_seg=3600):
+        return jsonify({"ok": False, "msg": "Demasiados registros desde esta red. Intenta más tarde."}), 429
+
     hoy_str = datetime.utcnow().strftime("%Y-%m-%d")
+    trial_hasta = (datetime.utcnow() + timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
     api_k = generar_api_key()
     pwd_hash = generate_password_hash(p)
     cur.execute("""
-        INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, api_key, email_verificado, email_token, email_token_exp)
-        VALUES (%s, %s, %s, %s, 'Gratis', 0.0, %s, 1, '', '')
-    """, (u, em, hoy_str, pwd_hash, api_k))
-    notificar_capacidad_web_async(em, u, motivo='registro', limite_asics=LIMITE_MINEROS_GRATIS)
+        INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, pro_hasta, limite_mineros, api_key, email_verificado, email_token, email_token_exp)
+        VALUES (%s, %s, %s, %s, 'Prueba Pro', 0.0, %s, 20, %s, 1, '', '')
+    """, (u, em, hoy_str, pwd_hash, trial_hasta, api_k))
+    notificar_capacidad_web_async(em, u, motivo='registro_trial', limite_asics=20)
     return jsonify({
         "ok": True,
         "username": u,
@@ -5237,7 +5278,7 @@ def api_app_register():
         "subnet": "192.168.0",
         "miner_user": "root",
         "miner_pass": "",
-        "msg": "¡Cuenta creada! Bienvenido a MinerGris."
+        "msg": "¡Cuenta creada! Activo tu Prueba Pro de 7 días (20 ASICs)."
     }), 201
 
 
@@ -5490,9 +5531,16 @@ def api_app_hosting():
         return jsonify({"ok": False, "msg": "Permiso denegado para Técnicos."}), 403
 
     owner = u_row['username']
+    _, _, _dias_host = evaluar_plan_usuario(cur, u_row)
+    es_pro_host = False if _dias_host == 0 else tiene_pro_avanzado(u_row)
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
         accion = str(data.get('accion') or '').strip()
+        if accion in ('crear_enlace', 'crear_cuenta') and not es_pro_host:
+            return jsonify({
+                "ok": False, "requiere_pro": True, "nivel_requerido": "pro",
+                "msg": "Crear enlaces y cuentas de Hosting requiere Prueba Pro o Plan Pro (20 ASICs)."
+            }), 403
 
         if accion == 'crear_enlace':
             titulo = (str(data.get('titulo') or 'Cliente Hosting')).strip()[:60] or 'Cliente Hosting'
@@ -5641,7 +5689,7 @@ def api_app_hosting():
         "modelo": m.get('modelo') or 'Antminer'
     } for m in filas_m]
 
-    return jsonify({"ok": True, "enlaces": enlaces, "cuentas": cuentas, "mineros": mineros_disp}), 200
+    return jsonify({"ok": True, "es_pro_avanzado": bool(es_pro_host), "enlaces": enlaces, "cuentas": cuentas, "mineros": mineros_disp}), 200
 
 
 @agente_bp.route('/api/app/tecnicos', methods=['GET', 'POST'])
@@ -5656,10 +5704,17 @@ def api_app_tecnicos():
         return jsonify({"ok": False, "msg": "Permiso denegado."}), 403
 
     owner = u_row['username']
+    _, _, _dias_tec = evaluar_plan_usuario(cur, u_row)
+    es_pro_tec = False if _dias_tec == 0 else tiene_pro_avanzado(u_row)
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
         accion = str(data.get('accion') or '').strip()
         if accion == 'crear_tecnico':
+            if not es_pro_tec:
+                return jsonify({
+                    "ok": False, "requiere_pro": True, "nivel_requerido": "pro",
+                    "msg": "Las subcuentas Técnico requieren Prueba Pro o Plan Pro (20 ASICs)."
+                }), 403
             u_tec = str(data.get('username') or '').strip()
             p_tec = str(data.get('password') or '')
             if len(u_tec) < 3 or len(u_tec) > 30 or ' ' in u_tec:
@@ -5706,9 +5761,16 @@ def api_app_racks():
         return jsonify({"ok": False, "msg": "Permiso denegado para Técnicos."}), 403
 
     owner = u_row['username']
+    _, _, _dias_rk = evaluar_plan_usuario(cur, u_row)
+    es_pro_rk = False if _dias_rk == 0 else tiene_pro_avanzado(u_row)
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
         accion = str(data.get('accion') or '').strip()
+        if accion in ('crear', 'editar', 'asignar') and not es_pro_rk:
+            return jsonify({
+                "ok": False, "requiere_pro": True, "nivel_requerido": "pro",
+                "msg": "El Mapa Visual de Racks requiere Prueba Pro o Plan Pro (20 ASICs)."
+            }), 403
         if accion == 'crear':
             nombre = str(data.get('nombre') or '').strip()[:40]
             filas = max(1, min(12, a_int_seguro(data.get('filas'), 4)))
@@ -5792,7 +5854,7 @@ def api_app_racks():
         "filas": max(1, min(12, a_int_seguro(rk.get('filas'), 4))),
         "columnas": max(1, min(16, a_int_seguro(rk.get('columnas'), 6)))
     } for rk in racks_db]
-    return jsonify({"ok": True, "racks": racks_out, "mineros": mineros_out}), 200
+    return jsonify({"ok": True, "es_pro_avanzado": bool(es_pro_rk), "racks": racks_out, "mineros": mineros_out}), 200
 
 
 @agente_bp.route('/api/app/firmware', methods=['GET', 'POST'])

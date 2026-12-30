@@ -392,6 +392,27 @@
         color: var(--accent-green, #10b981);
         margin-bottom: 14px;
     }
+    .plan-daily-pill {
+        display: inline-block;
+        font-size: 0.73em;
+        font-weight: 700;
+        color: #38bdf8;
+        margin: 2px 0 4px 0;
+    }
+    .trial-plg-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(59, 130, 246, 0.08));
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        font-size: 0.85em;
+        color: var(--text-main);
+    }
 
     .plan-features {
         list-style: none;
@@ -811,6 +832,20 @@
         </div>
     </div>
 
+    {% if es_prueba_pro %}
+    <div class="trial-plg-banner">
+        <div>
+            <b style="color:#fbbf24;">★ Prueba Pro Activa ({{ pro_dias_restantes|default(7, true) }} día(s) restantes)</b> · Tienes hasta <b>{{ m_max }} ASICs</b>, Watchdog 24/7, Corte Térmico Hydro y Racks desbloqueados por $0. Elige tu plan antes del vencimiento para no pausar tu protección.
+        </div>
+    </div>
+    {% elif request.args.get('pro_req') %}
+    <div class="trial-plg-banner">
+        <div>
+            <b style="color:#fbbf24;">🔒 Función avanzada seleccionada</b> · Activa <b>Inicio (desde ~$0.14/día)</b> para Watchdog 24/7 o <b>Plan Pro (desde ~$0.22/día)</b> para Corte Térmico Hydro, Racks, Hosting y Acciones Masivas.
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Tu Uso + Aviso de Capacidad -->
     <div class="usage-card">
         <div class="usage-title">
@@ -907,6 +942,7 @@
                     <div class="plan-price-val" id="priceValInicio" translate="no">$4.09 <small>/mes</small></div>
                     <span class="plan-price-strike" id="priceStrikeInicio" translate="no">$4.99</span>
                 </div>
+                <div class="plan-daily-pill" id="priceDayInicio" translate="no">Equivalente a ~$0.14 / día (10 ASICs)</div>
                 <div class="plan-savings-note" id="priceSaveInicio">Ahorras $5.39 · Total $24.55 USDT (6m)</div>
                 <ul class="plan-features">
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>2 granjas · <strong>Hasta 10 mineros ASIC</strong></span></li>
@@ -932,6 +968,7 @@
                     <div class="plan-price-val pro-gold-txt" id="priceValPro" translate="no">$6.55 <small>/mes</small></div>
                     <span class="plan-price-strike" id="priceStrikePro" translate="no">$7.99</span>
                 </div>
+                <div class="plan-daily-pill" id="priceDayPro" style="color:#fbbf24;" translate="no">Equivalente a ~$0.22 / día (20 ASICs)</div>
                 <div class="plan-savings-note" id="priceSavePro">Ahorras $8.63 · Total $39.31 USDT (6m)</div>
                 <ul class="plan-features">
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>5 granjas</strong> · <strong>Hasta 20 mineros ASIC</strong> (2x)</span></li>
@@ -957,6 +994,7 @@
                     <div class="plan-price-val" id="priceValCustom" translate="no">$9.83 <small>/mes</small></div>
                     <span class="plan-price-strike" id="priceStrikeCustom" translate="no">$11.99</span>
                 </div>
+                <div class="plan-daily-pill" id="priceDayCustom" translate="no">Equivalente a ~$0.33 / día (30 ASICs)</div>
                 <div class="plan-savings-note" id="priceSaveCustom">Ahorras $12.95 · Total $58.99 USDT (6m)</div>
 
                 <!-- Stepper editable de 10 en 10 -->
@@ -1195,16 +1233,21 @@
     }
 
     function actualizarPreciosVisuales() {
-        const actualizarTarjeta = (valId, strikeId, saveId, btnId, baseM, prefixBtn) => {
+        const actualizarTarjeta = (valId, strikeId, dayId, saveId, btnId, baseM, prefixBtn, asicsLbl) => {
             const c = calcularTotales(baseM);
             const vEl = document.getElementById(valId);
             const sEl = document.getElementById(strikeId);
+            const dEl = document.getElementById(dayId);
             const svEl = document.getElementById(saveId);
             const bEl = document.getElementById(btnId);
             if (vEl) vEl.innerHTML = `$${c.effMensual.toFixed(2)} <small>/mes</small>`;
             if (sEl) {
                 sEl.textContent = `$${baseM.toFixed(2)}`;
                 sEl.style.display = c.f < 1 ? 'inline' : 'none';
+            }
+            if (dEl) {
+                const porDia = (c.effMensual / 30).toFixed(2);
+                dEl.textContent = `Equivalente a ~$${porDia} / día (${asicsLbl})`;
             }
             if (svEl) {
                 svEl.textContent = c.f < 1
@@ -1217,10 +1260,10 @@
             return c;
         };
 
-        const cIni = actualizarTarjeta('priceValInicio', 'priceStrikeInicio', 'priceSaveInicio', 'btnPlanInicio', PRECIO_INICIO_BASE, 'Activar Inicio');
-        const cPro = actualizarTarjeta('priceValPro', 'priceStrikePro', 'priceSavePro', 'btnPlanPro', PRECIO_PRO_BASE, 'Activar Pro');
+        const cIni = actualizarTarjeta('priceValInicio', 'priceStrikeInicio', 'priceDayInicio', 'priceSaveInicio', 'btnPlanInicio', PRECIO_INICIO_BASE, 'Activar Inicio', '10 ASICs');
+        const cPro = actualizarTarjeta('priceValPro', 'priceStrikePro', 'priceDayPro', 'priceSavePro', 'btnPlanPro', PRECIO_PRO_BASE, 'Activar Pro', '20 ASICs');
         const customBase = baseMensualCustom(asicsCustom);
-        actualizarTarjeta('priceValCustom', 'priceStrikeCustom', 'priceSaveCustom', 'btnPlanCustom', customBase, 'Activar A Medida');
+        actualizarTarjeta('priceValCustom', 'priceStrikeCustom', 'priceDayCustom', 'priceSaveCustom', 'btnPlanCustom', customBase, 'Activar A Medida', `${asicsCustom} ASICs`);
 
         const chipIni = document.getElementById('chipExactInicio');
         const chipPro = document.getElementById('chipExactPro');

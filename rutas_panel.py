@@ -17,6 +17,7 @@ from utils import (
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro,
     enmascarar_email, enviar_email_codigo, calcular_dias_pro_restantes,
     evaluar_plan_usuario,
+    tiene_watchdog, tiene_pro_avanzado, es_prueba_pro_activa,
     obtener_ubicacion_ip, desglosar_dispositivo_info, resolver_modelo_comercial,
     generar_qr_base64, normalizar_mac, normalizar_sn,
     deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria, eliminar_cuenta_completa,
@@ -2532,6 +2533,19 @@ def alertas():
             if curt_accion not in ('profile|low', 'sleep'):
                 curt_accion = 'profile|low'
 
+            cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
+            u_aj = cur.fetchone()
+            _, _, _dias_aj_w = evaluar_plan_usuario(cur, u_aj)
+            _wd_ok_w = False if _dias_aj_w == 0 else tiene_watchdog(u_aj)
+            _pro_ok_w = False if _dias_aj_w == 0 else tiene_pro_avanzado(u_aj)
+            if wd_activo == 1 and not _wd_ok_w:
+                wd_activo = 0
+                msg = "⚠️ Watchdog 24/7 disponible desde Plan Inicio (10 ASICs) o Prueba Pro. Ve a Planes para activarlo."
+            if (prot_activo == 1 or curt_activo == 1) and not _pro_ok_w:
+                prot_activo = 0
+                curt_activo = 0
+                msg = "⚠️ Corte Térmico Hydro y Horarios Punta requieren Prueba Pro o Plan Pro (20 ASICs). Ve a Planes para activarlos."
+
             cur.execute("""
                 UPDATE usuarios
                 SET wd_activo=%s, wd_alcance=%s, wd_granjas=%s, wd_mineros=%s,
@@ -2551,7 +2565,8 @@ def alertas():
                   prot_clima_on, prot_clima_val, prot_clima_accion, prot_net_on, prot_net_rej_pct, prot_net_accion,
                   prot_fan_on, prot_fan_accion, prot_wakeup_on, prot_wakeup_min,
                   curt_activo, curt_inicio, curt_fin, curt_accion, curt_activo, usr_actual))
-            msg = "Reglas de Protección, Watchdog y Horarios de Energía guardadas correctamente."
+            if not msg:
+                msg = "Reglas de Protección, Watchdog y Horarios de Energía guardadas correctamente."
         elif accion == 'liberar_cuarentena':
             ip_lib = (request.form.get('ip') or '').strip()
             if ip_lib:
@@ -3068,9 +3083,13 @@ def plan():
     limite_mineros_efectivo = max(0, a_int_seguro(limite_mineros_efectivo, 3))
     pro_hasta = str(u.get('pro_hasta') or '').strip()
 
+    es_prueba_u = False if dias_rest == 0 else es_prueba_pro_activa(u)
     if str(owner_real).strip().lower() == 'admin':
         granjas_max = 999
         plan_display = f'Admin ({limite_mineros_efectivo} ASICs)'
+    elif es_prueba_u:
+        granjas_max = 5
+        plan_display = 'Prueba Pro'
     elif limite_mineros_efectivo <= 4:
         granjas_max = 1
         plan_display = 'Free'
@@ -3087,6 +3106,7 @@ def plan():
     return render_seguro(
         'plan.html', active_page='plan',
         current_plan=plan_display,
+        es_prueba_pro=es_prueba_u,
         raw_plan=session['plan'],
         saldo=session['saldo'],
         mineros_usados=mineros_usados,
@@ -3236,7 +3256,7 @@ def register():
             notificar_alerta_seguridad("Bot detectado en registro", f"Trampa honeypot activada desde IP: {_ip_cliente()}", _ip_cliente())
             return render_seguro('login.html', error='Solicitud inválida.', mode='register'), 400
 
-        if verificar_rate_limit(f"register:{_ip_cliente()}", max_intentos=10, ventana_seg=300):
+        if verificar_rate_limit(f"register:{_ip_cliente()}", max_intentos=5, ventana_seg=3600):
             return render_seguro('login.html', error='Demasiados registros recientes desde esta IP. Intenta más tarde.', mode='register'), 429
 
         u = (request.form.get('username') or '').strip()
@@ -3266,18 +3286,19 @@ def register():
                 return render_seguro('login.html', error='Este correo electrónico ya está registrado en otra cuenta.', mode='register')
 
             hoy_str = datetime.utcnow().strftime("%Y-%m-%d")
+            trial_hasta = (datetime.utcnow() + timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
             api_k = generar_api_key()
             pwd_hash = generate_password_hash(p)
             cur.execute("""
-                INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, api_key, email_verificado, email_token, email_token_exp)
-                VALUES (%s, %s, %s, %s, 'Gratis', 0.0, %s, 1, '', '')
-            """, (u, em, hoy_str, pwd_hash, api_k))
-            notificar_capacidad_web_async(em, u, motivo='registro', limite_asics=LIMITE_MINEROS_GRATIS)
+                INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, pro_hasta, limite_mineros, api_key, email_verificado, email_token, email_token_exp)
+                VALUES (%s, %s, %s, %s, 'Prueba Pro', 0.0, %s, 20, %s, 1, '', '')
+            """, (u, em, hoy_str, pwd_hash, trial_hasta, api_k))
+            notificar_capacidad_web_async(em, u, motivo='registro_trial', limite_asics=20)
 
             session.clear()
             session.permanent = True
             session['usuario'] = u
-            session['plan'] = 'Gratis'
+            session['plan'] = 'Prueba Pro'
             session['saldo'] = 0.0
             session['last_seen_ts'] = time.time()
             session['admin_last_activity'] = time.time()
@@ -3428,7 +3449,7 @@ def cmd_bulk():
 
     total_objetivos = len(ordenes_custom) if ordenes_custom else len(ips)
     if total_objetivos > 1 and not es_cuenta_pro(usr_actual, plan_actual) and not es_super_admin():
-        return jsonify({"status": "error", "msg": "Las Acciones Masivas requieren Plan Pro."}), 403
+        return jsonify({"status": "error", "requiere_pro": True, "msg": "Las Acciones Masivas requieren Prueba Pro o Plan Pro (20 ASICs)."}), 403
 
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -3936,12 +3957,16 @@ def api_historial_minero(ip):
     fid_actual = str(m.get('farm_id') or '').strip()
     ag_actual = str(m.get('agent_id') or 'default').strip()
 
-    es_pro = es_cuenta_pro(usr_actual, plan_actual)
-    if not es_pro:
+    cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_h = cur.fetchone() or {'username': usr_actual, 'plan': plan_actual}
+    es_pro_h, _, d_h = evaluar_plan_usuario(cur, u_h)
+    es_pro = False if d_h == 0 else (es_pro_h or es_cuenta_pro(usr_actual, plan_actual))
+    es_wd_h = False if d_h == 0 else tiene_watchdog(u_h)
+    if not es_pro and not es_wd_h:
         limite_hist = 3000
         paso_seg = 60
         dias_ventana = 1
-    elif rango == '30d':
+    elif rango == '30d' and es_pro:
         limite_hist = 85000
         paso_seg = 900
         dias_ventana = 30

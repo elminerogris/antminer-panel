@@ -14,10 +14,14 @@ from utils import (
     calcular_segundos_desconectado,
     clave_granja_minero,
     enviar_telegram,
+    evaluar_plan_usuario,
+    tiene_pro_avanzado,
+    notificar_vencimiento_plan_async,
 )
 
 _monitor_iniciado = False
 _sedes_caidas = set()  # Guarda (owner, agent_id) en caída para avisar cuando vuelvan en línea
+_ultimo_check_vencimientos = 0.0
 
 
 def _hhmm_a_minutos(hhmm_str, defecto_min):
@@ -44,7 +48,8 @@ def _en_rango_horario(min_actual, min_ini, min_fin):
 def _procesar_curtailment(cur, ahora_utc_str, ahora_bo):
     """Aplica reglas automáticas de Horario de Tarifa Pico (Curtailment) en hora de Bolivia (UTC-4)."""
     cur.execute("""
-        SELECT username, tg_token, tg_chat_id, alertas_activas,
+        SELECT username, plan, pro_hasta, limite_mineros, rol,
+               tg_token, tg_chat_id, alertas_activas,
                wd_alcance, wd_granjas, wd_mineros,
                curt_inicio, curt_fin, curt_accion, curt_estado_actual
         FROM usuarios
@@ -55,6 +60,9 @@ def _procesar_curtailment(cur, ahora_utc_str, ahora_bo):
     min_actual = ahora_bo.hour * 60 + ahora_bo.minute
 
     for u in usuarios_curt:
+        _, _, _d_curt = evaluar_plan_usuario(cur, u)
+        if _d_curt == 0 or not tiene_pro_avanzado(u):
+            continue
         owner = u["username"]
         ini_str = str(u.get("curt_inicio") or "18:00").strip()
         fin_str = str(u.get("curt_fin") or "22:00").strip()
@@ -248,6 +256,33 @@ def _enviar_resumen_diario(cur, owner, tg_tok, tg_cid, umbral_t, ahora_utc_str, 
     )
 
 
+def _revisar_vencimientos_plg(cur):
+    """Cada 6 horas revisa planes temporales/Prueba Pro para avisar 72h/24h antes y limpiar expirados."""
+    global _ultimo_check_vencimientos
+    ahora_ts = time.time()
+    if ahora_ts - _ultimo_check_vencimientos < 21600.0:
+        return
+    _ultimo_check_vencimientos = ahora_ts
+    cur.execute("""
+        SELECT username, email, plan, pro_hasta, limite_mineros, rol, tg_token, tg_chat_id
+        FROM usuarios
+        WHERE pro_hasta IS NOT NULL AND pro_hasta != ''
+          AND COALESCE(suspendido, 0) = 0
+    """)
+    for u in (cur.fetchall() or []):
+        _, lim_ef, dias_rest = evaluar_plan_usuario(cur, u)
+        if dias_rest is not None and 1 <= dias_rest <= 3:
+            notificar_vencimiento_plan_async(
+                u.get("email") or "",
+                username=u.get("username") or "",
+                plan_actual=u.get("plan") or "Prueba Pro",
+                dias_rest=dias_rest,
+                limite_asics=lim_ef,
+                tg_token=u.get("tg_token") or "",
+                tg_chat_id=u.get("tg_chat_id") or "",
+            )
+
+
 def _ciclo_vigilancia():
     # Espera inicial de 60s al arrancar Render para evitar falsas alarmas tras un deploy
     time.sleep(60)
@@ -267,7 +302,13 @@ def _ciclo_vigilancia():
             ahora_bo = ahora_utc - timedelta(hours=4)  # Bolivia (UTC-4)
             es_hora_resumen = (ahora_bo.hour == 8 and ahora_bo.minute < 30)
 
-            # 0. Horarios de Energía (Tarifa Pico / Curtailment)
+            # 0a. Recordatorios 72h / 24h de vencimiento (Reverse Trial & Planes)
+            try:
+                _revisar_vencimientos_plg(cur)
+            except Exception as err_venc:
+                print(f"[PLG Vencimientos] Error en ciclo: {err_venc}")
+
+            # 0b. Horarios de Energía (Tarifa Pico / Curtailment)
             try:
                 _procesar_curtailment(cur, ahora_str, ahora_bo)
             except Exception as err_curt:

@@ -8,7 +8,8 @@ from utils import (
     login_required, a_int_seguro, a_float_seguro, generar_api_key,
     nombre_inteligente_minero, calcular_segundos_desconectado,
     ordenar_ip_key, render_seguro, es_super_admin,
-    deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria
+    deduplicar_mineros_activos, es_fila_fantasma_sin_telemetria,
+    evaluar_plan_usuario, tiene_pro_avanzado
 )
 
 pro_bp = Blueprint('pro_bp', __name__)
@@ -113,11 +114,13 @@ def gestion_avanzada():
 @pro_bp.route('/racks')
 @login_required
 def vista_racks():
-    if not es_super_admin():
-        return redirect('/resumen')
     usr_actual = session.get('usuario', 'Admin')
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_rk = cur.fetchone()
+    _, _, _d_rk = evaluar_plan_usuario(cur, u_rk)
+    es_pro_rk = es_super_admin() or (False if _d_rk == 0 else tiene_pro_avanzado(u_rk))
 
     cur.execute("SELECT * FROM racks_sedes WHERE owner=%s ORDER BY id ASC", (usr_actual,))
     racks_db = cur.fetchall()
@@ -250,14 +253,13 @@ def vista_racks():
     return render_seguro(
         'racks.html', active_page='racks',
         racks=racks_render, mineros=mineros_info, sin_asignar=sin_asignar,
-        total_hr_global_racks=round(total_hr_global_racks, 1)
+        total_hr_global_racks=round(total_hr_global_racks, 1),
+        es_pro_rk=es_pro_rk
     )
 
 @pro_bp.route('/api/racks/crear', methods=['POST'])
 @login_required
 def api_racks_crear():
-    if not es_super_admin():
-        return jsonify({"status": "error", "msg": "Acceso restringido a administradores"}), 403
     usr_actual = session.get('usuario', 'Admin')
     data = request.get_json(silent=True) or {}
     nombre = str(data.get('nombre') or '').strip()[:40]
@@ -266,7 +268,12 @@ def api_racks_crear():
     if not nombre:
         return jsonify({"status": "error", "msg": "Ingresa un nombre para el estante"}), 400
 
-    con = get_db(); con.autocommit = True; cur = con.cursor()
+    con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_rk = cur.fetchone()
+    _, _, _d_rk = evaluar_plan_usuario(cur, u_rk)
+    if not (es_super_admin() or (_d_rk != 0 and tiene_pro_avanzado(u_rk))):
+        return jsonify({"status": "error", "requiere_pro": True, "msg": "El Mapa Visual de Racks requiere Prueba Pro o Plan Pro (20 ASICs)."}), 403
     cur.execute("""
         INSERT INTO racks_sedes (owner, nombre, filas, columnas)
         VALUES (%s, %s, %s, %s)
@@ -277,8 +284,6 @@ def api_racks_crear():
 @pro_bp.route('/api/racks/editar', methods=['POST'])
 @login_required
 def api_racks_editar():
-    if not es_super_admin():
-        return jsonify({"status": "error", "msg": "Acceso restringido a administradores"}), 403
     usr_actual = session.get('usuario', 'Admin')
     data = request.get_json(silent=True) or {}
     rack_id = a_int_seguro(data.get('id'), 0)
@@ -290,6 +295,11 @@ def api_racks_editar():
         return jsonify({"status": "error", "msg": "Datos inválidos para editar estante"}), 400
 
     con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_rk = cur.fetchone()
+    _, _, _d_rk = evaluar_plan_usuario(cur, u_rk)
+    if not (es_super_admin() or (_d_rk != 0 and tiene_pro_avanzado(u_rk))):
+        return jsonify({"status": "error", "requiere_pro": True, "msg": "Editar racks requiere Prueba Pro o Plan Pro (20 ASICs)."}), 403
     cur.execute("SELECT nombre FROM racks_sedes WHERE owner=%s AND id=%s", (usr_actual, rack_id))
     row = cur.fetchone()
     if not row:
@@ -324,8 +334,6 @@ def api_racks_editar():
 @pro_bp.route('/api/racks/eliminar', methods=['POST'])
 @login_required
 def api_racks_eliminar():
-    if not es_super_admin():
-        return jsonify({"status": "error", "msg": "Acceso restringido a administradores"}), 403
     usr_actual = session.get('usuario', 'Admin')
     data = request.get_json(silent=True) or {}
     nombre = str(data.get('nombre') or '').strip()
@@ -339,8 +347,6 @@ def api_racks_eliminar():
 @pro_bp.route('/api/racks/asignar', methods=['POST'])
 @login_required
 def api_racks_asignar():
-    if not es_super_admin():
-        return jsonify({"status": "error", "msg": "Acceso restringido a administradores"}), 403
     usr_actual = session.get('usuario', 'Admin')
     data = request.get_json(silent=True) or {}
     ip = str(data.get('ip') or '').strip()
@@ -348,7 +354,13 @@ def api_racks_asignar():
     fila = a_int_seguro(data.get('fila'), 0)
     col = a_int_seguro(data.get('col'), 0)
 
-    con = get_db(); con.autocommit = True; cur = con.cursor()
+    con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    if rack_nombre:
+        cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+        u_rk = cur.fetchone()
+        _, _, _d_rk = evaluar_plan_usuario(cur, u_rk)
+        if not (es_super_admin() or (_d_rk != 0 and tiene_pro_avanzado(u_rk))):
+            return jsonify({"status": "error", "requiere_pro": True, "msg": "Asignar ASICs a posiciones requiere Prueba Pro o Plan Pro (20 ASICs)."}), 403
     # Liberar la celda destino si había otro equipo ahí
     if rack_nombre and fila > 0 and col > 0:
         cur.execute(
@@ -369,24 +381,32 @@ def api_racks_asignar():
 def gestion_hosting():
     usr_actual = session.get('usuario', 'Admin')
     msg = None
+    msg_err = None
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_host = cur.fetchone()
+    _, _, _d_h = evaluar_plan_usuario(cur, u_host)
+    es_pro_host = es_super_admin() or (_d_h != 0 and tiene_pro_avanzado(u_host))
 
     if request.method == 'POST':
         accion = request.form.get('accion')
         if accion == 'crear_enlace':
-            titulo = (request.form.get('titulo') or 'Cliente Hosting').strip()[:60]
-            ips_sel = request.form.getlist('ips')
-            if not ips_sel:
-                msg = "Selecciona al menos un minero para crear el enlace."
+            if not es_pro_host:
+                msg_err = "Crear nuevos enlaces de Hosting requiere Prueba Pro o Plan Pro (20 ASICs)."
             else:
-                token = secrets.token_urlsafe(12)
-                ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-                cur.execute(
-                    "INSERT INTO enlaces_hosting (owner, token, titulo, ips_json, activo, fecha_creacion) VALUES (%s, %s, %s, %s, 1, %s)",
-                    (usr_actual, token, titulo, json.dumps(ips_sel), ahora)
-                )
-                msg = f"Enlace de solo lectura '{titulo}' creado correctamente."
+                titulo = (request.form.get('titulo') or 'Cliente Hosting').strip()[:60]
+                ips_sel = request.form.getlist('ips')
+                if not ips_sel:
+                    msg = "Selecciona al menos un minero para crear el enlace."
+                else:
+                    token = secrets.token_urlsafe(12)
+                    ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+                    cur.execute(
+                        "INSERT INTO enlaces_hosting (owner, token, titulo, ips_json, activo, fecha_creacion) VALUES (%s, %s, %s, %s, 1, %s)",
+                        (usr_actual, token, titulo, json.dumps(ips_sel), ahora)
+                    )
+                    msg = f"Enlace de solo lectura '{titulo}' creado correctamente."
         elif accion == 'eliminar_enlace':
             eid = a_int_seguro(request.form.get('enlace_id'), 0)
             cur.execute("DELETE FROM enlaces_hosting WHERE id=%s AND owner=%s", (eid, usr_actual))
@@ -410,7 +430,7 @@ def gestion_hosting():
         for m in filas_m
     ]
 
-    return render_seguro('hosting.html', active_page='hosting', active_subnav='hosting_links', enlaces=enlaces, mineros_disp=mineros_disp, msg=msg)
+    return render_seguro('hosting.html', active_page='hosting', active_subnav='hosting_links', enlaces=enlaces, mineros_disp=mineros_disp, msg=msg, msg_err=msg_err, es_pro_host=es_pro_host)
 
 @pro_bp.route('/h/<token>')
 def vista_publica_hosting(token):
@@ -483,27 +503,34 @@ def gestion_tecnicos():
     msg = None
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT username, plan, pro_hasta, limite_mineros, rol FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_tec_own = cur.fetchone()
+    _, _, _d_t = evaluar_plan_usuario(cur, u_tec_own)
+    es_pro_tec = es_super_admin() or (_d_t != 0 and tiene_pro_avanzado(u_tec_own))
 
     if request.method == 'POST':
         accion = request.form.get('accion')
         if accion == 'crear_tecnico':
-            u_tec = (request.form.get('username') or '').strip()
-            p_tec = request.form.get('password') or ''
-            if len(u_tec) < 3 or len(u_tec) > 30 or ' ' in u_tec:
-                msg = "El usuario del técnico debe tener entre 3 y 30 caracteres sin espacios."
-            elif len(p_tec) < 6:
-                msg = "La contraseña debe tener al menos 6 caracteres."
+            if not es_pro_tec:
+                msg = "⚠️ Crear sub-cuentas Técnico requiere Prueba Pro o Plan Pro (20 ASICs)."
             else:
-                cur.execute("SELECT id FROM usuarios WHERE LOWER(username)=LOWER(%s)", (u_tec,))
-                if cur.fetchone():
-                    msg = "Ese nombre de usuario ya está en uso."
+                u_tec = (request.form.get('username') or '').strip()
+                p_tec = request.form.get('password') or ''
+                if len(u_tec) < 3 or len(u_tec) > 30 or ' ' in u_tec:
+                    msg = "El usuario del técnico debe tener entre 3 y 30 caracteres sin espacios."
+                elif len(p_tec) < 6:
+                    msg = "La contraseña debe tener al menos 6 caracteres."
                 else:
-                    hoy = datetime.utcnow().strftime("%Y-%m-%d")
-                    cur.execute(
-                        "INSERT INTO usuarios (username, password, fecha_registro, plan, api_key, parent_owner, rol) VALUES (%s, %s, %s, 'Pro', %s, %s, 'tecnico')",
-                        (u_tec, generate_password_hash(p_tec), hoy, generar_api_key(), usr_actual)
-                    )
-                    msg = f"Sub-cuenta Técnico '{u_tec}' creada correctamente."
+                    cur.execute("SELECT id FROM usuarios WHERE LOWER(username)=LOWER(%s)", (u_tec,))
+                    if cur.fetchone():
+                        msg = "Ese nombre de usuario ya está en uso."
+                    else:
+                        hoy = datetime.utcnow().strftime("%Y-%m-%d")
+                        cur.execute(
+                            "INSERT INTO usuarios (username, password, fecha_registro, plan, api_key, parent_owner, rol) VALUES (%s, %s, %s, 'Pro', %s, %s, 'tecnico')",
+                            (u_tec, generate_password_hash(p_tec), hoy, generar_api_key(), usr_actual)
+                        )
+                        msg = f"Sub-cuenta Técnico '{u_tec}' creada correctamente."
         elif accion == 'eliminar_tecnico':
             tid = a_int_seguro(request.form.get('tec_id'), 0)
             cur.execute("DELETE FROM usuarios WHERE id=%s AND LOWER(parent_owner)=LOWER(%s) AND rol='tecnico'", (tid, usr_actual))

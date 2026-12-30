@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 231
-APK_VERSION_NAME = "1.221"
+APK_VERSION_CODE = 232
+APK_VERSION_NAME = "1.222"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -315,10 +315,23 @@ def sanitizar_texto_seguro(val, max_len=250, defecto=""):
         s = s[:max_len].strip()
     return s if s else defecto
 
-def es_cuenta_pro(username, plan_str="", pro_hasta_str=""):
-    """Todas las funciones Pro (racks, hosting, técnicos, acciones masivas, telemetría 30d, reportes CSV)
-    son 100% gratuitas para todos los usuarios. El cobro rige únicamente por capacidad de máquinas."""
-    return True
+def es_cuenta_pro(username, plan_str="", pro_hasta_str="", limite_mineros=0):
+    """Retorna True si la cuenta tiene funciones Pro avanzadas activas (Pro, Prueba Pro 7d, Personalizado o Admin)."""
+    uname = str(username or '').strip().lower()
+    if uname == 'admin':
+        return True
+    ph = str(pro_hasta_str or '').strip()
+    if ph:
+        dias = calcular_dias_pro_restantes(ph)
+        if dias is None or dias <= 0:
+            return False
+    lim = a_int_seguro(limite_mineros, 0)
+    if lim >= 20:
+        return True
+    p_low = str(plan_str or '').strip().lower()
+    if p_low in ('pro', 'prueba pro', 'personalizado', 'custom', 'admin') or p_low.startswith('personalizado'):
+        return True
+    return False
 
 def parsear_fecha_pro_hasta(pro_hasta_str):
     """Parsea pro_hasta en formatos comunes UTC; fechas sin hora vencen al final del día."""
@@ -348,13 +361,70 @@ def calcular_dias_pro_restantes(pro_hasta_str):
         return 0
     return max(1, int((diff + 86399) // 86400))
 
+def es_prueba_pro_activa(u_row):
+    """Retorna True si la cuenta cursa un Reverse Trial automático ('Prueba Pro') vigente."""
+    if not u_row:
+        return False
+    p_low = str(u_row.get('plan') or '').strip().lower()
+    ph = str(u_row.get('pro_hasta') or '').strip()
+    if not ph or ('prueba' not in p_low):
+        return False
+    dias = calcular_dias_pro_restantes(ph)
+    return bool(dias is not None and dias > 0)
+
+
+def _limpiar_u_row_vigencia(u_row):
+    """Devuelve (uname, rol, p_low, ph, lim_cfg, dias_rest_o_none) detectando expiración."""
+    if not u_row:
+        return '', 'owner', 'gratis', '', 0, None
+    uname = str(u_row.get('username') or '').strip()
+    rol = str(u_row.get('rol') or 'owner').strip().lower()
+    p_low = str(u_row.get('plan') or 'Gratis').strip().lower()
+    ph = str(u_row.get('pro_hasta') or '').strip()
+    lim_cfg = a_int_seguro(u_row.get('limite_mineros'), 0)
+    dias_rest = calcular_dias_pro_restantes(ph) if ph else None
+    return uname, rol, p_low, ph, lim_cfg, dias_rest
+
+
+def tiene_watchdog(u_row):
+    """Watchdog 24/7 disponible desde Plan Inicio (10 ASICs), Prueba Pro 7d, Pro, Personalizado y Admin."""
+    uname, rol, p_low, ph, lim_cfg, dias_rest = _limpiar_u_row_vigencia(u_row)
+    if not uname:
+        return False
+    if uname.lower() == 'admin' and rol != 'tecnico':
+        return True
+    if ph and (dias_rest is None or dias_rest <= 0):
+        return False
+    if lim_cfg >= 10:
+        return True
+    if p_low in ('inicio', 'pro', 'prueba pro', 'personalizado', 'custom', 'admin') or p_low.startswith('personalizado'):
+        return True
+    return False
+
+
+def tiene_pro_avanzado(u_row):
+    """Funciones Pro (Corte Térmico Hydro, Curtailment, Racks, Hosting, Técnicos, CSV, 30d): Pro / Prueba Pro / Personalizado / Admin."""
+    uname, rol, p_low, ph, lim_cfg, dias_rest = _limpiar_u_row_vigencia(u_row)
+    if not uname:
+        return False
+    if uname.lower() == 'admin' and rol != 'tecnico':
+        return True
+    if ph and (dias_rest is None or dias_rest <= 0):
+        return False
+    if lim_cfg >= 20:
+        return True
+    if p_low in ('pro', 'prueba pro', 'personalizado', 'custom', 'admin') or p_low.startswith('personalizado'):
+        return True
+    return False
+
+
 def evaluar_plan_usuario(cur, u_row):
-    """Verifica límites de máquinas y cupones promocionales de capacidad.
-    Solo la cuenta Admin principal tiene un tope fijo de 100 ASICs; el resto inicia con 3 gratis
-    y nunca puede obtener límite 0 (ilimitado) por omisión o escalado de privilegios.
+    """Verifica límites de máquinas, Reverse Trial 7d y vigencia de suscripciones.
+    Solo la cuenta Admin principal tiene tope fijo de 100 ASICs; una cuenta gratuita sin trial activo tiene 3 ASICs gratis.
+    Retorna (es_pro_avanzado, limite_efectivo, dias_restantes).
     """
     if not u_row:
-        return True, LIMITE_MINEROS_GRATIS, None
+        return False, LIMITE_MINEROS_GRATIS, None
     uname = str(u_row.get('username') or '').strip()
     rol = str(u_row.get('rol') or 'owner').strip().lower()
     if uname.lower() == 'admin' and rol != 'tecnico':
@@ -363,12 +433,12 @@ def evaluar_plan_usuario(cur, u_row):
     pro_hasta = str(u_row.get('pro_hasta') or '').strip()
     lim_cfg = a_int_seguro(u_row.get('limite_mineros'), 0)
 
-    # Si tiene vigencia temporal activa (cupón promocional o suscripción pagada)
+    # Si tiene vigencia temporal activa (Prueba Pro 7d, cupón promocional o suscripción pagada)
     if pro_hasta:
         dias_rest = calcular_dias_pro_restantes(pro_hasta)
         if dias_rest is not None and dias_rest > 0:
             lim_efectivo = lim_cfg if lim_cfg > LIMITE_MINEROS_GRATIS else LIMITE_MINEROS_GRATIS
-            return True, lim_efectivo, dias_rest
+            return tiene_pro_avanzado(u_row), lim_efectivo, dias_rest
         if dias_rest == 0:
             try:
                 cur.execute(
@@ -377,13 +447,13 @@ def evaluar_plan_usuario(cur, u_row):
                 )
             except Exception:
                 pass
-            return True, LIMITE_MINEROS_GRATIS, 0
+            return False, LIMITE_MINEROS_GRATIS, 0
 
-    # Sin plan temporal activo ni cupón: estrictamente 3 mineros gratis (nunca hereda límites mayores)
+    # Plan activo sin pro_hasta explícito (legacy o asignado manual por admin)
     if lim_cfg > 0 and str(u_row.get('plan') or 'Gratis').strip().lower() != 'gratis':
-        return True, lim_cfg, None
+        return tiene_pro_avanzado(u_row), lim_cfg, None
 
-    return True, LIMITE_MINEROS_GRATIS, None
+    return False, LIMITE_MINEROS_GRATIS, None
 
 def clave_granja_minero(ip, ciudad):
     c = str(ciudad or 'Santa Cruz de la Sierra').strip()
@@ -1618,11 +1688,22 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
             f"👉 <a href=\"{url_planes}\">{url_planes}</a>\n"
             f"<i>Los días pagados se acumulan y todo se refleja al instante en tu app móvil.</i>"
         )
+    elif motivo == "registro_trial":
+        asunto = "⚡ Activo: 7 días de Nivel Pro (20 ASICs) por $0 — El Minero Gris"
+        intro = (
+            f"Tu cuenta arrancó automáticamente con <b>7 días completos de Prueba Pro (hasta {int(limite_asics)} ASICs)</b> "
+            "sin tarjeta ni compromisos: tienes desbloqueados <b>Watchdog 24/7, Corte Térmico Hydro, Mapa de Racks, "
+            "Links/Cuentas de Hosting e Historial de 30 días</b>.<br><br>"
+            "Al terminar los 7 días, nunca perderás tu configuración ni tus máquinas: volverás automáticamente al nivel "
+            "<b>Gratis (3 ASICs)</b> o podrás continuar desde <b>~$0.14 USDT/día</b> (Inicio 10 ASICs) o "
+            "<b>~$0.22 USDT/día</b> (Pro 20 ASICs en plan semestral)."
+        )
+        tg_txt = ""
     else:
         asunto = "⚡ Bienvenido a El Minero Gris — Gestiona y protege tu flota ASIC"
         intro = (
             f"Tu cuenta ya incluye monitoreo para hasta <b>{int(limite_asics)} equipo(s) ASIC gratis para siempre</b>. "
-            "Cuando necesites conectar más máquinas, Watchdog 24/7 o Corte Térmico automático, puedes ampliar desde <b>$4.99 USDT/mes</b> en nuestro portal web "
+            "Cuando necesites conectar más máquinas, Watchdog 24/7 o Corte Térmico automático, puedes ampliar desde <b>$4.99 USDT/mes (~$0.14/día)</b> en nuestro portal web "
             "(BEP20, Solana o TRC20) y tus días activos se acumulan automáticamente en tu app móvil."
         )
         tg_txt = ""
@@ -1655,6 +1736,94 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
         f"El Minero Gris\n\nHola {u_disp},\n\n"
         f"Amplía la capacidad de tu flota desde $4.99 USDT/mes (Watchdog 24/7, Corte Térmico y Racks; desde $0.40/ASIC frente a $0.60-$2.00/ASIC del mercado) directamente desde nuestra web oficial:\n"
         f"{url_planes}\n\nTodo cambio se sincroniza automáticamente en la app."
+    )
+
+    def _worker():
+        if email_dest and os.environ.get("SMTP_HOST", "").strip():
+            _enviar_smtp_email(email_dest, asunto, html_content, texto_plano)
+        if tg_txt and tg_token and tg_chat_id:
+            try:
+                enviar_telegram(tg_token, tg_chat_id, tg_txt)
+            except Exception:
+                pass
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return True
+
+
+def notificar_vencimiento_plan_async(email_dest, username="", plan_actual="Prueba Pro", dias_rest=1, limite_asics=20, tg_token="", tg_chat_id=""):
+    """
+    Envía recordatorio de vencimiento a 72h y 24h (Aversión a la Pérdida / Reverse Trial PLG).
+    Aplica enfriamiento de 48 horas por hito en caché en memoria (sin crear tablas nuevas en BD).
+    """
+    u_disp = str(username or "Minero").strip() or "Minero"
+    hito = "exp_24h" if int(dias_rest) <= 1 else "exp_72h"
+    un_key = f"{u_disp.lower()}:{hito}"
+    ahora_ts = time.time()
+    with _aviso_cap_lock:
+        prev_ts = _aviso_capacidad_cache.get(un_key, 0.0)
+        if ahora_ts - prev_ts < 172800.0:
+            return False
+        _aviso_capacidad_cache[un_key] = ahora_ts
+        if len(_aviso_capacidad_cache) > 5000:
+            corte = ahora_ts - 172800.0
+            for k_old in [k for k, v in _aviso_capacidad_cache.items() if v < corte]:
+                _aviso_capacidad_cache.pop(k_old, None)
+
+    u_html = html.escape(u_disp)
+    url_planes = "https://elminerogris.com/plan"
+    es_trial = "prueba" in str(plan_actual or "").lower()
+    etiqueta_plan = "Prueba Pro (7 días)" if es_trial else str(plan_actual or "Pro").strip()
+    tiempo_txt = "menos de 24 horas (hoy)" if int(dias_rest) <= 1 else f"{int(dias_rest)} días"
+
+    if int(dias_rest) <= 1:
+        asunto = f"⏳ Tu {etiqueta_plan} finaliza en 24h — Conserva tu Watchdog y Racks"
+    else:
+        asunto = f"⏳ Quedan {int(dias_rest)} días de tu {etiqueta_plan} ({int(limite_asics)} ASICs)"
+
+    intro = (
+        f"Tu nivel <b>{html.escape(etiqueta_plan)}</b> (capacidad actual: <b>{int(limite_asics)} ASICs</b>) finaliza en <b>{tiempo_txt}</b>.<br><br>"
+        f"Si no renuevas a tiempo, tu cuenta volverá al nivel <b>Gratis (3 ASICs)</b>: nunca borramos tu historial ni configuración, "
+        f"pero se pausarán el <b>Watchdog 24/7, Corte Térmico Hydro, Racks y los ASICs extra</b>.<br><br>"
+        f"Puedes mantener tu flota protegida desde <b>~$0.14/día</b> (Inicio 10 ASICs) o <b>~$0.22/día</b> (Pro 20 ASICs semestral) "
+        f"recargando USDT en segundos."
+    )
+    tg_txt = (
+        f"⏳ <b>Vencimiento próximo: {html.escape(etiqueta_plan)}</b>\n"
+        f"Hola <b>{u_html}</b>, te queda(n) <b>{tiempo_txt}</b> antes de pasar a Gratis (3 ASICs).\n"
+        f"No perderás datos, pero se pausará Watchdog 24/7, Corte Térmico y capacidad extra ({int(limite_asics)} ASICs).\n"
+        f"Mantén tu protección desde <b>~$0.14–$0.22/día</b> aquí:\n"
+        f"👉 <a href=\"{url_planes}\">{url_planes}</a>"
+    )
+
+    html_content = f"""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head><meta charset="UTF-8"></head>
+    <body style="margin:0; padding:20px; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color:#0b1320; color:#e2e8f0;">
+      <div style="max-width:540px; margin:0 auto; background:#111b2b; border-radius:12px; border:1px solid #334155; overflow:hidden;">
+        <div style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding:20px 24px; text-align:center; border-bottom:1px solid #f59e0b;">
+          <h1 style="margin:0; font-size:20px; color:#fbbf24; letter-spacing:0.6px;">⏳ AVISO DE PROTECCIÓN PRO</h1>
+          <p style="margin:5px 0 0 0; font-size:12.5px; color:#94a3b8;">El Minero Gris — Gestión de Flota ASIC</p>
+        </div>
+        <div style="padding:24px;">
+          <p style="margin-top:0; font-size:15px; color:#f1f5f9;">Hola, <b>{u_html}</b>:</p>
+          <p style="font-size:14px; line-height:1.6; color:#cbd5e1;">{intro}</p>
+          <div style="text-align:center; margin:24px 0;">
+            <a href="{url_planes}" style="display:inline-block; background:#f59e0b; color:#05070c; text-decoration:none; font-weight:800; font-size:14px; padding:12px 24px; border-radius:8px;">
+              Renovar Plan sin Pérdida de Datos
+            </a>
+          </div>
+          <p style="font-size:12px; color:#94a3b8;">Enlace seguro: <span style="color:#38bdf8;">{url_planes}</span></p>
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+    texto_plano = (
+        f"El Minero Gris — Aviso de vencimiento\n\nHola {u_disp},\n\n"
+        f"Tu {etiqueta_plan} ({int(limite_asics)} ASICs) finaliza en {tiempo_txt}. Al vencer pasarás a Gratis (3 ASICs) sin perder datos.\n"
+        f"Renueva desde ~$0.14/día en: {url_planes}"
     )
 
     def _worker():
