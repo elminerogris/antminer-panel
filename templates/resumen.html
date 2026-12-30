@@ -1092,15 +1092,24 @@
         <div class="sub" id="kpiSubRed">Dif: <span class="notranslate" translate="no">{{ flota.dificultad_t }}T · {{ flota.red_ehs }} EH/s</span></div>
     </div>
 
+    {% set usar_bruto_res = (flota.tarifa_kwh <= 0) or (flota.ganancia_dia_raw < 0) %}
+    {% set val_res_card = flota.ingreso_dia if usar_bruto_res else flota.ganancia_dia %}
+    {% set mes_res_card = flota.ingreso_mes_raw if usar_bruto_res else flota.ganancia_mes_raw %}
     <div class="kpi-card" data-rtt="kpi_ganancia">
         <div class="kpi-head">
             <span class="kpi-ico-chip kpi-ico-green" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
             </span>
-            <h4>Ganancia Neta / Día</h4>
+            <h4 id="kpiGananciaTitle">{{ 'Producción / Día' if usar_bruto_res else 'Ganancia / Día' }}</h4>
         </div>
-        <div class="val" id="gananciaNetaCard" style="color:{{ 'var(--accent-red)' if flota.ganancia_dia_raw < 0 else ('var(--text-muted)' if flota.ganancia_dia_raw == 0 else 'var(--accent-green)') }};" translate="no">{{ flota.ganancia_dia }}</div>
-        <div class="sub" id="subProyeccionMes">Proy. mes: <span translate="no">{{ '-$' if flota.ganancia_mes_raw < 0 else '$' }}{{ "%.0f"|format(flota.ganancia_mes_raw|abs) }}</span></div>
+        <div class="val" id="gananciaNetaCard" style="color:var(--accent-green);" translate="no">{{ ('USD ' ~ flota.ingreso_dia) if usar_bruto_res else flota.ganancia_dia }}</div>
+        <div class="sub" id="subProyeccionMes">
+            {% if flota.tarifa_kwh > 0 and flota.ganancia_dia_raw < 0 %}
+                Neto: <span translate="no">-${{ "%.2f"|format(flota.ganancia_dia_raw|abs) }}/d</span> · Mes: <span translate="no">${{ "%.0f"|format(mes_res_card|abs) }}</span>
+            {% else %}
+                Proy. mes: <span translate="no">${{ "%.0f"|format(mes_res_card|abs) }}</span>
+            {% endif %}
+        </div>
     </div>
 </div>
 
@@ -1428,7 +1437,7 @@
                 <th class="sortable" data-col="5" onclick="ordenarTablaResumen(5)">Temp Máx <span class="sort-arrow">↕</span></th>
                 <th class="sortable" data-col="6" onclick="ordenarTablaResumen(6)">Consumo <span class="sort-arrow">↕</span></th>
                 <th class="sortable" data-col="7" onclick="ordenarTablaResumen(7)">Eficiencia <span class="sort-arrow">↕</span></th>
-                <th class="sortable" data-col="8" onclick="ordenarTablaResumen(8)">Ganancia Neta / Día <span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-col="8" onclick="ordenarTablaResumen(8)">Producción / Día <span class="sort-arrow">↕</span></th>
             </tr>
         </thead>
         <tbody>
@@ -1502,13 +1511,16 @@
                         <span style="color:var(--text-muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">-</span>
                     {% endif %}
                 </td>
+                {% set usar_bruto_row = es_sha256_activo and ((flota.tarifa_kwh <= 0) or (r.ganancia_neta_num|default(0) < 0)) %}
+                {% set val_cell_row = (r.ingreso_dia|default(r.ganancia_neta)) if usar_bruto_row else r.ganancia_neta %}
+                {% set num_cell_row = (r.ingreso_dia_num|default(0)) if usar_bruto_row else (r.ganancia_neta_num|default(0)) %}
                 <td class="js-neto-cell"
                     data-sha="{{ '1' if es_sha256_activo else '0' }}"
                     data-hr="{{ r.hashrate }}"
                     data-kw="{{ kw_num if esta_minando else 0 }}"
-                    data-sort-num="{{ r.ganancia_neta_num | default(0) }}"
-                    style="font-weight:700;color:{{ '#ff5252' if '-' in r.ganancia_neta else ('var(--text-muted)' if (not esta_minando or (es_sha256_activo and r.ganancia_neta_num|default(0) == 0)) else 'var(--accent-green)') }};font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;"
-                    translate="no">{{ r.ganancia_neta }}</td>
+                    data-sort-num="{{ num_cell_row }}"
+                    style="font-weight:700;color:{{ 'var(--text-muted)' if (not esta_minando or (es_sha256_activo and num_cell_row == 0)) else 'var(--accent-green)' }};font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;"
+                    translate="no">{{ val_cell_row }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -1560,7 +1572,7 @@
         'kpi_consumo': { t: 'Demanda Eléctrica Total', d: 'Consumo combinado en Kilovatios (kW) de los equipos que están minando activamente.' },
         'kpi_temp': { t: 'Pico Térmico de la Granja', d: 'Temperatura más alta registrada actualmente entre todos tus equipos.' },
         'kpi_btc': { t: 'Cotización BTC y Dificultad', d: 'Precio en vivo y dificultad actual de la red Bitcoin actualizados automáticamente.' },
-        'kpi_ganancia': { t: 'Rentabilidad Neta Estimada', d: 'Ingreso diario en BTC menos el costo eléctrico de los equipos minando (apagados o en 0 TH/s marcan 0).' }
+        'kpi_ganancia': { t: 'Producción y Ganancia Estimada', d: 'Muestra la producción diaria positiva en USD o la ganancia neta si ya descontaste tu tarifa eléctrica.' }
     };
 
     function mostrarResToast(msg, esError = false) {
@@ -1863,14 +1875,25 @@
         document.getElementById('calcCosteBtc').innerText = fmtUsd(costeBtc, 0);
         document.getElementById('netTuParte').innerText = `${tuPartePct.toFixed(8)} %`;
 
+        const useGross = (tarifa <= 0) || (ganDia < 0);
+        const cardVal = useGross ? ingresosDia : ganDia;
+        const cardMes = useGross ? (ingresosDia * 30) : ganMes;
+        const kpiTitleEl = document.getElementById('kpiGananciaTitle');
+        if (kpiTitleEl) {
+            kpiTitleEl.innerText = useGross ? 'Producción / Día' : 'Ganancia / Día';
+        }
         const cardEl = document.getElementById('gananciaNetaCard');
         if (cardEl) {
-            cardEl.innerText = (ganDia < 0 ? '-$' : '$') + Math.abs(ganDia).toFixed(2);
-            cardEl.style.color = ganDia < 0 ? 'var(--accent-red)' : (ganDia > 0 ? 'var(--accent-green)' : 'var(--text-muted)');
+            cardEl.innerText = `USD ${Math.abs(cardVal).toFixed(2)}`;
+            cardEl.style.color = cardVal > 0 ? 'var(--accent-green)' : 'var(--text-muted)';
         }
         const subMes = document.getElementById('subProyeccionMes');
         if (subMes) {
-            subMes.innerText = `Proy. mes: ${ganMes < 0 ? '-$' : '$'}${Math.abs(ganMes).toFixed(0)}`;
+            if (tarifa > 0 && ganDia < 0) {
+                subMes.innerText = `Neto: -$${Math.abs(ganDia).toFixed(2)}/d · Mes: $${Math.abs(cardMes).toFixed(0)}`;
+            } else {
+                subMes.innerText = `Proy. mes: $${Math.abs(cardMes).toFixed(0)}`;
+            }
         }
 
         if (btcDifTLive > 0 && btcPrecioLive > 0) {
@@ -1885,10 +1908,12 @@
                     return;
                 }
                 const btcEq = ((hrEq * btcRecompensaLive * 86400) / (btcDifTLive * 4294967296)) * (1 - poolFee / 100);
-                const netoEq = (btcEq * btcPrecioLive) - (kwEq * 24 * tarifa);
-                td.setAttribute('data-sort-num', netoEq.toFixed(4));
-                td.innerText = netoEq < 0 ? `-USD ${Math.abs(netoEq).toFixed(2)}` : `USD ${netoEq.toFixed(2)}`;
-                td.style.color = netoEq < 0 ? 'var(--accent-red)' : (netoEq > 0 ? 'var(--accent-green)' : 'var(--text-muted)');
+                const ingEq = btcEq * btcPrecioLive;
+                const netoEq = ingEq - (kwEq * 24 * tarifa);
+                const shownEq = (tarifa <= 0 || netoEq < 0) ? ingEq : netoEq;
+                td.setAttribute('data-sort-num', shownEq.toFixed(4));
+                td.innerText = `USD ${shownEq.toFixed(2)}`;
+                td.style.color = shownEq > 0 ? 'var(--accent-green)' : 'var(--text-muted)';
             });
         }
     }

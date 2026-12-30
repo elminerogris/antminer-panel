@@ -1394,20 +1394,28 @@ def index():
             tm = max(tm, t)
             if not esta_minando:
                 str_gan = "USD 0.00"
+                str_ing = "USD 0.00"
                 neto_num = 0.0
+                ing_num = 0.0
             elif es_btc:
                 if datos_red['dificultad_t'] > 0:
                     _, ib, _, neto = _calcular_rentabilidad_btc_dia(hr, c, datos_red, tarifa_kwh, comision_pool)
                     ig += ib
                     gan_neta_total += neto
                     str_gan = f"-USD {abs(neto):.2f}" if neto < 0 else f"USD {neto:.2f}"
+                    str_ing = f"USD {ib:.2f}"
                     neto_num = round(neto, 4)
+                    ing_num = round(ib, 4)
                 else:
                     str_gan = "USD 0.00"
+                    str_ing = "USD 0.00"
                     neto_num = 0.0
+                    ing_num = 0.0
             else:
                 str_gan = f"Pool {mon}"
+                str_ing = f"Pool {mon}"
                 neto_num = 0.0
+                ing_num = 0.0
 
             registros.append({
                 'ip': ip, 'nombre': nombre_custom, 'modelo': mod, 'algoritmo': algo, 'moneda': mon,
@@ -1416,7 +1424,9 @@ def index():
                 'tiempo_act': f'hace {int(segs_desconectado)}s', 'hashrate': hr,
                 'hashrate_30m': a_float_seguro(m.get('hashrate_30m'), hr) if esta_minando else 0,
                 'temp_num': t, 'consumo_kw': f"{c/1000:.2f} kW",
-                'eficiencia': eficiencia_val, 'ganancia_neta': str_gan, 'ganancia_neta_num': neto_num,
+                'eficiencia': eficiencia_val,
+                'ganancia_neta': str_gan, 'ganancia_neta_num': neto_num,
+                'ingreso_dia': str_ing, 'ingreso_dia_num': ing_num,
                 'alerta': es_alerta_row, 'es_sleep': es_sleep_r, 'wd_cuarentena': wd_c,
                 'farm_id': str(m.get('farm_id') or '').strip()
             })
@@ -1427,7 +1437,9 @@ def index():
                 'unidad': unidad, 'unidad_efi': unidad_efi,
                 'estado': '<span style="color:var(--accent-red);">● Sin conexión</span>',
                 'tiempo_act': f'hace {int(segs_desconectado // 60)}m', 'hashrate': 0, 'hashrate_30m': 0, 'temp_num': 0,
-                'consumo_kw': '0.00 kW', 'eficiencia': 0, 'ganancia_neta': "USD 0.00", 'ganancia_neta_num': 0.0,
+                'consumo_kw': '0.00 kW', 'eficiencia': 0,
+                'ganancia_neta': "USD 0.00", 'ganancia_neta_num': 0.0,
+                'ingreso_dia': "USD 0.00", 'ingreso_dia_num': 0.0,
                 'alerta': False, 'es_sleep': False, 'wd_cuarentena': wd_c,
                 'farm_id': str(m.get('farm_id') or '').strip()
             })
@@ -1451,6 +1463,8 @@ def index():
         'recompensa_bloque': datos_red['recompensa'],
         'red_ehs': datos_red['red_ehs'],
         'ingreso_dia': f"{ig:.2f}",
+        'ingreso_dia_raw': round(ig, 2),
+        'ingreso_mes_raw': round(ig * 30.0, 0),
         'ganancia_dia_raw': round(gan_neta_total, 2),
         'ganancia_mes_raw': round(gan_neta_total * 30.0, 0),
         'ganancia_dia': f"-USD {abs(gan_neta_total):.2f}" if gan_neta_total < 0 else f"USD {gan_neta_total:.2f}"
@@ -2078,10 +2092,12 @@ def mineros():
         pct_rej = round((rej1 / tot_shares) * 100, 2) if tot_shares > 0 else 0.0
 
         gan_usd = 0.0
+        ing_usd = 0.0
         gan_cripto = 0.0
         if esta_minando and unidad == 'TH/s' and algo == 'SHA-256' and datos_red.get('dificultad_t', 0) > 0:
-            btc_d, _, _, neto_d = _calcular_rentabilidad_btc_dia(hr, cons_w, datos_red, tarifa_kwh, comision_pool)
+            btc_d, ib_d, _, neto_d = _calcular_rentabilidad_btc_dia(hr, cons_w, datos_red, tarifa_kwh, comision_pool)
             gan_usd = round(neto_d, 2)
+            ing_usd = round(ib_d, 2)
             gan_cripto = round(btc_d, 8)
 
         if es_online:
@@ -2098,7 +2114,7 @@ def mineros():
         lista_mineros.append({
             'ip': ip, 'ultimo_octeto': ip.split('.')[-1], 'nombre': nombre, 'modelo': mod,
             'farm_id': fid, 'agent_id': ag_id, 'granja_nombre': granja_nombre,
-            'ganancia_dia_usd': gan_usd, 'ganancia_dia_cripto': gan_cripto,
+            'ganancia_dia_usd': gan_usd, 'ingreso_dia_usd': ing_usd, 'ganancia_dia_cripto': gan_cripto,
             'algoritmo': algo, 'moneda': mon,
             'mac': m.get('mac') or '-', 'firmware': m.get('firmware') or '-', 'online': es_online,
             'es_sleep': es_sleep, 'minando': esta_minando,

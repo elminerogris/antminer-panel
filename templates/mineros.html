@@ -1084,6 +1084,8 @@
             {% set n_placas = m.placas_activas | int %}
             {% set granja_lbl = m.granja_nombre or m.farm_nombre or m.farm_id or 'Granja 001' %}
             {% set gan_usd = (m.ganancia_dia_usd if m.ganancia_dia_usd is defined else (m.ingreso_dia_usd if m.ingreso_dia_usd is defined else (m.ganancia_usd if m.ganancia_usd is defined else 0))) | float %}
+            {% set ing_usd = (m.ingreso_dia_usd if m.ingreso_dia_usd is defined else gan_usd) | float %}
+            {% set disp_usd = ing_usd if (gan_usd <= 0 and ing_usd > 0) else gan_usd %}
             {% set gan_cripto = (m.ganancia_dia_cripto if m.ganancia_dia_cripto is defined else (m.cripto_dia if m.cripto_dia is defined else 0)) | float %}
             {% set moneda_m = m.moneda or 'BTC' %}
             <tr class="fila-minero"
@@ -1101,7 +1103,7 @@
                 data-kw="{{ m.consumo_kw }}"
                 data-efi="{{ m.eficiencia }}"
                 data-uefi="{{ m.unidad_efi }}"
-                data-ganusd="{{ gan_usd }}"
+                data-ganusd="{{ disp_usd }}"
                 data-moneda="{{ moneda_m }}"
                 data-temp="{{ tm }}"
                 data-tamb="{{ m.temp_amb }}"
@@ -1198,10 +1200,10 @@
                     {% endif %}
                 </td>
 
-                <!-- 7. Ganancia por día (USD + Cripto) -->
-                <td data-sort-num="{{ gan_usd if m.online else 0 }}" translate="no">
-                    {% if m.online and gan_usd > 0 %}
-                        <div class="gain-usd">${{ "%.2f"|format(gan_usd) }}</div>
+                <!-- 7. Ganancia / Producción por día (USD + Cripto) -->
+                <td data-sort-num="{{ disp_usd if m.online else 0 }}" translate="no">
+                    {% if m.online and disp_usd > 0 %}
+                        <div class="gain-usd">${{ "%.2f"|format(disp_usd) }}</div>
                         <div class="gain-crypto">
                             {% if gan_cripto > 0 %}
                                 {{ "%.6f"|format(gan_cripto) if moneda_m == 'BTC' else "%.4f"|format(gan_cripto) }} {{ moneda_m }}
