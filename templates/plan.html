@@ -177,6 +177,29 @@
         background: linear-gradient(90deg, #f59e0b, #ef4444);
     }
 
+    .roi-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+        .roi-strip { grid-template-columns: 1fr; gap: 8px; }
+    }
+    .roi-pill-card {
+        background: var(--bg-well);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.79em;
+        color: var(--text-secondary);
+        line-height: 1.38;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .roi-pill-card b { color: var(--text-main); }
+
     /* Selector de Ciclo (Neuromarketing Tinder Anclaje) */
     .cycle-section {
         display: flex;
@@ -781,7 +804,7 @@
                 <small>Saldo USDT Disponible</small>
                 <strong translate="no">${{ "%.2f"|format(saldo|default(0.0, true)|float) }} USDT</strong>
             </div>
-            <button type="button" class="btn-quick-recharge" onclick="abrirRecargaUsdt(6)">
+            <button type="button" class="btn-quick-recharge" onclick="abrirRecargaUsdt(6.99)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 <span>Recargar</span>
             </button>
@@ -797,8 +820,10 @@
                 </span>
                 <span>Capacidad actual de tu cuenta</span>
             </span>
-            {% if pct_m >= 66 or pct_g >= 80 %}
-            <span class="usage-urgency-pill">⚠️ Flota al {{ pct_m }}% · Amplía para no perder monitoreo</span>
+            {% if m_usados >= m_max %}
+            <span class="usage-urgency-pill" style="background:rgba(239,68,68,0.16); border-color:rgba(239,68,68,0.45); color:#f87171;">🚨 Límite alcanzado ({{ m_usados }}/{{ m_max }}) · Nuevos ASICs quedan sin Watchdog</span>
+            {% elif pct_m >= 66 or pct_g >= 80 %}
+            <span class="usage-urgency-pill">⚠️ Flota al {{ pct_m }}% · Solo {{ [m_max - m_usados, 0]|max }} espacio(s) libre(s)</span>
             {% endif %}
         </div>
         <div class="usage-row">
@@ -818,6 +843,22 @@
             <div class="progress-bar-bg">
                 <div class="progress-bar-fill {{ 'warn' if pct_m >= 75 else '' }}" style="width: {{ pct_m }}%;"></div>
             </div>
+        </div>
+    </div>
+
+    <!-- ROI & Garantía sin riesgo (Anclaje B2B + Aversión a pérdida) -->
+    <div class="roi-strip">
+        <div class="roi-pill-card">
+            <span style="color:#fbbf24; font-weight:800;">⚡</span>
+            <span><b>ROI Inmediato:</b> Evitar 1 sola caída nocturna o hashboard dañada ($450–$1,200) paga años del Plan Pro (<b>&lt; 1h</b> de minado/mes).</span>
+        </div>
+        <div class="roi-pill-card">
+            <span style="color:#10b981; font-weight:800;">📉</span>
+            <span><b>Hasta 75% más económico:</b> Otros paneles cobran $1.50–$2.00 por cada ASIC/mes. En Pro pagas <b>$0.35/ASIC</b> (<b>$0.26</b> anual).</span>
+        </div>
+        <div class="roi-pill-card">
+            <span style="color:#60a5fa; font-weight:800;">🔄</span>
+            <span><b>Días acumulables garantizados:</b> Al ampliar o renovar nunca pierdes los días ya pagados; se suman automáticamente.</span>
         </div>
     </div>
 
@@ -857,51 +898,51 @@
             </div>
         </div>
 
-        <!-- 2. INICIO ($3/mes base · 10 ASIC) -->
+        <!-- 2. INICIO ($3.99/mes base · 10 ASIC) -->
         <div class="plan-card {{ 'current' if current_plan == 'Inicio' else '' }}" id="cardPlanInicio" onclick="focoSticky('inicio')">
             <div>
                 <div class="plan-name">Inicio</div>
-                <div class="plan-sub-tagline">Protege tu rack de caídas nocturnas</div>
+                <div class="plan-sub-tagline">3 gratis + 7 extra · Protege tu rack</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val" id="priceValInicio" translate="no">$2.46 <small>/mes</small></div>
-                    <span class="plan-price-strike" id="priceStrikeInicio" translate="no">$3.00</span>
+                    <div class="plan-price-val" id="priceValInicio" translate="no">$3.27 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikeInicio" translate="no">$3.99</span>
                 </div>
-                <div class="plan-savings-note" id="priceSaveInicio">Ahorras $3.24 · Total $14.76 USDT (6m)</div>
+                <div class="plan-savings-note" id="priceSaveInicio">Ahorras $4.31 · Total $19.63 USDT (6m)</div>
                 <ul class="plan-features">
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>2 granjas · <strong>Hasta 10 mineros ASIC</strong></span></li>
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Watchdog 24/7</strong> de reinicio auto</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Gratis + Historial 7d</span></li>
-                    <li class="locked"><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span><span>Sin Mapa de Racks ni Hosting</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Todo en Gratis · $0.40/ASIC base</span></li>
+                    <li class="locked"><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span><span>Sin Corte Térmico, Racks ni Hosting</span></li>
                 </ul>
             </div>
             <div>
-                <button type="button" id="btnPlanInicio" class="btn-plan btn-plan-action" onclick="event.stopPropagation(); activarPlanConfirmado('inicio', 10, 3)">
-                    {{ '✓ Renovar Inicio' if current_plan == 'Inicio' else 'Activar Inicio ($14.76)' }}
+                <button type="button" id="btnPlanInicio" class="btn-plan btn-plan-action" onclick="event.stopPropagation(); activarPlanConfirmado('inicio', 10, 3.99)">
+                    {{ '✓ Renovar Inicio' if current_plan == 'Inicio' else 'Activar Inicio ($19.63)' }}
                 </button>
             </div>
         </div>
 
-        <!-- 3. PRO ($6/mes base · 20 ASIC · TINDER GOLD HERO) -->
+        <!-- 3. PRO ($6.99/mes base · 20 ASIC · TINDER GOLD HERO) -->
         <div class="plan-card tinder-gold {{ 'current' if current_plan == 'Pro' else '' }}" id="cardPlanPro" onclick="focoSticky('pro')">
-            <span class="plan-card-tag">★ MÁS POPULAR · FAVORITO</span>
+            <span class="plan-card-tag">★ MÁS POPULAR · DOBLE CAPACIDAD +3 USD</span>
             <div>
                 <div class="plan-name pro-gold-txt">Pro</div>
-                <div class="plan-sub-tagline">El preferido de granjas y hosting remoto</div>
+                <div class="plan-sub-tagline">3 gratis + 17 extra · Granjas y hosting</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val pro-gold-txt" id="priceValPro" translate="no">$4.92 <small>/mes</small></div>
-                    <span class="plan-price-strike" id="priceStrikePro" translate="no">$6.00</span>
+                    <div class="plan-price-val pro-gold-txt" id="priceValPro" translate="no">$5.73 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikePro" translate="no">$6.99</span>
                 </div>
-                <div class="plan-savings-note" id="priceSavePro">Ahorras $6.48 · Total $29.52 USDT (6m)</div>
+                <div class="plan-savings-note" id="priceSavePro">Ahorras $7.55 · Total $34.39 USDT (6m)</div>
                 <ul class="plan-features">
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>5 granjas</strong> · <strong>Hasta 20 mineros ASIC</strong></span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>5 granjas</strong> · <strong>Hasta 20 mineros ASIC</strong> (2x)</span></li>
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Watchdog + Corte Térmico Hydro</strong></span></li>
                     <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Mapa de Racks</strong> y Links Clientes</span></li>
-                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Historial <strong>30 días</strong> · $0.25/ASIC</span></li>
+                    <li><span class="check-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><span>Historial <strong>30 días</strong> · Solo <strong>$0.35/ASIC</strong> base</span></li>
                 </ul>
             </div>
             <div>
-                <button type="button" id="btnPlanPro" class="btn-plan btn-plan-gold" onclick="event.stopPropagation(); activarPlanConfirmado('pro', 20, 6)">
-                    {{ '✓ Renovar Pro' if current_plan == 'Pro' else 'Activar Pro ($29.52)' }}
+                <button type="button" id="btnPlanPro" class="btn-plan btn-plan-gold" onclick="event.stopPropagation(); activarPlanConfirmado('pro', 20, 6.99)">
+                    {{ '✓ Renovar Pro' if current_plan == 'Pro' else 'Activar Pro ($34.39)' }}
                 </button>
             </div>
         </div>
@@ -913,10 +954,10 @@
                 <div class="plan-name">Personalizado</div>
                 <div class="plan-sub-tagline">Escala industrial de 30 a 1,000 ASICs</div>
                 <div class="plan-price-row">
-                    <div class="plan-price-val" id="priceValCustom" translate="no">$7.38 <small>/mes</small></div>
-                    <span class="plan-price-strike" id="priceStrikeCustom" translate="no">$9.00</span>
+                    <div class="plan-price-val" id="priceValCustom" translate="no">$8.60 <small>/mes</small></div>
+                    <span class="plan-price-strike" id="priceStrikeCustom" translate="no">$10.49</span>
                 </div>
-                <div class="plan-savings-note" id="priceSaveCustom">Ahorras $9.72 · Total $44.28 USDT (6m)</div>
+                <div class="plan-savings-note" id="priceSaveCustom">Ahorras $11.33 · Total $51.61 USDT (6m)</div>
 
                 <!-- Stepper editable de 10 en 10 -->
                 <div class="stepper-wrap" onclick="event.stopPropagation()">
@@ -926,7 +967,7 @@
                         <div class="stepper-count"><span id="customAsicNum">30</span> ASICs</div>
                         <button type="button" class="stepper-btn" onclick="modificarAsicsCustom(10)">+</button>
                     </div>
-                    <div class="stepper-hint">Base $3 USD cada 10 equipos + desc. ciclo</div>
+                    <div class="stepper-hint">Pro ($6.99) + $3.50 por cada 10 extra</div>
                 </div>
 
                 <ul class="plan-features">
@@ -936,7 +977,7 @@
             </div>
             <div>
                 <button type="button" id="btnPlanCustom" class="btn-plan btn-plan-primary" onclick="event.stopPropagation(); activarPlanCustom()">
-                    Activar A Medida ($44.28)
+                    Activar A Medida ($51.61)
                 </button>
             </div>
         </div>
@@ -973,24 +1014,8 @@
 
     <div class="pricing-footer-note">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green, #10b981)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <span>Pagos directos en USDT desde tu navegador web (TRC20 · BEP20 · Solana) — 0% comisiones de tiendas · Sin contratos ni tarjetas</span>
+        <span>Pagos directos en USDT desde tu navegador web (BEP20 · Solana · TRC20) — Tus días se acumulan · 0% comisiones de tiendas</span>
     </div>
-
-    <!-- Barra de Cupón Promocional (PRO10 hasta 1-Feb-2027) -->
-    <div class="coupon-bar">
-        <div class="coupon-info">
-            <b>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                <span>¿Tienes un cupón promocional?</span>
-            </b>
-            <p>Usa el código <code style="color:var(--accent-green, #10b981); font-weight:bold;">PRO10</code> para activar 10 máquinas gratis hasta el 1 de febrero de 2027.</p>
-        </div>
-        <div class="coupon-form">
-            <input type="text" id="cuponCodigo" class="coupon-input" placeholder="PRO10" value="PRO10">
-            <button type="button" id="btnCanjearCupon" class="btn-coupon-apply" onclick="canjearCupon()">Aplicar Cupón</button>
-        </div>
-    </div>
-    <div id="cuponMsg" style="font-size:0.86em; font-weight:bold; margin:-14px 0 18px 0; text-align:right;"></div>
 
     <!-- Módulo de Recarga USDT / Checkout -->
     <div class="pay-checkout-card" id="payCheckoutSection">
@@ -1003,38 +1028,38 @@
                     <span>Recargar Saldo con USDT (Solo Web)</span>
                 </h2>
                 <div style="font-size:0.82em; color:var(--text-muted); margin-top:4px;">
-                    El saldo se acredita automáticamente al recibir 1 confirmación de la red blockchain (1 a 3 minutos).
+                    El saldo se acredita automáticamente en 1 a 3 minutos. Recomendamos <b>BEP20</b> o <b>Solana</b> por comisión mínima (~$0.15).
                 </div>
             </div>
             <div id="checkoutNotice" style="font-size:0.84em; font-weight:700; color:#f59e0b;"></div>
         </div>
 
-        <div class="preset-chips">
-            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(3)">$3 USDT</button>
-            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(6)">$6 USDT</button>
-            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(15)">$15 USDT</button>
-            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(30)">$30 USDT</button>
+        <div class="preset-chips" id="presetChipsWrap">
+            <button type="button" class="preset-chip" id="chipExactInicio" onclick="seleccionarPresetMontoCiclo('inicio')">Inicio ($19.63)</button>
+            <button type="button" class="preset-chip active" id="chipExactPro" onclick="seleccionarPresetMontoCiclo('pro')">★ Pro ($34.39)</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(6.99)">Pro 1m ($6.99)</button>
+            <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(62.91)">Pro 12m ($62.91)</button>
             <button type="button" class="preset-chip" onclick="seleccionarPresetMonto(50)">$50 USDT</button>
         </div>
 
         <div class="pay-input-row">
             <div>
-                <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Monto a recargar (USDT)</label>
-                <input type="number" id="usdtMonto" class="pay-input" value="30" min="3" max="5000" step="1">
+                <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Monto exacto a recargar (USDT)</label>
+                <input type="number" id="usdtMonto" class="pay-input" value="34.39" min="3" max="5000" step="0.01">
             </div>
             <div>
-                <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Red de Depósito</label>
+                <label style="display:block; font-size:0.75em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; font-weight:700;">Red de Depósito (Comisión mínima)</label>
                 <select id="usdtRed" class="pay-select">
-                    <option value="usdttrc20">USDT — Red TRC20 (Tron)</option>
-                    <option value="usdtbsc">USDT — Red BEP20 (Binance Smart Chain)</option>
-                    <option value="usdtsol">USDT — Red Solana</option>
+                    <option value="usdtbsc" selected>USDT — Red BEP20 (BSC · ~$0.15 fee ⭐ Recomendado)</option>
+                    <option value="usdtsol">USDT — Red Solana (~$0.01 fee)</option>
+                    <option value="usdttrc20">USDT — Red TRC20 (Tron · ~$1.00 fee)</option>
                 </select>
             </div>
         </div>
 
         <button type="button" id="btnGenerarUsdt" class="btn-plan btn-plan-primary" onclick="generarPagoUsdt()" style="padding:13px; font-size:0.95em;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/><line x1="2" y1="8.5" x2="22" y2="8.5"/></svg>
-            <span>Generar Dirección de Pago USDT</span>
+            <span id="btnGenerarUsdtTxt">Generar Dirección de Pago ($34.39 USDT)</span>
         </button>
         <div id="usdtErr" style="color:var(--accent-red, #f87171); font-size:0.84em; margin-top:8px; display:none;"></div>
 
@@ -1042,15 +1067,36 @@
             <div style="font-size:0.88em; color:var(--text-secondary);">Envía exactamente <b id="payExactAmount" style="color:var(--text-main); font-size:1.15em;"></b> en <span id="payRedLbl" style="color:var(--accent-blue-light, #60a5fa); font-weight:700;"></span>:</div>
             <img id="payQrImg" src="" alt="QR USDT" style="width:160px; height:160px; border-radius:8px; margin:14px auto 6px auto; display:block; background:#fff; padding:6px;">
             <div id="payAddressTxt" class="pay-addr-text" translate="no"></div>
-            <button type="button" class="preset-chip" onclick="copiarDireccionUsdt(this)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                <span>Copiar Dirección</span>
-            </button>
+            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:6px;">
+                <button type="button" class="preset-chip" onclick="copiarDireccionUsdt(this)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copiar Dirección</span>
+                </button>
+                <button type="button" class="preset-chip" style="border-color:rgba(16,185,129,0.5); color:#10b981;" onclick="verificarEstadoPago(true)">
+                    <span>✓ Ya envié, verificar ahora</span>
+                </button>
+            </div>
             <div>
                 <span id="payStatusBadge" class="pay-badge-live">Esperando depósito en la red...</span>
             </div>
         </div>
     </div>
+
+    <!-- Barra discreta de Cupón Promocional (debajo de checkout para no frenar conversión) -->
+    <div class="coupon-bar">
+        <div class="coupon-info">
+            <b>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                <span>¿Tienes un cupón o código promocional?</span>
+            </b>
+            <p>Si recibiste un código promocional especial de campaña, ingrésalo aquí para activarlo al instante.</p>
+        </div>
+        <div class="coupon-form">
+            <input type="text" id="cuponCodigo" class="coupon-input" placeholder="Ej. PROMO..." value="">
+            <button type="button" id="btnCanjearCupon" class="btn-coupon-apply" onclick="canjearCupon()">Aplicar Cupón</button>
+        </div>
+    </div>
+    <div id="cuponMsg" style="font-size:0.86em; font-weight:bold; margin:-14px 0 18px 0; text-align:right;"></div>
 
     <!-- Historial de Pagos -->
     <div class="usage-card" style="padding:18px 20px;">
@@ -1090,19 +1136,27 @@
 <div class="mobile-sticky-plan" id="mobileStickyPlan">
     <div class="msp-meta">
         <small id="mspTag">★ Pro · 20 ASICs · 6 meses (-18%)</small>
-        <strong id="mspPrice">$29.52 USDT total ($4.92/mes)</strong>
+        <strong id="mspPrice">$34.39 USDT total ($5.73/mes)</strong>
     </div>
     <button type="button" class="msp-cta" id="mspBtn" onclick="activarPlanSticky()">Activar Pro</button>
 </div>
 
 <script>
     const DESCUENTOS_CICLO = { 1: 1.00, 3: 0.90, 6: 0.82, 12: 0.75 };
+    const PRECIO_INICIO_BASE = 3.99;
+    const PRECIO_PRO_BASE = 6.99;
+    const PASO_10_EXTRA = 3.50;
     let saldoActual = {{ saldo|default(0.0, true)|float }};
-    let asicsCustom = 30;
+    let asicsCustom = {{ [[((m_usados + 9) // 10) * 10, 30]|max, 1000]|min }};
     let cicloMeses = 6;
-    let planEnFoco = 'pro';
+    let planEnFoco = '{{ "custom" if m_usados > 20 else "pro" }}';
     let currentOrderId = null;
     let pollPagoTimer = null;
+    let pendingAutoPlan = null;
+
+    function baseMensualCustom(asics) {
+        return Math.round((PRECIO_PRO_BASE + ((Math.max(30, asics) - 20) / 10) * PASO_10_EXTRA) * 100) / 100;
+    }
 
     function calcularTotales(baseMensual) {
         const f = DESCUENTOS_CICLO[cicloMeses] || 1.00;
@@ -1129,8 +1183,19 @@
         actualizarStickyBar();
     }
 
+    function actualizarBotonGenerarUsdt() {
+        const el = document.getElementById('usdtMonto');
+        const txt = document.getElementById('btnGenerarUsdtTxt');
+        const val = parseFloat(el ? el.value : 0) || 0;
+        if (txt) {
+            txt.textContent = val >= 3
+                ? `Generar Dirección de Pago ($${val.toFixed(2)} USDT)`
+                : 'Generar Dirección de Pago USDT';
+        }
+    }
+
     function actualizarPreciosVisuales() {
-        const actualizarTarjeta = (valId, strikeId, saveId, btnId, nombre, baseM, prefixBtn) => {
+        const actualizarTarjeta = (valId, strikeId, saveId, btnId, baseM, prefixBtn) => {
             const c = calcularTotales(baseM);
             const vEl = document.getElementById(valId);
             const sEl = document.getElementById(strikeId);
@@ -1149,19 +1214,31 @@
             if (bEl) {
                 bEl.textContent = `${prefixBtn} ($${c.neto.toFixed(2)})`;
             }
+            return c;
         };
 
-        actualizarTarjeta('priceValInicio', 'priceStrikeInicio', 'priceSaveInicio', 'btnPlanInicio', 'Inicio', 3, 'Activar Inicio');
-        actualizarTarjeta('priceValPro', 'priceStrikePro', 'priceSavePro', 'btnPlanPro', 'Pro', 6, 'Activar Pro');
-        const customBase = (asicsCustom / 10) * 3;
-        actualizarTarjeta('priceValCustom', 'priceStrikeCustom', 'priceSaveCustom', 'btnPlanCustom', 'A Medida', customBase, 'Activar A Medida');
+        const cIni = actualizarTarjeta('priceValInicio', 'priceStrikeInicio', 'priceSaveInicio', 'btnPlanInicio', PRECIO_INICIO_BASE, 'Activar Inicio');
+        const cPro = actualizarTarjeta('priceValPro', 'priceStrikePro', 'priceSavePro', 'btnPlanPro', PRECIO_PRO_BASE, 'Activar Pro');
+        const customBase = baseMensualCustom(asicsCustom);
+        actualizarTarjeta('priceValCustom', 'priceStrikeCustom', 'priceSaveCustom', 'btnPlanCustom', customBase, 'Activar A Medida');
+
+        const chipIni = document.getElementById('chipExactInicio');
+        const chipPro = document.getElementById('chipExactPro');
+        if (chipIni) chipIni.textContent = `Inicio ($${cIni.neto.toFixed(2)})`;
+        if (chipPro) chipPro.textContent = `★ Pro ($${cPro.neto.toFixed(2)})`;
+        if (!pendingAutoPlan && !currentOrderId) {
+            const target = planEnFoco === 'inicio' ? cIni.neto : (planEnFoco === 'custom' ? calcularTotales(customBase).neto : cPro.neto);
+            const mInp = document.getElementById('usdtMonto');
+            if (mInp) mInp.value = Math.max(3, target).toFixed(2);
+            actualizarBotonGenerarUsdt();
+        }
         actualizarStickyBar();
     }
 
     function actualizarStickyBar() {
-        let nombre = 'Pro', asics = 20, baseM = 6;
-        if (planEnFoco === 'inicio') { nombre = 'Inicio'; asics = 10; baseM = 3; }
-        else if (planEnFoco === 'custom') { nombre = 'A Medida'; asics = asicsCustom; baseM = (asicsCustom / 10) * 3; }
+        let nombre = 'Pro', asics = 20, baseM = PRECIO_PRO_BASE;
+        if (planEnFoco === 'inicio') { nombre = 'Inicio'; asics = 10; baseM = PRECIO_INICIO_BASE; }
+        else if (planEnFoco === 'custom') { nombre = 'A Medida'; asics = asicsCustom; baseM = baseMensualCustom(asicsCustom); }
         const c = calcularTotales(baseM);
         const pctTxt = c.f < 1 ? ` (-${Math.round((1 - c.f) * 100)}%)` : '';
         const tag = document.getElementById('mspTag');
@@ -1173,9 +1250,9 @@
     }
 
     function activarPlanSticky() {
-        if (planEnFoco === 'inicio') activarPlanConfirmado('inicio', 10, 3);
+        if (planEnFoco === 'inicio') activarPlanConfirmado('inicio', 10, PRECIO_INICIO_BASE);
         else if (planEnFoco === 'custom') activarPlanCustom();
-        else activarPlanConfirmado('pro', 20, 6);
+        else activarPlanConfirmado('pro', 20, PRECIO_PRO_BASE);
     }
 
     function modificarAsicsCustom(delta) {
@@ -1188,16 +1265,27 @@
         actualizarPreciosVisuales();
     }
 
+    function seleccionarPresetMontoCiclo(tipo) {
+        const baseM = tipo === 'inicio' ? PRECIO_INICIO_BASE : PRECIO_PRO_BASE;
+        const c = calcularTotales(baseM);
+        seleccionarPresetMonto(c.neto);
+    }
+
     function seleccionarPresetMonto(v) {
-        document.getElementById('usdtMonto').value = v;
+        const monto = Math.max(3, Math.round(Number(v || 6.99) * 100) / 100);
+        document.getElementById('usdtMonto').value = monto.toFixed(2);
         document.querySelectorAll('.preset-chip').forEach(c => {
             c.classList.remove('active');
-            if (c.innerText.includes('$' + v)) c.classList.add('active');
+            if (c.innerText.includes('$' + monto.toFixed(2)) || c.innerText.includes('$' + Math.round(monto))) {
+                c.classList.add('active');
+            }
         });
+        actualizarBotonGenerarUsdt();
     }
 
     function abrirRecargaUsdt(montoSugerido) {
-        seleccionarPresetMonto(Math.max(3, Math.ceil(montoSugerido || 6)));
+        const m = Math.max(3, Math.round((montoSugerido || 6.99) * 100) / 100);
+        seleccionarPresetMonto(m);
         const el = document.getElementById('payCheckoutSection');
         if (el) el.scrollIntoView({ behavior: 'smooth' });
     }
@@ -1205,9 +1293,12 @@
     async function activarPlanConfirmado(planTipo, asics, costoBaseMensual) {
         const c = calcularTotales(costoBaseMensual);
         if (saldoActual < c.neto) {
-            const faltante = (c.neto - saldoActual).toFixed(2);
-            document.getElementById('checkoutNotice').innerText = `⚠️ Te faltan $${faltante} USDT para activar ${planTipo.toUpperCase()} (${cicloMeses}m).`;
-            abrirRecargaUsdt(Math.ceil(c.neto - saldoActual));
+            const rawFaltante = Math.round((c.neto - saldoActual) * 100) / 100;
+            const faltante = Math.max(3.0, rawFaltante);
+            pendingAutoPlan = { planTipo, asics, meses: cicloMeses };
+            const extraNota = rawFaltante < 3.0 ? ' (mínimo de red USDT $3.00 · el excedente queda a favor en tu saldo)' : '';
+            document.getElementById('checkoutNotice').innerText = `⚡ Te faltan $${rawFaltante.toFixed(2)} USDT para ${planTipo.toUpperCase()} (${cicloMeses}m)${extraNota}. Presiona abajo para pagar exacto.`;
+            abrirRecargaUsdt(faltante);
             return;
         }
         const ahorroMsg = c.ahorro > 0 ? ` (ahorras $${c.ahorro.toFixed(2)})` : '';
@@ -1218,12 +1309,15 @@
     }
 
     function activarPlanCustom() {
-        const baseM = (asicsCustom / 10) * 3;
+        const baseM = baseMensualCustom(asicsCustom);
         const c = calcularTotales(baseM);
         if (saldoActual < c.neto) {
-            const faltante = (c.neto - saldoActual).toFixed(2);
-            document.getElementById('checkoutNotice').innerText = `⚠️ Te faltan $${faltante} USDT para activar Personalizado (${asicsCustom} ASICs · ${cicloMeses}m).`;
-            abrirRecargaUsdt(Math.ceil(c.neto - saldoActual));
+            const rawFaltante = Math.round((c.neto - saldoActual) * 100) / 100;
+            const faltante = Math.max(3.0, rawFaltante);
+            pendingAutoPlan = { planTipo: 'custom', asics: asicsCustom, meses: cicloMeses };
+            const extraNota = rawFaltante < 3.0 ? ' (mínimo de red USDT $3.00 · el excedente queda en tu saldo)' : '';
+            document.getElementById('checkoutNotice').innerText = `⚡ Te faltan $${rawFaltante.toFixed(2)} USDT para Personalizado (${asicsCustom} ASICs · ${cicloMeses}m)${extraNota}.`;
+            abrirRecargaUsdt(faltante);
             return;
         }
         if (!confirm(`¿Deseas activar el Plan Personalizado (${asicsCustom} ASICs) por ${cicloMeses} mes(es) a $${c.neto.toFixed(2)} USDT?`)) {
@@ -1331,23 +1425,30 @@
             err.style.display = 'block';
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/><line x1="2" y1="8.5" x2="22" y2="8.5"/></svg><span>Generar Dirección de Pago USDT</span>';
+            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/><line x1="2" y1="8.5" x2="22" y2="8.5"/></svg><span id="btnGenerarUsdtTxt">Generar Dirección de Pago USDT</span>';
+            actualizarBotonGenerarUsdt();
         }
     }
 
-    async function verificarEstadoPago() {
+    async function verificarEstadoPago(manual) {
         if (!currentOrderId) return;
+        const st = document.getElementById('payStatusBadge');
+        if (manual && st) st.innerText = 'Verificando en blockchain...';
         try {
             const r = await fetch('/api/pagos/estado/' + encodeURIComponent(currentOrderId));
             const j = await r.json();
-            const st = document.getElementById('payStatusBadge');
             if (j.ok && j.estado === 'pagado') {
                 st.className = 'pay-badge-live ok';
                 st.innerText = '¡Depósito confirmado! Saldo acreditado.';
                 clearInterval(pollPagoTimer);
-                setTimeout(() => window.location.reload(), 2000);
+                if (pendingAutoPlan) {
+                    st.innerText = '¡Depósito confirmado! Activando tu plan...';
+                    await ejecutarActivacionPlan(pendingAutoPlan.planTipo, pendingAutoPlan.asics, pendingAutoPlan.meses);
+                } else {
+                    setTimeout(() => window.location.reload(), 1600);
+                }
             } else if (j.ok && j.estado) {
-                st.innerText = 'Estado: ' + j.estado;
+                st.innerText = 'Estado: ' + j.estado + ' (esperando confirmación)';
             }
         } catch (e) {}
     }
@@ -1402,6 +1503,15 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+        if (asicsCustom > 30) {
+            const elNum = document.getElementById('customAsicNum');
+            const elTxt = document.getElementById('customAsicFeatTxt');
+            if (elNum) elNum.innerText = asicsCustom;
+            if (elTxt) elTxt.innerText = `Hasta ${asicsCustom} mineros`;
+        }
+        const mInp = document.getElementById('usdtMonto');
+        if (mInp) mInp.addEventListener('input', actualizarBotonGenerarUsdt);
+        focoSticky(planEnFoco);
         actualizarPreciosVisuales();
         cargarHistorialPagos();
     });

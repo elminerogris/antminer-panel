@@ -3037,6 +3037,7 @@ def api_dispositivos_actualizar_actual():
         return jsonify({"status": "error", "msg": str(e)}), 500
 
 @panel_bp.route('/plan')
+@panel_bp.route('/planes')
 @login_required
 def plan():
     if 'MinerGris-GooglePlay' in (request.headers.get('User-Agent') or ''):

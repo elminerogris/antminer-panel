@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 229
-APK_VERSION_NAME = "1.219"
+APK_VERSION_CODE = 230
+APK_VERSION_NAME = "1.220"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -1603,27 +1603,27 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
 
     u_disp = str(username or "Minero").strip() or "Minero"
     u_html = html.escape(u_disp)
-    url_planes = "https://elminerogris.com/planes"
+    url_planes = "https://elminerogris.com/plan"
 
     if motivo == "limite":
-        asunto = f"⚡ Alcanzaste el límite de {limite_asics} ASICs — Amplía tu flota en El Minero Gris"
+        asunto = f"⚡ Alcanzaste el límite de {limite_asics} ASICs — Protege toda tu flota en El Minero Gris"
         intro = (
-            f"Tu cuenta alcanzó el máximo actual de <b>{int(limite_asics)} equipo(s) ASIC</b>. "
-            "Para añadir más mineros, granjas o activar Watchdog y Corte Térmico 24/7, puedes cargar saldo con <b>USDT</b> "
-            "(TRC20, BEP20 o Solana) o canjear el cupón <b>PRO10</b> desde el portal web."
+            f"Tu cuenta alcanzó el máximo actual de <b>{int(limite_asics)} equipo(s) ASIC</b> y tus equipos adicionales quedaron sin monitoreo ni Watchdog 24/7. "
+            "Amplía tu capacidad en minutos desde <b>$3.99 USDT/mes</b> (o <b>$5.73/mes</b> en Plan Pro 6 meses con Corte Térmico Hydro, Racks y Hosting) "
+            "recargando directo con <b>USDT (BEP20, Solana o TRC20)</b> en nuestro portal web."
         )
         tg_txt = (
             f"⚡ <b>Límite de capacidad alcanzado ({int(limite_asics)} ASICs)</b>\n"
-            f"Hola <b>{u_html}</b>, para agregar más equipos puedes recargar saldo USDT o activar tu plan directo en la web:\n"
+            f"Hola <b>{u_html}</b>, para proteger el resto de tu flota con Watchdog 24/7 y Corte Térmico, recarga USDT directo en la web (desde $3.99/mes · BEP20 ~$0.15 fee):\n"
             f"👉 <a href=\"{url_planes}\">{url_planes}</a>\n"
-            f"<i>Los cambios se reflejan al instante en tu app móvil.</i>"
+            f"<i>Los días pagados se acumulan y todo se refleja al instante en tu app móvil.</i>"
         )
     else:
-        asunto = "⚡ Bienvenido a El Minero Gris — Cómo gestionar tu flota y capacidad"
+        asunto = "⚡ Bienvenido a El Minero Gris — Gestiona y protege tu flota ASIC"
         intro = (
-            f"Tu cuenta ya incluye monitoreo para hasta <b>{int(limite_asics)} equipo(s) ASIC gratis</b>. "
-            "Cuando necesites conectar más equipos, puedes cargar saldo con <b>USDT</b> (TRC20, BEP20 o Solana) "
-            "o canjear el cupón <b>PRO10</b> (10 equipos gratis de prueba) directamente en nuestro portal web."
+            f"Tu cuenta ya incluye monitoreo para hasta <b>{int(limite_asics)} equipo(s) ASIC gratis para siempre</b>. "
+            "Cuando necesites conectar más máquinas, Watchdog 24/7 o Corte Térmico automático, puedes ampliar desde <b>$3.99 USDT/mes</b> en nuestro portal web "
+            "(BEP20, Solana o TRC20) y tus días activos se acumulan automáticamente en tu app móvil."
         )
         tg_txt = ""
 
@@ -1642,7 +1642,7 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
           <p style="font-size:14px; line-height:1.6; color:#cbd5e1;">{intro}</p>
           <div style="text-align:center; margin:26px 0;">
             <a href="{url_planes}" style="display:inline-block; background:#10b981; color:#042f2e; text-decoration:none; font-weight:700; font-size:14px; padding:12px 24px; border-radius:8px;">
-              Ir a Planes y Recarga USDT
+              Ampliar Capacidad con USDT
             </a>
           </div>
           <p style="font-size:12.5px; color:#94a3b8; line-height:1.5;">Enlace directo: <span style="color:#38bdf8;">{url_planes}</span><br>Todo lo que actives en la web se sincroniza automáticamente con tu app móvil.</p>
@@ -1653,7 +1653,7 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
     """
     texto_plano = (
         f"El Minero Gris\n\nHola {u_disp},\n\n"
-        f"Puedes recargar saldo USDT (TRC20/BEP20/Solana), canjear el cupón PRO10 o ampliar tu capacidad desde nuestra web oficial:\n"
+        f"Amplía la capacidad de tu flota desde $3.99 USDT/mes (Watchdog 24/7, Corte Térmico y Racks) directamente desde nuestra web oficial:\n"
         f"{url_planes}\n\nTodo cambio se sincroniza automáticamente en la app."
     )
 

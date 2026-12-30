@@ -17,7 +17,7 @@ REDES_VALIDAS = {
     "usdtsol": "USDT (Solana)"
 }
 
-PRECIO_PRO_30D = 15.0  # USD por 30 días de Plan Pro
+PRECIO_PRO_30D = 6.99  # USD por 30 días de Plan Pro (20 ASICs)
 
 
 def _acreditar_pago_si_corresponde(cur, order_id, payment_id="", status_remoto="finished"):
@@ -279,21 +279,23 @@ def api_activar_pro_con_saldo():
 
     if plan_solicitado == "inicio" or asics_in == 10:
         asics = 10
-        costo_mensual = 3.0
+        costo_mensual = 3.99
         plan_nombre = "Inicio"
     elif plan_solicitado == "pro" or asics_in == 20:
         asics = 20
-        costo_mensual = 6.0
+        costo_mensual = 6.99
         plan_nombre = "Pro"
     elif asics_in > 0:
-        if asics_in % 10 != 0:
+        if asics_in < 30:
+            asics_in = 30
+        elif asics_in % 10 != 0:
             asics_in = ((asics_in // 10) + 1) * 10
-        asics = min(5000, max(10, asics_in))
-        costo_mensual = round((asics / 10.0) * 3.0, 2)
+        asics = min(5000, max(30, asics_in))
+        costo_mensual = round(6.99 + ((asics - 20) / 10.0) * 3.50, 2)
         plan_nombre = f"Personalizado ({asics} ASICs)"
     else:
         asics = 20
-        costo_mensual = 6.0
+        costo_mensual = 6.99
         plan_nombre = "Pro"
 
     descuentos_ciclo = {
