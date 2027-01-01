@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 233
-APK_VERSION_NAME = "1.223"
+APK_VERSION_CODE = 234
+APK_VERSION_NAME = "1.224"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -1559,16 +1559,235 @@ _aviso_capacidad_lock = threading.Lock()
 _aviso_capacidad_cache = {}
 
 
+_DOMINIOS_EMAIL_DESECHABLES = {
+    "10minutemail.com", "10minutemail.net", "10minutemail.org", "20minutemail.com",
+    "33mail.com", "anonbox.net", "burnermail.io", "crazymailing.com", "discard.email",
+    "dispostable.com", "dropmail.me", "emailondeck.com", "fakeinbox.com",
+    "fakemailgenerator.com", "getairmail.com", "getnada.com", "guerrillamail.biz",
+    "guerrillamail.com", "guerrillamail.de", "guerrillamail.net", "guerrillamail.org",
+    "guerrillamailblock.com", "harakirimail.com", "inboxalias.com", "inboxbear.com",
+    "incognitomail.org", "jetable.org", "mailcatch.com", "maildrop.cc",
+    "mailinator.com", "mailinator.net", "mailinator.org", "mailnesia.com",
+    "mailsac.com", "mintemail.com", "moakt.com", "mohmal.com", "mytemp.email",
+    "nada.email", "pokemail.net", "sharklasers.com", "spam4.me", "spamgourmet.com",
+    "temp-mail.com", "temp-mail.io", "temp-mail.org", "tempail.com", "tempemail.co",
+    "tempinbox.com", "tempmail.com", "tempmail.dev", "tempmail.net", "tempmail.plus",
+    "tempmailo.com", "throwawaymail.com", "tmpmail.net", "tmpmail.org", "tmail.ws",
+    "trashmail.at", "trashmail.com", "trashmail.io", "trashmail.me", "trashmail.net",
+    "trashmail.ws", "wegwerfmail.de", "yopmail.com", "yopmail.fr", "yopmail.net"
+}
+
+_PROVEEDORES_PLUS_TAG = {
+    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com",
+    "msn.com", "icloud.com", "me.com", "mac.com", "yahoo.com", "ymail.com",
+    "proton.me", "protonmail.com", "pm.me", "fastmail.com"
+}
+
+
+def es_email_desechable(email_str):
+    """Detecta dominios temporales o desechables conocidos para evitar cuentas basura."""
+    em = str(email_str or "").strip().lower()
+    if "@" not in em:
+        return False
+    dom = em.split("@", 1)[1].strip(".")
+    if not dom:
+        return False
+    if dom in _DOMINIOS_EMAIL_DESECHABLES:
+        return True
+    for d_ban in _DOMINIOS_EMAIL_DESECHABLES:
+        if dom.endswith("." + d_ban):
+            return True
+    return False
+
+
+def normalizar_email_canonico(email_str):
+    """Normaliza alias (+tag y puntos en Gmail) para impedir granjas repetidas de cuentas Trial."""
+    em = str(email_str or "").strip().lower()
+    if "@" not in em:
+        return em
+    local, dom = em.split("@", 1)
+    dom = dom.strip()
+    if dom == "googlemail.com":
+        dom = "gmail.com"
+    if dom in _PROVEEDORES_PLUS_TAG and "+" in local:
+        local = local.split("+", 1)[0]
+    if dom == "gmail.com":
+        local = local.replace(".", "")
+    return f"{local}@{dom}"
+
+
+def email_ya_registrado(cur, email_str, excluir_username=None):
+    """Verifica si un correo exacto o alias equivalente (+tag / Gmail dots) ya existe en otra cuenta."""
+    em = str(email_str or "").strip().lower()
+    if not em or "@" not in em:
+        return False
+    if excluir_username:
+        cur.execute(
+            "SELECT id FROM usuarios WHERE LOWER(email)=LOWER(%s) AND LOWER(username) != LOWER(%s) LIMIT 1",
+            (em, excluir_username)
+        )
+    else:
+        cur.execute("SELECT id FROM usuarios WHERE LOWER(email)=LOWER(%s) LIMIT 1", (em,))
+    if cur.fetchone():
+        return True
+
+    canon = normalizar_email_canonico(em)
+    dom = em.split("@", 1)[1].strip()
+    dominios_q = ["@gmail.com", "@googlemail.com"] if dom in ("gmail.com", "googlemail.com") else [f"@{dom}"]
+    clausula_dom = " OR ".join(["LOWER(email) LIKE %s" for _ in dominios_q])
+    params = [f"%{d}" for d in dominios_q]
+    sql = f"SELECT username, email FROM usuarios WHERE email != '' AND ({clausula_dom})"
+    if excluir_username:
+        sql += " AND LOWER(username) != LOWER(%s)"
+        params.append(excluir_username)
+    cur.execute(sql, tuple(params))
+    for row in (cur.fetchall() or []):
+        em_row = row.get("email") if isinstance(row, dict) else (row[1] if len(row) > 1 else "")
+        if em_row and normalizar_email_canonico(em_row) == canon:
+            return True
+    return False
+
+
+def email_transporte_activo():
+    """Retorna True si hay al menos un proveedor de envío de correo configurado (HTTPS o SMTP)."""
+    if os.environ.get("RESEND_API_KEY", "").strip():
+        return True
+    if os.environ.get("BREVO_API_KEY", "").strip():
+        return True
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+    return bool(smtp_host and smtp_user and smtp_pass)
+
+
+def enviar_email_codigo_async(email_dest, codigo, username=""):
+    """Despacha el OTP de verificación de correo en segundo plano para no frenar el registro."""
+    if not email_dest or not codigo:
+        return
+    threading.Thread(
+        target=enviar_email_codigo,
+        args=(email_dest, codigo, username),
+        daemon=True
+    ).start()
+
+
+def enviar_email_recuperacion(email_dest, codigo, username=""):
+    """Envía código temporal de 6 dígitos para restablecer contraseña al correo verificado."""
+    if not email_dest or not codigo:
+        return False
+    u_show = html.escape(str(username or "Minero"))
+    asunto = f"Código de recuperación: {codigo} — El Minero Gris"
+    html_content = f"""
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background:#090b12; color:#f8fafc; padding:32px 16px;">
+      <div style="max-width:520px; margin:0 auto; background:#111420; border:1px solid #1e293b; border-radius:14px; overflow:hidden; box-shadow:0 12px 30px rgba(0,0,0,0.45);">
+        <div style="background:linear-gradient(135deg, #1d4ed8, #0284c7); padding:20px 24px;">
+          <h2 style="margin:0; font-size:18px; color:#fff; letter-spacing:0.4px;">🔑 EL MINERO GRIS</h2>
+          <p style="margin:4px 0 0 0; font-size:12px; color:#dbeafe;">Recuperación Segura de Contraseña</p>
+        </div>
+        <div style="padding:26px 24px;">
+          <p style="margin-top:0; font-size:15px; color:#e2e8f0;">Hola <b>{u_show}</b>,</p>
+          <p style="font-size:14px; line-height:1.6; color:#94a3b8;">
+            Usa este código de <b>6 dígitos</b> para restablecer la contraseña de tu cuenta:
+          </p>
+          <div style="margin:22px 0; text-align:center;">
+            <div style="display:inline-block; background:#0a0e1a; border:2px dashed #38bdf8; border-radius:12px; padding:14px 28px;">
+              <span style="font-family:'Courier New', monospace; font-size:30px; font-weight:800; letter-spacing:7px; color:#38bdf8;">{codigo}</span>
+            </div>
+          </div>
+          <p style="font-size:13px; color:#94a3b8; line-height:1.5;">
+            Este código vence en <b>10 minutos</b>. Si no solicitaste recuperar tu contraseña, ignora este mensaje; tu cuenta sigue protegida.
+          </p>
+        </div>
+      </div>
+    </div>
+    """
+    texto_plano = (
+        f"El Minero Gris — Recuperación de Contraseña\n\n"
+        f"Hola {username or 'Minero'},\n\n"
+        f"Tu código de recuperación de 6 dígitos es: {codigo}\n"
+        f"Válido por 10 minutos.\n"
+        f"Si no solicitaste este cambio, ignora este correo."
+    )
+    return _enviar_smtp_email(
+        email_dest,
+        asunto,
+        html_content,
+        texto_plano,
+        log_dev_msg=f"⚠️ [DEV MODE - EMAIL RECOVERY NO CONFIGURADO] Código recuperación para '{username}' ({email_dest}): {codigo}",
+    )
+
+
 def _enviar_smtp_email(email_dest, asunto, html_content, texto_plano, log_dev_msg=""):
-    """Envía un correo HTML + texto plano usando las credenciales SMTP configuradas."""
+    """Envía correo HTML + texto plano usando HTTPS API (Resend/Brevo en puerto 443) o fallback SMTP."""
     if not email_dest:
         return False
 
+    resend_key = os.environ.get("RESEND_API_KEY", "").strip()
+    brevo_key = os.environ.get("BREVO_API_KEY", "").strip()
     smtp_host = os.environ.get("SMTP_HOST", "").strip()
     smtp_port = a_int_seguro(os.environ.get("SMTP_PORT", "587"), 587)
     smtp_user = os.environ.get("SMTP_USER", "").strip()
     smtp_pass = os.environ.get("SMTP_PASS", "").strip()
-    smtp_from = os.environ.get("SMTP_FROM", "").strip() or f"El Minero Gris <{smtp_user or 'no-reply@elminerogris.com'}>"
+    default_from = os.environ.get("MAIL_FROM", "").strip() or os.environ.get("SMTP_FROM", "").strip()
+    smtp_from = default_from or f"El Minero Gris <{smtp_user or 'no-reply@elminerogris.com'}>"
+
+    if resend_key:
+        try:
+            payload = json.dumps({
+                "from": smtp_from,
+                "to": [email_dest],
+                "subject": asunto,
+                "html": html_content,
+                "text": texto_plano,
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {resend_key}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "ElMineroGris/1.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if 200 <= getattr(resp, "status", 200) < 300:
+                    return True
+        except Exception as e:
+            print(f"[RESEND ERR] No se pudo enviar correo a {email_dest}: {e}")
+            if not brevo_key and (not smtp_host or not smtp_user or not smtp_pass):
+                return False
+
+    if brevo_key:
+        try:
+            m_addr = re.match(r"^\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$", smtp_from)
+            sender_name = (m_addr.group(1).strip().strip('"') or "El Minero Gris") if m_addr else "El Minero Gris"
+            sender_email = m_addr.group(2).strip() if m_addr else (smtp_from if "@" in smtp_from else "no-reply@elminerogris.com")
+            payload = json.dumps({
+                "sender": {"name": sender_name, "email": sender_email},
+                "to": [{"email": email_dest}],
+                "subject": asunto,
+                "htmlContent": html_content,
+                "textContent": texto_plano,
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.brevo.com/v3/smtp/email",
+                data=payload,
+                headers={
+                    "api-key": brevo_key,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "ElMineroGris/1.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if 200 <= getattr(resp, "status", 200) < 300:
+                    return True
+        except Exception as e:
+            print(f"[BREVO ERR] No se pudo enviar correo a {email_dest}: {e}")
+            if not smtp_host or not smtp_user or not smtp_pass:
+                return False
 
     if not smtp_host or not smtp_user or not smtp_pass:
         if log_dev_msg:
@@ -1739,7 +1958,7 @@ def notificar_capacidad_web_async(email_dest, username="", motivo="registro", li
     )
 
     def _worker():
-        if email_dest and os.environ.get("SMTP_HOST", "").strip():
+        if email_dest and email_transporte_activo():
             _enviar_smtp_email(email_dest, asunto, html_content, texto_plano)
         if tg_txt and tg_token and tg_chat_id:
             try:
@@ -1827,7 +2046,7 @@ def notificar_vencimiento_plan_async(email_dest, username="", plan_actual="Prueb
     )
 
     def _worker():
-        if email_dest and os.environ.get("SMTP_HOST", "").strip():
+        if email_dest and email_transporte_activo():
             _enviar_smtp_email(email_dest, asunto, html_content, texto_plano)
         if tg_txt and tg_token and tg_chat_id:
             try:

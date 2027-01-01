@@ -15,7 +15,9 @@ from utils import (
     parsear_dispositivo, fijar_cookie_dispositivo, limpiar_cookie_dispositivo,
     determinar_credenciales_defecto, normalizar_fabricante_marca,
     sanitizar_nombre_minero, sanitizar_nombre_granja, sanitizar_texto_seguro,
-    enmascarar_email, enviar_email_codigo, calcular_dias_pro_restantes,
+    enmascarar_email, enviar_email_codigo, enviar_email_codigo_async,
+    enviar_email_recuperacion, email_transporte_activo,
+    es_email_desechable, email_ya_registrado, calcular_dias_pro_restantes,
     evaluar_plan_usuario,
     tiene_watchdog, tiene_pro_avanzado, es_prueba_pro_activa,
     obtener_ubicacion_ip, desglosar_dispositivo_info, resolver_modelo_comercial,
@@ -2808,6 +2810,37 @@ def ajustes():
                     session['usuario'] = nuevo_u
                     usr_actual = nuevo_u
                     msg = f"Nombre de usuario actualizado a '{nuevo_u}' correctamente."
+        elif accion == 'cambiar_email':
+            nuevo_em = (request.form.get('nuevo_email') or '').strip().lower()
+            act_p = request.form.get('actual_pass') or ''
+            cur.execute("SELECT password, email FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+            row_em = cur.fetchone() or {}
+            if not act_p or not verificar_password(row_em.get('password'), act_p):
+                msg = "La contraseña actual no es correcta para cambiar tu correo."
+            elif not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', nuevo_em) or len(nuevo_em) > 120:
+                msg = "Ingresa un correo electrónico válido."
+            elif es_email_desechable(nuevo_em):
+                msg = "No se permiten correos temporales o desechables. Usa tu correo personal o de empresa."
+            elif nuevo_em == str(row_em.get('email') or '').strip().lower():
+                msg = "Tu correo electrónico no tuvo cambios."
+            elif email_ya_registrado(cur, nuevo_em, excluir_username=usr_actual):
+                msg = "Ese correo electrónico ya está registrado en otra cuenta."
+            else:
+                if email_transporte_activo():
+                    cod_otp = f"{secrets.randbelow(900000) + 100000}"
+                    exp_otp = (datetime.utcnow() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
+                    cur.execute(
+                        "UPDATE usuarios SET email=%s, email_verificado=0, email_token=%s, email_token_exp=%s WHERE LOWER(username)=LOWER(%s)",
+                        (nuevo_em, cod_otp, exp_otp, usr_actual)
+                    )
+                    enviar_email_codigo_async(nuevo_em, cod_otp, usr_actual)
+                    msg = f"Correo actualizado a '{nuevo_em}'. Te enviamos un código opcional de 6 dígitos para verificarlo."
+                else:
+                    cur.execute(
+                        "UPDATE usuarios SET email=%s, email_verificado=1, email_token='', email_token_exp='' WHERE LOWER(username)=LOWER(%s)",
+                        (nuevo_em, usr_actual)
+                    )
+                    msg = f"Correo de recuperación actualizado a '{nuevo_em}' correctamente."
         elif accion == 'cambiar_password':
             p1 = request.form.get('nueva_pass', '')
             p2 = request.form.get('confirm_pass', '')
@@ -3289,6 +3322,8 @@ def register():
             return render_seguro('login.html', error='La contraseña debe tener al menos 6 caracteres.', mode='register')
         if not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', em) or len(em) > 120:
             return render_seguro('login.html', error='Ingresa un correo electrónico válido.', mode='register')
+        if es_email_desechable(em):
+            return render_seguro('login.html', error='No se permiten correos temporales o desechables. Usa tu correo personal o de empresa.', mode='register')
 
         try:
             con = get_db(); con.autocommit = True
@@ -3297,18 +3332,23 @@ def register():
             if cur.fetchone():
                 return render_seguro('login.html', error='El nombre de usuario ya está en uso.', mode='register')
 
-            cur.execute("SELECT id FROM usuarios WHERE LOWER(email)=LOWER(%s)", (em,))
-            if cur.fetchone():
+            if email_ya_registrado(cur, em):
                 return render_seguro('login.html', error='Este correo electrónico ya está registrado en otra cuenta.', mode='register')
 
             hoy_str = datetime.utcnow().strftime("%Y-%m-%d")
             trial_hasta = (datetime.utcnow() + timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
             api_k = generar_api_key()
             pwd_hash = generate_password_hash(p)
+            transporte_ok = email_transporte_activo()
+            ev_init = 0 if transporte_ok else 1
+            otp_reg = f"{secrets.randbelow(900000) + 100000}" if transporte_ok else ""
+            exp_reg = (datetime.utcnow() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S") if transporte_ok else ""
             cur.execute("""
                 INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, pro_hasta, limite_mineros, api_key, email_verificado, email_token, email_token_exp)
-                VALUES (%s, %s, %s, %s, 'Prueba Pro', 0.0, %s, 20, %s, 1, '', '')
-            """, (u, em, hoy_str, pwd_hash, trial_hasta, api_k))
+                VALUES (%s, %s, %s, %s, 'Prueba Pro', 0.0, %s, 20, %s, %s, %s, %s)
+            """, (u, em, hoy_str, pwd_hash, trial_hasta, api_k, ev_init, otp_reg, exp_reg))
+            if transporte_ok:
+                enviar_email_codigo_async(em, otp_reg, u)
             notificar_capacidad_web_async(em, u, motivo='registro_trial', limite_asics=20)
 
             session.clear()
@@ -3326,7 +3366,69 @@ def register():
 
 @panel_bp.route('/verificar_email', methods=['GET', 'POST'])
 def verificar_email():
-    return redirect('/resumen' if session.get('usuario') else '/login')
+    pending_u = session.get('usuario') or session.get('pending_verify_user')
+    if not pending_u:
+        return redirect('/login')
+
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute(
+        "SELECT id, username, email, email_verificado, email_token, email_token_exp FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1",
+        (pending_u,)
+    )
+    usr = cur.fetchone()
+    if not usr:
+        return redirect('/login')
+
+    em_u = str(usr.get('email') or '').strip()
+    if a_int_seguro(usr.get('email_verificado'), 1) == 1:
+        return redirect('/ajustes' if request.args.get('next') == 'ajustes' else '/resumen')
+    if not em_u:
+        return redirect('/ajustes')
+
+    em_mask = enmascarar_email(em_u)
+    error_msg = None
+    success_msg = None
+
+    if request.method == 'POST':
+        if verificar_rate_limit(f"verif_email_web:{usr['username'].lower()}", max_intentos=6, ventana_seg=600):
+            error_msg = 'Demasiados intentos incorrectos. Espera 10 minutos o solicita un nuevo código.'
+        else:
+            cod_in = str(request.form.get('codigo') or '').strip()
+            tok_db = str(usr.get('email_token') or '').strip()
+            exp_db = str(usr.get('email_token_exp') or '').strip()
+            ahora_s = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            if not re.match(r'^\d{6}$', cod_in):
+                error_msg = 'Ingresa el código numérico de 6 dígitos.'
+            elif not tok_db or not exp_db or ahora_s > exp_db:
+                error_msg = 'El código expiró. Pulsa Reenviar código para recibir uno nuevo.'
+            elif not secrets.compare_digest(cod_in, tok_db):
+                error_msg = 'Código incorrecto. Revisa tu bandeja o la carpeta Spam.'
+            else:
+                cur.execute("UPDATE usuarios SET email_verificado=1, email_token='', email_token_exp='' WHERE id=%s", (usr['id'],))
+                if not session.get('usuario'):
+                    session['usuario'] = usr['username']
+                    session.permanent = True
+                return redirect('/ajustes' if request.args.get('next') == 'ajustes' else '/resumen')
+    else:
+        ahora_s = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+        tok_db = str(usr.get('email_token') or '').strip()
+        exp_db = str(usr.get('email_token_exp') or '').strip()
+        if not tok_db or not exp_db or ahora_s > exp_db:
+            cod_new = f"{secrets.randbelow(900000) + 100000}"
+            exp_new = (datetime.utcnow() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("UPDATE usuarios SET email_token=%s, email_token_exp=%s WHERE id=%s", (cod_new, exp_new, usr['id']))
+            if email_transporte_activo():
+                enviar_email_codigo_async(em_u, cod_new, usr['username'])
+                success_msg = f"Enviamos un nuevo código de 6 dígitos a {em_mask}."
+
+    return render_seguro(
+        'verificar_email.html',
+        username=usr['username'],
+        email_masked=em_mask,
+        error=error_msg,
+        success=success_msg
+    )
 
 @panel_bp.route('/reenviar_codigo_email', methods=['POST'])
 def reenviar_codigo_email():
@@ -3348,7 +3450,9 @@ def reenviar_codigo_email():
     exp_otp = (datetime.utcnow() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
 
     cur.execute("UPDATE usuarios SET email_token=%s, email_token_exp=%s WHERE id=%s", (codigo_otp, exp_otp, usr['id']))
-    enviar_email_codigo(usr['email'], codigo_otp, usr['username'])
+    ok_send = enviar_email_codigo(usr['email'], codigo_otp, usr['username'])
+    if not ok_send:
+        return jsonify({"status": "error", "msg": "No se pudo enviar el correo en este momento. Intenta en unos segundos."}), 502
 
     return jsonify({"status": "ok", "msg": f"Nuevo código enviado a {enmascarar_email(usr['email'])}"})
 
@@ -3359,35 +3463,76 @@ def recuperar_password():
             return render_seguro('recuperar.html', paso='solicitar', error='Demasiados intentos. Espera 10 minutos.'), 429
 
         paso = (request.form.get('paso') or 'solicitar').strip()
+        canal_req = (request.form.get('canal') or 'auto').strip().lower()
         u_in = (request.form.get('username') or '').strip()
         if not u_in:
             return render_seguro('recuperar.html', paso='solicitar', error='Ingresa tu usuario o correo electrónico.')
 
         con = get_db(); con.autocommit = True
         cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        cur.execute("SELECT id, username, tg_token, tg_chat_id FROM usuarios WHERE LOWER(username)=LOWER(%s) OR (email != '' AND LOWER(email)=LOWER(%s))", (u_in, u_in))
+        cur.execute("SELECT id, username, email, email_verificado, tg_token, tg_chat_id FROM usuarios WHERE LOWER(username)=LOWER(%s) OR (email != '' AND LOWER(email)=LOWER(%s))", (u_in, u_in))
         usr = cur.fetchone()
 
         if paso == 'solicitar':
-            if not usr or not usr.get('tg_token') or not usr.get('tg_chat_id'):
+            if not usr:
                 return render_seguro(
                     'recuperar.html', paso='solicitar',
-                    error='No encontramos una cuenta con Telegram vinculado. Si no vinculaste Telegram, contacta a soporte para restablecer tu acceso.'
+                    error='No encontramos ninguna cuenta con ese usuario o correo electrónico.'
                 )
+            em_u = str(usr.get('email') or '').strip()
+            em_verif = bool(a_int_seguro(usr.get('email_verificado'), 1) == 1)
+            em_ok = bool(em_u and em_verif and email_transporte_activo())
+            tg_ok = bool(usr.get('tg_token') and usr.get('tg_chat_id'))
+
+            canal_use = None
+            if canal_req == 'email' and em_ok:
+                canal_use = 'email'
+            elif canal_req == 'telegram' and tg_ok:
+                canal_use = 'telegram'
+            else:
+                if ('@' in u_in and em_ok) or (em_ok and not tg_ok):
+                    canal_use = 'email'
+                elif tg_ok:
+                    canal_use = 'telegram'
+                elif em_ok:
+                    canal_use = 'email'
+
+            if not canal_use:
+                err_msg = (
+                    'Tu correo aún no fue verificado y no tienes Telegram vinculado. Contacta a soporte@elminerogris.com.'
+                    if (em_u and not em_verif and not tg_ok) else
+                    'No encontramos un correo verificado ni Telegram vinculado en esta cuenta. Contacta a soporte@elminerogris.com.'
+                )
+                return render_seguro('recuperar.html', paso='solicitar', error=err_msg)
+
             codigo = f"{secrets.randbelow(900000) + 100000}"
             clave_u = usr['username'].lower()
-            with _rate_lock:
-                _reset_codes[clave_u] = {"code": codigo, "exp": time.time() + 600, "attempts": 0}
-            ok = enviar_telegram(
-                usr['tg_token'], usr['tg_chat_id'],
-                f"🔑 <b>El Minero Gris — Código de Recuperación</b>\nUsuario: <b>{usr['username']}</b>\nCódigo: <code>{codigo}</code>\nVálido por 10 minutos."
-            )
-            if not ok:
-                return render_seguro('recuperar.html', paso='solicitar', error='No se pudo enviar el código a tu Telegram. Verifica tu bot o contacta soporte.')
-            return render_seguro(
-                'recuperar.html', paso='verificar', username=usr['username'],
-                success='Código enviado a tu Telegram. Ingrésalo abajo junto con tu nueva contraseña.'
-            )
+            if canal_use == 'email':
+                ok = enviar_email_recuperacion(em_u, codigo, usr['username'])
+                if not ok:
+                    return render_seguro('recuperar.html', paso='solicitar', error='No se pudo enviar el código a tu correo. Intenta más tarde o usa Telegram.')
+                with _rate_lock:
+                    _reset_codes[clave_u] = {"code": codigo, "exp": time.time() + 600, "attempts": 0, "canal": "email"}
+                destino_m = enmascarar_email(em_u)
+                return render_seguro(
+                    'recuperar.html', paso='verificar', username=usr['username'],
+                    canal_envio='email', destino_mask=destino_m,
+                    success=f'Código de 6 dígitos enviado a tu correo ({destino_m}). Ingrésalo abajo junto con tu nueva contraseña.'
+                )
+            else:
+                ok = enviar_telegram(
+                    usr['tg_token'], usr['tg_chat_id'],
+                    f"🔑 <b>El Minero Gris — Código de Recuperación</b>\nUsuario: <b>{usr['username']}</b>\nCódigo: <code>{codigo}</code>\nVálido por 10 minutos."
+                )
+                if not ok:
+                    return render_seguro('recuperar.html', paso='solicitar', error='No se pudo enviar el código a tu Telegram. Verifica tu bot o contacta soporte.')
+                with _rate_lock:
+                    _reset_codes[clave_u] = {"code": codigo, "exp": time.time() + 600, "attempts": 0, "canal": "telegram"}
+                return render_seguro(
+                    'recuperar.html', paso='verificar', username=usr['username'],
+                    canal_envio='telegram', destino_mask='Telegram',
+                    success='Código enviado a tu Telegram. Ingrésalo abajo junto con tu nueva contraseña.'
+                )
 
         elif paso == 'verificar':
             codigo_in = (request.form.get('codigo') or '').strip()
@@ -3409,7 +3554,8 @@ def recuperar_password():
                     _reset_codes.pop(clave_u, None)
                     return render_seguro('recuperar.html', paso='solicitar', error='Demasiados intentos incorrectos. Solicita un código nuevo.')
                 if not secrets.compare_digest(rec['code'], codigo_in):
-                    return render_seguro('recuperar.html', paso='verificar', username=usr['username'], error='Código incorrecto. Revisa tu Telegram.')
+                    ch_lbl = 'tu correo' if rec.get('canal') == 'email' else 'tu Telegram'
+                    return render_seguro('recuperar.html', paso='verificar', username=usr['username'], canal_envio=rec.get('canal', 'telegram'), error=f'Código incorrecto. Revisa {ch_lbl}.')
                 _reset_codes.pop(clave_u, None)
 
             cur.execute("UPDATE usuarios SET password=%s WHERE id=%s", (generate_password_hash(p1), usr['id']))

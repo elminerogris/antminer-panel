@@ -985,6 +985,17 @@
     </div>
 </div>
 
+{% if email_envio_activo and email_actual and not email_verificado and not es_tecnico %}
+<div id="emgVerifyEmailBanner" data-no-live-patch="1" style="margin-bottom:12px; padding:10px 14px; border-radius:11px; background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.38); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:0.83em;">
+    <span><b style="color:var(--accent-cyan);">📩 Verifica tu correo (Opcional)</b> · Confirma <b translate="no">{{ email_actual }}</b> para activar recuperación de clave por email y respaldo de seguridad.</span>
+    <span style="display:inline-flex; align-items:center; gap:7px;">
+        <a href="/verificar_email" class="btn-res-nav-pill primary" style="padding:5px 11px; font-size:0.9em;">Verificar código</a>
+        <button type="button" onclick="try{sessionStorage.setItem('emg_skip_verif_banner','1');}catch(e){} document.getElementById('emgVerifyEmailBanner').style.display='none';" style="background:transparent; border:1px solid var(--border-color); color:var(--text-muted); border-radius:8px; padding:5px 9px; font-size:0.86em; cursor:pointer;">Después</button>
+    </span>
+</div>
+<script>try{if(sessionStorage.getItem('emg_skip_verif_banner')==='1'){var b=document.getElementById('emgVerifyEmailBanner');if(b)b.style.display='none';}}catch(e){}</script>
+{% endif %}
+
 {% if es_prueba_pro %}
 <div data-no-live-patch="1" style="margin-bottom:14px; padding:11px 16px; border-radius:11px; background:linear-gradient(135deg, rgba(245,158,11,0.15), rgba(59,130,246,0.08)); border:1px solid rgba(245,158,11,0.45); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:0.84em;">
     <span><b style="color:#fbbf24;">★ Prueba Pro Activa ({{ pro_dias_restantes|default(7, true) }} día(s) restantes)</b> · Estás operando hasta {{ limite_efectivo|default(20, true) }} ASICs con Watchdog 24/7, Corte Térmico y Mapa de Racks.</span>

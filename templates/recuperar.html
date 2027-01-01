@@ -163,9 +163,9 @@
         <h1>🔑 Recuperar Contraseña</h1>
         <p class="sub">
             {% if paso == 'verificar' %}
-                Ingresa el código de 6 dígitos que enviamos a tu Telegram y elige tu nueva contraseña.
+                Ingresa el código de 6 dígitos enviado a {{ destino_mask or 'tu correo o Telegram' }} y define tu nueva contraseña.
             {% else %}
-                Ingresa tu usuario o correo. Si tienes Telegram vinculado en Alertas, te enviaremos un código temporal al instante.
+                Ingresa tu usuario o correo electrónico. Te enviaremos un código temporal de 6 dígitos a tu correo verificado o bot de Telegram.
             {% endif %}
         </p>
 
@@ -176,8 +176,8 @@
         <form method="POST" action="/recuperar">
             <input type="hidden" name="paso" value="verificar">
             <input type="hidden" name="username" value="{{ username }}">
-            <label>Código de 6 dígitos (Telegram)</label>
-            <input type="text" name="codigo" maxlength="6" placeholder="Ej: 482910" required autocomplete="one-time-code">
+            <label>Código de 6 dígitos ({{ 'Correo' if canal_envio == 'email' else 'Telegram' }})</label>
+            <input type="text" name="codigo" maxlength="6" placeholder="Ej: 482910" required autocomplete="one-time-code" inputmode="numeric">
             <label>Nueva Contraseña</label>
             <input type="password" name="nueva_pass" placeholder="Mínimo 6 caracteres" required>
             <label>Confirmar Nueva Contraseña</label>
@@ -191,8 +191,8 @@
         <form method="POST" action="/recuperar">
             <input type="hidden" name="paso" value="solicitar">
             <label>Usuario o Correo Electrónico</label>
-            <input type="text" name="username" placeholder="Tu usuario" required autofocus>
-            <button type="submit">📲 Enviar Código por Telegram</button>
+            <input type="text" name="username" placeholder="Tu usuario o tu@correo.com" required autofocus>
+            <button type="submit">📩 Enviar Código de Recuperación</button>
         </form>
         {% endif %}
 

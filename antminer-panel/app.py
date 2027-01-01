@@ -9,7 +9,8 @@ from utils import (
     LIMITE_MINEROS_GRATIS, es_super_admin, a_int_seguro, a_float_seguro,
     evaluar_plan_usuario, iniciar_warmup_red, verificar_token_soporte,
     fijar_cookie_dispositivo, limpiar_cookie_dispositivo,
-    tiene_watchdog, tiene_pro_avanzado, es_prueba_pro_activa
+    tiene_watchdog, tiene_pro_avanzado, es_prueba_pro_activa,
+    email_transporte_activo
 )
 from rutas_admin import admin_bp
 from rutas_panel import panel_bp
@@ -516,6 +517,8 @@ def inyectar_globales():
     es_prueba_pro_u = False
     raw_plan_u = 'Gratis'
     es_tecnico_u = (str(session.get('rol') or 'owner').lower() == 'tecnico')
+    email_u = ''
+    email_verif_u = True
     try:
         if 'usuario' in session and DB_URL:
             con = get_db()
@@ -533,11 +536,13 @@ def inyectar_globales():
             urow = getattr(g, '_usr_ctx_row', None)
             if not urow:
                 cur.execute(
-                    "SELECT username, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos, rol FROM usuarios WHERE LOWER(username)=LOWER(%s)",
+                    "SELECT username, email, email_verificado, plan, saldo, saldo_bonus, pro_hasta, limite_mineros, mineros_omitidos, rol FROM usuarios WHERE LOWER(username)=LOWER(%s)",
                     (session['usuario'],)
                 )
                 urow = cur.fetchone()
             if urow:
+                email_u = str(urow.get('email') or '').strip()
+                email_verif_u = bool(a_int_seguro(urow.get('email_verificado'), 1) == 1)
                 es_pro_u, limite_efectivo_u, pro_dias_u = evaluar_plan_usuario(cur, urow)
                 if pro_dias_u == 0:
                     es_pro_av_u = False
@@ -608,6 +613,9 @@ def inyectar_globales():
         'limite_efectivo': limite_efectivo_u,
         'saldo_bonus_actual': saldo_bonus_u,
         'pro_dias_restantes': pro_dias_u,
+        'email_actual': email_u,
+        'email_verificado': email_verif_u,
+        'email_envio_activo': bool(email_transporte_activo()),
         'auto_lang_pais': auto_lang_pais
     }
 

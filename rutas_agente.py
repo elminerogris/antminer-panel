@@ -20,7 +20,9 @@ from utils import (
     obtener_header_ci, construir_auth_header_asic, obtener_datos_red, ordenar_ip_key,
     eliminar_cuenta_completa, generar_totp_secret, generar_qr_base64, verificar_totp,
     notificar_alerta_seguridad, desglosar_dispositivo_info, parsear_fecha_pro_hasta,
-    obtener_ubicacion_ip, asic_esta_online, notificar_capacidad_web_async
+    obtener_ubicacion_ip, asic_esta_online, notificar_capacidad_web_async,
+    email_transporte_activo, enviar_email_codigo, enviar_email_codigo_async,
+    enviar_email_recuperacion, enmascarar_email, es_email_desechable, email_ya_registrado
 )
 
 agente_bp = Blueprint('agente_bp', __name__)
@@ -3944,6 +3946,8 @@ def api_app_dashboard():
         "usuario": {
             "username": owner,
             "email": str(u_row.get('email') or ''),
+            "email_verificado": bool(a_int_seguro(u_row.get('email_verificado'), 1) == 1),
+            "email_envio_activo": bool(email_transporte_activo()),
             "rol": "tecnico" if u_row.get('_es_tecnico') else "owner",
             "es_admin": bool(is_admin_u),
             "totp_activo": bool(a_int_seguro(u_row.get('totp_activo'), 0) == 1),
@@ -5249,14 +5253,15 @@ def api_app_register():
         return jsonify({"ok": False, "msg": "La contraseña debe tener al menos 6 caracteres."}), 400
     if not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', em) or len(em) > 120:
         return jsonify({"ok": False, "msg": "Ingresa un correo electrónico válido."}), 400
+    if es_email_desechable(em):
+        return jsonify({"ok": False, "msg": "No se permiten correos temporales o desechables. Usa tu correo personal o de empresa."}), 400
 
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute("SELECT id FROM usuarios WHERE LOWER(username)=LOWER(%s)", (u,))
     if cur.fetchone():
         return jsonify({"ok": False, "msg": "El nombre de usuario ya está en uso."}), 409
-    cur.execute("SELECT id FROM usuarios WHERE LOWER(email)=LOWER(%s)", (em,))
-    if cur.fetchone():
+    if email_ya_registrado(cur, em):
         return jsonify({"ok": False, "msg": "Este correo electrónico ya está registrado en otra cuenta."}), 409
 
     ip_cli_reg = _client_ip_app()
@@ -5267,31 +5272,45 @@ def api_app_register():
     trial_hasta = (datetime.utcnow() + timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
     api_k = generar_api_key()
     pwd_hash = generate_password_hash(p)
+    transporte_ok = email_transporte_activo()
+    ev_init = 0 if transporte_ok else 1
+    otp_reg = f"{secrets.randbelow(900000) + 100000}" if transporte_ok else ""
+    exp_reg = (datetime.utcnow() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S") if transporte_ok else ""
     cur.execute("""
         INSERT INTO usuarios (username, email, fecha_registro, password, plan, saldo, pro_hasta, limite_mineros, api_key, email_verificado, email_token, email_token_exp)
-        VALUES (%s, %s, %s, %s, 'Prueba Pro', 0.0, %s, 20, %s, 1, '', '')
-    """, (u, em, hoy_str, pwd_hash, trial_hasta, api_k))
+        VALUES (%s, %s, %s, %s, 'Prueba Pro', 0.0, %s, 20, %s, %s, %s, %s)
+    """, (u, em, hoy_str, pwd_hash, trial_hasta, api_k, ev_init, otp_reg, exp_reg))
+    if transporte_ok:
+        enviar_email_codigo_async(em, otp_reg, u)
     notificar_capacidad_web_async(em, u, motivo='registro_trial', limite_asics=20)
     return jsonify({
         "ok": True,
         "username": u,
         "api_key": api_k,
+        "rol": "owner",
         "subnet": "192.168.0",
         "miner_user": "root",
         "miner_pass": "",
-        "msg": "¡Cuenta creada! Activo tu Prueba Pro de 7 días (20 ASICs)."
+        "email_verificado": bool(ev_init == 1),
+        "email_envio_activo": bool(transporte_ok),
+        "msg": (
+            "¡Cuenta creada con 7 días Pro gratis! Te enviamos un código opcional a tu correo."
+            if transporte_ok else
+            "¡Cuenta creada! Activo tu Prueba Pro de 7 días (20 ASICs)."
+        )
     }), 201
 
 
 @agente_bp.route('/api/app/recuperar', methods=['POST'])
 def api_app_recuperar():
-    """Recuperación nativa de contraseña mediante código enviado a Telegram."""
+    """Recuperación nativa de contraseña mediante código enviado a Correo Verificado o Telegram."""
     ip_cli = _client_ip_app()
     if _verificar_rate_limit_agente(f"app_rec:{ip_cli}", max_intentos=8, ventana_seg=600):
         return jsonify({"ok": False, "msg": "Demasiados intentos. Espera 10 minutos."}), 429
 
     data = request.get_json(silent=True) or {}
     paso = (data.get('paso') or 'solicitar').strip()
+    canal_req = (data.get('canal') or 'auto').strip().lower()
     u_in = (data.get('username') or '').strip()
     if not u_in:
         return jsonify({"ok": False, "msg": "Ingresa tu usuario o correo electrónico."}), 400
@@ -5299,7 +5318,7 @@ def api_app_recuperar():
     con = get_db(); con.autocommit = True
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute(
-        "SELECT id, username, tg_token, tg_chat_id FROM usuarios WHERE LOWER(username)=LOWER(%s) OR (email != '' AND LOWER(email)=LOWER(%s)) LIMIT 1",
+        "SELECT id, username, email, email_verificado, tg_token, tg_chat_id FROM usuarios WHERE LOWER(username)=LOWER(%s) OR (email != '' AND LOWER(email)=LOWER(%s)) LIMIT 1",
         (u_in, u_in)
     )
     usr = cur.fetchone()
@@ -5307,19 +5326,64 @@ def api_app_recuperar():
         return jsonify({"ok": False, "msg": "Usuario o correo no encontrado."}), 404
 
     if paso == 'solicitar':
-        if not usr.get('tg_token') or not usr.get('tg_chat_id'):
-            return jsonify({"ok": False, "msg": "Esta cuenta no tiene bot de Telegram vinculado. Contacta soporte@elminerogris.com."}), 400
+        em_u = str(usr.get('email') or '').strip()
+        em_verif = bool(a_int_seguro(usr.get('email_verificado'), 1) == 1)
+        em_ok = bool(em_u and em_verif and email_transporte_activo())
+        tg_ok = bool(usr.get('tg_token') and usr.get('tg_chat_id'))
+
+        canal_use = None
+        if canal_req == 'email':
+            if em_ok:
+                canal_use = 'email'
+        elif canal_req == 'telegram':
+            if tg_ok:
+                canal_use = 'telegram'
+        else:
+            if ('@' in u_in and em_ok) or (em_ok and not tg_ok):
+                canal_use = 'email'
+            elif tg_ok:
+                canal_use = 'telegram'
+            elif em_ok:
+                canal_use = 'email'
+
+        if not canal_use:
+            if em_u and not em_verif and not tg_ok:
+                return jsonify({"ok": False, "msg": "Tu correo aún no fue verificado y no tienes Telegram vinculado. Contacta soporte@elminerogris.com."}), 400
+            if em_u and not email_transporte_activo() and not tg_ok:
+                return jsonify({"ok": False, "msg": "Esta cuenta no tiene bot de Telegram vinculado. Contacta soporte@elminerogris.com."}), 400
+            return jsonify({"ok": False, "msg": "Esta cuenta no tiene bot de Telegram ni correo verificado vinculados. Contacta soporte@elminerogris.com."}), 400
+
         codigo = f"{secrets.randbelow(900000) + 100000}"
         clave_u = usr['username'].lower()
-        with _app_sec_lock:
-            _app_reset_codes[clave_u] = {"code": codigo, "exp": time.time() + 600, "attempts": 0}
-        ok_tg = enviar_telegram(
-            usr['tg_token'], usr['tg_chat_id'],
-            f"🔑 <b>El Minero Gris — Código de Recuperación</b>\nUsuario: <b>{usr['username']}</b>\nCódigo: <code>{codigo}</code>\nVálido por 10 minutos."
-        )
-        if not ok_tg:
-            return jsonify({"ok": False, "msg": "No se pudo enviar el código por Telegram. Verifica tu bot."}), 502
-        return jsonify({"ok": True, "username": usr['username'], "msg": "Código enviado a tu Telegram. Ingrésalo con tu nueva clave."}), 200
+        if canal_use == 'email':
+            ok_env = enviar_email_recuperacion(em_u, codigo, usr['username'])
+            if not ok_env:
+                return jsonify({"ok": False, "msg": "No se pudo enviar el correo de recuperación. Intenta más tarde."}), 502
+            with _app_sec_lock:
+                _app_reset_codes[clave_u] = {"code": codigo, "exp": time.time() + 600, "attempts": 0, "canal": "email"}
+            return jsonify({
+                "ok": True,
+                "username": usr['username'],
+                "canal": "email",
+                "destino": enmascarar_email(em_u),
+                "msg": f"Código de 6 dígitos enviado a {enmascarar_email(em_u)}. Ingrésalo con tu nueva clave."
+            }), 200
+        else:
+            ok_tg = enviar_telegram(
+                usr['tg_token'], usr['tg_chat_id'],
+                f"🔑 <b>El Minero Gris — Código de Recuperación</b>\nUsuario: <b>{usr['username']}</b>\nCódigo: <code>{codigo}</code>\nVálido por 10 minutos."
+            )
+            if not ok_tg:
+                return jsonify({"ok": False, "msg": "No se pudo enviar el código por Telegram. Verifica tu bot."}), 502
+            with _app_sec_lock:
+                _app_reset_codes[clave_u] = {"code": codigo, "exp": time.time() + 600, "attempts": 0, "canal": "telegram"}
+            return jsonify({
+                "ok": True,
+                "username": usr['username'],
+                "canal": "telegram",
+                "destino": "Telegram",
+                "msg": "Código enviado a tu Telegram. Ingrésalo con tu nueva clave."
+            }), 200
 
     codigo_in = str(data.get('codigo') or '').strip()
     p1 = data.get('nueva_pass') or ''
@@ -5338,11 +5402,79 @@ def api_app_recuperar():
             _app_reset_codes.pop(clave_u, None)
             return jsonify({"ok": False, "msg": "Demasiados intentos incorrectos. Solicita otro código."}), 429
         if not secrets.compare_digest(rec['code'], codigo_in):
-            return jsonify({"ok": False, "msg": "Código incorrecto. Revisa tu Telegram."}), 400
+            ch_txt = "tu correo" if rec.get('canal') == 'email' else "tu Telegram"
+            return jsonify({"ok": False, "msg": f"Código incorrecto. Revisa {ch_txt}."}), 400
         _app_reset_codes.pop(clave_u, None)
 
     cur.execute("UPDATE usuarios SET password=%s WHERE id=%s", (generate_password_hash(p1), usr['id']))
     return jsonify({"ok": True, "msg": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."}), 200
+
+
+@agente_bp.route('/api/app/email/enviar_codigo', methods=['POST'])
+def api_app_email_enviar_codigo():
+    """Envía (o reenvía) un código OTP de 6 dígitos al correo vinculado para verificación opcional."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Disponible únicamente para el propietario."}), 403
+
+    owner = u_row['username']
+    em_act = str(u_row.get('email') or '').strip().lower()
+    if not em_act or '@' not in em_act:
+        return jsonify({"ok": False, "msg": "Primero agrega un correo electrónico válido en tu cuenta."}), 400
+    if not email_transporte_activo():
+        cur.execute("UPDATE usuarios SET email_verificado=1, email_token='', email_token_exp='' WHERE LOWER(username)=LOWER(%s)", (owner,))
+        return jsonify({"ok": True, "email_verificado": True, "email_masked": enmascarar_email(em_act), "msg": "Correo confirmado correctamente."}), 200
+    if _verificar_rate_limit_agente(f"app_em_send:{owner.lower()}", max_intentos=1, ventana_seg=60):
+        return jsonify({"ok": False, "msg": "Espera 60 segundos antes de solicitar otro código."}), 429
+
+    cod_otp = f"{secrets.randbelow(900000) + 100000}"
+    exp_otp = (datetime.utcnow() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("UPDATE usuarios SET email_token=%s, email_token_exp=%s WHERE LOWER(username)=LOWER(%s)", (cod_otp, exp_otp, owner))
+    ok_send = enviar_email_codigo(em_act, cod_otp, owner)
+    if not ok_send:
+        return jsonify({"ok": False, "msg": "No se pudo enviar el correo en este momento. Intenta en unos segundos."}), 502
+    return jsonify({
+        "ok": True,
+        "email_verificado": False,
+        "email_masked": enmascarar_email(em_act),
+        "msg": f"Código de 6 dígitos enviado a {enmascarar_email(em_act)}."
+    }), 200
+
+
+@agente_bp.route('/api/app/email/verificar_codigo', methods=['POST'])
+def api_app_email_verificar_codigo():
+    """Valida el OTP de 6 dígitos y marca el correo de la cuenta como verificado."""
+    con = get_db(); con.autocommit = True
+    cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    u_row = _autenticar_usuario_app(cur)
+    if not u_row:
+        return jsonify({"ok": False, "msg": "Sesión expirada."}), 401
+    if u_row.get('_es_tecnico'):
+        return jsonify({"ok": False, "msg": "Disponible únicamente para el propietario."}), 403
+
+    owner = u_row['username']
+    if _verificar_rate_limit_agente(f"app_em_chk:{owner.lower()}", max_intentos=6, ventana_seg=600):
+        return jsonify({"ok": False, "msg": "Demasiados intentos incorrectos. Solicita un código nuevo en 10 minutos."}), 429
+
+    data = request.get_json(silent=True) or {}
+    cod_in = str(data.get('codigo') or '').strip()
+    if not re.match(r'^\d{6}$', cod_in):
+        return jsonify({"ok": False, "msg": "Ingresa el código numérico de 6 dígitos."}), 400
+
+    tok_db = str(u_row.get('email_token') or '').strip()
+    exp_db = str(u_row.get('email_token_exp') or '').strip()
+    ahora_s = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    if not tok_db or not exp_db or ahora_s > exp_db:
+        return jsonify({"ok": False, "msg": "El código expiró. Pulsa Reenviar código."}), 400
+    if not secrets.compare_digest(cod_in, tok_db):
+        return jsonify({"ok": False, "msg": "Código incorrecto. Revisa tu bandeja o Spam."}), 400
+
+    cur.execute("UPDATE usuarios SET email_verificado=1, email_token='', email_token_exp='' WHERE LOWER(username)=LOWER(%s)", (owner,))
+    return jsonify({"ok": True, "email_verificado": True, "msg": "¡Correo verificado! Tu recuperación de contraseña por email ya está activa."}), 200
 
 
 @agente_bp.route('/api/app/seguridad', methods=['GET', 'POST'])
@@ -5419,18 +5551,45 @@ def api_app_seguridad():
                 return jsonify({"ok": False, "msg": "La contraseña actual no es correcta."}), 403
             if not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', nuevo_em) or len(nuevo_em) > 120:
                 return jsonify({"ok": False, "msg": "Ingresa un correo electrónico válido."}), 400
+            if es_email_desechable(nuevo_em):
+                return jsonify({"ok": False, "msg": "No se permiten correos temporales o desechables. Usa tu correo personal o de empresa."}), 400
             cur_em = str(u_row.get('email') or '').strip().lower()
             if nuevo_em == cur_em:
                 return jsonify({"ok": False, "msg": "El correo electrónico no tuvo cambios."}), 400
-            cur.execute("SELECT id FROM usuarios WHERE LOWER(email)=LOWER(%s) AND LOWER(username) != LOWER(%s)", (nuevo_em, owner))
-            if cur.fetchone():
+            if email_ya_registrado(cur, nuevo_em, excluir_username=owner):
                 return jsonify({"ok": False, "msg": "Este correo electrónico ya está registrado en otra cuenta."}), 409
-            cur.execute(
-                "UPDATE usuarios SET email=%s, email_verificado=1, email_token='', email_token_exp='' WHERE LOWER(username)=LOWER(%s)",
-                (nuevo_em, owner)
-            )
-            notificar_alerta_seguridad("Correo actualizado", f"Usuario {owner} actualizó su correo desde la app móvil.", _client_ip_app())
-            return jsonify({"ok": True, "email": nuevo_em, "msg": f"Correo actualizado a '{nuevo_em}'."}), 200
+
+            transporte_ok = email_transporte_activo()
+            if transporte_ok:
+                cod_otp = f"{secrets.randbelow(900000) + 100000}"
+                exp_otp = (datetime.utcnow() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
+                cur.execute(
+                    "UPDATE usuarios SET email=%s, email_verificado=0, email_token=%s, email_token_exp=%s WHERE LOWER(username)=LOWER(%s)",
+                    (nuevo_em, cod_otp, exp_otp, owner)
+                )
+                enviar_email_codigo_async(nuevo_em, cod_otp, owner)
+                notificar_alerta_seguridad("Correo actualizado", f"Usuario {owner} actualizó su correo (pendiente verificación) desde la app móvil.", _client_ip_app())
+                return jsonify({
+                    "ok": True,
+                    "email": nuevo_em,
+                    "email_verificado": False,
+                    "requiere_verificacion": True,
+                    "email_masked": enmascarar_email(nuevo_em),
+                    "msg": f"Correo actualizado a '{nuevo_em}'. Enviamos un código de 6 dígitos para verificarlo (opcional)."
+                }), 200
+            else:
+                cur.execute(
+                    "UPDATE usuarios SET email=%s, email_verificado=1, email_token='', email_token_exp='' WHERE LOWER(username)=LOWER(%s)",
+                    (nuevo_em, owner)
+                )
+                notificar_alerta_seguridad("Correo actualizado", f"Usuario {owner} actualizó su correo desde la app móvil.", _client_ip_app())
+                return jsonify({
+                    "ok": True,
+                    "email": nuevo_em,
+                    "email_verificado": True,
+                    "requiere_verificacion": False,
+                    "msg": f"Correo actualizado a '{nuevo_em}'."
+                }), 200
 
         if accion == '2fa_iniciar':
             secret = generar_totp_secret()
@@ -5513,6 +5672,8 @@ def api_app_seguridad():
         "ok": True,
         "username": owner,
         "email": str(u_row.get('email') or ''),
+        "email_verificado": bool(a_int_seguro(u_row.get('email_verificado'), 1) == 1),
+        "email_envio_activo": bool(email_transporte_activo()),
         "api_key": ak,
         "api_key_masked": ak_mask,
         "totp_activo": bool(a_int_seguro(u_row.get('totp_activo'), 0) == 1),
