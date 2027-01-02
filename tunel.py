@@ -85,10 +85,6 @@ def _marcar_estado_ws_bd(owner, agent_id, desconectado):
                 "UPDATE agentes_conectados SET desconectado=1, ultima_act=%s WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s",
                 (ahora_utc, owner, agent_id)
             )
-            cur.execute(
-                "UPDATE granjas_sedes SET ultima_act=%s WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s",
-                (ahora_utc, owner, agent_id)
-            )
         else:
             cur.execute(
                 "UPDATE agentes_conectados SET desconectado=0 WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s",
@@ -245,7 +241,7 @@ def enviar_orden_tunel(owner, ip, comando, agent_id='default'):
                 agentes_conectados.pop(k, None)
     return enviado
 
-def _buscar_credenciales_asic_proxy(owner, ip):
+def _buscar_credenciales_asic_proxy(owner, ip, farm_id='', agent_id=''):
     """Obtiene credenciales guardadas (por ASIC o cuenta) para autenticar proxy Web."""
     if not DB_URL:
         return None, None
@@ -254,11 +250,25 @@ def _buscar_credenciales_asic_proxy(owner, ip):
         con = psycopg2.connect(DB_URL, connect_timeout=4)
         cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         try:
-            cur.execute(
-                "SELECT asic_user, asic_pass FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND COALESCE(asic_pass, '') != '' ORDER BY ultima_act DESC LIMIT 1",
-                (owner, ip)
-            )
-            r_act = cur.fetchone()
+            r_act = None
+            if agent_id and agent_id != 'default':
+                cur.execute(
+                    "SELECT asic_user, asic_pass FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND ip=%s AND COALESCE(asic_pass, '') != '' ORDER BY ultima_act DESC LIMIT 1",
+                    (owner, agent_id, ip)
+                )
+                r_act = cur.fetchone()
+            if not r_act and farm_id:
+                cur.execute(
+                    "SELECT asic_user, asic_pass FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND ip=%s AND COALESCE(asic_pass, '') != '' ORDER BY ultima_act DESC LIMIT 1",
+                    (owner, farm_id, ip)
+                )
+                r_act = cur.fetchone()
+            if not r_act:
+                cur.execute(
+                    "SELECT asic_user, asic_pass FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND COALESCE(asic_pass, '') != '' ORDER BY ultima_act DESC LIMIT 1",
+                    (owner, ip)
+                )
+                r_act = cur.fetchone()
             if r_act and r_act.get('asic_pass'):
                 return str(r_act.get('asic_user') or 'root').strip() or 'root', str(r_act['asic_pass']).strip()
         except Exception:
@@ -1584,7 +1594,7 @@ def _ejecutar_proxy_http(owner, ip, subpath, scheme, agent_id, farm_id, is_route
     if status_code == 401 and not is_router and not any(str(k).lower() == 'authorization' for k in fwd_headers):
         www_auth = obtener_header_ci(resp.get("headers") or {}, "WWW-Authenticate")
         if www_auth:
-            p_usr, p_pwd = _buscar_credenciales_asic_proxy(owner, ip)
+            p_usr, p_pwd = _buscar_credenciales_asic_proxy(owner, ip, farm_id=farm_id, agent_id=agent_id)
             if p_pwd:
                 auth_hdr = construir_auth_header_asic(www_auth, request.method, target_path, p_usr, p_pwd)
                 if auth_hdr:
@@ -1873,10 +1883,23 @@ def init_tunel(app):
     @app.route('/proxy/<ip>/<path:subpath>', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
     def proxy_web_local(ip, subpath):
         owner = session.get('usuario')
+        if str(session.get('rol') or 'owner').lower() == 'tecnico':
+            return "Permiso denegado para el rol Técnico.", 403
         if not owner:
             hdr_key = (request.headers.get('X-API-Key') or '').strip()
             owner_hdr = _verificar_api_key(hdr_key) if hdr_key else None
             if owner_hdr:
+                # Verificar que la API Key no pertenezca a una subcuenta Técnico
+                try:
+                    con_rk = psycopg2.connect(DB_URL, connect_timeout=4)
+                    cur_rk = con_rk.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+                    cur_rk.execute("SELECT rol FROM usuarios WHERE api_key=%s LIMIT 1", (hdr_key,))
+                    rk_r = cur_rk.fetchone() or {}
+                    con_rk.close()
+                    if str(rk_r.get('rol') or 'owner').lower() == 'tecnico':
+                        return "Permiso denegado para el rol Técnico.", 403
+                except Exception:
+                    pass
                 owner = owner_hdr
                 session['usuario'] = owner_hdr
                 session.permanent = True

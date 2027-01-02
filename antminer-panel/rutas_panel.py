@@ -687,14 +687,14 @@ def api_granjas_guardar():
 
 def _borrar_granja_completa(cur, owner, farm_id, eliminar_mineros=True, mover_a_farm_id=""):
     cur.execute(
-        "SELECT agent_id FROM granjas_sedes WHERE owner=%s AND farm_id=%s LIMIT 1",
+        "SELECT agent_id FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s LIMIT 1",
         (owner, farm_id)
     )
     row_sede = cur.fetchone()
     ag_ref = str((row_sede[0] if (row_sede and not isinstance(row_sede, dict)) else (row_sede or {}).get('agent_id')) or farm_id).strip() or farm_id
 
     cur.execute(
-        "SELECT ip FROM mineros_activos WHERE owner=%s AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))",
+        "SELECT ip FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))",
         (owner, farm_id, ag_ref)
     )
     rows_ip = cur.fetchall() or []
@@ -704,41 +704,41 @@ def _borrar_granja_completa(cur, owner, farm_id, eliminar_mineros=True, mover_a_
     movidos_m = 0
     if mover_a_farm_id and mover_a_farm_id != farm_id:
         cur.execute(
-            "UPDATE mineros_activos SET farm_id=%s WHERE owner=%s AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))",
+            "UPDATE mineros_activos SET farm_id=%s WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))",
             (mover_a_farm_id, owner, farm_id, ag_ref)
         )
         movidos_m = cur.rowcount
-        cur.execute("UPDATE racks_sedes SET farm_id=%s WHERE owner=%s AND farm_id=%s", (mover_a_farm_id, owner, farm_id))
-        cur.execute("UPDATE agentes_conectados SET farm_id=%s WHERE owner=%s AND farm_id=%s", (mover_a_farm_id, owner, farm_id))
-        cur.execute("UPDATE mineros_descubiertos SET farm_id=%s WHERE owner=%s AND farm_id=%s", (mover_a_farm_id, owner, farm_id))
+        cur.execute("UPDATE racks_sedes SET farm_id=%s WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (mover_a_farm_id, owner, farm_id))
+        cur.execute("UPDATE agentes_conectados SET farm_id=%s WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (mover_a_farm_id, owner, farm_id))
+        cur.execute("UPDATE mineros_descubiertos SET farm_id=%s WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (mover_a_farm_id, owner, farm_id))
     elif eliminar_mineros:
         cur.execute(
-            "DELETE FROM mineros_activos WHERE owner=%s AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))",
+            "DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))",
             (owner, farm_id, ag_ref)
         )
         eliminados_m = cur.rowcount
         if ips_afectadas:
-            cur.execute("SELECT ip FROM mineros_activos WHERE owner=%s", (owner,))
+            cur.execute("SELECT ip FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
             ips_restantes = {str(r[0] if not isinstance(r, dict) else r['ip']).strip() for r in (cur.fetchall() or [])}
             for ip_x in ips_afectadas:
                 if ip_x and ip_x not in ips_restantes:
                     for tbl in ('nombres_mineros', 'logs_mineros', 'cola_comandos'):
-                        cur.execute(f"DELETE FROM {tbl} WHERE owner=%s AND ip=%s", (owner, ip_x))
-        cur.execute("DELETE FROM racks_sedes WHERE owner=%s AND farm_id=%s", (owner, farm_id))
-        cur.execute("DELETE FROM mineros_descubiertos WHERE owner=%s AND farm_id=%s", (owner, farm_id))
-        cur.execute("DELETE FROM agentes_conectados WHERE owner=%s AND farm_id=%s", (owner, farm_id))
+                        cur.execute(f"DELETE FROM {tbl} WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_x))
+        cur.execute("DELETE FROM racks_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
+        cur.execute("DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
+        cur.execute("DELETE FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
         if ag_ref:
             cur.execute(
-                "DELETE FROM agentes_conectados WHERE owner=%s AND agent_id=%s AND NOT EXISTS (SELECT 1 FROM granjas_sedes gs WHERE gs.owner=%s AND gs.agent_id=%s AND gs.farm_id != %s)",
+                "DELETE FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND NOT EXISTS (SELECT 1 FROM granjas_sedes gs WHERE LOWER(gs.owner)=LOWER(%s) AND gs.agent_id=%s AND gs.farm_id != %s)",
                 (owner, ag_ref, owner, ag_ref, farm_id)
             )
     else:
         cur.execute(
-            "UPDATE mineros_activos SET farm_id=agent_id WHERE owner=%s AND farm_id=%s",
+            "UPDATE mineros_activos SET farm_id=agent_id WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s",
             (owner, farm_id)
         )
 
-    cur.execute("DELETE FROM granjas_sedes WHERE owner=%s AND farm_id=%s", (owner, farm_id))
+    cur.execute("DELETE FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
     return eliminados_m, movidos_m
 
 @panel_bp.route('/api/granjas/eliminar', methods=['POST'])
@@ -2791,6 +2791,10 @@ def ajustes():
                     msg = "Ese nombre de usuario ya está en uso por otra cuenta."
                 else:
                     cur.execute("UPDATE usuarios SET username=%s WHERE LOWER(username)=LOWER(%s)", (nuevo_u, usr_actual))
+                    try:
+                        cur.execute("UPDATE usuarios SET parent_owner=%s WHERE LOWER(parent_owner)=LOWER(%s) AND rol='tecnico'", (nuevo_u, usr_actual))
+                    except Exception:
+                        pass
                     for tbl, col in [
                         ('mineros_activos', 'owner'), ('granjas_sedes', 'owner'),
                         ('nombres_mineros', 'owner'), ('logs_mineros', 'owner'),
@@ -2842,12 +2846,21 @@ def ajustes():
                     )
                     msg = f"Correo de recuperación actualizado a '{nuevo_em}' correctamente."
         elif accion == 'cambiar_password':
+            act_p = request.form.get('actual_pass') or ''
             p1 = request.form.get('nueva_pass', '')
             p2 = request.form.get('confirm_pass', '')
-            if len(p1) < 6:
+            cur.execute("SELECT password FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+            row_pw = cur.fetchone() or {}
+            if not act_p or not verificar_password(row_pw.get('password'), act_p):
+                msg = "La contraseña actual no es correcta."
+            elif len(p1) < 6:
                 msg = "La contraseña debe tener al menos 6 caracteres."
             elif p1 == p2:
                 cur.execute("UPDATE usuarios SET password=%s WHERE LOWER(username)=LOWER(%s)", (generate_password_hash(p1), usr_actual))
+                try:
+                    cur.execute("DELETE FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
+                except Exception:
+                    pass
                 msg = "Contraseña actualizada y cifrada correctamente."
             else:
                 msg = "Las contraseñas no coinciden."
@@ -3603,18 +3616,23 @@ def cmd_bulk():
     if not _validar_origen_csrf():
         return jsonify({"status": "error", "msg": "Origen no permitido (CSRF)"}), 403
     usr_actual = session.get('usuario', 'Admin')
-    plan_actual = session.get('plan', 'Gratis')
+    con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_row_bulk = cur.fetchone() or {}
+    es_pro_bulk, _, _dias_bulk = evaluar_plan_usuario(cur, u_row_bulk)
+    if _dias_bulk == 0:
+        es_pro_bulk = False
+
     data = request.get_json(silent=True) or {}
     accion = data.get('accion')
     ips = data.get('ips', [])
     ordenes_custom = data.get('ordenes_custom', [])
 
     total_objetivos = len(ordenes_custom) if ordenes_custom else len(ips)
-    if total_objetivos > 1 and not es_cuenta_pro(usr_actual, plan_actual) and not es_super_admin():
+    if total_objetivos > 1 and not es_pro_bulk and not es_super_admin():
         return jsonify({"status": "error", "requiere_pro": True, "msg": "Las Acciones Masivas requieren Prueba Pro o Plan Pro (20 ASICs)."}), 403
 
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-    con = get_db(); con.autocommit = True; cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     aplicados = 0
     omitidos_offline = 0
     if ordenes_custom:
@@ -3628,6 +3646,16 @@ def cmd_bulk():
             if not m_it or not asic_esta_online(m_it):
                 omitidos_offline += 1
                 continue
+            if cmd_it.startswith('guardar_pools|'):
+                ps_it = cmd_it.split('|')
+                if len(ps_it) >= 10:
+                    try:
+                        cur.execute(
+                            "UPDATE mineros_activos SET pool1=%s, worker1=%s, pass1=%s, pool2=%s, worker2=%s, pass2=%s, pool3=%s, worker3=%s, pass3=%s WHERE LOWER(owner)=LOWER(%s) AND ip=%s",
+                            (ps_it[1], ps_it[2], ps_it[3], ps_it[4], ps_it[5], ps_it[6], ps_it[7], ps_it[8], ps_it[9], usr_actual, ip_it)
+                        )
+                    except Exception:
+                        pass
             despachar_comando(cur, usr_actual, ip_it, cmd_it, ahora)
             aplicados += 1
         if aplicados == 0:
@@ -3645,12 +3673,22 @@ def cmd_bulk():
             ip_c = str(ip or '').strip()
             if not ip_c:
                 continue
-            if not es_eliminar:
-                cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_c))
-                m_it = cur.fetchone()
-                if not m_it or not asic_esta_online(m_it):
-                    omitidos_offline += 1
-                    continue
+            if es_eliminar:
+                cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_c))
+                filas_ex = cur.fetchall() or []
+                for fp in filas_ex:
+                    _marcar_minero_excluido_panel(cur, usr_actual, ip_c, fp.get('farm_id') or '', fp.get('mac') or '')
+                if not filas_ex:
+                    _marcar_minero_excluido_panel(cur, usr_actual, ip_c, '', '')
+                cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (usr_actual, ip_c))
+                if cur.rowcount > 0:
+                    aplicados += 1
+                continue
+            cur.execute("SELECT * FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s ORDER BY ultima_act DESC LIMIT 1", (usr_actual, ip_c))
+            m_it = cur.fetchone()
+            if not m_it or not asic_esta_online(m_it):
+                omitidos_offline += 1
+                continue
             despachar_comando(cur, usr_actual, ip_c, accion, ahora)
             aplicados += 1
         if aplicados == 0 and not es_eliminar:
@@ -3658,7 +3696,7 @@ def cmd_bulk():
                 "status": "error", "ok": False, "offline": True,
                 "msg": "Todos los ASICs seleccionados están desconectados. Enciéndelos o revisa el cable Ethernet antes de enviar comandos."
             }), 409
-        msg_bulk = f"Orden '{accion}' enviada a {aplicados} ASIC(s) en línea."
+        msg_bulk = f"Se quitaron {aplicados} ASIC(s) del panel." if es_eliminar else f"Orden '{accion}' enviada a {aplicados} ASIC(s) en línea."
         if omitidos_offline > 0:
             msg_bulk += f" Se omitieron {omitidos_offline} desconectado(s)."
         return jsonify({"status": "ok", "ok": True, "procesados": aplicados, "omitidos_offline": omitidos_offline, "msg": msg_bulk})
@@ -3895,11 +3933,13 @@ def comando_minero(ip, accion):
 @login_required
 def exportar_csv():
     usr_actual = session.get('usuario', 'Admin')
-    plan_actual = session.get('plan', 'Gratis')
-    if not es_cuenta_pro(usr_actual, plan_actual) and not es_super_admin():
+    con = get_db(); cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
+    u_csv = cur.fetchone() or {}
+    es_pro_csv, _, _dias_csv = evaluar_plan_usuario(cur, u_csv)
+    if (not es_pro_csv or _dias_csv == 0) and not es_super_admin():
         return redirect('/plan')
 
-    con = get_db(); cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     cur.execute("SELECT ip, modelo, algoritmo, moneda, hashrate, temp_max, consumo_w, estado, ultima_act FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (usr_actual,))
     filas = sorted(cur.fetchall(), key=ordenar_ip_key)
     output = io.StringIO(); writer = csv.writer(output)
@@ -3917,14 +3957,13 @@ def exportar_csv():
 @login_required
 def exportar_reporte_mensual():
     usr_actual = session.get('usuario', 'Admin')
-    plan_actual = session.get('plan', 'Gratis')
-    if not es_cuenta_pro(usr_actual, plan_actual) and not es_super_admin():
-        return redirect('/plan')
-
     con = get_db()
     cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT tarifa_kwh, comision_pool FROM usuarios WHERE LOWER(username)=LOWER(%s)", (usr_actual,))
+    cur.execute("SELECT * FROM usuarios WHERE LOWER(username)=LOWER(%s) LIMIT 1", (usr_actual,))
     u_row = cur.fetchone() or {}
+    es_pro_rep, _, _dias_rep = evaluar_plan_usuario(cur, u_row)
+    if (not es_pro_rep or _dias_rep == 0) and not es_super_admin():
+        return redirect('/plan')
     tarifa = max(0.0, a_float_seguro(u_row.get('tarifa_kwh'), 0.0))
     comision_pool = min(100.0, max(0.0, a_float_seguro(u_row.get('comision_pool'), 0.0)))
 

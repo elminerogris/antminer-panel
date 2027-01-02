@@ -330,8 +330,6 @@ def api_activar_pro_con_saldo():
             "msg": f"Saldo insuficiente. Necesitas ${costo:.2f} USDT y tienes ${disponible:.2f} USDT disponibles."
         }), 400
 
-    nuevo_saldo = round(saldo_real - costo, 2)
-
     base_dt = datetime.utcnow()
     dt_p = parsear_fecha_pro_hasta(u.get("pro_hasta"))
     if dt_p and dt_p > base_dt:
@@ -341,9 +339,29 @@ def api_activar_pro_con_saldo():
     tag_desc = f" · -{pct_desc}%" if pct_desc > 0 else ""
 
     cur.execute(
-        "UPDATE usuarios SET plan=%s, saldo=%s, pro_hasta=%s, limite_mineros=%s WHERE id=%s",
-        (plan_nombre, nuevo_saldo, nueva_exp, asics, u["id"])
+        """
+        UPDATE usuarios
+        SET plan=%s,
+            saldo=ROUND(GREATEST(0.0, COALESCE(saldo, 0.0) - %s)::numeric, 2)::double precision,
+            pro_hasta=%s,
+            limite_mineros=%s
+        WHERE id=%s AND COALESCE(saldo, 0.0) >= %s
+        RETURNING saldo
+        """,
+        (plan_nombre, costo, nueva_exp, asics, u["id"], costo)
     )
+    row_upd = cur.fetchone()
+    if not row_upd:
+        return jsonify({
+            "ok": False,
+            "saldo_insuficiente": True,
+            "disponible": saldo_real,
+            "costo": costo,
+            "ahorro": ahorro,
+            "faltante": round(max(0.0, costo - saldo_real), 2),
+            "msg": f"Saldo insuficiente para completar el cobro de ${costo:.2f} USDT."
+        }), 400
+    nuevo_saldo = round(a_float_seguro(row_upd.get("saldo"), 0.0), 2)
     cur.execute(
         "INSERT INTO movimientos_saldo (username, tipo, monto, nota, fecha) VALUES (%s, 'gasto', %s, %s, %s)",
         (username, -costo, f"Activación {plan_nombre} ({meses * 30} días{tag_desc} · hasta {nueva_exp[:10]})", ahora)

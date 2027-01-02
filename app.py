@@ -39,12 +39,12 @@ app.config.update(
     SESSION_COOKIE_SAMESITE='Lax',
     TEMPLATES_AUTO_RELOAD=not _ES_PROD,
     SEND_FILE_MAX_AGE_DEFAULT=timedelta(days=7),
-    MAX_CONTENT_LENGTH=10 * 1024 * 1024  # Máximo 10 MB de payload (Anti-DoS / Buffer Exhaustion)
+    MAX_CONTENT_LENGTH=310 * 1024 * 1024  # Permite subidas de firmware OTA hasta 300 MB
 )
 
 @app.errorhandler(413)
 def request_entity_too_large(error):
-    return Response("Payload demasiado grande (máximo 10 MB permitido)", status=413, mimetype="text/html; charset=utf-8")
+    return Response("Payload demasiado grande (máximo 300 MB permitido)", status=413, mimetype="text/html; charset=utf-8")
 
 # Cabeceras de Seguridad HTTP (Anti-Clickjacking, Anti-MIME sniffing, CSP y HTTPS forzado)
 @app.after_request
@@ -298,11 +298,7 @@ def asegurar_bd():
         and request.path not in _RUTAS_CSRF_EXENTAS
         and ('usuario' in session or 'hosting_cliente_id' in session)
     ):
-        tiene_api_key = bool(
-            request.headers.get('X-API-KEY')
-            or request.args.get('api_key')
-            or (request.is_json and isinstance(request.get_json(silent=True), dict) and request.get_json(silent=True).get('api_key'))
-        )
+        tiene_api_key = bool(request.headers.get('X-API-KEY')) and request.path.startswith('/api/')
         if not tiene_api_key:
             sec_site = (request.headers.get('Sec-Fetch-Site') or '').strip().lower()
             if sec_site == 'cross-site':

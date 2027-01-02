@@ -466,20 +466,20 @@ def api_agente_comando():
         if es_tecnico_req:
             return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
         if ip_raw == 'all':
-            cur.execute("SELECT ip, farm_id, mac FROM mineros_activos WHERE owner=%s", (owner,))
+            cur.execute("SELECT ip, farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
             for r_del in (cur.fetchall() or []):
                 _marcar_minero_excluido(cur, owner, r_del.get('ip'), r_del.get('farm_id') or '', r_del.get('mac') or '')
-            cur.execute("DELETE FROM mineros_activos WHERE owner=%s", (owner,))
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
         else:
-            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_raw))
+            cur.execute("SELECT farm_id, mac FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_raw))
             filas_del = cur.fetchall() or []
             if filas_del:
                 for r_del in filas_del:
                     _marcar_minero_excluido(cur, owner, ip_raw, r_del.get('farm_id') or '', r_del.get('mac') or '')
             else:
                 _marcar_minero_excluido(cur, owner, ip_raw, '', '')
-            cur.execute("DELETE FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_raw))
-            cur.execute("DELETE FROM nombres_mineros WHERE owner=%s AND ip=%s", (owner, ip_raw))
+            cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_raw))
+            cur.execute("DELETE FROM nombres_mineros WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_raw))
         return jsonify({"ok": True, "msg": f"Minero {ip_raw} quitado correctamente", "enviados": 1}), 200
     elif cmd_raw.startswith('guardar_pools|'):
         if es_tecnico_req:
@@ -511,25 +511,37 @@ def api_agente_comando():
             try:
                 if ip_raw == 'all':
                     cur.execute(
-                        "UPDATE mineros_activos SET pool1=%s, worker1=%s, pass1=%s, pool2=%s, worker2=%s, pass2=%s, pool3=%s, worker3=%s, pass3=%s WHERE owner=%s",
+                        "UPDATE mineros_activos SET pool1=%s, worker1=%s, pass1=%s, pool2=%s, worker2=%s, pass2=%s, pool3=%s, worker3=%s, pass3=%s WHERE LOWER(owner)=LOWER(%s)",
                         (u1, w1, p1, u2, w2, p2, u3, w3, p3, owner)
                     )
                 else:
                     cur.execute(
-                        "UPDATE mineros_activos SET pool1=%s, worker1=%s, pass1=%s, pool2=%s, worker2=%s, pass2=%s, pool3=%s, worker3=%s, pass3=%s WHERE owner=%s AND ip=%s",
+                        "UPDATE mineros_activos SET pool1=%s, worker1=%s, pass1=%s, pool2=%s, worker2=%s, pass2=%s, pool3=%s, worker3=%s, pass3=%s WHERE LOWER(owner)=LOWER(%s) AND ip=%s",
                         (u1, w1, p1, u2, w2, p2, u3, w3, p3, owner, ip_raw)
                     )
             except Exception:
                 pass
 
+    req_ag_cmd = str(data.get('agent_id') or '').strip()
+    req_fid_cmd = str(data.get('farm_id') or '').strip()
     if ip_raw == 'all':
-        cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE owner=%s", (owner,))
+        if req_fid_cmd:
+            cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, req_fid_cmd))
+        else:
+            cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
         filas = cur.fetchall() or []
     else:
-        cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE owner=%s AND ip=%s", (owner, ip_raw))
-        filas = cur.fetchall() or []
+        if req_ag_cmd:
+            cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND agent_id=%s", (owner, ip_raw, req_ag_cmd))
+            filas = cur.fetchall() or []
+        elif req_fid_cmd:
+            cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s AND farm_id=%s", (owner, ip_raw, req_fid_cmd))
+            filas = cur.fetchall() or []
+        else:
+            cur.execute("SELECT ip, agent_id FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_raw))
+            filas = cur.fetchall() or []
         if not filas:
-            filas = [{'ip': ip_raw, 'agent_id': 'default'}]
+            filas = [{'ip': ip_raw, 'agent_id': req_ag_cmd or 'default'}]
 
     ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     enviados = 0
@@ -1123,13 +1135,11 @@ def recibir_datos():
 
         def _macs_mismo_router(rm1, rm2, same_pub=False, same_lan=False):
             if not rm1 or not rm2:
-                return True
+                return bool(same_lan and same_pub)
             if rm1 == rm2 or rm1[:10] == rm2[:10]:
                 return True
-            # En routers dual-band (2.4GHz / 5GHz) o BSSID vs MAC LAN ARP suele coincidir el OUI (primeros 6 hex) o la misma IP pública + LAN
+            # En routers dual-band (2.4GHz / 5GHz) con misma IP pública y LAN suele coincidir el OUI o bloque base
             if same_lan and same_pub:
-                return True
-            if same_lan and rm1[:6] == rm2[:6]:
                 return True
             return False
 
@@ -1204,7 +1214,8 @@ def recibir_datos():
                     continue
                 prev_rm_norm = normalizar_mac(gs.get('router_mac'))
                 pub_misma = bool(ip_publica_agente and gs.get('public_ip') and gs.get('public_ip') == ip_publica_agente)
-                if not _macs_mismo_router(prev_rm_norm, router_mac_norm, same_pub=pub_misma, same_lan=True):
+                rtr_ok_4b = _macs_mismo_router(prev_rm_norm, router_mac_norm, same_pub=pub_misma, same_lan=True) if (prev_rm_norm or router_mac_norm) else pub_misma
+                if not rtr_ok_4b:
                     continue
                 gs_ag = str(gs.get('agent_id') or '').strip()
                 ag_reciente_otro = bool(
@@ -1323,6 +1334,7 @@ def recibir_datos():
             """, (owner_user, old_fid, agent_id))
             reempl = cur.fetchone()
             if reempl and reempl.get('agent_id'):
+                new_ag_old_fid = str(reempl.get('agent_id') or '').strip()
                 cur.execute("""
                     UPDATE granjas_sedes
                     SET agent_id=%s, device_type=%s, run_mode=%s, brand=%s, model=%s, local_ip=%s,
@@ -1330,7 +1342,7 @@ def recibir_datos():
                         os_info=%s, ultima_act=%s
                     WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id=%s
                 """, (
-                    str(reempl.get('agent_id') or '').strip(),
+                    new_ag_old_fid,
                     reempl.get('device_type') or 'Desconocido',
                     reempl.get('run_mode') or 'Agente',
                     reempl.get('brand') or '',
@@ -1345,6 +1357,13 @@ def recibir_datos():
                     reempl.get('ultima_act') or '',
                     owner_user, old_fid, agent_id
                 ))
+                try:
+                    cur.execute(
+                        "UPDATE mineros_activos SET agent_id=%s WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id=%s",
+                        (new_ag_old_fid, owner_user, old_fid, agent_id)
+                    )
+                except Exception:
+                    pass
             else:
                 cur.execute(
                     "UPDATE granjas_sedes SET agent_id='' WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s AND agent_id=%s",
@@ -1493,19 +1512,35 @@ def recibir_datos():
     total_existentes = len(rows_exist)
 
     if owner_user.lower() == 'admin':
-        cur.execute("""
-            SELECT id, ip, comando FROM cola_comandos
-            WHERE estado='pendiente'
-              AND (LOWER(owner)='admin' OR owner IS NULL)
-              AND (agent_id=%s OR agent_id='default' OR agent_id IS NULL)
-        """, (agent_id,))
+        if es_multi_agente and agent_id != 'default':
+            cur.execute("""
+                SELECT id, ip, comando FROM cola_comandos
+                WHERE estado='pendiente'
+                  AND (LOWER(owner)='admin' OR owner IS NULL)
+                  AND agent_id=%s
+            """, (agent_id,))
+        else:
+            cur.execute("""
+                SELECT id, ip, comando FROM cola_comandos
+                WHERE estado='pendiente'
+                  AND (LOWER(owner)='admin' OR owner IS NULL)
+                  AND (agent_id=%s OR agent_id='default' OR agent_id IS NULL)
+            """, (agent_id,))
     else:
-        cur.execute("""
-            SELECT id, ip, comando FROM cola_comandos
-            WHERE estado='pendiente'
-              AND owner=%s
-              AND (agent_id=%s OR agent_id='default' OR agent_id IS NULL)
-        """, (owner_user, agent_id))
+        if es_multi_agente and agent_id != 'default':
+            cur.execute("""
+                SELECT id, ip, comando FROM cola_comandos
+                WHERE estado='pendiente'
+                  AND LOWER(owner)=LOWER(%s)
+                  AND agent_id=%s
+            """, (owner_user, agent_id))
+        else:
+            cur.execute("""
+                SELECT id, ip, comando FROM cola_comandos
+                WHERE estado='pendiente'
+                  AND LOWER(owner)=LOWER(%s)
+                  AND (agent_id=%s OR agent_id='default' OR agent_id IS NULL)
+            """, (owner_user, agent_id))
     pend = cur.fetchall()
     ordenes = [{"ip": c['ip'], "comando": c['comando']} for c in pend]
     for c in pend: cur.execute("UPDATE cola_comandos SET estado='enviado' WHERE id=%s", (c['id'],))
@@ -1513,10 +1548,13 @@ def recibir_datos():
     if not pend:
         mineros_agente_cnt = sum(1 for r in rows_exist if str(r.get('agent_id') or 'default') == agent_id or str(r.get('farm_id') or '') == farm_id_efectivo)
         if mineros_agente_cnt == 0:
+            hace_3m = (ahora_dt - timedelta(minutes=3)).strftime("%Y-%m-%d %H:%M:%S")
             cur.execute("""
                 SELECT id FROM cola_comandos 
-                WHERE owner=%s AND (agent_id=%s OR agent_id='default') AND comando IN ('scan', 'scan_now') AND estado='pendiente'
-            """, (owner_user, agent_id))
+                WHERE LOWER(owner)=LOWER(%s) AND agent_id=%s AND comando IN ('scan', 'scan_now')
+                  AND (estado='pendiente' OR fecha >= %s)
+                LIMIT 1
+            """, (owner_user, agent_id, hace_3m))
             if not cur.fetchone():
                 cur.execute("""
                     INSERT INTO cola_comandos (owner, ip, comando, estado, agent_id, fecha)
@@ -2066,7 +2104,7 @@ def recibir_datos():
                     enviar_telegram(tg_tok, tg_cid, f"🛡️ <b>PROTECCIÓN ACTIVADA ({accion_proteccion.upper()})</b>\nMinero: <b>{ip_m}</b> ({mod_m})\nMotivo: <b>{motivo_proteccion}</b>")
 
             if prot_activo and prot_wakeup_on and prot_sleep_desde and hr_m <= 0.01:
-                if prot_motivo != 'sleep' and estado_prev != 'sleep':
+                if prot_motivo and prot_motivo != 'sleep':
                     segs_dormido = calcular_segundos_desconectado(prot_sleep_desde)
                     clima_ok = True
                     if prot_clima_on:
@@ -2407,7 +2445,8 @@ def recibir_datos():
             enviar_telegram(tg_tok, tg_cid, "\n".join(lineas))
 
     try:
-        cur.execute("UPDATE usuarios SET mineros_omitidos=%s WHERE LOWER(username)=LOWER(%s)", (0 if (es_pro and limite_efectivo == 0) else omitidos_por_plan, owner_user))
+        if (es_pro and limite_efectivo == 0) or omitidos_por_plan > 0 or (limite_efectivo > 0 and total_existentes < limite_efectivo):
+            cur.execute("UPDATE usuarios SET mineros_omitidos=%s WHERE LOWER(username)=LOWER(%s)", (0 if (es_pro and limite_efectivo == 0) else omitidos_por_plan, owner_user))
     except:
         pass
 
@@ -2434,17 +2473,10 @@ def recibir_datos():
                 WHERE LOWER(owner)=LOWER(%s)
             """, (owner_user,))
         else:
-            sub_pref = subred_detectada[:-1] if subred_detectada.endswith('.x') else ''
-            if sub_pref:
-                cur.execute("""
-                    SELECT ip, asic_user, asic_pass FROM mineros_activos
-                    WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR (COALESCE(farm_id, '')='' AND agent_id=%s) OR ip LIKE %s)
-                """, (owner_user, farm_id_efectivo, agent_id, sub_pref + '%'))
-            else:
-                cur.execute("""
-                    SELECT ip, asic_user, asic_pass FROM mineros_activos
-                    WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR (COALESCE(farm_id, '')='' AND agent_id=%s))
-                """, (owner_user, farm_id_efectivo, agent_id))
+            cur.execute("""
+                SELECT ip, asic_user, asic_pass FROM mineros_activos
+                WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR (COALESCE(farm_id, '')='' AND agent_id=%s))
+            """, (owner_user, farm_id_efectivo, agent_id))
         vistos_ips_resp = set()
         for r in (cur.fetchall() or []):
             ip_r = str(r.get('ip') or '').strip()
@@ -2642,14 +2674,9 @@ def api_escaner_iniciar():
             if a.get('farm_id') == farm_id_filtro
             or agent_to_farm.get(a.get('agent_id')) == farm_id_filtro
             or (target_agent_id and a.get('agent_id') == target_agent_id)
-            or (a.get('agent_id') in farm_miners_agents)
-            or (target_subnet and str(a.get('subred') or '').strip().replace('.x', '').rstrip('.') == target_subnet)
+            or (a.get('agent_id') in farm_miners_agents and not a.get('farm_id'))
         ]
         agentes_farm = list(agentes_act)
-        if not any(a.get('online') for a in agentes_farm):
-            extras_online = [a for a in agentes if a.get('online') and a not in agentes_farm]
-            if len(extras_online) == 1:
-                agentes_farm.extend(extras_online)
         if not agentes_farm and len(agentes) == 1:
             agentes_farm = agentes
         if agentes_farm:
@@ -2660,14 +2687,9 @@ def api_escaner_iniciar():
     for ag in agentes:
         ag_id = ag.get('agent_id') or 'default'
         ok_ws = enviar_orden_tunel(owner, 'SCAN_NET', 'scan', agent_id=ag_id)
-        enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id=ag_id)
         estado = 'enviado' if ok_ws else 'pendiente'
         cur.execute(
             "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, 'SCAN_NET', 'scan', %s, %s)",
-            (owner, ag_id, estado, ahora)
-        )
-        cur.execute(
-            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, %s, 'SCAN_NET', 'scan_now', %s, %s)",
             (owner, ag_id, estado, ahora)
         )
         if ag.get('online'):
@@ -2676,13 +2698,8 @@ def api_escaner_iniciar():
 
     if not agentes:
         enviar_orden_tunel(owner, 'SCAN_NET', 'scan', agent_id='default')
-        enviar_orden_tunel(owner, 'SCAN_NET', 'scan_now', agent_id='default')
         cur.execute(
             "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, 'default', 'SCAN_NET', 'scan', 'pendiente', %s)",
-            (owner, ahora)
-        )
-        cur.execute(
-            "INSERT INTO cola_comandos (owner, agent_id, ip, comando, estado, fecha) VALUES (%s, 'default', 'SCAN_NET', 'scan_now', 'pendiente', %s)",
             (owner, ahora)
         )
 
@@ -3230,8 +3247,14 @@ def api_escaner_agregar():
 
     if not items and not eliminar_ips:
         return jsonify({"ok": False, "msg": "No hay cambios para aplicar."}), 400
-    if eliminar_ips and str(session.get('rol') or 'owner').lower() == 'tecnico':
-        return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
+    if eliminar_ips:
+        es_tec_agg = (str(session.get('rol') or '').lower() == 'tecnico')
+        if not es_tec_agg:
+            u_app_chk = _autenticar_usuario_app(cur)
+            if u_app_chk and u_app_chk.get('_es_tecnico'):
+                es_tec_agg = True
+        if es_tec_agg:
+            return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
 
     _asegurar_columnas_cred_asic(cur)
 
@@ -5178,7 +5201,16 @@ def api_app_granja_eliminar():
     ag_ref = str((row_sede or {}).get('agent_id') or farm_id).strip() or farm_id
 
     if eliminar_mineros:
+        cur.execute("SELECT ip FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))", (owner, farm_id, ag_ref))
+        ips_afect_app = [str(r.get('ip') or '').strip() for r in (cur.fetchall() or [])]
         cur.execute("DELETE FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND (farm_id=%s OR ((farm_id IS NULL OR farm_id='') AND agent_id=%s))", (owner, farm_id, ag_ref))
+        if ips_afect_app:
+            cur.execute("SELECT ip FROM mineros_activos WHERE LOWER(owner)=LOWER(%s)", (owner,))
+            ips_rest_app = {str(r.get('ip') or '').strip() for r in (cur.fetchall() or [])}
+            for ip_x in ips_afect_app:
+                if ip_x and ip_x not in ips_rest_app:
+                    for tbl in ('nombres_mineros', 'logs_mineros', 'cola_comandos'):
+                        cur.execute(f"DELETE FROM {tbl} WHERE LOWER(owner)=LOWER(%s) AND ip=%s", (owner, ip_x))
         cur.execute("DELETE FROM racks_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
         cur.execute("DELETE FROM mineros_descubiertos WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
         cur.execute("DELETE FROM agentes_conectados WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner, farm_id))
@@ -5623,6 +5655,10 @@ def api_app_seguridad():
             if cur.fetchone():
                 return jsonify({"ok": False, "msg": "Ese nombre de usuario ya está en uso."}), 409
             cur.execute("UPDATE usuarios SET username=%s WHERE LOWER(username)=LOWER(%s)", (nuevo_u, owner))
+            try:
+                cur.execute("UPDATE usuarios SET parent_owner=%s WHERE LOWER(parent_owner)=LOWER(%s) AND rol='tecnico'", (nuevo_u, owner))
+            except Exception:
+                pass
             for tbl, col in [
                 ('mineros_activos', 'owner'), ('granjas_sedes', 'owner'),
                 ('nombres_mineros', 'owner'), ('logs_mineros', 'owner'),
@@ -5652,6 +5688,10 @@ def api_app_seguridad():
             if p1 != p2:
                 return jsonify({"ok": False, "msg": "Las contraseñas nuevas no coinciden."}), 400
             cur.execute("UPDATE usuarios SET password=%s WHERE LOWER(username)=LOWER(%s)", (generate_password_hash(p1), owner))
+            try:
+                cur.execute("DELETE FROM dispositivos_confianza WHERE LOWER(username)=LOWER(%s)", (owner,))
+            except Exception:
+                pass
             notificar_alerta_seguridad("Contraseña actualizada", f"Usuario {owner} cambió su clave desde la app móvil.", _client_ip_app())
             return jsonify({"ok": True, "msg": "Contraseña actualizada y cifrada correctamente."}), 200
 

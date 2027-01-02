@@ -564,7 +564,7 @@
     </div>
     <span class="user-plan-pill" translate="no">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span>{{ user.username }} · Plan {{ user.plan }}</span>
+        <span>{{ user.username }} · {{ 'Admin (5000 ASICs)' if user.username.lower() == 'admin' else ('Nivel ' if es_app_google_play else 'Plan ') ~ user.plan }}</span>
     </span>
 </div>
 
@@ -658,7 +658,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan, #38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                         <span>Configuración Avanzada de Red y Mineros (Opcional)</span>
                     </span>
-                    <span style="font-size:0.8em; color:var(--text-muted);">Desplegar ▾</span>
+                    <span style="font-size:0.8em; color:var(--text-muted); white-space:nowrap; flex-shrink:0;">Desplegar ▾</span>
                 </summary>
                 <div class="ajustes-accordion-body">
                     <form action="/ajustes" method="POST">
@@ -721,7 +721,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
                         <span>API Key para Integraciones / Scripts (Avanzado)</span>
                     </span>
-                    <span style="font-size:0.8em; color:var(--text-muted);">Desplegar ▾</span>
+                    <span style="font-size:0.8em; color:var(--text-muted); white-space:nowrap; flex-shrink:0;">Desplegar ▾</span>
                 </summary>
                 <div class="ajustes-accordion-body">
                     <div style="font-size:0.78em; color:var(--text-muted); margin-bottom:10px;">
@@ -881,6 +881,15 @@
 
             <form action="/ajustes" method="POST" onsubmit="return validarClavesAntesDeEnviar();">
                 <input type="hidden" name="accion" value="cambiar_password">
+                <div class="form-group">
+                    <label class="form-label">Contraseña Actual</label>
+                    <div class="input-wrap">
+                        <input type="password" id="actualPassCambio" name="actual_pass" class="form-input with-eye" placeholder="Tu contraseña actual" autocomplete="current-password" required>
+                        <button type="button" class="btn-eye" onclick="togglePassField('actualPassCambio', this)" title="Mostrar contraseña" aria-label="Mostrar u ocultar contraseña" tabindex="-1">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        </button>
+                    </div>
+                </div>
                 <div class="form-group">
                     <label class="form-label">Nueva Contraseña</label>
                     <div class="input-wrap">

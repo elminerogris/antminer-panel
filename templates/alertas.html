@@ -730,7 +730,7 @@
                         <span>Protección y Apagado</span>
                     </span>
                     <span class="wd-status-badge {{ 'on' if wd.prot_activo else 'off' }}">
-                        {{ '● ACTIVO' if wd.prot_activo else '○ OFF' }}
+                        {{ '● ACTIVO' if wd.prot_activo else '○ INACTIVO' }}
                     </span>
                 </div>
             </div>
@@ -753,8 +753,8 @@
                         <input type="number" name="prot_temp_val" id="prot_temp_val" class="input-num-sm" min="60" max="105" value="{{ wd.prot_temp_val }}" oninput="marcarAutoEditado()">
                         <span style="font-family:monospace; color:var(--text-muted); font-size:0.78em;">°C</span>
                         <select name="prot_temp_accion" id="prot_temp_accion" class="select-acc-sm" onchange="marcarAutoEditado()">
-                            <option value="sleep" {% if wd.prot_temp_accion == 'sleep' %}selected{% endif %}>Sleep</option>
-                            <option value="profile_low" {% if wd.prot_temp_accion == 'profile_low' %}selected{% endif %}>Low Power</option>
+                            <option value="sleep" {% if wd.prot_temp_accion == 'sleep' %}selected{% endif %}>Reposo</option>
+                            <option value="profile_low" {% if wd.prot_temp_accion == 'profile_low' %}selected{% endif %}>Bajo Consumo</option>
                         </select>
                     </div>
                 </div>
@@ -769,8 +769,8 @@
                         <input type="number" name="prot_clima_val" id="prot_clima_val" class="input-num-sm" min="20" max="55" value="{{ wd.prot_clima_val }}" oninput="marcarAutoEditado()">
                         <span style="font-family:monospace; color:var(--text-muted); font-size:0.78em;">°C</span>
                         <select name="prot_clima_accion" id="prot_clima_accion" class="select-acc-sm" onchange="marcarAutoEditado()">
-                            <option value="sleep" {% if wd.prot_clima_accion == 'sleep' %}selected{% endif %}>Sleep</option>
-                            <option value="profile_low" {% if wd.prot_clima_accion == 'profile_low' %}selected{% endif %}>Low Power</option>
+                            <option value="sleep" {% if wd.prot_clima_accion == 'sleep' %}selected{% endif %}>Reposo</option>
+                            <option value="profile_low" {% if wd.prot_clima_accion == 'profile_low' %}selected{% endif %}>Bajo Consumo</option>
                         </select>
                     </div>
                 </div>
@@ -785,8 +785,8 @@
                         <input type="number" step="0.5" name="prot_net_rej_pct" id="prot_net_rej_pct" class="input-num-sm" min="0.5" max="50" value="{{ wd.prot_net_rej_pct }}" oninput="marcarAutoEditado()">
                         <span style="font-family:monospace; color:var(--text-muted); font-size:0.78em;">%</span>
                         <select name="prot_net_accion" id="prot_net_accion" class="select-acc-sm" onchange="marcarAutoEditado()">
-                            <option value="sleep" {% if wd.prot_net_accion == 'sleep' %}selected{% endif %}>Sleep</option>
-                            <option value="restart" {% if wd.prot_net_accion == 'restart' %}selected{% endif %}>Restart</option>
+                            <option value="sleep" {% if wd.prot_net_accion == 'sleep' %}selected{% endif %}>Reposo</option>
+                            <option value="restart" {% if wd.prot_net_accion == 'restart' %}selected{% endif %}>Reiniciar</option>
                         </select>
                     </div>
                 </div>
@@ -799,8 +799,8 @@
                     </label>
                     <div class="rule-controls">
                         <select name="prot_fan_accion" id="prot_fan_accion" class="select-acc-sm" onchange="marcarAutoEditado()">
-                            <option value="sleep" {% if wd.prot_fan_accion == 'sleep' %}selected{% endif %}>Sleep</option>
-                            <option value="restart" {% if wd.prot_fan_accion == 'restart' %}selected{% endif %}>Restart</option>
+                            <option value="sleep" {% if wd.prot_fan_accion == 'sleep' %}selected{% endif %}>Reposo</option>
+                            <option value="restart" {% if wd.prot_fan_accion == 'restart' %}selected{% endif %}>Reiniciar</option>
                         </select>
                     </div>
                 </div>
@@ -830,7 +830,7 @@
                         <span>Watchdog / Auto-Reinicio</span>
                     </span>
                     <span class="wd-status-badge {{ 'on' if wd.activo else 'off' }}">
-                        {{ '● ACTIVO' if wd.activo else '○ OFF' }}
+                        {{ '● ACTIVO' if wd.activo else '○ INACTIVO' }}
                     </span>
                 </div>
             </div>
@@ -931,7 +931,7 @@
                     <span>Horarios de Energía (Tarifa Pico / Curtailment)</span>
                 </span>
                 <span class="wd-status-badge {{ 'on' if wd.curt_activo else 'off' }}">
-                    {{ '● ACTIVO' if wd.curt_activo else '○ OFF' }}
+                    {{ '● ACTIVO' if wd.curt_activo else '○ INACTIVO' }}
                 </span>
                 {% if wd.curt_activo and wd.curt_estado_actual == 'pico' %}
                 <span class="wd-status-badge pico">EN HORA PICO</span>
@@ -966,8 +966,8 @@
                 <div>
                     <div class="wd-section-lbl" style="margin-top:0;">Acción en Hora Pico</div>
                     <select name="curt_accion" id="curt_accion" class="input-pro-dark" onchange="marcarAutoEditado()">
-                        <option value="profile|low" {% if wd.curt_accion == 'profile|low' %}selected{% endif %}>Low Power (Bajo Consumo)</option>
-                        <option value="sleep" {% if wd.curt_accion == 'sleep' %}selected{% endif %}>Sleep (Reposo Total)</option>
+                        <option value="profile|low" {% if wd.curt_accion == 'profile|low' %}selected{% endif %}>Bajo Consumo</option>
+                        <option value="sleep" {% if wd.curt_accion == 'sleep' %}selected{% endif %}>Reposo Total</option>
                     </select>
                 </div>
             </div>
@@ -1018,7 +1018,7 @@
                     <span>Alertas Telegram y Umbrales</span>
                 </span>
                 <span class="wd-status-badge {{ 'on' if cfg.activas else 'off' }}">
-                    {{ '● ACTIVO' if cfg.activas else '○ OFF' }}
+                    {{ '● ACTIVO' if cfg.activas else '○ INACTIVO' }}
                 </span>
             </div>
             <button type="submit" class="btn-emg-save btn-neon-save" style="display:inline-flex; align-items:center; gap:6px;"

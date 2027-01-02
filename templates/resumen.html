@@ -996,6 +996,7 @@
 <script>try{if(sessionStorage.getItem('emg_skip_verif_banner')==='1'){var b=document.getElementById('emgVerifyEmailBanner');if(b)b.style.display='none';}}catch(e){}</script>
 {% endif %}
 
+{% if not es_app_google_play %}
 {% if es_prueba_pro %}
 <div data-no-live-patch="1" style="margin-bottom:14px; padding:11px 16px; border-radius:11px; background:linear-gradient(135deg, rgba(245,158,11,0.15), rgba(59,130,246,0.08)); border:1px solid rgba(245,158,11,0.45); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:0.84em;">
     <span><b style="color:#fbbf24;">★ Prueba Pro Activa ({{ pro_dias_restantes|default(7, true) }} día(s) restantes)</b> · Estás operando hasta {{ limite_efectivo|default(20, true) }} ASICs con Watchdog 24/7, Corte Térmico y Mapa de Racks.</span>
@@ -1019,6 +1020,7 @@
     </div>
     {% endif %}
 {% endif %}
+{% endif %}
 
 <!-- 1. Tarjetas KPI de la Flota -->
 <div class="grid-top" id="resGridTop" data-no-live-patch="1">
@@ -1031,9 +1033,9 @@
         </div>
         <div class="val"><span translate="no">{{ en_linea }}</span> <span style="font-size:0.58em;color:var(--text-muted);font-weight:600;">/ <span translate="no">{{ totales }}</span> activos</span></div>
         <div class="sub">
-            <span style="color:var(--accent-green); display:inline-flex; align-items:center; gap:4px;"><span class="res-status-dot"></span><span translate="no">{{ en_linea }}</span> Online</span>
+            <span style="color:var(--accent-green); display:inline-flex; align-items:center; gap:4px;"><span class="res-status-dot"></span><span translate="no">{{ en_linea }}</span> En línea</span>
             <span style="opacity:0.45;">·</span>
-            <span style="color:var(--accent-red); display:inline-flex; align-items:center; gap:4px;"><span class="res-status-dot"></span><span translate="no">{{ offline }}</span> Offline</span>
+            <span style="color:var(--accent-red); display:inline-flex; align-items:center; gap:4px;"><span class="res-status-dot"></span><span translate="no">{{ offline }}</span> Sin conexión</span>
         </div>
         <div class="kpi-bar-bg">
             <div class="kpi-bar-fill" style="width:{{ pct_online }}%; background:{{ '#00e676' if pct_online >= 90 else ('#ffb300' if pct_online >= 50 else '#ff5252') }};"></div>
@@ -1400,7 +1402,7 @@
             <button type="button" class="res-pill-btn active" id="resPillAll" onclick="setFiltroResumen('all')">Todos <span class="pill-num" id="resCntAll">{{ totales }}</span></button>
             <button type="button" class="res-pill-btn p-ok" id="resPillOnline" onclick="setFiltroResumen('online')">En Línea <span class="pill-num" id="resCntOnline">{{ en_linea }}</span></button>
             <button type="button" class="res-pill-btn p-warn" id="resPillAlerta" onclick="setFiltroResumen('alerta')">Alertas <span class="pill-num" id="resCntAlerta">{{ flota.salud_alertas }}</span></button>
-            <button type="button" class="res-pill-btn p-off" id="resPillOffline" onclick="setFiltroResumen('offline')">Offline <span class="pill-num" id="resCntOffline">{{ offline }}</span></button>
+            <button type="button" class="res-pill-btn p-off" id="resPillOffline" onclick="setFiltroResumen('offline')">Sin conexión <span class="pill-num" id="resCntOffline">{{ offline }}</span></button>
         </div>
     </div>
     <div class="res-toolbar-bottom">
@@ -1994,8 +1996,10 @@
                 body: JSON.stringify({accion: accion, ips: ips})
             }).then(r => r.json()).then(d => {
                 if (d && d.requiere_pro) {
-                    mostrarResToast(d.msg || 'Requiere Plan Pro.');
+                    mostrarResToast(d.msg || 'Requiere nivel Pro.');
+                    {% if not es_app_google_play %}
                     setTimeout(() => { window.location.href = '/plan?pro_req=bulk'; }, 1200);
+                    {% endif %}
                 } else {
                     mostrarResToast(`Orden "${accion}" enviada a ${ips.length} minero(s).`);
                 }

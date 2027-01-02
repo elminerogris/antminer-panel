@@ -16,12 +16,14 @@ pro_bp = Blueprint('pro_bp', __name__)
 
 # ==================== CONTROL DE ROL TÉCNICO (SIN TOCAR RUTAS_PANEL.PY) ====================
 RUTAS_BLOQUEADAS_TECNICO = (
-    '/plan', '/ajustes', '/hosting', '/tecnicos', '/admin',
-    '/api/eliminar_mineros', '/api/granjas/eliminar', '/api/granjas/zerotouch',
-    '/api/guardar_tarifa', '/api/ajustes/', '/api/2fa/', '/api/dispositivos/',
+    '/plan', '/ajustes', '/hosting', '/tecnicos', '/admin', '/proxy/',
+    '/api/eliminar_mineros', '/api/granjas/eliminar', '/api/granjas/guardar',
+    '/api/granjas/zerotouch', '/api/guardar_tarifa', '/api/guardar_gps',
+    '/api/guardar_corte_termico', '/api/guardar_watchdog_minero',
+    '/api/ajustes/', '/api/2fa/', '/api/dispositivos/',
     '/api/pagos/', '/api/plan/', '/api/mineros/', '/api/app/tarifa',
-    '/api/app/alertas', '/api/app/granja/eliminar',
-    '/hosting/cuentas', '/firmware', '/api/firmware',
+    '/api/app/alertas', '/api/app/granja/guardar', '/api/app/granja/eliminar',
+    '/api/app/guardar_gps', '/hosting/cuentas', '/firmware', '/api/firmware',
     '/avanzada', '/gestion_avanzada'
 )
 
@@ -55,10 +57,10 @@ def controlar_acceso_tecnico():
             return jsonify({"status": "error", "msg": "Permiso denegado para el rol Técnico."}), 403
         return redirect('/resumen')
 
-    # Bloquear cambio de credenciales de mineros por Técnico
-    if path.startswith('/api/minero/') and path.endswith('/credenciales'):
+    # Bloquear cambio de credenciales, nombre o protección por Técnico
+    if path.startswith('/api/minero/') and path.endswith(('/credenciales', '/nombre', '/proteccion')):
         return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
-    if path.startswith('/api/app/minero/') and path.endswith('/credenciales'):
+    if path.startswith('/api/app/minero/') and path.endswith(('/credenciales', '/nombre', '/proteccion')):
         return jsonify({"ok": False, "msg": "Permiso denegado para el rol Técnico."}), 403
 
     # Bloquear cambio de pools, factory reset, cambio de IP o borrado desde endpoints masivos o comando directo

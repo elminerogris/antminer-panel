@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 LIMITE_MINEROS_GRATIS = 3
 LIMITE_MINEROS_ADMIN = 5000
-APK_VERSION_CODE = 236
-APK_VERSION_NAME = "1.226"
+APK_VERSION_CODE = 237
+APK_VERSION_NAME = "1.227"
 
 cache_geo_granja = {}
 cache_clima_coord = {}
@@ -2134,6 +2134,9 @@ def eliminar_cuenta_completa(cur, username):
         ('registro_alertas', 'owner'),
         ('racks_sedes', 'owner'),
         ('enlaces_hosting', 'owner'),
+        ('hosting_cuentas', 'owner'),
+        ('firmware_ota_jobs', 'owner'),
+        ('firmware_ota', 'owner'),
         ('movimientos_saldo', 'username'),
         ('dispositivos_confianza', 'username'),
         ('cupones_canjeados', 'username'),

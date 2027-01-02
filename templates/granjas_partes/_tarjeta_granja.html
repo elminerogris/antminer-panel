@@ -301,8 +301,9 @@
         <div class="farm-top-right">
             {% if tiene_agente_conectado %}
                 <span class="farm-pill-status {{ status_cls }}">{{ status_txt }}</span>
-            {% else %}
-                <button type="button" class="btn-farm-delete-top" title="Eliminar granja sin agentes conectados" aria-label="Eliminar granja {{ g.nombre }}"
+            {% endif %}
+            {% if not tiene_agente_conectado or g.total == 0 %}
+                <button type="button" class="btn-farm-delete-top" title="{{ 'Eliminar granja vacía' if g.total == 0 else 'Eliminar granja sin agentes conectados' }}" aria-label="Eliminar granja {{ g.nombre }}"
                     onclick='abrirModalEliminarGranja({{ g.farm_id | tojson }}, {{ g.nombre | tojson }}, {{ g.total | tojson }})'>
                     <svg class="trash-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <g class="trash-lid">
