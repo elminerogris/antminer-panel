@@ -125,6 +125,8 @@ def normalizar_sn(sn_str):
 def es_fila_fantasma_sin_telemetria(m):
     if not isinstance(m, dict):
         return False
+    if m.get('auth_requerida'):
+        return False
     hr = a_float_seguro(m.get('hashrate'), 0.0)
     temp = a_int_seguro(m.get('temp_max', m.get('temp')), 0)
     cons = a_float_seguro(m.get('consumo_w', m.get('consumo')), 0.0)

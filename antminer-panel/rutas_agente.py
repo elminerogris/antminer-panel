@@ -1101,76 +1101,127 @@ def recibir_datos():
 
     farm_id_efectivo = None
     try:
-        if router_mac_fmt:
-            mac_prefijo_5 = router_mac_fmt[:14]
-            cur.execute("""
-                SELECT farm_id FROM granjas_sedes
-                WHERE owner=%s
-                  AND (router_mac=%s OR (router_mac LIKE %s AND gateway=%s))
-                ORDER BY id ASC LIMIT 1
-            """, (owner_user, router_mac_fmt, mac_prefijo_5 + '%', gw_detectado))
-            row_rtr = cur.fetchone()
-            if row_rtr and row_rtr.get('farm_id'):
-                farm_id_efectivo = str(row_rtr['farm_id']).strip()
+        cur.execute("""
+            SELECT g.farm_id, g.agent_id, g.router_mac, g.public_ip, g.subred, g.gateway, g.brand, g.model, g.local_ip, g.ultima_act,
+                   (SELECT COUNT(*) FROM mineros_activos ma WHERE LOWER(ma.owner)=LOWER(g.owner) AND ma.farm_id=g.farm_id) AS cnt_mineros
+            FROM granjas_sedes g
+            WHERE LOWER(g.owner)=LOWER(%s)
+            ORDER BY CASE WHEN EXISTS (
+                SELECT 1 FROM mineros_activos ma WHERE LOWER(ma.owner)=LOWER(g.owner) AND ma.farm_id=g.farm_id
+            ) THEN 0 ELSE 1 END, g.id ASC
+        """, (owner_user,))
+        sedes_owner = cur.fetchall() or []
 
-        if not farm_id_efectivo and ip_publica_agente and subred_detectada and gw_detectado:
-            cur.execute("""
-                SELECT farm_id, router_mac FROM granjas_sedes
-                WHERE owner=%s AND public_ip=%s AND subred=%s AND gateway=%s
-                ORDER BY id ASC
-            """, (owner_user, ip_publica_agente, subred_detectada, gw_detectado))
-            for row_pub in (cur.fetchall() or []):
-                rm_pub = normalizar_mac(row_pub.get('router_mac'))
-                if not rm_pub or not router_mac_norm or rm_pub[:10] == router_mac_norm[:10]:
-                    farm_id_efectivo = str(row_pub['farm_id']).strip()
+        def _norm_sub(val):
+            return str(val or '').strip().lower()
+
+        def _norm_gw(val):
+            return str(val or '').strip()
+
+        def _norm_txt(val):
+            return str(val or '').strip().lower()
+
+        def _macs_mismo_router(rm1, rm2, same_pub=False, same_lan=False):
+            if not rm1 or not rm2:
+                return True
+            if rm1 == rm2 or rm1[:10] == rm2[:10]:
+                return True
+            # En routers dual-band (2.4GHz / 5GHz) o BSSID vs MAC LAN ARP suele coincidir el OUI (primeros 6 hex) o la misma IP pública + LAN
+            if same_lan and same_pub:
+                return True
+            if same_lan and rm1[:6] == rm2[:6]:
+                return True
+            return False
+
+        # 1) Coincidencia exacta o mismo router_mac en la misma subred/gateway
+        if router_mac_norm:
+            for gs in sedes_owner:
+                rm_gs = normalizar_mac(gs.get('router_mac'))
+                if not rm_gs:
+                    continue
+                same_lan_gs = (_norm_sub(gs.get('subred')) == _norm_sub(subred_detectada) and _norm_gw(gs.get('gateway')) == _norm_gw(gw_detectado))
+                same_pub_gs = bool(ip_publica_agente and gs.get('public_ip') and gs.get('public_ip') == ip_publica_agente)
+                if rm_gs == router_mac_norm or (same_lan_gs and _macs_mismo_router(rm_gs, router_mac_norm, same_pub=same_pub_gs, same_lan=True)):
+                    farm_id_efectivo = str(gs['farm_id']).strip()
                     break
 
+        # 2) Coincidencia por IP pública + misma subred y gateway (tolerando variaciones BSSID 2.4/5GHz)
+        if not farm_id_efectivo and ip_publica_agente and subred_detectada and gw_detectado:
+            for gs in sedes_owner:
+                if (
+                    str(gs.get('public_ip') or '') == ip_publica_agente
+                    and _norm_sub(gs.get('subred')) == _norm_sub(subred_detectada)
+                    and _norm_gw(gs.get('gateway')) == _norm_gw(gw_detectado)
+                ):
+                    rm_gs = normalizar_mac(gs.get('router_mac'))
+                    if _macs_mismo_router(rm_gs, router_mac_norm, same_pub=True, same_lan=True):
+                        farm_id_efectivo = str(gs['farm_id']).strip()
+                        break
+
+        # 3) Coincidencia por MACs de ASICs reportados actualmente
         if not farm_id_efectivo and macs_payload:
             cur.execute("""
                 SELECT farm_id FROM mineros_activos
-                WHERE owner=%s AND farm_id != '' AND UPPER(REPLACE(mac, ':', '')) = ANY(%s)
+                WHERE LOWER(owner)=LOWER(%s) AND farm_id != '' AND UPPER(REPLACE(mac, ':', '')) = ANY(%s)
                 LIMIT 1
             """, (owner_user, macs_payload))
             row_mm = cur.fetchone()
             if row_mm and row_mm.get('farm_id'):
                 farm_id_efectivo = str(row_mm['farm_id']).strip()
 
+        # 4) Mismo agente (farm_id=agent_id o agent_id=agent_id): NO dividir si mantiene misma subred/gateway
         if not farm_id_efectivo:
-            cur.execute(
-                "SELECT farm_id, router_mac, public_ip, subred, gateway FROM granjas_sedes WHERE owner=%s AND (farm_id=%s OR agent_id=%s) ORDER BY id ASC LIMIT 1",
-                (owner_user, agent_id, agent_id)
-            )
-            row_ag_exist = cur.fetchone()
-            if row_ag_exist and row_ag_exist.get('farm_id'):
-                cand_fid_ag = str(row_ag_exist['farm_id']).strip()
-                prev_rm_norm = normalizar_mac(row_ag_exist.get('router_mac'))
-                conflicto_rtr = bool(prev_rm_norm and router_mac_norm and prev_rm_norm[:10] != router_mac_norm[:10])
-                conflicto_red_con_asics = False
-                if not conflicto_rtr:
-                    cur.execute(
-                        "SELECT 1 FROM mineros_activos WHERE owner=%s AND farm_id=%s LIMIT 1",
-                        (owner_user, cand_fid_ag)
+            for gs in sedes_owner:
+                if str(gs.get('farm_id') or '') == agent_id or str(gs.get('agent_id') or '') == agent_id:
+                    cand_fid_ag = str(gs['farm_id']).strip()
+                    prev_rm_norm = normalizar_mac(gs.get('router_mac'))
+                    lan_distinta = (
+                        _norm_sub(gs.get('subred')) != _norm_sub(subred_detectada)
+                        or _norm_gw(gs.get('gateway')) != _norm_gw(gw_detectado)
                     )
-                    if cur.fetchone():
-                        pub_distinta = bool(ip_publica_agente and row_ag_exist.get('public_ip') and row_ag_exist.get('public_ip') != ip_publica_agente)
-                        lan_distinta = (
-                            str(row_ag_exist.get('subred') or '') != subred_detectada
-                            or str(row_ag_exist.get('gateway') or '') != gw_detectado
-                        )
-                        if (router_mac_norm and not prev_rm_norm and (pub_distinta or lan_distinta)) or (pub_distinta and lan_distinta):
-                            conflicto_red_con_asics = True
-                if not conflicto_rtr and not conflicto_red_con_asics:
-                    farm_id_efectivo = cand_fid_ag
+                    pub_misma = bool(ip_publica_agente and gs.get('public_ip') and gs.get('public_ip') == ip_publica_agente)
+                    conflicto_rtr = bool(
+                        prev_rm_norm and router_mac_norm
+                        and not _macs_mismo_router(prev_rm_norm, router_mac_norm, same_pub=pub_misma, same_lan=(not lan_distinta))
+                    )
+                    conflicto_red_con_asics = False
+                    if not conflicto_rtr and lan_distinta and a_int_seguro(gs.get('cnt_mineros'), 0) > 0:
+                        conflicto_red_con_asics = True
+                    if not conflicto_rtr and not conflicto_red_con_asics:
+                        farm_id_efectivo = cand_fid_ag
+                        break
+
+        # 4b) Recuperación tras reinstalación/cambio de agent_id en el MISMO teléfono y MISMA subred/gateway
+        if not farm_id_efectivo and dev_model and subred_detectada and gw_detectado:
+            for gs in sedes_owner:
+                if _norm_sub(gs.get('subred')) != _norm_sub(subred_detectada) or _norm_gw(gs.get('gateway')) != _norm_gw(gw_detectado):
+                    continue
+                same_hw_dev = (
+                    _norm_txt(gs.get('model')) == _norm_txt(dev_model)
+                    and (not dev_brand or not gs.get('brand') or _norm_txt(gs.get('brand')) == _norm_txt(dev_brand))
+                )
+                if not same_hw_dev:
+                    continue
+                prev_rm_norm = normalizar_mac(gs.get('router_mac'))
+                pub_misma = bool(ip_publica_agente and gs.get('public_ip') and gs.get('public_ip') == ip_publica_agente)
+                if not _macs_mismo_router(prev_rm_norm, router_mac_norm, same_pub=pub_misma, same_lan=True):
+                    continue
+                gs_ag = str(gs.get('agent_id') or '').strip()
+                ag_reciente_otro = bool(
+                    gs_ag and gs_ag != agent_id
+                    and calcular_segundos_desconectado(gs.get('ultima_act')) < 180
+                    and dev_local_ip and gs.get('local_ip') and str(gs.get('local_ip')).strip() != dev_local_ip
+                )
+                if not ag_reciente_otro:
+                    farm_id_efectivo = str(gs['farm_id']).strip()
+                    break
 
         if not farm_id_efectivo:
             if router_mac_norm:
                 farm_id_efectivo = f"RTR-{router_mac_norm[-6:]}"
             else:
-                cur.execute(
-                    "SELECT 1 FROM granjas_sedes WHERE owner=%s AND farm_id=%s LIMIT 1",
-                    (owner_user, agent_id)
-                )
-                farm_id_efectivo = f"SEDE-{uuid.uuid4().hex[:8].upper()}" if cur.fetchone() else agent_id
+                existe_fid_ag = any(str(gs.get('farm_id') or '') == agent_id for gs in sedes_owner)
+                farm_id_efectivo = f"SEDE-{uuid.uuid4().hex[:8].upper()}" if existe_fid_ag else agent_id
     except Exception as err_rtr:
         print(f"Error resolviendo granja ({agent_id}): {err_rtr}")
         farm_id_efectivo = agent_id
@@ -1301,6 +1352,58 @@ def recibir_datos():
                 )
     except Exception as err_mv:
         print(f"Error desvinculando agente de sede anterior ({agent_id}): {err_mv}")
+
+    # Auto-fusionar sedes duplicadas vacías creadas accidentalmente por el mismo celular/LAN
+    try:
+        cur.execute("""
+            SELECT farm_id, agent_id, brand, model, local_ip, subred, gateway, public_ip
+            FROM granjas_sedes
+            WHERE LOWER(owner)=LOWER(%s) AND farm_id != %s
+        """, (owner_user, farm_id_efectivo))
+        for g_dup in (cur.fetchall() or []):
+            dup_fid = str(g_dup.get('farm_id') or '').strip()
+            if not dup_fid:
+                continue
+            same_lan_dup = (
+                str(g_dup.get('subred') or '').strip().lower() == str(subred_detectada or '').strip().lower()
+                and str(g_dup.get('gateway') or '').strip() == str(gw_detectado or '').strip()
+            )
+            if not same_lan_dup:
+                continue
+            same_dev_dup = (
+                str(g_dup.get('agent_id') or '').strip() == agent_id
+                or (
+                    str(g_dup.get('model') or '').strip() != ''
+                    and dev_model
+                    and str(g_dup.get('model') or '').strip().lower() == dev_model.strip().lower()
+                    and (not dev_brand or not g_dup.get('brand') or str(g_dup.get('brand') or '').strip().lower() == dev_brand.strip().lower())
+                    and (
+                        (dev_local_ip and str(g_dup.get('local_ip') or '').strip() == dev_local_ip)
+                        or (ip_publica_agente and str(g_dup.get('public_ip') or '').strip() == ip_publica_agente)
+                        or not str(g_dup.get('agent_id') or '').strip()
+                    )
+                )
+            )
+            if not same_dev_dup:
+                continue
+            cur.execute("SELECT 1 FROM mineros_activos WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s LIMIT 1", (owner_user, dup_fid))
+            if cur.fetchone():
+                continue
+            cur.execute("SELECT 1 FROM racks_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s LIMIT 1", (owner_user, dup_fid))
+            if cur.fetchone():
+                continue
+            cur.execute(
+                "UPDATE mineros_descubiertos SET farm_id=%s WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s",
+                (farm_id_efectivo, owner_user, dup_fid)
+            )
+            cur.execute(
+                "UPDATE agentes_conectados SET farm_id=%s WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s",
+                (farm_id_efectivo, owner_user, dup_fid)
+            )
+            cur.execute("DELETE FROM granjas_sedes WHERE LOWER(owner)=LOWER(%s) AND farm_id=%s", (owner_user, dup_fid))
+            print(f"🧹 [GRANJA_AUTO_FUSION] Eliminada sede duplicada vacía '{dup_fid}' -> '{farm_id_efectivo}' ({owner_user})")
+    except Exception as err_dup:
+        print(f"Error limpiando granja duplicada ({agent_id}): {err_dup}")
 
     cur.execute(
         "SELECT nombre, ciudad, zt_activo, zt_pool1, zt_worker_prefix, zt_pass1, zt_pool2, zt_pool3 FROM granjas_sedes WHERE owner=%s AND farm_id=%s LIMIT 1",
@@ -1668,6 +1771,9 @@ def recibir_datos():
                 print(f"Error guardando descubierto {ip_m}: {err_desc}")
 
             if not es_asic_item:
+                continue
+
+            if bool(m.get('auth_requerida')):
                 continue
 
             if es_minero_nuevo and _esta_excluido(ip_m, mac_norm, farm_id_efectivo, multi_agente=es_multi_agente):
@@ -2531,7 +2637,7 @@ def api_escaner_iniciar():
     if agent_id_filtro:
         agentes = [a for a in agentes if a['agent_id'] == agent_id_filtro]
     elif farm_id_filtro:
-        agentes_farm = [
+        agentes_act = [
             a for a in agentes
             if a.get('farm_id') == farm_id_filtro
             or agent_to_farm.get(a.get('agent_id')) == farm_id_filtro
@@ -2539,6 +2645,11 @@ def api_escaner_iniciar():
             or (a.get('agent_id') in farm_miners_agents)
             or (target_subnet and str(a.get('subred') or '').strip().replace('.x', '').rstrip('.') == target_subnet)
         ]
+        agentes_farm = list(agentes_act)
+        if not any(a.get('online') for a in agentes_farm):
+            extras_online = [a for a in agentes if a.get('online') and a not in agentes_farm]
+            if len(extras_online) == 1:
+                agentes_farm.extend(extras_online)
         if not agentes_farm and len(agentes) == 1:
             agentes_farm = agentes
         if agentes_farm:

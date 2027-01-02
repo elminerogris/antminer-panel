@@ -2174,10 +2174,10 @@
         fill.style.width = '0%';
         pctEl.innerText = '0%';
         ipsEl.innerText = '0 / 254 IPs';
-        etaEl.innerText = '~18s restantes';
+        etaEl.innerText = '~28s restantes';
         document.getElementById('scanProgFound').innerText = textoEncontrados();
 
-        const duracionTotalSeg = 18;
+        const duracionTotalSeg = 28;
         let elapsed = 0;
 
         if (scanProgTimer) clearInterval(scanProgTimer);
@@ -2217,7 +2217,7 @@
             scanPollTimer = setInterval(async () => {
                 ticks++;
                 await cargarResultadosEscaner(fid, false);
-                if (ticks >= 8) {
+                if (ticks >= 14) {
                     clearInterval(scanPollTimer);
                     scanPollTimer = null;
                 }
